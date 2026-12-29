@@ -49,6 +49,10 @@ class ContractTests(unittest.TestCase):
                         if op == "step" or n["role"] in ("shin", "torso"):
                             self.assertEqual(cap["locks"], ["body"])
 
+    def test_bilingual_examples(self):
+        for language in ("rcl", "bash"):
+            self.assertEqual(blocks("README.md", language), blocks("README.zh-CN.md", language))
+
     def test_documented_scripts(self):
         for name in ("README.md", "SPEC.md", "docs/HUMANOID.md", "docs/AGENT.md", "docs/MOCK.md"):
             sources = blocks(name, "rcl")

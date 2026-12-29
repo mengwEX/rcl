@@ -1,26 +1,28 @@
-# RCL · Robot Control Language
+# Robot Control Language
 
-**让大模型拿遥控器。** RCL 把人形机器人的身体部位、场景物体和可执行的动作交给 Agent。模型读一次能力树，写一批短脚本。本地控制器负责平衡和跟踪，执行完返回实测值，模型再决定是否纠偏。
+**English** · [简体中文](README.zh-CN.md)
 
-RCL is an experimental action language for humanoid agents. Inspect a capability tree, check a bounded script and execute it over MCP or Python. Includes a MuJoCo adapter, 2,900 replayable HumanoidBench episodes and a ROS 2 recording. Simulation only.
+**RCL is a general-purpose robot control language specification for RUA.** RUA reads a robot's capability tree, writes a short program and checks what actually moved. Each robot implements the advertised actions with its own planner, controller or skill.
 
-[三种配置同步对照](media/transfer.mp4) · [操作录像](media/humanoid.mp4) · [测评数据](results/) · [实验设计](benchmarks/PROTOCOL.md) · [语言规范](SPEC.md) · [Apache-2.0](LICENSE)
+The first profile targets humanoids. This repository includes a reference interpreter, MCP tools, a MuJoCo adapter, 2,900 replayable HumanoidBench episodes and an offline ROS 2 recording. The reference implementations run in simulation only.
 
-[![手动通过 MCP 操作 H1Hand 推箱子，蓝点为左手控制点，绿色为目标](media/mcp-805.gif)](media/mcp-805.mp4)
+[Three robots side by side](media/transfer.mp4) · [Task video](media/humanoid.mp4) · [Results](results/) · [Experiment design](benchmarks/PROTOCOL.md) · [Specification](SPEC.md) · [Apache-2.0](LICENSE)
 
-**一次真实的协议交互**　上图是 [MCP 操作记录](results/manual/push-805.jsonl) 在 MuJoCo 中的回放。第 805 号种子，第一次推过了头，读回箱子位置后绕到另一侧推回。4 批脚本、4.88 秒仿真时间，箱子距目标从 13.06 cm 缩至 4.84 cm，得分 966.55，过关线 700。环境在首次入圈时结束，末条手部轨迹被中断。一次任务成功可以包含动作失败。
+[![H1Hand pushing a box. Blue marks the tracked hand site and green marks the target.](media/mcp-805.gif)](media/mcp-805.mp4)
 
-## 像用浏览器一样操作身体
+**A complete MCP session.** In this [recorded run](results/manual/push-805.jsonl) on seed 805, the first push overshot. After inspecting the new box position, the operator moved around it and pushed back. Four batches took 4.88 simulated seconds. The box went from 13.06 cm to 4.84 cm from the goal. The episode scored 966.55 against a pass threshold of 700. Entering the goal ended the episode and interrupted the last hand motion.
 
-| 浏览器 Agent | RCL |
+## How RUA operates a robot
+
+| Browser interaction | RCL equivalent |
 | --- | --- |
-| 读取无障碍树 | `observe()` 返回身体树、动作限制、传感器读数、场景和快照 |
-| 定位元素 | `left.hand` 选左手，`left.hand.index` 选食指，`goal` 引用场景目标 |
-| 点击、按键 | `move` 平移、`curl` 弯指、`stand` 稳定站立、`reach` 到点、`path` 经过多个途经点 |
-| 批量操作 | 点号串行，`parallel` 并行，`wait` 让本地控制器继续运行 |
-| 检查页面变化 | `check` 预检整批，`run` 回报目标、实测值、误差、动作状态与任务得分 |
+| Read an accessibility tree | `observe()` returns addressable parts, limits, measurements, scene objects and a snapshot |
+| Locate an element | `left.hand` addresses the hand, `left.hand.index` its index finger, and `goal` a scene object |
+| Click or type | `move` translates a point, `curl` sets closure, `stand` stabilizes, `reach` targets a point and `path` follows waypoints |
+| Batch operations | Chain calls in sequence, use `parallel` for independent actions and `wait` to continue local control |
+| Inspect the result | `check` preflights the batch. `run` returns goals, measurements, errors, motion status and an optional episode score |
 
-下面这批动作可在 H1Hand 的 Stand 环境运行。先稳住身体，同时抬起双手，再弯曲左手食指。
+On H1Hand and G1 in Stand, this program stabilizes the robot, raises both hands together and curls the left index finger.
 
 ```rcl
 rcl("humanoid/0.2")
@@ -29,18 +31,18 @@ rcl("humanoid/0.2")
     left.hand.move(up, 10cm, body, 800ms),
     right.hand.move(up, 10cm, body, 800ms)
   )
-  .left.hand.index.curl(70%, 500ms)
+  .left.hand.index.curl(70%, 2000ms)
 ```
 
-换到 Reach 环境，读取目标后可以直接写下面这句。适配器用上游单手策略控制全身，当前只暴露左手。手指、迈步等能力以每次实际返回的树为准。
+In Reach, the upstream single-hand policy moves the whole body to guide the left hand. The tree advertises only the actions available for the current task.
 
 ```rcl
 rcl("humanoid/0.2").left.hand.reach(goal, 10000ms)
 ```
 
-## 在 WSL 或 Linux 上跑
+## Run on WSL or Linux
 
-在 x86_64、Python 3.12、CPU 环境验证。需要 Git，推荐安装 uv。脚本下载固定版本的 [HumanoidBench](https://github.com/carlosferrazza/humanoid-bench/tree/cb1189039151c8aadaaa987b442da54383c87fab) 和 CPU 依赖，首次运行请预留数 GB 空间。
+Tested on x86_64 with Python 3.12 and a CPU. Install Git and preferably uv. Allow several GB for the pinned [HumanoidBench checkout](https://github.com/carlosferrazza/humanoid-bench/tree/cb1189039151c8aadaaa987b442da54383c87fab), its policies and Python dependencies.
 
 ```bash
 git clone https://github.com/mengwEX/rcl.git
@@ -54,43 +56,43 @@ python -m benchmarks.replay --manual results/manual/push-805.jsonl
 python -m examples.mcp_operator --task push --seed 805
 ```
 
-最后一条启动交互式 MCP 客户端，每行输入一个完整程序，Ctrl+D 退出。想直接让 Agent 接管，可用 `python -m rcl.sim.mcp_server --task push --seed 805` 作为 stdio 服务。每个进程维护一个回合，工具为 `rcl_observe`、`rcl_check`、`rcl_run`。
+The last command starts an interactive MCP client. Enter one complete program per line and press Ctrl+D to exit. To connect RUA, launch `python -m rcl.sim.mcp_server --task push --seed 805` over stdio. Each process hosts one episode and exposes `rcl_observe`, `rcl_check` and `rcl_run`.
 
-只试语言可以跳过仿真安装。Python 3.10+ 在项目根目录运行 `python3 -m rcl tree` 与 `python3 -m rcl run examples/greet.rcl`。这两个命令使用 [0.1 MockRobot](docs/MOCK.md)，只验证协议。运行测试用 `python3 -m unittest discover -v`。
+For a dependency-free introduction, use Python 3.10+ to run `python3 -m rcl tree` and `python3 -m rcl run examples/greet.rcl` from the project root. These use the [0.1 mock](docs/MOCK.md). Run the tests with `python3 -m unittest discover -v`.
 
-## 同一段源码在不同机型上表现怎样
+## Can the same program run on different robots?
 
-[完整脚本](examples/sim/portable.rcl) 先站稳，再依次向六个方向移动左手，最后同时抬起、放下双手。对三种配置提交完全相同的源码。每种配置共 100 个回合、1,000 次手部位移，种子 500–599。可以看 [三机并排回放](media/transfer.mp4)。
+The [transfer program](examples/sim/portable.rcl) stabilizes the robot, moves the left hand in six directions, then raises and lowers both hands. Each configuration received identical source across 100 seeds (500–599), with 1,000 measured translations per configuration. [Watch the synchronized replay](media/transfer.mp4).
 
-| 配置 | 底层控制 | 站立与 11 项动作全部通过 | 平均位移误差 | P95 |
+| Configuration | Local control | Stand and all 11 actions passed | Mean error | P95 |
 | --- | --- | --- | --- | --- |
-| H1 | 位置控制 | 100/100 | 0.765 mm | 1.851 mm |
-| H1Hand | 位置控制 | 100/100 | 4.300 mm | 5.376 mm |
-| G1 | 力矩控制 | 100/100 | 1.198 mm | 1.767 mm |
+| H1 | Position | 100/100 | 0.765 mm | 1.851 mm |
+| H1Hand | Position | 100/100 | 4.300 mm | 5.376 mm |
+| G1 | Torque | 100/100 | 1.198 mm | 1.767 mm |
 
-[四指脚本](examples/sim/fingers.rcl) 在 H1Hand 和 G1 各通过 100/100 回合。普通 H1 因缺少独立手指，在整批开始前返回 `NO_TARGET`。G1 目前仅支持 Stand。查看[手部位移](results/portable/summary.csv)和[手指闭合度](results/fingers/summary.csv)统计。
+The [four-finger program](examples/sim/fingers.rcl) passed 100/100 on both H1Hand and G1. H1 lacks individual fingers and rejects the whole batch with `NO_TARGET` before moving. G1 supports Stand only. See the [translation](results/portable/summary.csv) and [closure](results/fingers/summary.csv) measurements.
 
-## 哪些改动有用
+## What changed after evaluation?
 
-在同一台 H1 的两种末端配置上各测了三项任务。下表是带灵巧手的 H1Hand，每种方法均为同一组 100 个种子的配对实验。
+The first two experiments used H1 with two end-effector configurations. Each row below compares the same 100 seeds within H1Hand.
 
-| 实验 | 通过回合 | 另外观察到的变化 |
+| Experiment | Episodes passed | Observation |
 | --- | --- | --- |
-| Stand，固定关节目标 → 踝部反馈 | 0 → 100 | 加入双手和手指动作后仍全过，1,000 次手部位移的平均误差 4.29 mm |
-| Reach，逐轴移动 → 引用目标 | 39 → 99 | 每回合从 20 批减至 2 批。开启局部补偿后，目标 5 cm 内的时间占比从 64.16% 增至 88.86% |
-| Push，直接推 → 分段接近 → 观测后补推 | 25 → 36 → 54 | 排除初始就在目标内的场景，且要求采样到手或前臂接触，补推通过 51/97 |
-| Push，逐点提交 → 合并为 `path` | 68 → 68 | **另取 100 个种子**，逐场成败相同，平均 7.94 → 3.07 批 |
+| Stand, fixed joint targets → ankle feedback | 0 → 100 | Adding the motion routine retained 100 passes with a mean translation error of 4.29 mm |
+| Reach, single-axis moves → named goal | 39 → 99 | Batches fell from 20 to 2. Local correction then raised time within 5 cm from 64.16% to 88.86% |
+| Push, direct → staged approach → replan | 25 → 36 → 54 | Excluding starts inside the goal and requiring sampled hand or forearm contact gave 51/97 for replanning |
+| Push, separate commands → one `path` per route | 68 → 68 | On **100 fresh seeds**, every outcome matched. Mean batches fell from 7.94 to 3.07 |
 
-前 3 行使用种子 100–199，最后一行使用 300–399，不能跨行把 54 到 68 归因于路径合并。连同跨机型测试，全部 2,900 回合都由固定脚本读取仿真真值完成，独立的 MCP 操作示例不计入。没有测语言模型推理速度、视觉识别或真机迁移。H1 和 G1 为同一厂商的机型，跨厂商兼容性仍待验证。
+The first three rows use seeds 100–199, the last uses 300–399. The difference between 54 and 68 does not estimate a batching effect. All 2,900 episodes used deterministic planners with privileged simulator state. The separate MCP example is excluded. These experiments do not test model inference speed, visual perception or hardware transfer. H1 and G1 share a manufacturer.
 
-[首轮汇总与置信区间](results/holdout/summary.csv) · [路径实验](results/paths/summary.csv) · [ROS 2 离线回放包](results/ros/push-102/) · [规划器源码](benchmarks/agent.py)
+[Initial results and confidence intervals](results/holdout/summary.csv) · [Path experiment](results/paths/summary.csv) · [Offline ROS 2 bag](results/ros/push-102/) · [Planner code](benchmarks/agent.py)
 
-运行 `python3 -m benchmarks.audit` 即可从存档重算并核对全部 CSV，无需物理引擎。安装仿真后加上 `--physics --workers 7` 可从每个初始状态重新执行存档里的原始 RCL，逐批比对报告和得分。
+Use `python3 -m benchmarks.audit` to recompute and verify the tables from the archives. After installing the simulator, add `--physics --workers 7` to execute every recorded program and compare each receipt and score.
 
-## 开发与接入
+## Implement RCL
 
-- [核心语法、调度与幂等](SPEC.md) 及 [人形部位约定](docs/HUMANOID.md) 定义 0.1 基础。0.2 在此基础上引入场景、世界坐标、路径和回合状态。
-- [程序 Schema](schemas/program.schema.json) 与 [能力树 Schema](schemas/tree.schema.json) 描述两版格式。参数范围与资源冲突还要经过运行时预检。
-- [适配器](rcl/sim/) 和 [一致性测试](tests/) 给出可执行的接口约定。新增动作请说明控制点、单位、坐标系、锁、完成条件与失败案例。
+- The [0.1 language](SPEC.md) and [humanoid profile](docs/HUMANOID.md) define the original grammar, scheduling and retry behavior. Version 0.2 adds scenes, world targets, waypoint paths and task outcomes.
+- The [program schema](schemas/program.schema.json) and [tree schema](schemas/tree.schema.json) describe wire formats. The host also checks bounds and resource conflicts.
+- See the [simulation adapters](rcl/sim/) and [contract tests](tests/). For each action, specify a control point, unit, frame, lock, completion condition and failure behavior.
 
-本仓库的 RCL 源码和规范采用 [Apache-2.0](LICENSE)。外部环境、模型、训练权重和机器人资产由安装脚本单独获取，遵循各自的许可。这里没有真机输出接口。
+The RCL source and specifications use [Apache-2.0](LICENSE). The setup script fetches the external environment, robot assets and policy weights separately. Their respective licenses apply.
