@@ -71,6 +71,11 @@ class Humanoid(Session):
                     low_m=self.controller.low.tolist(), high_m=self.controller.high.tolist(),
                     tolerance_m=0.05,
                 )
+                actions["path"] = _cap(
+                    "body", frame="world", max_points=8, min_segment_ms=100,
+                    low_m=self.controller.low.tolist(), high_m=self.controller.high.tolist(),
+                    max_via_error_m=0.18, tolerance_m=0.05,
+                )
             if pose:
                 for path in self.controller.fingers:
                     if path.startswith(hand + "."):
@@ -122,6 +127,7 @@ class Humanoid(Session):
         for i, group in enumerate(program["steps"]):
             durations = ([a["ms"] for a in group["do"]] if "do" in group
                          else [group["wait_ms"]])
+            durations.extend(p["ms"] for a in group.get("do", []) for p in a.get("points", []))
             if any(ms % 20 for ms in durations):
                 raise RCLError("TIME_GRID", "Use multiples of 20ms for HumanoidBench", step=i)
         for action in program["steps"][0].get("do", []):
@@ -140,6 +146,8 @@ class Humanoid(Session):
                 if np.any(target < self.controller.low) or np.any(target > self.controller.high):
                     raise RCLError("UNREACHABLE", "Relative endpoint outside policy workspace",
                                    step=step, target=path)
+        elif op == "path":
+            target = np.array(action["points"][-1]["position_m"])
         elif op == "reach":
             target = np.array(self._scene["objects"][action["ref"]]["position_m"]
                               if "ref" in action else action["position_m"])
@@ -180,6 +188,8 @@ class Humanoid(Session):
         if self.episode.done:
             raise RCLError("EPISODE_ENDED", "No more steps permitted", step=step)
         plans = [self._plan(a, step) for a in group.get("do", [])]
+        if plans and plans[0]["op"] == "path":
+            return self._execute_path(step, plans[0], result)
         duration = max((p["action"]["ms"] for p in plans), default=group.get("wait_ms"))
         standing = 0
         for i in range(duration // 20):
@@ -199,6 +209,42 @@ class Humanoid(Session):
             result["reports"].append(self._report(plan, step, standing, interrupted))
         if interrupted:
             raise RCLError("EPISODE_ENDED", "Environment ended during this step", step=step)
+
+    def _execute_path(self, step, plan, result):
+        # Re-anchor each line at its measured start. Only the last point has
+        # endpoint semantics. Each via point has a separate deviation limit.
+        measurements = []
+        points = plan["action"]["points"]
+        stopped = None
+        for index, point in enumerate(points):
+            start = self.u.robot.left_hand_position().copy()
+            end = np.array(point["position_m"])
+            count = point["ms"] // 20
+            for i in range(count):
+                intermediate = start + ((i + 1) / count) * (end - start)
+                self._tick([{**plan, "target": intermediate, "index": index}], i)
+                result["elapsed_ms"] += 20
+                if self.episode.done:
+                    break
+            actual = self.u.robot.left_hand_position().copy()
+            error = float(np.linalg.norm(actual - end))
+            measurements.append(dict(index=index, actual_m=actual.tolist(),
+                                     error_m=error, elapsed_ms=(i + 1) * 20))
+            if self.episode.done and (i+1 < count or index+1 < len(points)):
+                stopped = RCLError("EPISODE_ENDED", "Environment ended during path",
+                                   step=step, point=index)
+                break
+            if index+1 < len(points) and error > plan["cap"]["max_via_error_m"]:
+                stopped = RCLError("PATH_DEVIATION", "Missed via point", step=step, point=index)
+                break
+        self._refresh()
+        report = self._report(plan, step, 0, stopped is not None)
+        report["measurements"] = measurements
+        if stopped and stopped.detail["code"] == "PATH_DEVIATION":
+            report["status"] = "failed"
+        result["reports"].append(report)
+        if stopped:
+            raise stopped
 
     def _report(self, p, step, standing, interrupted):
         a, op, cap = p["action"], p["op"], p["cap"]

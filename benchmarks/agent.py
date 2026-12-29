@@ -14,8 +14,11 @@ CASES = {
 }
 
 
+PATH_CASES = {"push": ("recover", "packed", "guarded")}
+
+
 def config(task, variant):
-    if variant not in CASES[task]:
+    if variant not in CASES[task] and variant not in PATH_CASES.get(task, ()):
         raise ValueError(f"Unknown variant {task}/{variant}")
     return dict(
         profile=PROFILE if variant in ("fixed", "axis") else SCENE_PROFILE,
@@ -116,7 +119,15 @@ def programs(task, variant, tree, scene):
         fingers = any(n["path"] == "left.hand.index" for n in tree["nodes"])
         scene = yield motion_script(fingers)
     if task == "push":
-        yield from push(scene, variant)
+        if variant in ("packed", "guarded"):
+            from .paths import push_path
+            options = {}
+            if variant == "guarded" and tree["robot"] == "h1-push-v0":
+                # The H1 has no Shadow hand beyond its tracked site.
+                options = dict(lag=0.30, shift=0, travel=2100, radius=0.23, correction=0)
+            yield from push_path(scene, variant == "guarded", **options)
+        else:
+            yield from push(scene, variant)
         # The driver fills remaining ticks with monitored waits after the push.
         return
     while scene["remaining_ms"]:

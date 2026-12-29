@@ -48,7 +48,8 @@ def main():
     parser.add_argument("--profile", choices=(PROFILE, SCENE_PROFILE), default=SCENE_PROFILE)
     parser.add_argument("--compensate", action="store_true", help="Enable bounded integral correction")
     parser.add_argument("--json", action="store_true", help="Emit entire tree as JSON")
-    if not 0 <= (args := parser.parse_args()).seed < 2**32:
+    args = parser.parse_intermixed_args()
+    if not 0 <= args.seed < 2**32:
         parser.error("Seed must be in 0..4294967295")
     if (args.command in ("run", "check")) != bool(args.source):
         parser.error("Only run and check require a source file")

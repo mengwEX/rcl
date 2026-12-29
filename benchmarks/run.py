@@ -16,7 +16,7 @@ from rcl.language import PROFILE
 from rcl.sim import Humanoid
 from rcl.sim.backend import REVISION, ROBOTS, TASKS
 
-from .agent import CASES, config, header, programs
+from .agent import CASES, PATH_CASES, config, header, programs
 
 
 def evaluate(robot, variant):
@@ -65,7 +65,8 @@ def run_chunk(args):
 
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--tasks", nargs="+", choices=TASKS, default=list(TASKS))
+    parser.add_argument("--suite", choices=["initial", "paths"], default="initial")
+    parser.add_argument("--tasks", nargs="+", choices=TASKS)
     parser.add_argument("--robots", nargs="+", choices=ROBOTS, default=list(ROBOTS))
     parser.add_argument("--start", type=int, default=100)
     parser.add_argument("--count", type=int, default=50)
@@ -73,6 +74,10 @@ def parse_args():
     parser.add_argument("--out", type=Path, default=Path("runs/benchmark"))
     parser.add_argument("--resume", action="store_true", help="Reuse matching completed chunks")
     args = parser.parse_args()
+    args.cases = PATH_CASES if args.suite == "paths" else CASES
+    args.tasks = args.tasks or list(args.cases)
+    if any(t not in args.cases for t in args.tasks):
+        parser.error("Unsupported task in this suite")
     if args.start < 0 or args.count <= 0 or args.workers <= 0 or args.start + args.count > 2**32:
         parser.error("Invalid worker count or seed range")
     return args
@@ -88,12 +93,12 @@ def main():
     # Group resets to amortize MuJoCo model and policy loading.
     jobs = [(task, robot, variant, seeds[i:i + 10])
             for task, robot in itertools.product(args.tasks, args.robots)
-            for variant in CASES[task] for i in range(0, len(seeds), 10)]
+            for variant in args.cases[task] for i in range(0, len(seeds), 10)]
     total = sum(len(job[-1]) for job in jobs)
     # Atomic chunks survive interrupted workers. A change in agent/adapter code
     # invalidates the local cache. Resume never chooses between duplicate scores.
     root = Path(__file__).resolve().parents[1]
-    sources = sorted((root / "rcl").rglob("*.py")) + [root / "benchmarks/agent.py"]
+    sources = sorted((root / "rcl").rglob("*.py")) + [root / f"benchmarks/{name}.py" for name in ("agent", "paths")]
     fingerprint = hashlib.sha256(b"".join(path.read_bytes() for path in sources)).hexdigest()[:16]
     cache = args.out / ".chunks" / fingerprint
     cache.mkdir(parents=True, exist_ok=True)
@@ -123,7 +128,7 @@ def main():
     packages = ("mujoco", "gymnasium", "numpy", "torch", "dm-control", "jax", "scipy")
     meta = dict(
         humanoidbench=REVISION, workers=args.workers, start=args.start, count=args.count,
-        tasks=args.tasks, robots=args.robots, cases={t: CASES[t] for t in args.tasks},
+        tasks=args.tasks, robots=args.robots, suite=args.suite, cases={t: args.cases[t] for t in args.tasks},
         episodes=total, resumed_chunks=len(jobs)-len(pending), wall_seconds=round(time.monotonic() - start, 3),
         platform=platform.system(), python=platform.python_version(),
         packages={p: importlib.metadata.version(p) for p in packages},

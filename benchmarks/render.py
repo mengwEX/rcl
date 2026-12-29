@@ -67,6 +67,8 @@ def caption(plans):
     if len(plans) > 1:
         return ".parallel", f'Both hands  /  {a["direction"]}  {a["distance_m"]*100:.0f} cm'
     key = f'.{a["target"]}.{op}'
+    if op == "path":
+        return key, f'Point {p["index"]+1} / {len(a["points"])}   linear'
     if op == "reach":
         if "ref" in a:
             return key, f'{a["ref"]}   {a["ms"]}ms'

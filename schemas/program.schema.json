@@ -1,31 +1,32 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:rcl:humanoid:0.1:program",
-  "title": "RCL humanoid/0.1 compiled program",
+  "$id": "urn:rcl:humanoid:0.2:program",
+  "title": "RCL humanoid 0.1 and 0.2 program",
   "type": "object",
   "additionalProperties": false,
   "required": ["profile", "steps"],
   "properties": {
-    "profile": {"const": "humanoid/0.1"},
+    "profile": {"enum": ["humanoid/0.1", "humanoid/0.2"]},
     "steps": {
-      "type": "array", "minItems": 1, "maxItems": 32,
-      "items": {"oneOf": [
-        {
-          "type": "object", "additionalProperties": false,
-          "required": ["wait_ms"],
-          "properties": {"wait_ms": {"$ref": "#/$defs/ms"}}
-        },
-        {
-          "type": "object", "additionalProperties": false,
-          "required": ["do"],
-          "properties": {
-            "do": {
-              "type": "array", "minItems": 1, "maxItems": 4,
-              "items": {"$ref": "#/$defs/action"}
-            }
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["wait_ms"],
+            "properties": {"wait_ms": {"$ref": "#/$defs/ms"}}
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["do"],
+            "properties": {"do": {"type": "array", "minItems": 1, "maxItems": 4, "items": {"$ref": "#/$defs/action"}}}
           }
-        }
-      ]}
+        ]
+      }
     }
   },
   "$defs": {
@@ -54,21 +55,57 @@
             "op": {"const": "rotate"},
             "axis": {"enum": ["x", "y", "z"]},
             "angle_rad": {
-              "type": "number", "minimum": -3.141592653589793,
-              "maximum": 3.141592653589793, "not": {"const": 0}
+              "type": "number",
+              "minimum": -3.141592653589793,
+              "maximum": 3.141592653589793,
+              "not": {"const": 0}
             },
             "frame": {"$ref": "#/$defs/frame"}
           }
         },
         {
           "required": ["fraction"],
+          "properties": {"op": {"const": "curl"}, "fraction": {"type": "number", "minimum": 0, "maximum": 1}}
+        },
+        {"properties": {"op": {"const": "stand"}}},
+        {
+          "required": ["frame", "mode"],
           "properties": {
-            "op": {"const": "curl"},
-            "fraction": {"type": "number", "minimum": 0, "maximum": 1}
+            "op": {"const": "reach"},
+            "frame": {"const": "world"},
+            "mode": {"enum": ["track", "linear"]},
+            "ref": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+            "position_m": {"$ref": "#/$defs/xyz"}
+          },
+          "oneOf": [{"required": ["ref"]}, {"required": ["position_m"]}]
+        },
+        {
+          "required": ["frame", "points"],
+          "properties": {
+            "op": {"const": "path"},
+            "frame": {"const": "world"},
+            "points": {"type": "array", "minItems": 2, "maxItems": 8, "items": {"$ref": "#/$defs/waypoint"}}
           }
         }
       ],
       "unevaluatedProperties": false
+    },
+    "xyz": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+    "waypoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["position_m", "ms"],
+      "properties": {"position_m": {"$ref": "#/$defs/xyz"}, "ms": {"$ref": "#/$defs/ms"}}
+    }
+  },
+  "if": {"properties": {"profile": {"const": "humanoid/0.1"}}},
+  "then": {
+    "properties": {
+      "steps": {
+        "items": {
+          "properties": {"do": {"items": {"properties": {"op": {"enum": ["move", "step", "rotate", "curl"]}}}}}
+        }
+      }
     }
   }
 }

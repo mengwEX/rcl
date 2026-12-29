@@ -52,7 +52,7 @@ def main():
     parser.add_argument("--support", choices=SUPPORTS, default="both")
     parser.add_argument("--gain", type=float, default=1, help="Mock linear travel ratio 0..1")
     parser.add_argument("--json", action="store_true", help="Show full tree as JSON")
-    args = parser.parse_args()
+    args = parser.parse_intermixed_args()
     if (args.command == "tree") != (args.file is None):
         parser.error("Only tree takes no file")
     try:

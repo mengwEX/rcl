@@ -41,7 +41,7 @@ def budget(steps):
             actions = step["do"]
             if not 1 <= len(actions) <= MAX_WIDTH:
                 raise RCLError("BUDGET", "Expected 1..4 actions in a group", step=i)
-            count += len(actions)
+            count += sum(len(a["points"]) if a["op"] == "path" else 1 for a in actions)
             elapsed += max(a["ms"] for a in actions)
         else:
             count += 1
@@ -113,17 +113,40 @@ class _Parser:
         self.advance()
         return value
 
+    def xyz(self):
+        values = []
+        for _ in range(3):
+            values.append(self.quantity(LENGTH, signed=True))
+            self.take(",")
+        return values
+
+    def path(self, action):
+        self.take("world")
+        self.take(",")
+        points = []
+        while True:
+            final = self.token == "to" and bool(points)
+            self.take("to" if final else "via")
+            self.take("(")
+            point = {"position_m": self.xyz(), "ms": self.duration()}
+            self.take(")")
+            points.append(point)
+            if len(points) > 8:
+                self.fail("Paths have at most 8 points", "BUDGET")
+            if final:
+                break
+            self.take(",")
+        self.take(")")
+        action.update(frame="world", points=points, ms=sum(p["ms"] for p in points))
+        return action
+
     def reach(self, action):
         action["frame"] = "world"
         if NAME.fullmatch(self.token):
             action["ref"] = self.name()
         else:
-            xyz = []
-            for _ in range(3):
-                xyz.append(self.quantity(LENGTH, signed=True))
-                self.take(",")
+            action["position_m"] = self.xyz()
             self.take("world")
-            action["position_m"] = xyz
         self.take(",")
         action["mode"] = "track"
         if self.token == "linear":
@@ -155,6 +178,8 @@ class _Parser:
             action["frame"] = self.name(("body", "hand"))
         elif op == "curl":
             action["fraction"] = self.quantity({"%": 0.01})
+        elif self.profile == SCENE_PROFILE and op == "path":
+            return self.path(action)
         elif self.profile == SCENE_PROFILE and op == "reach":
             self.reach(action)
         elif self.profile != SCENE_PROFILE or op != "stand":

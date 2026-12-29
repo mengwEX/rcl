@@ -36,6 +36,17 @@ def check_group(actions, nodes, step, scene=None):
         elif op == "rotate":
             if abs(action["angle_rad"]) > cap["max_rad"]:
                 raise RCLError("LIMIT", "Angle exceeds max_rad", **where)
+        elif op == "path":
+            if not 2 <= len(action["points"]) <= cap["max_points"]:
+                raise RCLError("LIMIT", "Path length outside limits", **where)
+            if action["ms"] != sum(p["ms"] for p in action["points"]):
+                raise RCLError("LIMIT", "Path time differs from segment sum", **where)
+            for index, point in enumerate(action["points"]):
+                if point["ms"] < cap["min_segment_ms"]:
+                    raise RCLError("LIMIT", "Path segment too short", point=index, **where)
+                if not all(lo <= x <= hi for lo, x, hi in zip(
+                        cap["low_m"], point["position_m"], cap["high_m"])):
+                    raise RCLError("LIMIT", "Point outside workspace", point=index, **where)
         elif op == "reach":
             if action["mode"] not in cap["modes"]:
                 raise RCLError("UNSUPPORTED", "Unavailable trajectory mode", **where)

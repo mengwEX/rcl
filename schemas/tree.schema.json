@@ -1,20 +1,23 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:rcl:humanoid:0.1:tree",
-  "title": "RCL humanoid/0.1 body capability snapshot",
+  "$id": "urn:rcl:humanoid:0.2:tree",
+  "title": "RCL humanoid 0.1 and 0.2 tree",
   "type": "object",
   "additionalProperties": false,
   "required": ["profile", "robot", "snapshot", "nodes"],
   "properties": {
-    "profile": {"const": "humanoid/0.1"},
+    "profile": {"enum": ["humanoid/0.1", "humanoid/0.2"]},
     "robot": {"type": "string", "minLength": 1},
     "snapshot": {"type": "string", "minLength": 1},
     "nodes": {
-      "type": "array", "minItems": 1,
+      "type": "array",
+      "minItems": 1,
       "items": {"$ref": "#/$defs/node"},
       "contains": {"type": "object", "properties": {"path": {"const": "body"}}},
-      "minContains": 1, "maxContains": 1
-    }
+      "minContains": 1,
+      "maxContains": 1
+    },
+    "scene": {"$ref": "#/$defs/scene"}
   },
   "$defs": {
     "path": {"type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$"},
@@ -22,13 +25,15 @@
     "positive": {"type": "number", "exclusiveMinimum": 0},
     "ms": {"type": "integer", "minimum": 1, "maximum": 10000},
     "node": {
-      "type": "object", "additionalProperties": false,
+      "type": "object",
+      "additionalProperties": false,
       "required": ["path", "role", "state", "actions"],
       "properties": {
         "path": {"$ref": "#/$defs/path"},
         "role": {"enum": ["body", "side", "head", "torso", "arm", "hand", "finger", "thigh", "shin", "foot"]},
         "state": {
-          "type": "object", "additionalProperties": false,
+          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "position_m": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
             "orientation_xyzw": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}},
@@ -38,12 +43,16 @@
           }
         },
         "actions": {
-          "type": "object", "additionalProperties": false,
+          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "move": {"$ref": "#/$defs/translation"},
             "step": {"$ref": "#/$defs/translation"},
             "rotate": {"$ref": "#/$defs/rotation"},
-            "curl": {"$ref": "#/$defs/closure"}
+            "curl": {"$ref": "#/$defs/closure"},
+            "stand": {"$ref": "#/$defs/standCap"},
+            "reach": {"$ref": "#/$defs/reachCap"},
+            "path": {"$ref": "#/$defs/pathCap"}
           }
         }
       }
@@ -68,7 +77,9 @@
       "properties": {
         "frame": {"enum": ["body", "hand"]},
         "directions": {
-          "type": "array", "minItems": 1, "uniqueItems": true,
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
           "items": {"enum": ["forward", "back", "left", "right", "up", "down"]}
         },
         "max_m": {"$ref": "#/$defs/positive"},
@@ -96,6 +107,98 @@
         "tolerance_fraction": {"$ref": "#/$defs/positive"}
       },
       "unevaluatedProperties": false
+    },
+    "xyz": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+    "scene": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "frame",
+        "tick_ms",
+        "tick",
+        "remaining_ms",
+        "body_origin_m",
+        "body_yaw_rad",
+        "head_height_m",
+        "sites",
+        "objects"
+      ],
+      "properties": {
+        "frame": {"const": "world"},
+        "tick_ms": {"$ref": "#/$defs/ms"},
+        "tick": {"type": "integer", "minimum": 0},
+        "remaining_ms": {"type": "integer", "minimum": 0},
+        "body_origin_m": {"$ref": "#/$defs/xyz"},
+        "body_yaw_rad": {"type": "number"},
+        "head_height_m": {"type": "number"},
+        "sites": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/path"},
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["site", "position_m"],
+            "properties": {
+              "site": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+              "position_m": {"$ref": "#/$defs/xyz"}
+            }
+          }
+        },
+        "objects": {
+          "type": "object",
+          "propertyNames": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["role", "position_m"],
+            "properties": {"role": {"enum": ["target", "object"]}, "position_m": {"$ref": "#/$defs/xyz"}}
+          }
+        }
+      }
+    },
+    "standCap": {
+      "$ref": "#/$defs/capability",
+      "required": ["min_head_m", "min_upright", "settle_ms"],
+      "properties": {
+        "min_head_m": {"$ref": "#/$defs/positive"},
+        "min_upright": {"type": "number", "minimum": -1, "maximum": 1},
+        "settle_ms": {"$ref": "#/$defs/ms"}
+      },
+      "unevaluatedProperties": false
+    },
+    "reachCap": {
+      "$ref": "#/$defs/capability",
+      "required": ["frame", "low_m", "high_m", "tolerance_m", "modes"],
+      "properties": {
+        "frame": {"const": "world"},
+        "low_m": {"$ref": "#/$defs/xyz"},
+        "high_m": {"$ref": "#/$defs/xyz"},
+        "tolerance_m": {"$ref": "#/$defs/positive"},
+        "modes": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["track", "linear"]}}
+      },
+      "unevaluatedProperties": false
+    },
+    "pathCap": {
+      "$ref": "#/$defs/capability",
+      "required": ["frame", "low_m", "high_m", "tolerance_m", "max_points", "min_segment_ms", "max_via_error_m"],
+      "properties": {
+        "frame": {"const": "world"},
+        "low_m": {"$ref": "#/$defs/xyz"},
+        "high_m": {"$ref": "#/$defs/xyz"},
+        "tolerance_m": {"$ref": "#/$defs/positive"},
+        "max_points": {"type": "integer", "minimum": 2, "maximum": 8},
+        "min_segment_ms": {"$ref": "#/$defs/ms"},
+        "max_via_error_m": {"$ref": "#/$defs/positive"}
+      },
+      "unevaluatedProperties": false
     }
-  }
+  },
+  "if": {"properties": {"profile": {"const": "humanoid/0.1"}}},
+  "then": {
+    "not": {"required": ["scene"]},
+    "properties": {
+      "nodes": {"items": {"properties": {"actions": {"propertyNames": {"enum": ["move", "step", "rotate", "curl"]}}}}}
+    }
+  },
+  "else": {"required": ["scene"]}
 }
