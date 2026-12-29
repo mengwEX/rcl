@@ -6,6 +6,7 @@ from decimal import Decimal
 from typing import NoReturn
 
 PROFILE = "humanoid/0.1"
+SCENE_PROFILE = "humanoid/0.2"
 MAX_BYTES = 16_384
 MAX_ITEMS = 32
 MAX_WIDTH = 4
@@ -89,12 +90,12 @@ class _Parser:
             self.fail(f"Expected one of {', '.join(choices)}")
         return self.take()
 
-    def quantity(self, units):
+    def quantity(self, units, *, signed=False):
         match = QUANTITY.fullmatch(self.token)
         if not match or match[2] not in units:
             self.fail(f"Expected number with unit {', '.join(units)}", "UNIT")
         value = float(Decimal(match[1]) * Decimal(str(units[match[2]])))
-        if units is LENGTH and value <= 0:
+        if units is LENGTH and not signed and value <= 0:
             self.fail("Distance must be positive", "RANGE")
         if units is ANGLE and not 0 < abs(value) <= math.pi:
             self.fail("Expected a nonzero angle within ±180deg", "RANGE")
@@ -111,6 +112,24 @@ class _Parser:
             self.fail("Expected 1..10000ms", "RANGE")
         self.advance()
         return value
+
+    def reach(self, action):
+        action["frame"] = "world"
+        if NAME.fullmatch(self.token):
+            action["ref"] = self.name()
+        else:
+            xyz = []
+            for _ in range(3):
+                xyz.append(self.quantity(LENGTH, signed=True))
+                self.take(",")
+            self.take("world")
+            action["position_m"] = xyz
+        self.take(",")
+        action["mode"] = "track"
+        if self.token == "linear":
+            self.take("linear")
+            self.take(",")
+            action["mode"] = "linear"
 
     def action(self):
         path = [self.name()]
@@ -136,9 +155,12 @@ class _Parser:
             action["frame"] = self.name(("body", "hand"))
         elif op == "curl":
             action["fraction"] = self.quantity({"%": 0.01})
-        else:
+        elif self.profile == SCENE_PROFILE and op == "reach":
+            self.reach(action)
+        elif self.profile != SCENE_PROFILE or op != "stand":
             self.fail(f"Unknown operation {op!r}", "OP")
-        self.take(",")
+        if op not in ("reach", "stand"):
+            self.take(",")
         action["ms"] = self.duration()
         self.take(")")
         return action
@@ -167,15 +189,15 @@ class _Parser:
     def program(self):
         self.take("rcl")
         self.take("(")
-        if self.token != f'"{PROFILE}"':
-            self.fail(f'Expected "{PROFILE}"', "PROFILE")
-        self.take()
+        if self.token not in (f'"{PROFILE}"', f'"{SCENE_PROFILE}"'):
+            self.fail("Unknown RCL profile", "PROFILE")
+        self.profile = self.take()[1:-1]
         self.take(")")
         steps = [self.step()]
         while self.token:
             steps.append(self.step())
         budget(steps)
-        return {"profile": PROFILE, "steps": steps}
+        return {"profile": self.profile, "steps": steps}
 
 
 def compile_rcl(source):

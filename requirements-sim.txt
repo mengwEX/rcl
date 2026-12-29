@@ -1,0 +1,11 @@
+# Tested on Linux x86_64 with CPython 3.12. Simulation and CPU inference only.
+numpy==1.26.4
+scipy==1.13.1
+mujoco==3.1.6
+gymnasium==0.29.1
+dm-control==1.0.20
+jax[cpu]==0.4.28
+imageio==2.34.2
+jsonschema>=4.20,<5
+pillow>=10
+imageio-ffmpeg>=0.5

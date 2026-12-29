@@ -30,7 +30,7 @@ def print_tree(tree):
                 if key == "locks":
                     value = ["self" if lock == path else lock for lock in value]
                 if isinstance(value, list):
-                    value = ",".join(value)
+                    value = ",".join(map(str, value))
                 fields.append(f"{key}={value}")
             key = " ".join(fields)
             label = definitions.setdefault(key, len(definitions) + 1)

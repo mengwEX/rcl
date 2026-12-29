@@ -1,0 +1,77 @@
+"""Command-line control and a persistent JSON Lines tool interface."""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from ..__main__ import print_tree
+from ..language import PROFILE, SCENE_PROFILE
+from . import Humanoid
+from .backend import ROBOTS, TASKS
+
+
+def serve(robot, src, dst):
+    """Read exactly one JSON object per line. A malformed request never steps."""
+    for raw in src:
+        try:
+            request = json.loads(raw)
+            if not isinstance(request, dict):
+                raise ValueError("Expected a JSON object")
+            method = request["method"]
+            if method == "observe":
+                reply = robot.observe()
+            elif method == "scene":
+                reply = robot.scene()
+            elif method in ("check", "run"):
+                snap, code = request["snapshot"], request["source"]
+                if not isinstance(snap, str) or not isinstance(code, str):
+                    raise ValueError("Expected strings for snapshot and source")
+                if method == "check":
+                    reply = robot.check(snap, code)
+                else:
+                    reply = robot.run(request["request_id"], snap, code)
+            else:
+                raise ValueError("Unknown method")
+        except (KeyError, TypeError, ValueError) as exc:
+            reply = {"status": "rejected", "error": {"code": "INPUT", "message": str(exc)}}
+        print(json.dumps(reply, ensure_ascii=False, allow_nan=False), file=dst, flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=["tree", "check", "run", "serve"])
+    parser.add_argument("source", nargs="?", help="UTF-8 RCL file or - for stdin")
+    parser.add_argument("--robot", choices=ROBOTS, default="h1hand")
+    parser.add_argument("--task", choices=TASKS, default="reach")
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--profile", choices=(PROFILE, SCENE_PROFILE), default=SCENE_PROFILE)
+    parser.add_argument("--compensate", action="store_true", help="Enable bounded integral correction")
+    parser.add_argument("--json", action="store_true", help="Emit entire tree as JSON")
+    if not 0 <= (args := parser.parse_args()).seed < 2**32:
+        parser.error("Seed must be in 0..4294967295")
+    if (args.command in ("run", "check")) != bool(args.source):
+        parser.error("Only run and check require a source file")
+    with Humanoid(args.task, args.robot, args.seed, args.profile, args.compensate) as robot:
+        if args.command == "serve":
+            serve(robot, sys.stdin, sys.stdout)
+            return 0
+        tree = robot.observe()
+        if args.command == "tree":
+            if not args.json:
+                print_tree(tree)
+                print(json.dumps(robot.scene(), indent=2))
+                return 0
+            result = tree
+        else:
+            source = sys.stdin.read() if args.source == "-" else Path(args.source).read_text("utf-8")
+            if args.command == "check":
+                result = robot.check(tree["snapshot"], source)
+            else:
+                result = robot.run("cli", tree["snapshot"], source)
+        print(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False))
+        return {"rejected": 2, "failed": 3, "interrupted": 4}.get(result.get("status"), 0)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,12 @@
+// 先稳定站立，再同时抬起两只手，然后放下。
+rcl("humanoid/0.2")
+  .body.stand(2000ms)
+  .parallel(
+    left.hand.move(up, 10cm, body, 800ms),
+    right.hand.move(up, 10cm, body, 800ms)
+  )
+  .wait(400ms)
+  .parallel(
+    left.hand.move(down, 10cm, body, 800ms),
+    right.hand.move(down, 10cm, body, 800ms)
+  )

@@ -1,0 +1,230 @@
+"""One RCL session controlling an unmodified HumanoidBench episode."""
+
+from uuid import uuid4
+
+import numpy as np
+
+from ..language import DIRECTIONS, PROFILE, RCLError, SCENE_PROFILE
+from ..session import Session
+from . import backend
+from .metrics import Episode
+
+
+def _cap(lock, **options):
+    return dict(enabled=True, locks=[lock], min_ms=100, max_ms=10000, **options)
+
+
+class Humanoid(Session):
+    def __init__(self, task="reach", robot="h1hand", seed=0, profile=SCENE_PROFILE,
+                 compensate=False, balance=True, on_tick=None):
+        if profile not in (PROFILE, SCENE_PROFILE):
+            raise ValueError("Unsupported profile")
+        self.task, self.robot, self.profile = task, robot, profile
+        self.compensate, self.balance, self.on_tick = compensate, balance, on_tick
+        self.env = backend.create(robot, task)
+        self.u = self.env.unwrapped
+        self.reset(seed)
+
+    def reset(self, seed):
+        obs = backend.reset(self.env, seed)
+        self.episode = Episode(self.task, self.u, obs, seed, self.env.spec.max_episode_steps)
+        self.controller = (backend.StandController(self.u, self.balance) if self.task == "stand"
+                           else backend.ReachController(self.u, self.compensate))
+        self._bind(self._capabilities())
+        self._refresh()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        self.close()
+
+    def close(self):
+        self.env.close()
+
+    def _capabilities(self):
+        nodes = []
+
+        def add(path, role, **actions):
+            nodes.append(dict(path=path, role=role, state={}, actions=actions))
+
+        new = self.profile == SCENE_PROFILE
+        pose = self.task == "stand"
+        add("body", "body")
+        if new and pose and self.balance:
+            nodes[-1]["actions"]["stand"] = dict(
+                _cap("body"), min_ms=500, min_head_m=1.65, min_upright=0.9, settle_ms=200)
+        add("head", "head")
+        for side in ("left", "right"):
+            add(side, "side")
+            hand = f"{side}.hand"
+            add(hand, "hand")
+            actions = nodes[-1]["actions"]
+            if pose or side == "left":
+                actions["move"] = _cap(
+                    hand if pose else "body", directions=list(DIRECTIONS), frame="body",
+                    max_m=0.18 if pose else 4.0, tolerance_m=0.015 if pose else 0.05,
+                )
+            if new and not pose and side == "left":
+                actions["reach"] = _cap(
+                    "body", frame="world", modes=["track", "linear"],
+                    low_m=self.controller.low.tolist(), high_m=self.controller.high.tolist(),
+                    tolerance_m=0.05,
+                )
+            if pose:
+                for path in self.controller.fingers:
+                    if path.startswith(hand + "."):
+                        add(path, "finger", curl=_cap(
+                            path, min_fraction=0.0, max_fraction=1.0, tolerance_fraction=0.08))
+            add(f"{side}.foot", "foot")
+        return dict(profile=self.profile, robot=self.env.spec.id, snapshot=uuid4().hex, nodes=nodes)
+
+    def _refresh(self):
+        u, episode = self.u, self.episode
+        origin = u.data.body("pelvis").xpos
+        rotation = backend.horizontal_frame(u)
+        support = episode.support(u)
+        self._nodes["body"]["state"]["support"] = support
+        sites = {}
+        for side in ("left", "right"):
+            hand = f"{side}.hand"
+            site = u.data.site(side + "_hand").xpos
+            sites[hand] = dict(position_m=site.tolist(), site=side + "_hand")
+            self._nodes[hand]["state"]["position_m"] = (rotation.T @ (site - origin)).tolist()
+            self._nodes[side + ".foot"]["state"]["contact"] = support in (side, "both")
+        if self.task == "stand":
+            for path in self.controller.fingers:
+                self._nodes[path]["state"]["fraction"] = self.controller.closure(path)
+        objects = {}
+        if episode.goal is not None:
+            objects["goal"] = dict(role="target", position_m=episode.goal.tolist())
+        if episode.box is not None:
+            objects["box"] = dict(role="object", position_m=episode.box.tolist())
+        self._scene = dict(
+            frame="world", tick_ms=20, tick=episode.ticks,
+            remaining_ms=(episode.limit - episode.ticks) * 20 if not episode.done else 0,
+            body_origin_m=origin.tolist(), body_yaw_rad=float(np.arctan2(rotation[1, 0], rotation[0, 0])),
+            head_height_m=float(u.robot.head_height()), sites=sites, objects=objects,
+        )
+        if self.profile == SCENE_PROFILE:
+            self._tree["scene"] = self._scene
+
+    def scene(self):
+        """Also give 0.1 planners the identical external sensor measurements."""
+        from copy import deepcopy
+        return deepcopy(self._scene)
+
+    def _preflight(self, program, planned_ms):
+        if self.episode.done:
+            raise RCLError("EPISODE_ENDED", "Reset before starting another episode")
+        if planned_ms > self._scene["remaining_ms"]:
+            raise RCLError("BUDGET", "Program exceeds remaining episode time")
+        for i, group in enumerate(program["steps"]):
+            durations = ([a["ms"] for a in group["do"]] if "do" in group
+                         else [group["wait_ms"]])
+            if any(ms % 20 for ms in durations):
+                raise RCLError("TIME_GRID", "Use multiples of 20ms for HumanoidBench", step=i)
+        for action in program["steps"][0].get("do", []):
+            self._plan(action, 0)
+
+    def _plan(self, action, step):
+        op, path = action["op"], action["target"]
+        side = path.split(".")[0]
+        cap = self._nodes[path]["actions"][op]
+        start = np.array(self._scene["sites"][side + ".hand"]["position_m"]) if side != "body" else None
+        if op == "move":
+            rotation = backend.horizontal_frame(self.u)
+            delta = np.array(DIRECTIONS[action["direction"]]) * action["distance_m"]
+            target = start + rotation @ delta
+            if self.task != "stand":
+                if np.any(target < self.controller.low) or np.any(target > self.controller.high):
+                    raise RCLError("UNREACHABLE", "Relative endpoint outside policy workspace",
+                                   step=step, target=path)
+        elif op == "reach":
+            target = np.array(self._scene["objects"][action["ref"]]["position_m"]
+                              if "ref" in action else action["position_m"])
+        elif op == "curl":
+            start = self.controller.closure(path)
+            target = action["fraction"]
+        else:
+            target = cap["min_head_m"]
+        plan = dict(op=op, side=side, start=start, target=target, cap=cap, action=action)
+        if op == "move":
+            plan.update(rotation=rotation, delta=delta)
+        return plan
+
+    def _tick(self, plans, i):
+        c = self.controller
+        if self.task == "stand":
+            for p in plans:
+                f = min(1.0, (i + 1) * 20 / (p["action"]["ms"] * 0.7))
+                if p["op"] == "move":
+                    c.targets[p["side"]] = p["start"] + f * (p["target"] - p["start"])
+                elif p["op"] == "curl":
+                    c.curl(p["action"]["target"], p["start"] + f * (p["target"] - p["start"]))
+            command = c.command()
+        else:
+            target = c.target
+            if plans:
+                p = plans[0]  # Whole-body policy owns the root lock.
+                target = p["target"]
+                if p["action"].get("mode") == "linear":
+                    f = (i + 1) * 20 / p["action"]["ms"]
+                    target = p["start"] + f * (target - p["start"])
+            command = c.command(target)
+        self.episode.update(self.u, *self.env.step(command))
+        if self.on_tick is not None:
+            self.on_tick(self, plans)
+
+    def _execute_step(self, step, group, result):
+        if self.episode.done:
+            raise RCLError("EPISODE_ENDED", "No more steps permitted", step=step)
+        plans = [self._plan(a, step) for a in group.get("do", [])]
+        duration = max((p["action"]["ms"] for p in plans), default=group.get("wait_ms"))
+        standing = 0
+        for i in range(duration // 20):
+            self._tick(plans, i)
+            result["elapsed_ms"] += 20
+            if plans and plans[0]["op"] == "stand":
+                cap = plans[0]["cap"]
+                upright = (self.u.robot.head_height() >= cap["min_head_m"]
+                           and self.u.robot.torso_upright() >= cap["min_upright"]
+                           and self.episode.support(self.u) == "both")
+                standing = standing + 20 if upright else 0
+            if self.episode.done:
+                break
+        self._refresh()
+        interrupted = (i + 1) * 20 < duration
+        for plan in plans:
+            result["reports"].append(self._report(plan, step, standing, interrupted))
+        if interrupted:
+            raise RCLError("EPISODE_ENDED", "Environment ended during this step", step=step)
+
+    def _report(self, p, step, standing, interrupted):
+        a, op, cap = p["action"], p["op"], p["cap"]
+        if op == "stand":
+            goal, actual, unit = cap["settle_ms"], standing, "ms"
+            error, tolerance = max(0, goal - actual), 0
+        elif op == "curl":
+            goal, actual, unit = p["target"], self.controller.closure(a["target"]), "fraction"
+            error, tolerance = abs(actual - goal), cap["tolerance_fraction"]
+        else:
+            xyz = np.array(self._scene["sites"][a["target"]]["position_m"])
+            if op == "move":
+                goal, actual = p["delta"], p["rotation"].T @ (xyz - p["start"])
+            else:
+                goal, actual = p["target"], xyz
+            error = float(np.linalg.norm(actual - goal))
+            goal, actual = goal.tolist(), actual.tolist()
+            unit, tolerance = "m", cap["tolerance_m"]
+        status = "succeeded" if error <= tolerance and not interrupted else "failed"
+        if interrupted and self.profile == SCENE_PROFILE:
+            status = "interrupted"
+        return dict(step=step, action=a, goal=goal, actual=actual, unit=unit,
+                    error=error, tolerance=tolerance, status=status)
+
+    def _annotate(self, result):
+        if (self.profile == SCENE_PROFILE and result["status"] == "failed"
+                and result["error"]["code"] == "EPISODE_ENDED"):
+            result["status"] = "interrupted"
+        result["episode"] = self.episode.summary()

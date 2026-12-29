@@ -1,0 +1,14 @@
+// 在 stand 环境使用带灵巧手的 H1。
+rcl("humanoid/0.2")
+  .body.stand(2000ms)
+  .left.hand.move(up, 10cm, body, 800ms)
+  .parallel(
+    left.hand.index.curl(70%, 500ms),
+    left.hand.middle.curl(40%, 500ms)
+  )
+  .wait(600ms)
+  .parallel(
+    left.hand.index.curl(0%, 500ms),
+    left.hand.middle.curl(0%, 500ms)
+  )
+  .left.hand.move(down, 10cm, body, 800ms)

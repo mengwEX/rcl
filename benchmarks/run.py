@@ -1,0 +1,114 @@
+"""Reproducible paired episodes. Run with python -m benchmarks.run --help."""
+
+import argparse
+import gzip
+import importlib.metadata
+import itertools
+import json
+import multiprocessing as mp
+import os
+import platform
+import time
+from pathlib import Path
+
+from rcl.language import PROFILE
+from rcl.sim import Humanoid
+from rcl.sim.backend import REVISION, ROBOTS, TASKS
+
+from .agent import CASES, config, header, programs
+
+
+def evaluate(robot, variant):
+    """Give the planner scene measurements and capabilities only."""
+    tree = robot.observe()
+    scene = robot.scene()
+    initial = scene
+    planner = programs(robot.task, variant, tree, scene)
+    cmd = next(planner)
+    transcript = []
+    while True:
+        source = header(tree["profile"]) + cmd
+        snapshot = tree["snapshot"]
+        response = robot.run(f"batch-{len(transcript)}", snapshot, source)
+        if response["status"] == "rejected":
+            raise RuntimeError(f"{source} was rejected: {response['error']}")
+        if response["elapsed_ms"] <= 0:
+            raise RuntimeError("Episode made no progress")
+        # Keep the RCL result and task status separate, including terminal interrupts.
+        transcript.append(dict(source=source, result=response))
+        tree = robot.observe()
+        scene = robot.scene() if tree["profile"] == PROFILE else tree["scene"]
+        if not scene["remaining_ms"]:
+            break
+        try:
+            cmd = planner.send(scene)
+        except StopIteration:
+            cmd = f'.wait({min(10000, scene["remaining_ms"])}ms)'
+    stats = robot.episode.summary()
+    if stats["passed"] is None or sum(t["result"]["elapsed_ms"] for t in transcript) != stats["elapsed_ms"]:
+        raise RuntimeError("Incomplete benchmark episode")
+    return dict(robot=robot.robot, variant=variant, profile=robot.profile,
+                initial=initial, batches=transcript, stats=stats)
+
+
+def run_chunk(args):
+    task, robot, variant, seeds = args
+    results = []
+    with Humanoid(task, robot, seeds[0], **config(task, variant)) as sim:
+        for i, seed in enumerate(seeds):
+            if i:
+                sim.reset(seed)
+            results.append(evaluate(sim, variant))
+    return results
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--tasks", nargs="+", choices=TASKS, default=list(TASKS))
+    parser.add_argument("--robots", nargs="+", choices=ROBOTS, default=list(ROBOTS))
+    parser.add_argument("--start", type=int, default=100)
+    parser.add_argument("--count", type=int, default=50)
+    parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--out", type=Path, default=Path("runs/benchmark"))
+    args = parser.parse_args()
+    if args.start < 0 or args.count <= 0 or args.workers <= 0 or args.start + args.count > 2**32:
+        parser.error("Invalid worker count or seed range")
+    return args
+
+
+def main():
+    args = parse_args()
+    args.out.mkdir(exist_ok=True, parents=True)
+    for key in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+        os.environ[key] = "1"
+    start = time.monotonic()
+    seeds = list(range(args.start, args.start + args.count))
+    # Group resets to amortize MuJoCo model and policy loading.
+    jobs = [(task, robot, variant, seeds[i:i + 10])
+            for task, robot in itertools.product(args.tasks, args.robots)
+            for variant in CASES[task] for i in range(0, len(seeds), 10)]
+    total = sum(len(job[-1]) for job in jobs)
+    records = []
+    with mp.get_context("spawn").Pool(args.workers) as pool:
+        with gzip.open(args.out / "episodes.jsonl.gz", "wt", encoding="utf-8") as dst:
+            for rows in pool.imap(run_chunk, jobs):
+                records.extend(rows)
+                for record in rows:
+                    dst.write(json.dumps(record, allow_nan=False, separators=(",", ":")) + "\n")
+                print(f'{len(records)}/{total} {rows[0]["robot"]} {rows[0]["stats"]["task"]} '
+                      f'{rows[0]["variant"]} {sum(r["stats"]["passed"] for r in rows)}/{len(rows)}',
+                      flush=True)
+    packages = ("mujoco", "gymnasium", "numpy", "torch", "dm-control", "jax", "scipy")
+    meta = dict(
+        humanoidbench=REVISION, workers=args.workers, start=args.start, count=args.count,
+        tasks=args.tasks, robots=args.robots, cases={t: CASES[t] for t in args.tasks},
+        episodes=total, wall_seconds=round(time.monotonic() - start, 3),
+        platform=platform.system(), python=platform.python_version(),
+        packages={p: importlib.metadata.version(p) for p in packages},
+    )
+    (args.out / "manifest.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(meta, indent=2))
+
+
+if __name__ == "__main__":
+    main()

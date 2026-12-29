@@ -9,7 +9,7 @@ def _conflict(first, second):
             (second + ".").startswith(first + "."))
 
 
-def check_group(actions, nodes, step):
+def check_group(actions, nodes, step, scene=None):
     held = []
     for action in actions:
         path, op = action["target"], action["op"]
@@ -36,7 +36,18 @@ def check_group(actions, nodes, step):
         elif op == "rotate":
             if abs(action["angle_rad"]) > cap["max_rad"]:
                 raise RCLError("LIMIT", "Angle exceeds max_rad", **where)
-        elif not cap["min_fraction"] <= action["fraction"] <= cap["max_fraction"]:
+        elif op == "reach":
+            if action["mode"] not in cap["modes"]:
+                raise RCLError("UNSUPPORTED", "Unavailable trajectory mode", **where)
+            point = action.get("position_m")
+            if "ref" in action:
+                objects = (scene or {}).get("objects", {})
+                if action["ref"] not in objects:
+                    raise RCLError("NO_REFERENCE", "Unknown scene object", **where)
+                point = objects[action["ref"]]["position_m"]
+            if not all(lo <= x <= hi for lo, x, hi in zip(cap["low_m"], point, cap["high_m"])):
+                raise RCLError("LIMIT", "Target outside world workspace", **where)
+        elif op == "curl" and not cap["min_fraction"] <= action["fraction"] <= cap["max_fraction"]:
             raise RCLError("LIMIT", "Closure outside advertised range", **where)
         for lock in cap["locks"]:
             if any(_conflict(lock, other) for other in held):
@@ -52,5 +63,5 @@ def validate(program, tree):
     nodes = {node["path"]: node for node in tree["nodes"]}
     for i, step in enumerate(program["steps"]):
         if "do" in step:
-            check_group(step["do"], nodes, i)
+            check_group(step["do"], nodes, i, tree.get("scene"))
     return elapsed
