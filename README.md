@@ -1,68 +1,81 @@
 # RCL · Robot Control Language
 
-**让大模型拿遥控器。** RCL 给 Agent 一棵可查询的身体能力树，以及一组可以编成短脚本的元动作。首个规格是 **`humanoid/0.1` 人形机器人**，当前为开放讨论的草案。
+**让大模型拿遥控器。** RCL 把人形机器人的身体部位、场景物体和可执行的动作交给 Agent。模型读一次能力树，写一批短脚本。本地控制器负责平衡和跟踪，执行完返回实测值，模型再决定是否纠偏。
 
-假设你想让机器人向左看，抬起左手，再把左手食指尖往掌心侧移动 5 毫米。Agent 可以一次写完这段程序。
+RCL is an experimental action language for humanoid agents. Inspect a capability tree, check a bounded script and execute it over MCP or Python. Includes a MuJoCo adapter, 2,400 replayable HumanoidBench episodes and a ROS 2 recording. Simulation only.
+
+[操作录像](media/humanoid.mp4) · [测评数据](results/) · [实验设计](benchmarks/PROTOCOL.md) · [语言规范](SPEC.md) · [Apache-2.0](LICENSE)
+
+[![手动通过 MCP 操作 H1Hand 推箱子，蓝点为左手控制点，绿色为目标](media/mcp-805.gif)](media/mcp-805.mp4)
+
+**一次真实的协议交互**　上图是 [MCP 操作记录](results/manual/push-805.jsonl) 在 MuJoCo 中的回放。第 805 号种子，第一次推过了头，读回箱子位置后绕到另一侧推回。4 批脚本、4.88 秒仿真时间，箱子距目标从 13.06 cm 缩至 4.84 cm，得分 966.55，过关线 700。环境在首次入圈时结束，末条手部轨迹被中断。一次任务成功可以包含动作失败。
+
+## 像用浏览器一样操作身体
+
+| 浏览器 Agent | RCL |
+| --- | --- |
+| 读取无障碍树 | `observe()` 返回身体树、动作限制、传感器读数、场景和快照 |
+| 定位元素 | `left.hand` 选左手，`left.hand.index` 选食指，`goal` 引用场景目标 |
+| 点击、按键 | `move` 平移、`curl` 弯指、`stand` 稳定站立、`reach` 到点、`path` 经过多个途经点 |
+| 批量操作 | 点号串行，`parallel` 并行，`wait` 让本地控制器继续运行 |
+| 检查页面变化 | `check` 预检整批，`run` 回报目标、实测值、误差、动作状态与任务得分 |
+
+下面这批动作可在 H1Hand 的 Stand 环境运行。先稳住身体，同时抬起双手，再弯曲左手食指。
 
 ```rcl
-rcl("humanoid/0.1")
+rcl("humanoid/0.2")
+  .body.stand(2000ms)
   .parallel(
-    head.rotate(z, 15deg, body, 500ms),
-    left.hand.move(up, 8cm, body, 700ms)
+    left.hand.move(up, 10cm, body, 800ms),
+    right.hand.move(up, 10cm, body, 800ms)
   )
-  .left.hand.index.move(down, 5mm, hand, 250ms)
+  .left.hand.index.curl(70%, 500ms)
 ```
 
-头和手同时开始，两个动作都达标才动食指。这里的 `body` 指机器人自身，`hand` 指左手随动的局部坐标系。手翻过来以后，`hand` 的下方也会翻过来。整段计划用时 950 ms，模型只需提交一次。
+换到 Reach 环境，读取目标后可以直接写下面这句。适配器用上游单手策略控制全身，当前只暴露左手。手指、迈步等能力以每次实际返回的树为准。
 
-## 从 Browser Use 到 Robot Use
+```rcl
+rcl("humanoid/0.2").left.hand.reach(goal, 10000ms)
+```
 
-| 浏览器里的问题 | RCL 的答案 |
-| --- | --- |
-| 页面有哪些元素？ | `observe()` 返回身体能力树，列出部位、角色、状态、动作和限制 |
-| 要操作哪个元素？ | 用 `left.hand.index` 定位左手食指，用 `left.shin` 定位左小腿 |
-| 点哪里、按什么键？ | `move` 平移控制点，`rotate` 旋转部位，`curl` 设置闭合度，`step` 迈一步 |
-| 可以点击吗？ | 能力缺失、暂时禁用和参数越界有不同的错误码 |
-| 怎么一次操作多步？ | 点号串行，`parallel` 并行，`wait` 等待。每步由本地控制器验收 |
-| 页面有没有变化？ | 读回目标值、实测值、误差和新快照，再决定下一批 |
+## 在 WSL 或 Linux 上跑
 
-**可移植的单位是动作的含义。** 两家厂商都声明 `left.hand.move(up, 8cm, body, 700ms)` 时，就约定了同一控制点、方向、距离和时长。厂商各自决定如何求解关节轨迹、维持平衡和跟踪目标。夹爪可以支持整手闭合，不能独立动食指时就省略食指节点。调用方能在整批动作开始前发现差异。
-
-## 本地试用
-
-Python 3.10+，运行示例只用标准库。在项目根目录执行。
+在 x86_64、Python 3.12、CPU 环境验证。需要 Git，推荐安装 uv。脚本下载固定版本的 [HumanoidBench](https://github.com/carlosferrazza/humanoid-bench/tree/cb1189039151c8aadaaa987b442da54383c87fab) 和 CPU 依赖，首次运行请预留数 GB 空间。
 
 ```bash
-python3 -m rcl tree                                      # 读身体树
-python3 -m rcl tree --model grip --json                  # 完整能力与数值限制
-python3 -m rcl compile examples/greet.rcl                 # 查看编译结果
-python3 -m rcl check examples/greet.rcl --model grip     # 整批预检
-python3 -m rcl run examples/greet.rcl                     # 默认五指机型 dex
-python3 -m rcl run examples/finger.rcl                    # 独立手指
-python3 -m rcl run examples/shin.rcl --support right      # 右腿支撑的测试场景
-python3 -m rcl run examples/step.rcl                      # 交替迈步
-python3 -m examples.feedback                             # 根据新观测补偿一次
-python3 -m unittest discover -v
+git clone https://github.com/mengwEX/rcl.git
+cd rcl
+bash scripts/setup-sim.sh
+source .venv/bin/activate
+python -m rcl.sim tree --task stand
+python -m rcl.sim run examples/sim/gesture.rcl --task stand
+python -m benchmarks.replay --manual results/manual/push-805.jsonl
+python -m examples.mcp_operator --task push --seed 805
 ```
 
-`tree` 把重复的能力声明放在树下方。例如 `move#6` 引用本次输出的第 6 项能力，`locks=self` 代表锁定当前部位。脚本使用完整路径和动作名，省略编号。加 `--json` 能得到适配器使用的完整结构。测试中的两项 JSON Schema 检查需要可选的 `jsonschema>=4.10`，缺少时自动跳过。
+最后一条启动交互式 MCP 客户端，每行输入一个完整程序，Ctrl+D 退出。想直接让 Agent 接管，可用 `python -m rcl.sim.mcp_server --task push --seed 805` 作为 stdio 服务。每个进程维护一个回合，工具为 `rcl_observe`、`rcl_check`、`rcl_run`。
 
-再试一次 `python3 -m rcl check examples/finger.rcl --model grip`。预期在第 0 步收到 `NO_TARGET`，整批都不会执行。命令也可从 `-` 读取标准输入。退出码 0 表示成功，2 表示拒绝，3 表示执行中失败。
+只试语言可以跳过仿真安装。Python 3.10+ 在项目根目录运行 `python3 -m rcl tree` 与 `python3 -m rcl run examples/greet.rcl`。这两个命令使用 [0.1 MockRobot](docs/MOCK.md)，只验证协议。运行测试用 `python3 -m unittest discover -v`。
 
-### 误差怎么处理
+## 哪些改动有用
 
-`examples.feedback` 把模拟直线位移设成请求的 90%。Agent 计划抬手 80 mm 后闭手。实际只抬起 72 mm，超出这台虚拟机声明的 2 mm 容差，闭手被取消。示例重新读手的位置，单独请求剩下的 8 mm，最终距原目标 0.8 mm。它没有重放原程序，也没有假定下一次误差一定相同。
+在同一台 H1 的两种末端配置上各测了三项任务。下表是带灵巧手的 H1Hand，每种方法均为同一组 100 个种子的配对实验。
 
-**本仓库只运行内存中的模拟器。** 它验证语言、状态和回执，使用虚拟时间，不做动力学、碰撞、稳定性或真实接触仿真，也没有真机输出。各个 CLI 进程独立，连续观测和重试请使用同一个 [MockRobot 对象](examples/feedback.py)。
+| 实验 | 通过回合 | 另外观察到的变化 |
+| --- | --- | --- |
+| Stand，固定关节目标 → 踝部反馈 | 0 → 100 | 加入双手和手指动作后仍全过，1,000 次手部位移的平均误差 4.29 mm |
+| Reach，逐轴移动 → 引用目标 | 39 → 99 | 每回合从 20 批减至 2 批。开启局部补偿后，目标 5 cm 内的时间占比从 64.16% 增至 88.86% |
+| Push，直接推 → 分段接近 → 观测后补推 | 25 → 36 → 54 | 排除初始就在目标内的场景，且要求采样到手或前臂接触，补推通过 51/97 |
+| Push，逐点提交 → 合并为 `path` | 68 → 68 | **另取 100 个种子**，逐场成败相同，平均 7.94 → 3.07 批 |
 
-## 规范与实现
+前 3 行使用种子 100–199，最后一行使用 300–399，不能跨行把 54 到 68 归因于路径合并。全部 2,400 回合都由固定脚本读取仿真真值完成，独立的 MCP 操作示例不计入。没有测语言模型推理速度、视觉识别或真机迁移。两种配置共享 H1 机身，跨厂商兼容性仍待验证。
 
-| 想做什么 | 从这里开始 |
-| --- | --- |
-| 实现解析器、编排器或 Agent 工具 | [语言与执行规范](SPEC.md) |
-| 为一台人形机器人声明能力 | [人形规格与适配要求](docs/HUMANOID.md) |
-| 让模型生成可检查的脚本 | [Agent 提示词与交互示例](docs/AGENT.md) |
-| 对接机器可读格式 | [程序 Schema](schemas/program.schema.json) · [能力树 Schema](schemas/tree.schema.json) |
-| 验证另一个实现 | [示例脚本](examples/) · [一致性测试](tests/) · [Python 参考实现](rcl/) |
+[首轮汇总与置信区间](results/holdout/summary.csv) · [路径实验](results/paths/summary.csv) · [ROS 2 离线回放包](results/ros/push-102/) · [规划器源码](benchmarks/agent.py)
 
-新动作提案应说明目标部位、控制点、单位、适用坐标系、资源冲突、完成条件和失败示例。后续形态可以复用语言及执行协议，各自发布带版本的身体规格。草案采用 [Apache-2.0](LICENSE)。
+## 开发与接入
+
+- [核心语法、调度与幂等](SPEC.md) 及 [人形部位约定](docs/HUMANOID.md) 定义 0.1 基础。0.2 在此基础上引入场景、世界坐标、路径和回合状态。
+- [程序 Schema](schemas/program.schema.json) 与 [能力树 Schema](schemas/tree.schema.json) 描述两版格式。参数范围与资源冲突还要经过运行时预检。
+- [适配器](rcl/sim/) 和 [一致性测试](tests/) 给出可执行的接口约定。新增动作请说明控制点、单位、坐标系、锁、完成条件与失败案例。
+
+本仓库的 RCL 源码和规范采用 [Apache-2.0](LICENSE)。外部环境、模型、训练权重和机器人资产由安装脚本单独获取，遵循各自的许可。这里没有真机输出接口。

@@ -50,15 +50,17 @@ class ContractTests(unittest.TestCase):
                             self.assertEqual(cap["locks"], ["body"])
 
     def test_documented_scripts(self):
-        for name in ("README.md", "SPEC.md", "docs/HUMANOID.md", "docs/AGENT.md"):
+        for name in ("README.md", "SPEC.md", "docs/HUMANOID.md", "docs/AGENT.md", "docs/MOCK.md"):
             sources = blocks(name, "rcl")
             self.assertTrue(sources)
             for source in sources:
                 with self.subTest(source=source):
+                    if compile_rcl(source)["profile"] == "humanoid/0.2":
+                        continue  # Exercised in the optional physics tests.
                     robot = MockRobot(support="right" if ".shin." in source else "both")
                     result = robot.run("test", robot.observe()["snapshot"], source)
                     self.assertEqual(result["status"], "succeeded")
-                    if name == "README.md":
+                    if name == "docs/MOCK.md":
                         self.assertEqual(result["elapsed_ms"], 950)
 
     def test_documented_json(self):
@@ -112,7 +114,7 @@ class SchemaTests(unittest.TestCase):
 
     def test_program_schema(self):
         validator = self.validator("program")
-        for path in (ROOT / "examples").glob("*.rcl"):
+        for path in (ROOT / "examples").rglob("*.rcl"):
             program = compile_rcl(path.read_text(encoding="utf-8"))
             validator.validate(program)
             program["steps"][0]["do"][0]["torque"] = 42

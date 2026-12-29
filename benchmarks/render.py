@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from rcl.sim import Humanoid
 
-from .agent import config
+from .agent import case, config
 from .run import evaluate
 
 W, H, FPS = 1280, 720, 25
@@ -166,11 +166,16 @@ class Recorder:
             frame.save(self.still[1])
 
 
-def render(cases, path, seconds, still=None):
+def video_writer(path):
     output = imageio_ffmpeg.write_frames(
         str(path), (W,H), fps=FPS, codec="libx264", quality=8, macro_block_size=1,
         output_params=["-threads", "3", "-movflags", "+faststart"])
     output.send(None)
+    return output
+
+
+def render(cases, path, seconds, still=None):
+    output = video_writer(path)
     try:
         for robot, task, variant, seed in cases:
             with Humanoid(task, robot, seed, **config(task, variant)) as sim:
@@ -186,11 +191,6 @@ def render(cases, path, seconds, still=None):
                     recorder.close()
     finally:
         output.close()
-
-
-def case(arg):
-    robot, task, variant, seed = arg.split("/")
-    return robot, task, variant, int(seed)
 
 
 if __name__ == "__main__":

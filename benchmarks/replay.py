@@ -3,15 +3,14 @@
 import argparse
 import gzip
 import json
-from contextlib import nullcontext
+from contextlib import ExitStack
 from pathlib import Path
 
 import numpy as np
 
 from rcl.sim import Humanoid
 
-from .agent import config
-from .render import case
+from .agent import case, config
 
 
 def lookup(folder, selection):
@@ -117,12 +116,59 @@ def verify_bag(path, record):
     return dict(counts)
 
 
-def replay(record, bag=None):
+def from_mcp(path):
+    """Read a single examples.mcp_operator log. Preserve unsuccessful motions."""
+    with path.open(encoding="utf-8") as src:
+        rows = [json.loads(line) for line in src]
+    if not rows or rows[0]["tool"] != "rcl_observe":
+        raise ValueError("Expected a fresh operator log beginning with rcl_observe")
+    first = rows[0]["result"]
+    if first["scene"]["tick"]:
+        raise ValueError("Replay requires the original reset")
+    batches = []
+    snapshot = first["snapshot"]
+    for row in rows:
+        if row["tool"] != "rcl_run":
+            continue
+        args, reply = row["args"], row["result"]
+        if not (args["snapshot"] == reply["before"] == snapshot and
+                args["request_id"] == reply["request_id"]):
+            raise ValueError("MCP log contains a session gap")
+        batches.append(dict(source=args["source"], result=reply))
+        snapshot = reply["after"]
+    if not batches:
+        raise ValueError("No rcl_run in log")
+    return dict(robot=first["robot"].split("-")[0], variant="manual", profile=first["profile"],
+                initial=first["scene"], batches=batches, stats=batches[-1]["result"]["episode"],
+                compensate=rows[0].get("compensate", False))
+
+
+def replay(record, bag=None, video=None):
     s = record["stats"]
-    with Humanoid(s["task"], record["robot"], s["seed"], **config(s["task"], record["variant"])) as sim:
-        with (Rosbag(bag, sim) if bag else nullcontext()) as sink:
-            if sink:
-                sim.on_tick = sink.tick
+    variant = record["variant"]
+    options = (dict(profile=record["profile"], compensate=record["compensate"])
+               if variant == "manual" else config(s["task"], variant))
+    if video:
+        from .render import FPS, Recorder, video_writer
+
+    with Humanoid(s["task"], record["robot"], s["seed"], **options) as sim:
+        if sim.scene() != record["initial"]:
+            raise ValueError("Initial scene differs from the recording")
+        with ExitStack() as stack:
+            sink = stack.enter_context(Rosbag(bag, sim)) if bag else None
+            if video:
+                output = video_writer(video)
+                stack.callback(output.close)
+                recorder = Recorder(sim, variant, output, 20)
+                stack.callback(recorder.close)
+
+            def on_tick(robot, plans):
+                if sink:
+                    sink.tick(robot, plans)
+                if video:
+                    recorder(robot, plans)
+
+            sim.on_tick = on_tick if bag or video else None
             for batch in record["batches"]:
                 source, archived = batch["source"], batch["result"]
                 if sink:
@@ -134,6 +180,11 @@ def replay(record, bag=None):
                 for field in ("status", "elapsed_ms", "reports", "error", "episode"):
                     if reply.get(field) != archived.get(field):
                         raise ValueError(f"Replay diverged at {archived['request_id']} / {field}")
+            if sim.episode.summary() != s:
+                raise ValueError("Final score differs from the recording")
+            if video and recorder.last:
+                for _ in range(FPS // 2):
+                    output.send(recorder.last.tobytes())
     if bag:
         print(json.dumps(verify_bag(bag, record), indent=2))
     return s
@@ -141,8 +192,12 @@ def replay(record, bag=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("episode", type=case, help="robot/task/variant/seed")
+    choice = parser.add_mutually_exclusive_group(required=True)
+    choice.add_argument("episode", nargs="?", type=case, help="robot/task/variant/seed")
+    choice.add_argument("--manual", type=Path, help="Replay an MCP operator JSONL log")
+    parser.add_argument("--video", type=Path, help="Render to an MP4 file using EGL")
     parser.add_argument("--from-dir", type=Path, default=Path("results/holdout"))
     parser.add_argument("--bag", type=Path, help="New directory for a verified rosbag2 recording")
     args = parser.parse_args()
-    print(json.dumps(replay(lookup(args.from_dir, args.episode), args.bag), indent=2))
+    recording = from_mcp(args.manual) if args.manual else lookup(args.from_dir, args.episode)
+    print(json.dumps(replay(recording, args.bag, args.video), indent=2))

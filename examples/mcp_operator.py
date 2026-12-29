@@ -10,6 +10,9 @@ from mcp import Client, StdioServerParameters
 
 
 async def operate(args):
+    if args.log:
+        args.log.parent.mkdir(parents=True, exist_ok=True)
+        args.log.touch(exist_ok=False)
     params = StdioServerParameters(command=sys.executable, args=[
         "-m", "rcl.sim.mcp_server", "--task", args.task, "--robot", args.robot,
         "--seed", str(args.seed), *(["--compensate"] if args.compensate else []),
@@ -24,8 +27,10 @@ async def operate(args):
             payload = response.structured_content
             if args.log:
                 with args.log.open("a", encoding="utf-8") as f:
-                    f.write(json.dumps({"tool": name, "args": kwargs, "result": payload},
-                                       allow_nan=False) + "\n")
+                    row = {"tool": name, "args": kwargs, "result": payload}
+                    if not i and name == "rcl_observe" and args.compensate:
+                        row["compensate"] = True
+                    f.write(json.dumps(row, allow_nan=False) + "\n")
             return payload
 
         i = 0

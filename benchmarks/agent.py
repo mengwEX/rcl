@@ -17,6 +17,11 @@ CASES = {
 PATH_CASES = {"push": ("recover", "packed", "guarded")}
 
 
+def case(arg):
+    robot, task, variant, seed = arg.split("/")
+    return robot, task, variant, int(seed)
+
+
 def config(task, variant):
     if variant not in CASES[task] and variant not in PATH_CASES.get(task, ()):
         raise ValueError(f"Unknown variant {task}/{variant}")
