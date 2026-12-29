@@ -143,6 +143,25 @@ def from_mcp(path):
                 compensate=rows[0].get("compensate", False))
 
 
+def compare(sim, record, sink=None):
+    """Verify every accepted batch, including any failure and interruption."""
+    if sim.scene() != record["initial"]:
+        raise ValueError("Initial scene differs from the recording")
+    for batch in record["batches"]:
+        source, archived = batch["source"], batch["result"]
+        if sink:
+            sink.text("source", source, sim)
+        reply = sim.run(archived["request_id"], sim.observe()["snapshot"], source)
+        if sink:
+            sink.text("receipt", json.dumps(reply, allow_nan=False), sim)
+        # Snapshot tokens are intentionally unique to the new session.
+        for field in ("status", "elapsed_ms", "reports", "error", "episode"):
+            if reply.get(field) != archived.get(field):
+                raise ValueError(f"Replay diverged at {archived['request_id']} / {field}")
+    if sim.episode.summary() != record["stats"]:
+        raise ValueError("Final score differs from the recording")
+
+
 def replay(record, bag=None, video=None):
     s = record["stats"]
     variant = record["variant"]
@@ -152,8 +171,6 @@ def replay(record, bag=None, video=None):
         from .render import FPS, Recorder, video_writer
 
     with Humanoid(s["task"], record["robot"], s["seed"], **options) as sim:
-        if sim.scene() != record["initial"]:
-            raise ValueError("Initial scene differs from the recording")
         with ExitStack() as stack:
             sink = stack.enter_context(Rosbag(bag, sim)) if bag else None
             if video:
@@ -169,19 +186,7 @@ def replay(record, bag=None, video=None):
                     recorder(robot, plans)
 
             sim.on_tick = on_tick if bag or video else None
-            for batch in record["batches"]:
-                source, archived = batch["source"], batch["result"]
-                if sink:
-                    sink.text("source", source, sim)
-                reply = sim.run(archived["request_id"], sim.observe()["snapshot"], source)
-                if sink:
-                    sink.text("receipt", json.dumps(reply, allow_nan=False), sim)
-                # Snapshot tokens are intentionally unique to the new session.
-                for field in ("status", "elapsed_ms", "reports", "error", "episode"):
-                    if reply.get(field) != archived.get(field):
-                        raise ValueError(f"Replay diverged at {archived['request_id']} / {field}")
-            if sim.episode.summary() != s:
-                raise ValueError("Final score differs from the recording")
+            compare(sim, record, sink)
             if video and recorder.last:
                 for _ in range(FPS // 2):
                     output.send(recorder.last.tobytes())

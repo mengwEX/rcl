@@ -150,8 +150,9 @@ def write_csv(path, rows):
         writer.writerows(rows)
 
 
-def analyze(folder):
-    records = read(folder)
+def analyze(folder, *, records=None):
+    if records is None:
+        records = read(folder)
     groups, by_task = defaultdict(list), defaultdict(list)
     for row in records:
         key = (row["robot"], row["stats"]["task"], row["variant"])
@@ -175,8 +176,6 @@ def analyze(folder):
     write_csv(folder / "summary.csv", stats)
     if diffs:
         write_csv(folder / "paired.csv", diffs)
-    elif (folder / "paired.csv").is_file():
-        (folder / "paired.csv").unlink()
     return stats
 
 

@@ -1,0 +1,4 @@
+robot,task,variant,profile,n,passed,pass_pct,ci95_low,ci95_high,mean_return,mean_calls,mean_source_bytes,failed_calls,interrupted_calls,low_head,routine_passes,move_count,move_mean_mm,move_p95_mm
+h1hand,stand,portable,humanoid/0.2,100,100,100.0,96.3,100.0,983.69,3,583,0,0,0,100,1000,4.3,5.376
+h1,stand,portable,humanoid/0.2,100,100,100.0,96.3,100.0,947.45,3,583,0,0,0,100,1000,0.765,1.851
+g1,stand,portable,humanoid/0.2,100,100,100.0,96.3,100.0,974.02,3,583,0,0,0,100,1000,1.198,1.767

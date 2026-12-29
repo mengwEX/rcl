@@ -3,9 +3,9 @@
 import math
 from uuid import uuid4
 
-from .session import Session
 from .humanoid import FINGERS, make_tree
 from .language import DIRECTIONS
+from .session import Session
 
 
 def _product(q, p):

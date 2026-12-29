@@ -1,0 +1,35 @@
+{
+  "humanoidbench": "cb1189039151c8aadaaa987b442da54383c87fab",
+  "workers": 7,
+  "start": 500,
+  "count": 100,
+  "tasks": [
+    "stand"
+  ],
+  "robots": [
+    "h1hand",
+    "h1",
+    "g1"
+  ],
+  "suite": "portable",
+  "cases": {
+    "stand": [
+      "portable"
+    ]
+  },
+  "episodes": 300,
+  "resumed_chunks": 0,
+  "wall_seconds": 44.475,
+  "platform": "Linux",
+  "python": "3.12.3",
+  "packages": {
+    "mujoco": "3.1.6",
+    "gymnasium": "0.29.1",
+    "numpy": "1.26.4",
+    "torch": "2.8.0+cpu",
+    "dm-control": "1.0.20",
+    "jax": "0.4.28",
+    "scipy": "1.13.1"
+  },
+  "fingerprint": "8edba9db1e0a73ce"
+}
