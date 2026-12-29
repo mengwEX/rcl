@@ -1,0 +1,56 @@
+"""Validate compiler output against a trusted capability snapshot."""
+
+from .language import RCLError, budget
+
+
+def _conflict(first, second):
+    return (first == "body" or second == "body" or
+            (first + ".").startswith(second + ".") or
+            (second + ".").startswith(first + "."))
+
+
+def check_group(actions, nodes, step):
+    held = []
+    for action in actions:
+        path, op = action["target"], action["op"]
+        node = nodes.get(path)
+        where = {"step": step, "target": path, "op": op}
+        if node is None:
+            raise RCLError("NO_TARGET", f"No node {path}", **where)
+        cap = node["actions"].get(op)
+        if cap is None:
+            raise RCLError("UNSUPPORTED", f"{path} does not support {op}", **where)
+        if not cap["enabled"]:
+            raise RCLError("DISABLED", cap["reason"], **where)
+        if "frame" in action and action["frame"] != cap["frame"]:
+            raise RCLError("FRAME", f'Expected frame {cap["frame"]}', **where)
+        if "direction" in action and action["direction"] not in cap["directions"]:
+            raise RCLError("DIRECTION", "Direction unavailable", **where)
+        if "axis" in action and action["axis"] not in cap["axes"]:
+            raise RCLError("AXIS", "Axis unavailable", **where)
+        if not cap["min_ms"] <= action["ms"] <= cap["max_ms"]:
+            raise RCLError("LIMIT", "Duration outside advertised range", **where)
+        if op in ("move", "step"):
+            if action["distance_m"] > cap["max_m"]:
+                raise RCLError("LIMIT", "Distance exceeds max_m", **where)
+        elif op == "rotate":
+            if abs(action["angle_rad"]) > cap["max_rad"]:
+                raise RCLError("LIMIT", "Angle exceeds max_rad", **where)
+        elif not cap["min_fraction"] <= action["fraction"] <= cap["max_fraction"]:
+            raise RCLError("LIMIT", "Closure outside advertised range", **where)
+        for lock in cap["locks"]:
+            if any(_conflict(lock, other) for other in held):
+                raise RCLError("CONFLICT", f"Resource conflict on {lock}", **where)
+        held.extend(cap["locks"])
+
+
+def validate(program, tree):
+    """Check the entire batch before dispatching anything."""
+    if program["profile"] != tree["profile"]:
+        raise RCLError("PROFILE", "Profile mismatch")
+    elapsed = budget(program["steps"])
+    nodes = {node["path"]: node for node in tree["nodes"]}
+    for i, step in enumerate(program["steps"]):
+        if "do" in step:
+            check_group(step["do"], nodes, i)
+    return elapsed

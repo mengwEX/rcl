@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rcl:humanoid:0.1:program",
+  "title": "RCL humanoid/0.1 compiled program",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["profile", "steps"],
+  "properties": {
+    "profile": {"const": "humanoid/0.1"},
+    "steps": {
+      "type": "array", "minItems": 1, "maxItems": 32,
+      "items": {"oneOf": [
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["wait_ms"],
+          "properties": {"wait_ms": {"$ref": "#/$defs/ms"}}
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["do"],
+          "properties": {
+            "do": {
+              "type": "array", "minItems": 1, "maxItems": 4,
+              "items": {"$ref": "#/$defs/action"}
+            }
+          }
+        }
+      ]}
+    }
+  },
+  "$defs": {
+    "ms": {"type": "integer", "minimum": 1, "maximum": 10000},
+    "frame": {"enum": ["body", "hand"]},
+    "action": {
+      "type": "object",
+      "required": ["op", "target", "ms"],
+      "properties": {
+        "target": {"type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$"},
+        "ms": {"$ref": "#/$defs/ms"}
+      },
+      "oneOf": [
+        {
+          "required": ["direction", "distance_m", "frame"],
+          "properties": {
+            "op": {"enum": ["move", "step"]},
+            "direction": {"enum": ["forward", "back", "left", "right", "up", "down"]},
+            "distance_m": {"type": "number", "exclusiveMinimum": 0},
+            "frame": {"$ref": "#/$defs/frame"}
+          }
+        },
+        {
+          "required": ["axis", "angle_rad", "frame"],
+          "properties": {
+            "op": {"const": "rotate"},
+            "axis": {"enum": ["x", "y", "z"]},
+            "angle_rad": {
+              "type": "number", "minimum": -3.141592653589793,
+              "maximum": 3.141592653589793, "not": {"const": 0}
+            },
+            "frame": {"$ref": "#/$defs/frame"}
+          }
+        },
+        {
+          "required": ["fraction"],
+          "properties": {
+            "op": {"const": "curl"},
+            "fraction": {"type": "number", "minimum": 0, "maximum": 1}
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    }
+  }
+}

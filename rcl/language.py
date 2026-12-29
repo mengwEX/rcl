@@ -1,0 +1,184 @@
+"""Parser for the bounded RCL text format. No host-language evaluation."""
+
+import math
+import re
+from decimal import Decimal
+from typing import NoReturn
+
+PROFILE = "humanoid/0.1"
+MAX_BYTES = 16_384
+MAX_ITEMS = 32
+MAX_WIDTH = 4
+MAX_MS = 10_000
+DIRECTIONS = {
+    "forward": (1, 0, 0), "back": (-1, 0, 0),
+    "left": (0, 1, 0), "right": (0, -1, 0),
+    "up": (0, 0, 1), "down": (0, 0, -1),
+}
+LENGTH = {"m": 1, "cm": 0.01, "mm": 0.001}
+ANGLE = {"rad": 1, "deg": math.pi / 180}
+TOKEN = re.compile(
+    r'[ \r\t\n]+|//[^\r\n]*|"[a-z0-9./_]+"|[a-z][a-z0-9_]*|'
+    r'-?[0-9]+(?:\.[0-9]+)?(?:[a-z]+|%)?|[.,()]'
+)
+NAME = re.compile(r"[a-z][a-z0-9_]*")
+QUANTITY = re.compile(r"(-?[0-9]{1,6}(?:\.[0-9]{1,6})?)([a-z]+|%)")
+
+
+class RCLError(ValueError):
+    """Structured diagnostic shared by the parser, checker and mock runtime."""
+
+    def __init__(self, code, message, **where):
+        super().__init__(message)
+        self.detail = {"code": code, "message": message, **where}
+
+
+def budget(steps):
+    count = elapsed = 0
+    for i, step in enumerate(steps):
+        if "do" in step:
+            actions = step["do"]
+            if not 1 <= len(actions) <= MAX_WIDTH:
+                raise RCLError("BUDGET", "Expected 1..4 actions in a group", step=i)
+            count += len(actions)
+            elapsed += max(a["ms"] for a in actions)
+        else:
+            count += 1
+            elapsed += step["wait_ms"]
+        if count > MAX_ITEMS or elapsed > MAX_MS:
+            raise RCLError("BUDGET", "Exceeded 32 items or 10000 ms", step=i)
+    return elapsed
+
+
+class _Parser:
+    def __init__(self, source):
+        self.source = source
+        self.offset = 0
+        self.advance()
+
+    def fail(self, message, code="SYNTAX") -> NoReturn:
+        line = self.source.count("\n", 0, self.start) + 1
+        col = self.start - self.source.rfind("\n", 0, self.start)
+        raise RCLError(code, message, line=line, column=col)
+
+    def advance(self):
+        while True:
+            self.start = self.offset
+            if self.start == len(self.source):
+                self.token = ""
+                return
+            match = TOKEN.match(self.source, self.start)
+            if not match:
+                self.fail("Unexpected character")
+            self.offset = match.end()
+            self.token = match.group()
+            if not self.token.isspace() and not self.token.startswith("//"):
+                return
+
+    def take(self, expected=None):
+        value = self.token
+        if expected is not None and value != expected:
+            self.fail(f"Expected {expected!r}, got {value or 'EOF'!r}")
+        self.advance()
+        return value
+
+    def name(self, choices=None):
+        if not NAME.fullmatch(self.token):
+            self.fail("Expected an identifier")
+        if choices is not None and self.token not in choices:
+            self.fail(f"Expected one of {', '.join(choices)}")
+        return self.take()
+
+    def quantity(self, units):
+        match = QUANTITY.fullmatch(self.token)
+        if not match or match[2] not in units:
+            self.fail(f"Expected number with unit {', '.join(units)}", "UNIT")
+        value = float(Decimal(match[1]) * Decimal(str(units[match[2]])))
+        if units is LENGTH and value <= 0:
+            self.fail("Distance must be positive", "RANGE")
+        if units is ANGLE and not 0 < abs(value) <= math.pi:
+            self.fail("Expected a nonzero angle within ±180deg", "RANGE")
+        if match[2] == "%" and not 0 <= value <= 1:
+            self.fail("Expected 0%..100%", "RANGE")
+        self.advance()
+        return value
+
+    def duration(self):
+        if not re.fullmatch(r"[0-9]{1,6}ms", self.token):
+            self.fail("Expected integer milliseconds", "UNIT")
+        value = int(self.token[:-2])
+        if not 1 <= value <= MAX_MS:
+            self.fail("Expected 1..10000ms", "RANGE")
+        self.advance()
+        return value
+
+    def action(self):
+        path = [self.name()]
+        while self.token == ".":
+            self.take(".")
+            path.append(self.name())
+        if len(path) < 2:
+            self.fail("Expected target.operation")
+        op = path.pop()
+        self.take("(")
+        action = {"target": ".".join(path), "op": op}
+        if op in ("move", "step"):
+            action["direction"] = self.name(DIRECTIONS)
+            self.take(",")
+            action["distance_m"] = self.quantity(LENGTH)
+            self.take(",")
+            action["frame"] = self.name(("body", "hand"))
+        elif op == "rotate":
+            action["axis"] = self.name(("x", "y", "z"))
+            self.take(",")
+            action["angle_rad"] = self.quantity(ANGLE)
+            self.take(",")
+            action["frame"] = self.name(("body", "hand"))
+        elif op == "curl":
+            action["fraction"] = self.quantity({"%": 0.01})
+        else:
+            self.fail(f"Unknown operation {op!r}", "OP")
+        self.take(",")
+        action["ms"] = self.duration()
+        self.take(")")
+        return action
+
+    def step(self):
+        self.take(".")
+        if self.token == "wait":
+            self.take("wait")
+            self.take("(")
+            ms = self.duration()
+            self.take(")")
+            return {"wait_ms": ms}
+        if self.token != "parallel":
+            return {"do": [self.action()]}
+        self.take("parallel")
+        self.take("(")
+        actions = [self.action()]
+        self.take(",")
+        actions.append(self.action())
+        while self.token == ",":
+            self.take(",")
+            actions.append(self.action())
+        self.take(")")
+        return {"do": actions}
+
+    def program(self):
+        self.take("rcl")
+        self.take("(")
+        if self.token != f'"{PROFILE}"':
+            self.fail(f'Expected "{PROFILE}"', "PROFILE")
+        self.take()
+        self.take(")")
+        steps = [self.step()]
+        while self.token:
+            steps.append(self.step())
+        budget(steps)
+        return {"profile": PROFILE, "steps": steps}
+
+
+def compile_rcl(source):
+    if len(source.encode("utf-8")) > MAX_BYTES:
+        raise RCLError("BUDGET", "Source exceeds 16384 bytes")
+    return _Parser(source).program()

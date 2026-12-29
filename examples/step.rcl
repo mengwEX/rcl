@@ -1,0 +1,4 @@
+// 双支撑开始，由步态控制器负责整个迈步过程。
+rcl("humanoid/0.1")
+  .left.foot.step(forward, 8cm, body, 1200ms)
+  .right.foot.step(forward, 8cm, body, 1200ms)

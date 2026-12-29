@@ -1,0 +1,4 @@
+// 仅在右侧支撑的模拟配置中可用。目标点在左小腿末端的踝中心。
+rcl("humanoid/0.1")
+  .left.shin.move(forward, 2cm, body, 500ms)
+  .left.shin.move(back, 2cm, body, 500ms)

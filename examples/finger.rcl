@@ -1,0 +1,10 @@
+// 在左手坐标系中移动食指尖。手背朝上时 down 才是身体的下方。
+rcl("humanoid/0.1")
+  .left.hand.index.move(down, 5mm, hand, 250ms)
+  .wait(150ms)
+  .left.hand.index.move(up, 5mm, hand, 250ms)
+  .parallel(
+    left.hand.index.curl(35%, 300ms),
+    left.hand.middle.curl(35%, 300ms)
+  )
+  .left.hand.curl(0%, 450ms)

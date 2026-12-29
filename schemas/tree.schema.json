@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rcl:humanoid:0.1:tree",
+  "title": "RCL humanoid/0.1 body capability snapshot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["profile", "robot", "snapshot", "nodes"],
+  "properties": {
+    "profile": {"const": "humanoid/0.1"},
+    "robot": {"type": "string", "minLength": 1},
+    "snapshot": {"type": "string", "minLength": 1},
+    "nodes": {
+      "type": "array", "minItems": 1,
+      "items": {"$ref": "#/$defs/node"},
+      "contains": {"type": "object", "properties": {"path": {"const": "body"}}},
+      "minContains": 1, "maxContains": 1
+    }
+  },
+  "$defs": {
+    "path": {"type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$"},
+    "fraction": {"type": "number", "minimum": 0, "maximum": 1},
+    "positive": {"type": "number", "exclusiveMinimum": 0},
+    "ms": {"type": "integer", "minimum": 1, "maximum": 10000},
+    "node": {
+      "type": "object", "additionalProperties": false,
+      "required": ["path", "role", "state", "actions"],
+      "properties": {
+        "path": {"$ref": "#/$defs/path"},
+        "role": {"enum": ["body", "side", "head", "torso", "arm", "hand", "finger", "thigh", "shin", "foot"]},
+        "state": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "position_m": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+            "orientation_xyzw": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}},
+            "fraction": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/fraction"}]},
+            "contact": {"type": "boolean"},
+            "support": {"enum": ["left", "right", "both", "unknown"]}
+          }
+        },
+        "actions": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "move": {"$ref": "#/$defs/translation"},
+            "step": {"$ref": "#/$defs/translation"},
+            "rotate": {"$ref": "#/$defs/rotation"},
+            "curl": {"$ref": "#/$defs/closure"}
+          }
+        }
+      }
+    },
+    "capability": {
+      "type": "object",
+      "required": ["enabled", "locks", "min_ms", "max_ms"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "locks": {"type": "array", "items": {"$ref": "#/$defs/path"}, "minItems": 1, "uniqueItems": true},
+        "min_ms": {"$ref": "#/$defs/ms"},
+        "max_ms": {"$ref": "#/$defs/ms"},
+        "reason": {"type": "string", "minLength": 1}
+      },
+      "if": {"properties": {"enabled": {"const": false}}},
+      "then": {"required": ["reason"]},
+      "else": {"not": {"required": ["reason"]}}
+    },
+    "translation": {
+      "$ref": "#/$defs/capability",
+      "required": ["frame", "directions", "max_m", "tolerance_m"],
+      "properties": {
+        "frame": {"enum": ["body", "hand"]},
+        "directions": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": {"enum": ["forward", "back", "left", "right", "up", "down"]}
+        },
+        "max_m": {"$ref": "#/$defs/positive"},
+        "tolerance_m": {"$ref": "#/$defs/positive"}
+      },
+      "unevaluatedProperties": false
+    },
+    "rotation": {
+      "$ref": "#/$defs/capability",
+      "required": ["frame", "axes", "max_rad", "tolerance_rad"],
+      "properties": {
+        "frame": {"const": "body"},
+        "axes": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["x", "y", "z"]}},
+        "max_rad": {"type": "number", "exclusiveMinimum": 0, "maximum": 3.141592653589793},
+        "tolerance_rad": {"$ref": "#/$defs/positive"}
+      },
+      "unevaluatedProperties": false
+    },
+    "closure": {
+      "$ref": "#/$defs/capability",
+      "required": ["min_fraction", "max_fraction", "tolerance_fraction"],
+      "properties": {
+        "min_fraction": {"$ref": "#/$defs/fraction"},
+        "max_fraction": {"$ref": "#/$defs/fraction"},
+        "tolerance_fraction": {"$ref": "#/$defs/positive"}
+      },
+      "unevaluatedProperties": false
+    }
+  }
+}

@@ -1,0 +1,10 @@
+// 向左转头，同时抬左手。两者都完成后再左右摆手。
+rcl("humanoid/0.1")
+  .parallel(
+    head.rotate(z, 15deg, body, 500ms),
+    left.hand.move(up, 8cm, body, 700ms)
+  )
+  .left.hand.move(left, 4cm, body, 400ms)
+  .left.hand.move(right, 4cm, body, 400ms)
+  .wait(200ms)
+  .left.hand.move(down, 8cm, body, 700ms)
