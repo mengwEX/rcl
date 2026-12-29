@@ -56,7 +56,7 @@ async def operate(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--task", default="push", choices=["push", "stand", "reach"])
-    parser.add_argument("--robot", default="h1hand", choices=["h1hand", "h1"])
+    parser.add_argument("--robot", default="h1hand", choices=["h1hand", "h1", "g1"])
     parser.add_argument("--seed", type=int, default=805)
     parser.add_argument("--log", type=Path)
     parser.add_argument("--compensate", action="store_true")

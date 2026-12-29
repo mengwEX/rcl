@@ -1,10 +1,11 @@
 """One RCL session controlling an unmodified HumanoidBench episode."""
 
+from contextlib import ExitStack
 from uuid import uuid4
 
 import numpy as np
 
-from ..language import DIRECTIONS, PROFILE, RCLError, SCENE_PROFILE
+from ..language import DIRECTIONS, PROFILE, SCENE_PROFILE, RCLError
 from ..session import Session
 from . import backend
 from .metrics import Episode
@@ -21,15 +22,22 @@ class Humanoid(Session):
             raise ValueError("Unsupported profile")
         self.task, self.robot, self.profile = task, robot, profile
         self.compensate, self.balance, self.on_tick = compensate, balance, on_tick
-        self.env = backend.create(robot, task)
-        self.u = self.env.unwrapped
-        self.reset(seed)
+        with ExitStack() as stack:
+            self.env = stack.enter_context(backend.create(robot, task))
+            self.u = self.env.unwrapped
+            self.reset(seed)
+            self._resources = stack.pop_all()
 
     def reset(self, seed):
         obs = backend.reset(self.env, seed)
         self.episode = Episode(self.task, self.u, obs, seed, self.env.spec.max_episode_steps)
-        self.controller = (backend.StandController(self.u, self.balance) if self.task == "stand"
-                           else backend.ReachController(self.u, self.compensate))
+        if self.robot == "g1":
+            from .g1 import G1StandController
+            self.controller = G1StandController(self.u, self.balance)
+        elif self.task == "stand":
+            self.controller = backend.StandController(self.u, self.balance)
+        else:
+            self.controller = backend.ReachController(self.u, self.compensate)
         self._bind(self._capabilities())
         self._refresh()
 
@@ -40,7 +48,7 @@ class Humanoid(Session):
         self.close()
 
     def close(self):
-        self.env.close()
+        self._resources.close()
 
     def _capabilities(self):
         nodes = []
@@ -53,7 +61,7 @@ class Humanoid(Session):
         add("body", "body")
         if new and pose and self.balance:
             nodes[-1]["actions"]["stand"] = dict(
-                _cap("body"), min_ms=500, min_head_m=1.65, min_upright=0.9, settle_ms=200)
+                _cap("body"), min_ms=500, min_head_m=self.controller.min_head_m, min_upright=0.9, settle_ms=200)
         add("head", "head")
         for side in ("left", "right"):
             add(side, "side")
@@ -79,8 +87,9 @@ class Humanoid(Session):
             if pose:
                 for path in self.controller.fingers:
                     if path.startswith(hand + "."):
-                        add(path, "finger", curl=_cap(
-                            path, min_fraction=0.0, max_fraction=1.0, tolerance_fraction=0.08))
+                        curl = _cap(path, min_fraction=0.0, max_fraction=1.0, tolerance_fraction=0.08)
+                        curl["min_ms"] = self.controller.min_curl_ms
+                        add(path, "finger", curl=curl)
             add(f"{side}.foot", "foot")
         return dict(profile=self.profile, robot=self.env.spec.id, snapshot=uuid4().hex, nodes=nodes)
 

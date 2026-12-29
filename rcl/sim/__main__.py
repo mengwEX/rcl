@@ -8,7 +8,7 @@ from pathlib import Path
 from ..__main__ import print_tree
 from ..language import PROFILE, SCENE_PROFILE
 from . import Humanoid
-from .backend import ROBOTS, TASKS
+from .backend import ROBOTS, TASKS, supported
 
 
 def serve(robot, src, dst):
@@ -53,6 +53,8 @@ def main():
         parser.error("Seed must be in 0..4294967295")
     if (args.command in ("run", "check")) != bool(args.source):
         parser.error("Only run and check require a source file")
+    if not supported(args.robot, args.task):
+        parser.error("G1 supports --task stand only")
     with Humanoid(args.task, args.robot, args.seed, args.profile, args.compensate) as robot:
         if args.command == "serve":
             serve(robot, sys.stdin, sys.stdout)

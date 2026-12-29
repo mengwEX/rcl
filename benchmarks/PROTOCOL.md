@@ -21,3 +21,29 @@ Run a separate paired experiment on **Push only** using seeds **300–399**. The
 3. `guarded` also skips recovery from outside a central tabletop region. In the bare H1 configuration, adjust approach distance and sweep duration for the shorter contact geometry. H1Hand keeps its original approach and timing. Parameters were explored on development seeds 0–31. Both configurations keep the terminal tolerance of 5 cm and original benchmark scoring.
 
 Run `python -m benchmarks.run --suite paths --start 300 --count 100 --workers 7 --out results/paths`.
+
+## Cross-model script transfer
+
+Use two additional Stand suites, each with seeds **500–599** inclusive. The
+controllers and time limits were developed on seeds 0–31. The new question
+is whether a byte-identical program transfers to different robot models,
+including the torque-controlled G1. This is a within-vendor test. Do not
+compare rewards between robots as a ranking of physical precision.
+
+- `portable` runs [one program](../examples/sim/portable.rcl) on H1Hand, H1 and G1.
+  It contains a 2 s standing action, six 8 cm moves and two pairs of simultaneous
+  10 cm moves. Require all 11 reports to pass, as well as the episode bar.
+- `fingers` runs [one program](../examples/sim/fingers.rcl) on H1Hand and G1.
+  It tests both hands and four fingers concurrently, including reopening them.
+  Require all 13 reports to pass, as well as the episode bar. H1 lacks finger
+  control, so it must reject the entire program before simulation advances.
+  Test that separately as a contract check.
+- Keep the 15 mm movement tolerance, 0.08 closure tolerance and 200 ms final
+  settling window. The G1 head-height criterion in the RCL controller is
+  1.20 m. The original G1 reward calculation uses its own 1.28 m reference.
+  Keep original rewards and continue local standing control to the time limit.
+  Report both success counts, mean and nearest-rank P95 command errors.
+- Preserve all 500 rollouts. Enforce a single first-batch source across all
+  robots and seeds in each suite. No changes to the upstream XML, poses,
+  action spaces, time steps or reward functions. G1 Stand must be isolated
+  from simultaneous H1 Stand episodes because HB writes module globals.

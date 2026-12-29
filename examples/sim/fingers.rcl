@@ -1,0 +1,22 @@
+rcl("humanoid/0.2")
+  .body.stand(2000ms)
+  .parallel(
+    left.hand.move(up, 8cm, body, 800ms),
+    right.hand.move(up, 8cm, body, 800ms)
+  )
+  .parallel(
+    left.hand.index.curl(70%, 2000ms),
+    left.hand.middle.curl(40%, 2000ms),
+    right.hand.index.curl(50%, 2000ms),
+    right.hand.middle.curl(90%, 2000ms)
+  )
+  .parallel(
+    left.hand.index.curl(0%, 2000ms),
+    left.hand.middle.curl(0%, 2000ms),
+    right.hand.index.curl(0%, 2000ms),
+    right.hand.middle.curl(0%, 2000ms)
+  )
+  .parallel(
+    left.hand.move(down, 8cm, body, 800ms),
+    right.hand.move(down, 8cm, body, 800ms)
+  )

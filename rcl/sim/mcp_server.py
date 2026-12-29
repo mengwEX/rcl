@@ -6,7 +6,7 @@ from typing import Any
 
 from mcp.server import MCPServer
 
-from .backend import ROBOTS, TASKS
+from .backend import ROBOTS, TASKS, supported
 from .robot import Humanoid
 
 INSTRUCTIONS = """You control one MuJoCo episode via RCL humanoid/0.2. Observe first.
@@ -55,6 +55,8 @@ def main():
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--compensate", action="store_true")
     args = parser.parse_args()
+    if not supported(args.robot, args.task):
+        parser.error("G1 supports --task stand only")
     with Humanoid(args.task, args.robot, args.seed, compensate=args.compensate) as robot:
         server_for(robot).run(transport="stdio")
 

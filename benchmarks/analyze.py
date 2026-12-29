@@ -30,6 +30,7 @@ def read(folder):
                 for variant in manifest["cases"][task]
                 for seed in range(manifest["start"], manifest["start"] + manifest["count"])}
     initial = {}
+    shared = None
     records = []
     with gzip.open(folder / "episodes.jsonl.gz", "rt", encoding="utf-8") as f:
         for line in f:
@@ -46,6 +47,11 @@ def read(folder):
             if (s["passed"] != (s["episode_return"] >= s["success_bar"])
                     or not (s["terminated"] or s["truncated"])):
                 raise ValueError(f"Invalid score or incomplete episode: {key}")
+            if manifest.get("suite") in ("portable", "fingers"):
+                first = row["batches"][0]["source"]
+                if shared is not None and first != shared:
+                    raise ValueError(f"Transfer script differs: {key}")
+                shared = first
             elapsed = 0
             previous = None
             for batch in row["batches"]:
@@ -83,9 +89,10 @@ def describe(row):
     )
     if s["task"] == "push":
         info["contact_pass"] = bool(s["passed"] and not s["started_in_goal"] and s["hand_contact_ticks"])
-    if row["variant"] == "motions":
+    if row["variant"] in ("motions", "portable", "fingers"):
         # Never count a missing tail of a stopped batch as a successful motion.
-        expected = 15 if row["robot"] == "h1hand" else 11
+        expected = {"portable": 11, "fingers": 13,
+                    "motions": 15 if row["robot"] == "h1hand" else 11}[row["variant"]]
         first = results[0]
         info["routine_pass"] = (s["passed"] and first["status"] == "succeeded"
                                 and len(first["reports"]) == expected)
@@ -122,7 +129,7 @@ def summary(group):
             not_in_goal=sum(not r["started_in_goal"] for r in rows),
             mean_best_mm=round(1000 * mean(r["best_m"] for r in rows), 2),
         )
-    if first["variant"] == "motions":
+    if "routine_pass" in first:
         data["routine_passes"] = sum(r["routine_pass"] for r in rows)
         for op, scale, unit in (("move", 1000, "mm"), ("curl", 100, "pp")):
             errors = sorted(report["error"] * scale for r in group
@@ -166,7 +173,10 @@ def analyze(folder):
                                                       for i in a), 2)))
     write_csv(folder / "episodes.csv", list(map(describe, records)))
     write_csv(folder / "summary.csv", stats)
-    write_csv(folder / "paired.csv", diffs)
+    if diffs:
+        write_csv(folder / "paired.csv", diffs)
+    elif (folder / "paired.csv").is_file():
+        (folder / "paired.csv").unlink()
     return stats
 
 

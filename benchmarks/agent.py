@@ -1,6 +1,7 @@
 """Reproducible, hand-written RCL planners. No joint, reward or simulator access."""
 
 import math
+from pathlib import Path
 
 import numpy as np
 
@@ -17,13 +18,27 @@ CASES = {
 PATH_CASES = {"push": ("recover", "packed", "guarded")}
 
 
+SUITES = {
+    "initial": CASES,
+    "paths": PATH_CASES,
+    "portable": {"stand": ("portable",)},
+    "fingers": {"stand": ("fingers",)},
+}
+SUITE_ROBOTS = {
+    "initial": ("h1hand", "h1"),
+    "paths": ("h1hand", "h1"),
+    "portable": ("h1hand", "h1", "g1"),
+    "fingers": ("h1hand", "g1"),
+}
+
+
 def case(arg):
     robot, task, variant, seed = arg.split("/")
     return robot, task, variant, int(seed)
 
 
 def config(task, variant):
-    if variant not in CASES[task] and variant not in PATH_CASES.get(task, ()):
+    if not any(variant in suite.get(task, ()) for suite in SUITES.values()):
         raise ValueError(f"Unknown variant {task}/{variant}")
     return dict(
         profile=PROFILE if variant in ("fixed", "axis") else SCENE_PROFILE,
@@ -120,6 +135,12 @@ def recover(scene):
 
 def programs(task, variant, tree, scene):
     """Finish the full time limit. Wait preserves the local feedback controller."""
+    if task == "stand" and variant in ("portable", "fingers"):
+        script = Path(__file__).resolve().parents[1] / "examples" / "sim" / f"{variant}.rcl"
+        source = script.read_text(encoding="utf-8")
+        if not source.startswith(header(SCENE_PROFILE)):
+            raise ValueError("Expected a portable 0.2 script")
+        scene = yield source.removeprefix(header(SCENE_PROFILE))
     if task == "stand" and variant == "motions":
         fingers = any(n["path"] == "left.hand.index" for n in tree["nodes"])
         scene = yield motion_script(fingers)

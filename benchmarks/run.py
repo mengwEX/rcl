@@ -16,7 +16,7 @@ from rcl.language import PROFILE
 from rcl.sim import Humanoid
 from rcl.sim.backend import REVISION, ROBOTS, TASKS
 
-from .agent import CASES, PATH_CASES, config, header, programs
+from .agent import SUITE_ROBOTS, SUITES, config, header, programs
 
 
 def evaluate(robot, variant):
@@ -65,17 +65,23 @@ def run_chunk(args):
 
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--suite", choices=["initial", "paths"], default="initial")
+    parser.add_argument("--suite", choices=list(SUITES), default="initial")
     parser.add_argument("--tasks", nargs="+", choices=TASKS)
-    parser.add_argument("--robots", nargs="+", choices=ROBOTS, default=list(ROBOTS))
+    parser.add_argument("--robots", nargs="+", choices=ROBOTS)
     parser.add_argument("--start", type=int, default=100)
     parser.add_argument("--count", type=int, default=50)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--out", type=Path, default=Path("runs/benchmark"))
     parser.add_argument("--resume", action="store_true", help="Reuse matching completed chunks")
     args = parser.parse_args()
-    args.cases = PATH_CASES if args.suite == "paths" else CASES
+    args.cases = SUITES[args.suite]
+    allowed = SUITE_ROBOTS[args.suite]
+    args.robots = args.robots or list(allowed)
+    if not set(args.robots) <= set(allowed):
+        parser.error("Unsupported robot in this suite")
     args.tasks = args.tasks or list(args.cases)
+    if len(set(args.robots)) != len(args.robots) or len(set(args.tasks)) != len(args.tasks):
+        parser.error("Duplicate robot or task")
     if any(t not in args.cases for t in args.tasks):
         parser.error("Unsupported task in this suite")
     if args.start < 0 or args.count <= 0 or args.workers <= 0 or args.start + args.count > 2**32:
@@ -98,8 +104,16 @@ def main():
     # Atomic chunks survive interrupted workers. A change in agent/adapter code
     # invalidates the local cache. Resume never chooses between duplicate scores.
     root = Path(__file__).resolve().parents[1]
-    sources = sorted((root / "rcl").rglob("*.py")) + [root / f"benchmarks/{name}.py" for name in ("agent", "paths")]
-    fingerprint = hashlib.sha256(b"".join(path.read_bytes() for path in sources)).hexdigest()[:16]
+    packages = ("mujoco", "gymnasium", "numpy", "torch", "dm-control", "jax", "scipy")
+    versions = {p: importlib.metadata.version(p) for p in packages}
+    sources = (sorted((root / "rcl").rglob("*.py")) +
+               [root / f"benchmarks/{name}.py" for name in ("agent", "paths", "run")] +
+               sorted((root / "examples/sim").glob("*.rcl")))
+    digest = hashlib.sha256(json.dumps([REVISION, versions, platform.python_version()]).encode())
+    for path in sources:
+        digest.update(str(path.relative_to(root)).encode())
+        digest.update(path.read_bytes())
+    fingerprint = digest.hexdigest()[:16]
     cache = args.out / ".chunks" / fingerprint
     cache.mkdir(parents=True, exist_ok=True)
     def part(job):
@@ -125,13 +139,12 @@ def main():
             with gzip.open(part(job), "rb") as chunk:
                 dst.write(chunk.read())
     (args.out / "episodes.jsonl.gz.tmp").replace(args.out / "episodes.jsonl.gz")
-    packages = ("mujoco", "gymnasium", "numpy", "torch", "dm-control", "jax", "scipy")
     meta = dict(
         humanoidbench=REVISION, workers=args.workers, start=args.start, count=args.count,
         tasks=args.tasks, robots=args.robots, suite=args.suite, cases={t: args.cases[t] for t in args.tasks},
         episodes=total, resumed_chunks=len(jobs)-len(pending), wall_seconds=round(time.monotonic() - start, 3),
         platform=platform.system(), python=platform.python_version(),
-        packages={p: importlib.metadata.version(p) for p in packages},
+        packages=versions, fingerprint=fingerprint,
     )
     (args.out / "manifest.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(meta, indent=2))

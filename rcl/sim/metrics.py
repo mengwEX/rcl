@@ -30,7 +30,7 @@ class Episode:
         ids = {}
         for i, body in enumerate(u.model.geom_bodyid):
             name = u.model.body(body).name
-            if name in ("left_ankle_link", "right_ankle_link"):
+            if name in ("left_ankle_link", "right_ankle_link", "left_ankle_roll_link", "right_ankle_roll_link"):
                 ids[i] = name.split("_")[0]
             elif name.startswith(("lh_", "left_elbow", "left_hand")):
                 ids[i] = "hand"

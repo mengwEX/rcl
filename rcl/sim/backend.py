@@ -5,17 +5,53 @@ import io
 import os
 import sys
 from pathlib import Path
+from threading import RLock
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 REVISION = "cb1189039151c8aadaaa987b442da54383c87fab"
-ROBOTS = ("h1hand", "h1")
+ROBOTS = ("h1hand", "h1", "g1")
 TASKS = ("reach", "push", "stand")
 
 
+def supported(robot, task):
+    return robot in ROBOTS and task in TASKS and (robot != "g1" or task == "stand")
+
+
+_stand_lock = RLock()
+_stand_families = []
+
+
+@contextlib.contextmanager
+def _stand_defaults(robot, task):
+    """HB changes two module globals on G1 construction. Contain this side effect."""
+    if task != "stand":
+        yield
+        return
+    from humanoid_bench.envs import basic_locomotion_envs as locomotion
+
+    family = "g1" if robot == "g1" else "h1"
+    with _stand_lock:
+        if _stand_families and (family == "g1" or "g1" in _stand_families):
+            raise RuntimeError("Isolate G1 Stand in a separate process or close the other Stand session")
+        if locomotion._STAND_HEIGHT != 1.65:
+            raise RuntimeError("Unexpected upstream Stand globals. Start a clean process")
+        saved = locomotion._STAND_HEIGHT, locomotion._CRAWL_HEIGHT
+        _stand_families.append(family)
+    try:
+        yield
+    finally:
+        with _stand_lock:
+            _stand_families.remove(family)
+            if family == "g1":
+                # Only after env.close(): each episode uses its untouched upstream reward.
+                locomotion._STAND_HEIGHT, locomotion._CRAWL_HEIGHT = saved
+
+
+@contextlib.contextmanager
 def create(robot, task):
-    if robot not in ROBOTS or task not in TASKS:
+    if not supported(robot, task):
         raise ValueError(f"Unsupported robot/task pair {robot}/{task}")
     checkout = Path(os.environ.get("RCL_HB_PATH", ROOT / ".external/humanoid-bench")).resolve()
     if not (checkout / "humanoid_bench/env.py").is_file():
@@ -39,12 +75,13 @@ def create(robot, task):
             var_path=str(data / "var.npy"),
         )
     # The upstream wrapper prints joint indices during construction.
-    with contextlib.redirect_stdout(io.StringIO()):
-        env = gym.make(f"{robot}-{task}-v0", render_mode=None, **args)
-    if not np.isclose(env.unwrapped.dt, 0.020, rtol=0, atol=1e-12):
-        env.close()
-        raise RuntimeError("Unexpected control timestep")
-    return env
+    with _stand_defaults(robot, task):
+        with contextlib.redirect_stdout(io.StringIO()):
+            env = gym.make(f"{robot}-{task}-v0", render_mode=None, **args)
+        with contextlib.closing(env):
+            if not np.isclose(env.unwrapped.dt, 0.020, rtol=0, atol=1e-12):
+                raise RuntimeError("Unexpected control timestep")
+            yield env
 
 
 def reset(env, seed):
@@ -93,6 +130,9 @@ class ReachController:
 
 class StandController:
     """Standing balance, hand translation via Jacobian feedback, and finger flexion."""
+
+    min_head_m = 1.65
+    min_curl_ms = 100
 
     def __init__(self, u, balance):
         self.u = u
