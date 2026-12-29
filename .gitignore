@@ -12,3 +12,4 @@ build/
 dist/
 runs/
 MUJOCO_LOG.TXT
+.chunks/

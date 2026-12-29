@@ -1,0 +1,46 @@
+{
+  "humanoidbench": "cb1189039151c8aadaaa987b442da54383c87fab",
+  "workers": 7,
+  "start": 100,
+  "count": 100,
+  "tasks": [
+    "reach",
+    "push",
+    "stand"
+  ],
+  "robots": [
+    "h1hand",
+    "h1"
+  ],
+  "cases": {
+    "reach": [
+      "axis",
+      "target",
+      "corrected"
+    ],
+    "push": [
+      "direct",
+      "sweep",
+      "recover"
+    ],
+    "stand": [
+      "fixed",
+      "balance",
+      "motions"
+    ]
+  },
+  "episodes": 1800,
+  "resumed_chunks": 0,
+  "wall_seconds": 208.364,
+  "platform": "Linux",
+  "python": "3.12.3",
+  "packages": {
+    "mujoco": "3.1.6",
+    "gymnasium": "0.29.1",
+    "numpy": "1.26.4",
+    "torch": "2.8.0+cpu",
+    "dm-control": "1.0.20",
+    "jax": "0.4.28",
+    "scipy": "1.13.1"
+  }
+}
