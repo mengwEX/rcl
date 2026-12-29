@@ -1,0 +1,5 @@
+robot,task,baseline,candidate,n,gains,losses,delta_pp,delta_return
+h1hand,push,recover,packed,100,0,0,0.0,4.11
+h1hand,push,packed,guarded,100,0,1,-1.0,-9.09
+h1,push,recover,packed,100,0,0,0.0,7.19
+h1,push,packed,guarded,100,14,15,-1.0,1.41

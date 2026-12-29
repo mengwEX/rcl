@@ -10,3 +10,4 @@ jsonschema>=4.20,<5
 pillow>=10
 imageio-ffmpeg>=0.5
 rosbags==0.10.11
+mcp==2.4.1

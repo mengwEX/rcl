@@ -1,0 +1,86 @@
+rosbag2_bagfile_information:
+  compression_format: ''
+  compression_mode: ''
+  custom_data: null
+  duration:
+    nanoseconds: 3780000000
+  files:
+  - duration:
+      nanoseconds: 3780000000
+    message_count: 1150
+    path: push-102.db3
+    starting_time:
+      nanoseconds_since_epoch: 0
+  message_count: 1150
+  relative_file_paths:
+  - push-102.db3
+  ros_distro: rosbags
+  starting_time:
+    nanoseconds_since_epoch: 0
+  storage_identifier: sqlite3
+  topics_with_message_count:
+  - message_count: 8
+    topic_metadata:
+      name: /rcl_sim/source
+      offered_qos_profiles: []
+      serialization_format: cdr
+      type: std_msgs/msg/String
+      type_description_hash:
+        RIHS01_df668c740482bbd48fb39d76a70dfd4bd59db1288021743503259e948f6b1a18
+  - message_count: 189
+    topic_metadata:
+      name: /rcl_sim/joint_states
+      offered_qos_profiles: []
+      serialization_format: cdr
+      type: sensor_msgs/msg/JointState
+      type_description_hash:
+        RIHS01_a13ee3a330e346c9d87b5aa18d24e11690752bd33a0350f11c5882bc9179260e
+  - message_count: 189
+    topic_metadata:
+      name: /rcl_sim/pelvis
+      offered_qos_profiles: []
+      serialization_format: cdr
+      type: geometry_msgs/msg/PoseStamped
+      type_description_hash:
+        RIHS01_10f3786d7d40fd2b54367835614bff85d4ad3b5dab62bf8bca0cc232d73b4cd8
+  - message_count: 189
+    topic_metadata:
+      name: /rcl_sim/left_hand
+      offered_qos_profiles: []
+      serialization_format: cdr
+      type: geometry_msgs/msg/PointStamped
+      type_description_hash:
+        RIHS01_4c0296af86e01e562e9e0405d138a01537247580076c58ea38d7923ac1045897
+  - message_count: 189
+    topic_metadata:
+      name: /rcl_sim/right_hand
+      offered_qos_profiles: []
+      serialization_format: cdr
+      type: geometry_msgs/msg/PointStamped
+      type_description_hash:
+        RIHS01_4c0296af86e01e562e9e0405d138a01537247580076c58ea38d7923ac1045897
+  - message_count: 189
+    topic_metadata:
+      name: /rcl_sim/box
+      offered_qos_profiles: []
+      serialization_format: cdr
+      type: geometry_msgs/msg/PointStamped
+      type_description_hash:
+        RIHS01_4c0296af86e01e562e9e0405d138a01537247580076c58ea38d7923ac1045897
+  - message_count: 189
+    topic_metadata:
+      name: /rcl_sim/goal
+      offered_qos_profiles: []
+      serialization_format: cdr
+      type: geometry_msgs/msg/PointStamped
+      type_description_hash:
+        RIHS01_4c0296af86e01e562e9e0405d138a01537247580076c58ea38d7923ac1045897
+  - message_count: 8
+    topic_metadata:
+      name: /rcl_sim/receipt
+      offered_qos_profiles: []
+      serialization_format: cdr
+      type: std_msgs/msg/String
+      type_description_hash:
+        RIHS01_df668c740482bbd48fb39d76a70dfd4bd59db1288021743503259e948f6b1a18
+  version: 9
