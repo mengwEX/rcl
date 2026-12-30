@@ -132,6 +132,37 @@ class ContactMCPTests(unittest.TestCase):
                     self.assertEqual(b["final_scene"]["tick"], 1000)
         asyncio.run(test())
 
+    @unittest.skipUnless(HAS_FETCH, "Install the Fetch stack")
+    def test_preview_then_three_transfers(self):
+        from mcp import Client
+
+        from examples.contact import operate, parameters
+        from integrations.rua.tabletop.tasks import instruction, layout
+        text = instruction("swap", layout("swap", 12864))
+        raw = "tool.transfer(a,spare,b,home_a,a,home_b)"
+
+        def agent(role, user, png):
+            self.assertNotIn("palette", user)
+            self.assertNotIn("seed", user)
+            return dict(raw=raw if "tool.transfer" in role else "wait_ms(1560)")
+
+        async def test():
+            with tempfile.TemporaryDirectory() as tmp:
+                server = parameters("table-swap", "h1hand", 12864, tmp, menu=True)
+                async with Client(server) as client:
+                    args = client, agent, "table-swap", text
+                    a = await operate(*args, menu=True, transfer="plan")
+                    self.assertEqual(a["final_scene"]["tick"], 0)
+                    self.assertEqual(a["turns"][0]["check"]["planned_ms"], 1240)
+                    self.assertEqual(a["turns"][0]["plan"]["planned_ms"], 6840)
+                    b = await operate(*args, menu=True, transfer="plan", execute=True)
+                    self.assertEqual(len(b["turns"]), 2)
+                    result = b["turns"][0]["result"]
+                    self.assertEqual(result["status"], "succeeded")
+                    self.assertEqual(len({l["receipt"]["before"] for l in result["legs"]}), 6)
+                    self.assertEqual(b["final_scene"]["tick"], 210)
+        asyncio.run(test())
+
     def test_route_and_hold_is_four_dispatches(self):
         from mcp import Client
 

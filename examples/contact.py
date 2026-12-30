@@ -86,9 +86,11 @@ def interface(task, learned=False, *, menu=False, both=False):
 
 
 async def operate(client, agent, task, text, *, execute=False, learned=False, out=None, route=False,
-                  route_hold=False, menu=False, both=False, route_guide=None):
+                  route_hold=False, menu=False, both=False, route_guide=None, transfer=None):
     if (route or route_hold or route_guide) and task != "maze":
         raise ValueError("Route plans require the Maze base driver")
+    if transfer and (not task.startswith("table-") or not menu or learned):
+        raise ValueError("Transfers require a tabletop menu and a dedicated guide")
     if out:
         out.mkdir(exist_ok=False, parents=True)
         (out/"instruction.txt").write_text(text+"\n", encoding="utf-8")
@@ -114,6 +116,9 @@ async def operate(client, agent, task, text, *, execute=False, learned=False, ou
             (out/f"{index:02}.png").write_bytes(png)
         return tree, png
 
+    if transfer:
+        from .transfer_client import operate_transfer
+        return await operate_transfer(agent, task, text, execute, call, observe, log, transfer)
     if route or route_hold or route_guide:
         from .route_client import operate_route
         return await operate_route(agent, text, execute, learned, call, observe, log,
@@ -165,10 +170,16 @@ async def main():
     p.add_argument("--route-hold", action="store_true", help="Offer explicit arrival and hold plans in Maze")
     p.add_argument("--route-guide", choices=("refresh", "focus"), help="Try a revised Maze interface")
     p.add_argument("--menu", action="store_true", help="Offer preflighted arm calls in Fetch and tabletop scenes")
+    p.add_argument("--transfer", choices=("separate", "pair", "plan"),
+                   help="Offer separate handling, a single transfer or a multi-pair plan on the tabletop")
     p.add_argument("--calibrated", action="store_true", help="Use the device-specific Push candidate")
     p.add_argument("--two-hands", action="store_true", help="Let RUA select a hand on the calibrated Push policy")
     p.add_argument("--execute", action="store_true", help="Enable simulation steps. Default is one preflight.")
     args = p.parse_args()
+    if args.transfer:
+        if not args.task.startswith("table-") or args.learned:
+            p.error("--transfer has its own tabletop guide")
+        args.menu = True
     if not 0 <= args.seed < 2**32 or not args.instruction.strip():
         p.error("Supply an instruction and a seed in 0..4294967295")
     if args.robot and args.task.startswith(("fetch-", "table-")):
@@ -196,7 +207,7 @@ async def main():
             async with Client(server) as client:
                 result = await operate(client, agent, args.task, args.instruction, execute=args.execute,
                                        learned=args.learned, out=args.out, route=args.route, route_hold=args.route_hold,
-                                       menu=args.menu, both=args.two_hands)
+                                       menu=args.menu, both=args.two_hands, transfer=args.transfer)
     result["operator"] = checkpoint()
     print(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2))
     if args.out:

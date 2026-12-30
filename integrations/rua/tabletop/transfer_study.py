@@ -1,0 +1,169 @@
+"""Paired trials of two separate calls, a single transfer and RUA-written multi-pair plans."""
+
+import argparse
+import os
+from concurrent.futures import ProcessPoolExecutor
+from contextlib import nullcontext
+from pathlib import Path
+
+from ..contact import review
+from ..contact.fetch_improve import save_record
+from ..contact.inference import Inference
+from ..report import read, require, table
+from ..rsi import fingerprint, read_json, save, save_rows
+from . import study, transfers
+from .calibration import ROOT
+from .tasks import TASKS
+from .trials import DEVELOP
+
+CONFIRM = tuple((task, 24960+i*64+j) for i, task in enumerate(TASKS) for j in range(64))
+METHODS = {k: k for k in transfers.METHODS}
+
+
+def generate(agent, folder, name, method, split):
+    from .camera import camera
+    from .world import World
+    files, images = folder/name, folder/"images"
+    files.mkdir(parents=True, exist_ok=True)
+    images.mkdir(exist_ok=True)
+    color = name != "gray"
+    world = World()
+    with camera(world) as render:
+        for task, seed in split:
+            file = files/f"{task}-{seed}.json"
+            if not file.exists():
+                save_record(file, transfers.episode(world, render, agent, task, seed, method, color, images))
+            r = read_json(file)
+            transfers.audit(r, task, seed, method, color)
+            o = r["outcome"]
+            print(name, task, seed, len(r["turns"]), o["used"], o["lifts"], o["stages"],
+                  o["stable"], int(o["strict"]), flush=True)
+
+
+def check(group, methods, split):
+    require(list(group) == list(methods), "Missing or extra transfer guide")
+    for name, rows in group.items():
+        require([(r["task"], r["seed"]) for r in rows] == list(split), "Wrong transfer split")
+        for r in rows:
+            transfers.audit(r, r["task"], r["seed"], methods[name], name != "gray")
+    review.verify_views(group)
+
+
+def selection(group):
+    scores = {k: transfers.metrics(rows) for k, rows in group.items()}
+
+    def rank(k):
+        s = scores[k]
+        return (-s["strict"], s["drops"], s["calls"], s["output_tokens"], s["input_tokens"], k)
+    return min(scores, key=rank), scores
+
+
+def development(root, folder=None, *, stem="transfer", methods=METHODS, test=CONFIRM):
+    archive, policy = root/f"{stem}-development.jsonl.gz", root/f"{stem}-policy.json"
+    if folder is None:
+        group = review.collect(read(archive))
+    else:
+        group = study.load(folder, methods, DEVELOP)
+    check(group, methods, DEVELOP)
+    best, scores = selection(group)
+    frozen = dict(scores=scores, selected=best, arms=dict(methods, gray=methods[best]),
+                  test=[list(s) for s in test], records=review.digest(group))
+    if folder is None:
+        require(frozen == read_json(policy), "Changed development runs, selection or split")
+    else:
+        save_rows(archive, review.packed(group))
+        save(policy, frozen)
+    print("Development", {k: s["strict"] for k, s in scores.items()}, "selected", best)
+    return frozen, group
+
+
+def compare(groups, old, new):
+    result = study.compare(groups, old, new)
+    if old != "gray":
+        a, b = [transfers.metrics(groups[k]) for k in (old, new)]
+        result["cost_only"] = bool(b["strict"] >= 12 and b["calls"] <= .75*a["calls"] and
+                                   not result["lost"] and not result["drops"]["gained"] and
+                                   b["output_tokens"] <= a["output_tokens"])
+        result["supported"] |= result["cost_only"]
+    return result
+
+
+def report(groups, policy, split=CONFIRM, pairs=None):
+    check(groups, policy["arms"], split)
+    summary = []
+    for name, rows in groups.items():
+        for task in (*TASKS, "all"):
+            part = [r for r in rows if task == "all" or r["task"] == task]
+            summary.append(dict(method=name, task=task, **transfers.metrics(part)))
+    if pairs is None:
+        pairs = [("separate", "pair"), ("separate", "plan"), ("pair", "plan")]
+    pairs = [*pairs, ("gray", policy["selected"])]
+    return table(summary), dict(policy=fingerprint(policy), records=review.digest(groups),
+                                changes=[compare(groups, *pair) for pair in pairs])
+
+
+def replay(job):
+    from .camera import camera
+    from .world import World
+    rows, pixels = job
+    world = World()
+    with (camera(world) if pixels else nullcontext()) as render:
+        for r in rows:
+            transfers.audit(r, r["task"], r["seed"], r["guide"], r["color"], world=world, render=render)
+    return len(rows)
+
+
+def run(args, stem="transfer", methods=METHODS, split=CONFIRM, pairs=None):
+    os.environ.setdefault("MUJOCO_GL", "egl")
+    root = args.root
+    if args.mode == "fit":
+        args.folder.mkdir(parents=True, exist_ok=args.resume)
+        with Inference(args.model) as agent:
+            for name, method in methods.items():
+                generate(agent, args.folder, name, method, DEVELOP)
+        return
+    policy, dev = development(root, args.folder if args.mode == "seal" else None,
+                              stem=stem, methods=methods, test=split)
+    if args.mode == "seal":
+        return
+    if args.mode == "confirm":
+        args.folder.mkdir(parents=True, exist_ok=args.resume)
+        with Inference(args.model) as agent:
+            for name, method in policy["arms"].items():
+                generate(agent, args.folder, name, method, split)
+    archive = root/f"{stem}.jsonl.gz"
+    if args.mode in ("confirm", "pack"):
+        group = study.load(args.folder, policy["arms"], split)
+        csv, results = report(group, policy, split, pairs)
+        save_rows(archive, review.packed(group))
+        save(root/f"{stem}.json", results)
+        with (root/f"{stem}.csv").open("x") as stream:
+            stream.write(csv)
+        print(csv)
+        return
+    group = review.collect(read(archive))
+    csv, results = report(group, policy, split, pairs)
+    require(csv == (root/f"{stem}.csv").read_text() and results == read_json(root/f"{stem}.json"),
+            "Transfer report mismatch")
+    print(csv)
+    if args.mode == "replay":
+        jobs = [(rows[i:i+10], args.pixels) for block in (dev, group) for rows in block.values()
+                for i in range(0, len(rows), 10)]
+        with ProcessPoolExecutor(max_workers=args.workers) as pool:
+            print(sum(pool.map(replay, jobs)), "transfer episodes replayed")
+
+
+def parser():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("mode", choices=("fit", "seal", "confirm", "pack", "audit", "replay"))
+    p.add_argument("--folder", type=Path, default=Path("runs/transfer"))
+    p.add_argument("--model", type=Path)
+    p.add_argument("--resume", action="store_true")
+    p.add_argument("--workers", type=int, default=2)
+    p.add_argument("--pixels", action="store_true")
+    p.add_argument("--root", type=Path, default=ROOT)
+    return p
+
+
+if __name__ == "__main__":
+    run(parser().parse_args())

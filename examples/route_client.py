@@ -30,6 +30,30 @@ async def preview(call, tree, raw, slots, *, allow_hold=False):
     return item
 
 
+async def run_steps(flow, call, observe, observation, tree, png):
+    """Advance a client plan over MCP without skipping a new measurement."""
+    value = stamp = None
+    while True:
+        try:
+            op, args = flow.send(value)
+        except StopIteration as end:
+            result = end.value
+            break
+        if op == "observe":
+            observation += 1
+            tree, png = await observe(observation)
+            if tree["snapshot"] != stamp:
+                raise RuntimeError("Unexpected observation after a plan step")
+            value = tree
+        else:
+            value = await call("rcl_"+op, **args)
+            if op == "run":
+                if value["before"] != tree["snapshot"]:
+                    raise RuntimeError("Receipt does not match the requested state")
+                stamp = value["after"]
+    return result, observation, tree, png
+
+
 async def operate_route(agent, text, execute, learned, call, observe, log, *, hold=False, guide=None):
     edits = read_json(ROOT/"route-policy.json")["rules"]["selected"] if learned else []
     if hold:
@@ -54,25 +78,7 @@ async def operate_route(agent, text, execute, learned, call, observe, log, *, ho
             turns.append(item)
             break
         flow = routes.dispatch(raw, tree, slots, True, f"rua-{len(turns)}", allow_hold=hold)
-        value = stamp = None
-        while True:
-            try:
-                op, args = flow.send(value)
-            except StopIteration as end:
-                result = end.value
-                break
-            if op == "observe":
-                observation += 1
-                tree, png = await observe(observation)
-                if tree["snapshot"] != stamp:
-                    raise RuntimeError("Unexpected observation after a route leg")
-                value = tree
-            else:
-                value = await call("rcl_"+op, **args)
-                if op == "run":
-                    if value["before"] != tree["snapshot"]:
-                        raise RuntimeError("Receipt does not match the requested state")
-                    stamp = value["after"]
+        result, observation, tree, png = await run_steps(flow, call, observe, observation, tree, png)
         item["result"] = result
         log("route_decision", result=result)
         turns.append(item)

@@ -11,6 +11,7 @@ from rcl.route import MAX_LEGS, prepare
 from ..contact.inference import checkpoint, rgb_digest
 from ..contact.push import repeated
 from ..operator import mm
+from ..plan import execute as execute
 from ..report import require
 from ..rsi import fingerprint
 from . import trials
@@ -114,16 +115,6 @@ def dispatch(raw, start, slots, routes, request, *, allow_hold=False):
         receipts.append(receipt)
         if plan is None or receipt["status"] != "succeeded":
             return dict(status=receipt["status"], error=receipt.get("error"), preview=preview, legs=legs)
-
-
-def execute(generator, call):
-    value = None
-    while True:
-        try:
-            name, args = generator.send(value)
-        except StopIteration as done:
-            return done.value
-        value = call(name, args)
 
 
 def feedback(raw, result):

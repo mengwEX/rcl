@@ -89,6 +89,12 @@ def lower(tree, node, verb, args, duration):
         raise RCLError("NO_REFERENCE", f"Unknown scene object {ref}")
     if obj["role"] != VERBS[verb]:
         raise RCLError("ROLE", f"{verb} needs a named {VERBS[verb]}", target=tool)
+    return _geometry(tree, node, verb, ref)
+
+
+def _geometry(tree, node, verb, ref):
+    """Static geometry for preflight. Only lower() admits a call on the current observation."""
+    tool = node["path"]
     spec = node["handling"]
     grip, caps, times, stages = capabilities(tree, node)
     parts = []

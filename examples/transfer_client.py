@@ -1,0 +1,53 @@
+"""RUA-selected object transfers over the existing observe, check and run tools."""
+
+import asyncio
+
+from integrations.rua.contact.push import repeated
+from integrations.rua.tabletop import transfers, trials
+from rcl.conformance import check_catalog
+
+from .route_client import run_steps
+
+
+async def preview(flow, call):
+    """Return the whole static plan and preflight only the immediately available stage."""
+    try:
+        name, args = next(flow)
+    except StopIteration as end:
+        return end.value
+    if name != "check":
+        raise RuntimeError("Expected a preflight before motion")
+    return await call("rcl_check", **args)
+
+
+async def operate_transfer(agent, task, text, execute, call, observe, log, method):
+    from rcl.transfer import prepare
+    slots, index = trials.LIMIT, 0
+    turns, history = [], []
+    tree, png = await observe(index)
+    while slots and tree["scene"]["remaining_ms"] and not repeated(history):
+        check_catalog(tree, await call("rcl_catalog"))
+        role, user = transfers.prompt(tree, text, history, slots, method)
+        reply = await asyncio.to_thread(agent, role, user, png)
+        log("generation", system=role, user=user, generation=reply)
+        raw = reply["raw"]
+        flow = transfers.flow(raw, tree, slots, method, len(turns))
+        item = dict(generation=reply)
+        if not execute:
+            item["check"] = await preview(flow, call)
+            if ".transfer" in raw and item["check"]["status"] == "valid":
+                item["plan"] = prepare(raw, tree, slots=slots, max_pairs=transfers.limit(method)).preview()
+            turns.append(item)
+            break
+        result, index, tree, png = await run_steps(flow, call, observe, index, tree, png)
+        item["result"] = result
+        log("transfer_decision", result=result)
+        turns.append(item)
+        history.append(transfers.feedback(raw, result))
+        slots -= max(1, len(result["legs"]))
+        if result["status"] == "rejected":
+            index += 1
+            latest, png = await observe(index)
+            if latest != tree:
+                raise RuntimeError("State changed after rejection")
+    return dict(task=task, instruction=text, execute=execute, turns=turns, final_scene=tree["scene"])

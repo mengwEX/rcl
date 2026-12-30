@@ -6,51 +6,14 @@ from contextlib import nullcontext
 
 from rcl.adapter import Adapter
 from rcl.conformance import check_tree
-from rcl.session import Session
 
 from ..contact.inference import checkpoint, rgb_digest
 from ..contact.push import repeated
+from ..plan import Replay
 from ..report import require
 from ..rsi import fingerprint
 from . import routes, trials
 from .calibration import strict
-
-
-class Replay:
-    def __init__(self, tree, result, host):
-        self.tree, self.result, self.host = tree, result, host
-        self.index = -1
-
-    def __call__(self, name, args):
-        if name == "check":
-            self.index += 1
-            local = Session()
-            local._bind(self.tree)
-            require(local.observe()["snapshot"] == args["snapshot"], "Stale route command")
-            return local.check(**args)
-        leg = self.result["legs"][self.index]
-        if name == "observe":
-            self.tree = leg["after"]
-            check_tree(self.tree)
-            if self.host:
-                require(dict(self.host.observe(), snapshot=self.tree["snapshot"]) == self.tree,
-                        "Route re-observation drift")
-            return self.tree
-        require(name == "run" and args["source"] == leg["source"], "Unknown dispatch")
-        r = leg["receipt"]
-        ack = leg["after"]
-        now = self.tree["scene"]
-        require(r["request_id"] == args["request_id"] and r["before"] == args["snapshot"] == self.tree["snapshot"]
-                and r["after"] == ack["snapshot"] != r["before"] and
-                r["status"] in ("succeeded", "failed", "interrupted") and
-                0 < r["elapsed_ms"] <= leg["check"]["planned_ms"] and
-                (ack["scene"]["tick"]-now["tick"])*20 == r["elapsed_ms"], "Invalid dispatch record")
-        if self.host:
-            snap = self.host.observe()["snapshot"]
-            v = self.host.run(**dict(args, snapshot=snap))
-            require(v["before"] == snap and v["after"] == self.host.observe()["snapshot"] and
-                    dict(v, before=r["before"], after=r["after"]) == r, "Motion or status drift")
-        return r
 
 
 def audit(row, robot, seed, params, enabled, edits, color, *, env=None, pixels=False, frames=None):

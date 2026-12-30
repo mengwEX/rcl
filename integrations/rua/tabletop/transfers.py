@@ -1,0 +1,203 @@
+"""RUA writes the exact sources. The client checks every pair on fresh measurements."""
+
+import hashlib
+import json
+import math
+from collections import Counter
+
+from rcl.adapter import Adapter
+from rcl.compact import catalog
+from rcl.conformance import check_catalog, check_tree
+from rcl.language import RCLError
+from rcl.transfer import MAX_PAIRS, dispatch, prepare
+
+from ..contact import choices
+from ..contact.fetch_evidence import check_profile
+from ..contact.fetch_limits import preflight
+from ..contact.inference import checkpoint, rgb_digest
+from ..contact.push import repeated
+from ..operator import mm
+from ..plan import Replay, execute
+from ..report import require
+from ..rsi import fingerprint
+from . import evidence, tasks, trials
+
+METHODS = ("separate", "pair", "plan")
+BASE = """Operate the simulated gripper with RCL. Read the requested order and colors from the instruction.
+Inspect the camera image. The labels beside cubes and pads are their IDs. Keep the same IDs when they move.
+Return just one complete executable line. Do not include prose, quotes or code fences.
+Each place opens the jaws and moves the gripper up 100 mm. Once finished choose the listed wait."""
+SEPARATE = """Copy one line from RCL. Pick lifts a cube. Place delivers a held cube to a target and lets go."""
+PAIR = """Copy one line from RCL. A transfer picks up one cube and places it on the specified target."""
+PLAN = """Write one tool.transfer call for the requested sequence of moves in order.
+Arguments alternate between a cube ID and a target ID, separated by commas. Use bare, lowercase IDs.
+Each pair picks up its cube and places it on that target. Use at most max_pairs pairs in one call.
+For example, tool.transfer(x,r,y,s) moves x to r then y to s. Those four IDs are fictional."""
+IDLE = """Copy the one available wait_ms call exactly. Include its number and parentheses. No other text."""
+
+
+def limit(method):
+    return MAX_PAIRS if method == "plan" else 1
+
+
+def offers(tree, slots, method):
+    scene = tree["scene"]
+    common = choices.options(tree, catalog(tree), [])
+    calls = {g["calls"][0].split("(")[0]: g["calls"] for g in common}
+    free = [*calls.get("tool.pick", []), *calls.get("tool.place", [])]
+    waits = calls.get("wait_ms", [])
+    if method == "separate":
+        return free+waits, 0, 0
+    options, ms = [], 0
+    for names in choices.identifiers("sweep", scene["objects"]):
+        source = f"tool.transfer({names})"
+        try:
+            plan = prepare(source, tree, slots=slots)
+        except RCLError:
+            continue
+        options.append(source)
+        ms = plan.preview()["planned_ms"]
+    if not options:
+        return calls.get("tool.place", [])+waits, 0, 0
+    n = min(limit(method), slots//2, scene["remaining_ms"]//ms)
+    return options+waits, n, ms
+
+
+def prompt(tree, text, history, slots, method):
+    require(method in METHODS, "Unknown transfer guide")
+    calls, capacity, ms = offers(tree, slots, method)
+    if len(calls) == 1 and calls[0].startswith("wait_ms("):
+        return IDLE, calls[0]
+    s = tree["scene"]
+    points = s["objects"]
+    def group(role):
+        return {key: mm(v["position_m"]) for key, v in sorted(points.items()) if v["role"] == role}
+    grip = next(n for n in tree["nodes"] if n["role"] == "gripper")
+    data = dict(instruction=text, remaining_ms=s["remaining_ms"], slots_left=slots, cubes_mm=group("object"),
+                targets_mm=group("target"), tool_mm=mm(s["sites"]["tool"]["position_m"]),
+                jaw_gap_mm=round(1000*grip["state"]["gap_m"], 1), previous=history)
+    if method == "plan" and capacity:
+        data.update(max_pairs=capacity, ms_per_pair=ms, wait=calls[-1])
+        guide, suffix = PLAN, ""
+    else:
+        guide = PAIR if capacity else SEPARATE
+        suffix = "\nRCL\n"+"\n".join(calls)
+    return BASE+"\n"+guide, json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)+suffix
+
+
+def feedback(raw, result):
+    return dict(program=raw, status=result["status"], error=(result.get("error") or {}).get("code"),
+                attempts=[[l["source"], l["receipt"]["status"]] for l in result["legs"] if "receipt" in l])
+
+
+def flow(raw, tree, slots, method, index):
+    # The separate control reserves no client-level pair syntax.
+    return dispatch(raw, tree, slots, f"rua-{index}", max_pairs=0 if method == "separate" else limit(method))
+
+
+def episode(world, render, agent, task, seed, method, color, images=None):
+    from .world import Driver, Recorder
+    log = Recorder(world, task, seed)
+    driver = Driver(log.start, log.step, **trials.profile(["menu"]))
+    host = Adapter(driver)
+    text = tasks.instruction(task, world.spec)
+    history, turns, slots = [], [], trials.LIMIT
+    while slots and not repeated(history):
+        tree = host.observe()
+        if not tree["scene"]["remaining_ms"]:
+            break
+        check_tree(tree)
+        check_catalog(tree, host.catalog())
+        png = render(color=color)
+        rgb = rgb_digest(png)
+        if images and not (images/(rgb+".png")).exists():
+            (images/(rgb+".png")).write_bytes(png)
+        role, user = prompt(tree, text, history, slots, method)
+        generation = agent(role, user, png)
+        raw = generation["raw"]
+        result = execute(flow(raw, tree, slots, method, len(turns)),
+                         lambda name, args: getattr(host, name)(**args))
+        require(host.last_fault is None, "Driver failure")
+        turns.append(dict(tree=tree, rgb=rgb, generation=generation, result=result, role_sha256=fingerprint(role),
+                          user_sha256=hashlib.sha256(user.encode()).hexdigest()))
+        history.append(feedback(raw, result))
+        slots -= max(1, len(result["legs"]))
+    end = host.observe()
+    trace = log.finish(driver)
+    return dict(task=task, seed=seed, instruction=text, guide=method, color=color, turns=turns, end=end, trace=trace,
+                operator=checkpoint(), outcome=tasks.score(task, world.spec, trace))
+
+
+def audit(row, task, seed, method, color, *, world=None, render=None, frames=None):
+    spec = tasks.layout(task, seed)
+    text = tasks.instruction(task, spec)
+    require((row["task"], row["seed"], row["instruction"], row["guide"], row["color"], row["operator"]) ==
+            (task, seed, text, method, color, checkpoint()), "Unexpected transfer trial")
+    profile = trials.profile(["menu"])
+    host = None
+    if world is not None:
+        from .world import Driver, Recorder
+        log = Recorder(world, task, seed, frames=frames)
+        driver = Driver(log.start, log.step, **profile)
+        host = Adapter(driver)
+    history, states, slots = [], [], trials.LIMIT
+    tree = row["turns"][0]["tree"]
+    check_tree(tree)
+    require(tree["scene"]["tick"] == 0, "Wrong initial tick")
+    if host:
+        require(dict(host.observe(), snapshot=tree["snapshot"]) == tree, "Different reset")
+    for i, t in enumerate(row["turns"]):
+        require(tree == t["tree"] and slots > 0 and tree["scene"]["remaining_ms"] > 0
+                and not repeated(history), "Missing observation or extra decision")
+        role, user = prompt(tree, text, history, slots, method)
+        if render:
+            require(rgb_digest(render(color=color)) == t["rgb"], "Camera mismatch")
+        gen = t["generation"]
+        require(t["role_sha256"] == fingerprint(role) and hashlib.sha256(user.encode()).hexdigest() ==
+                t["user_sha256"] and len(bytes.fromhex(t["rgb"])) == 32 and
+                0 < gen["output_tokens"] <= row["operator"]["budget"] and gen["input_tokens"] > 0 and
+                0 <= gen["seconds"] < math.inf, "Changed operator input or budget")
+        replay = Replay(tree, t["result"], host, preflight)
+        result = execute(flow(gen["raw"], tree, slots, method, i), replay)
+        require(result == t["result"], "Changed plan, preview or status")
+        states.append(dict(tree=tree))
+        states.extend(dict(tree=leg["after"]) for leg in result["legs"] if "after" in leg)
+        history.append(feedback(gen["raw"], result))
+        slots -= max(1, len(result["legs"]))
+        tree = replay.tree
+    require(tree == row["end"] and slots >= 0 and
+            (not slots or not tree["scene"]["remaining_ms"] or repeated(history)), "Invalid stop")
+    evidence.check_trace(dict(row, turns=states), spec)
+    for t in states:
+        check_profile(t["tree"], profile, robot="tabletop")
+    if host:
+        require(host.last_fault is None and log.finish(driver) == row["trace"], "Trajectory mismatch")
+
+
+def metrics(rows):
+    turns = [t for r in rows for t in r["turns"]]
+    obs = [r["outcome"] for r in rows]
+    results = [t["result"] for t in turns]
+    def recovered(row):
+        failed = False
+        for t in row["turns"]:
+            result = t["result"]
+            if result["status"] != "succeeded":
+                failed = True
+            elif failed and any(l["receipt"]["reports"] for l in result["legs"]):
+                return row["outcome"]["strict"]
+        return False
+    counts = Counter((a.get("error") or {}).get("code", "ok") for a in results)
+    return dict(n=len(rows), strict=sum(o["strict"] for o in obs), first=sum(o["first"] for o in obs),
+                wrong_first=sum(bool(o["lifts"]) and not o["first"] for o in obs), no_lift=sum(not o["lifts"] for o in obs),
+                order=sum(o["order"] for o in obs), stages=sum(o["stages"] for o in obs),
+                required=sum(o["required"] for o in obs), finished=sum(o["stages"] == o["required"] for o in obs),
+                stable_pair=sum(o["stable"] == 2 for o in obs), clear=sum(o["clear"] for o in obs),
+                drops=sum(o["dropped"] for o in obs), calls=len(turns),
+                batches=sum("receipt" in leg for a in results for leg in a["legs"]),
+                plans=sum(a["preview"] is not None for a in results),
+                rejected=sum(a["status"] == "rejected" for a in results),
+                partial=sum(a["preview"] is not None and a["status"] != "succeeded" and
+                            any("receipt" in leg for leg in a["legs"]) for a in results),
+                recovered=sum(map(recovered, rows)), errors=dict(counts),
+                **{k: sum(t["generation"][k] for t in turns) for k in ("input_tokens", "output_tokens")})

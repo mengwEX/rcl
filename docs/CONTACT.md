@@ -147,3 +147,18 @@ scripts/rcl-mcp --task push --robot h1hand --seed 9000 --two-hands examples/sim/
 ```
 
 Replace `check` by `run` and remove `--preview` to try the command locally. The single-hand and two-hand calibration files bind different controllers. The loader rejects a controller or robot mismatch. The [search](../integrations/rua/contact/hands_calibration.py) and [parking comparison](../integrations/rua/contact/parking.py) use fixed RCL programs. Their scores measure device behavior only.
+
+## Transfer a load across observations
+
+The experimental [transfer client](../rcl/transfer.py) lets RUA write one to three ordered pairs in a single line. For example, `tool.transfer(a,spare,b,home_a,a,home_b)` explicitly moves a to the spare pad, then b to a's old position, then a to b's old position. The device receives six ordinary compact requests. RUA chooses the IDs and order. There is no new Core instruction, automatic hand selection, loop, background move or implicit wait.
+
+- Enable only for a calibrated handling tool on a finite clock. Use `prepare(source, tree, slots=remaining)` from `rcl.transfer`. Check every ID, role and current geometric expansion and reserve the full time and two slots per pair before any movement. Each ID is a bare name, or a double-quoted name on devices with `quoted_names`. The client rejects nested commands, incomplete pairs and additional lines. `plan.preview()` gives the ordered legs, durations and total. This static preview cannot predict subsequent observations or device preflight.
+- Use `plan.next_call(tree)` to get exactly one source, then check and run it with a fresh snapshot and request ID. Reobserve and replace the cursor with `plan.advance(tree, receipt, after)`. Finish when the next call is `None`. The [MCP example](../examples/transfer_client.py) uses `dispatch`, which yields check, run and observe in this order and verifies request IDs. The application owns its connection. Stop if a reply is missing.
+- At each leg, refuse a destination with another object center within `capture_m`. Resolve a stacking landmark again when its pair starts. Within a single leg, target drift beyond `capture_m` stops the plan. Require matching device capabilities, clock, snapshots, expanded actions and successful reports including path and clamp samples. After pick require the named load alone near obstructed jaws and measured rise of at least half the calibrated lift. After place require the jaws open within curl tolerance and wider than the clamp interval, and the object center within `capture_m` of the requested position. These are observation checks. They cannot certify contact, support, collision clearance or task completion.
+- A later failure leaves earlier effects in place. Never infer a new destination, resume a stale plan, undo a release or dispatch a fallback. Give RUA the actual result and current view. Check the task outcome separately.
+
+The [two-cube experiments](../integrations/rua/tabletop/PROTOCOL.md) use the same local simulator in three presentations. Choose `--transfer separate` for individual picks and releases, `--transfer pair` for one pair per decision, or `--transfer plan` for up to three. The default previews the plan and checks the first available leg. Add `--execute` to run this simulation.
+
+```bash
+.venv/bin/python -m examples.contact --task table-swap --seed 12864 --transfer plan "Swap the two cubes. Start with the blue cube. Release it on spare before moving the other cube. Finish open and clear."
+```

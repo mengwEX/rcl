@@ -80,6 +80,32 @@ def sequence(reference):
     return 1
 
 
+def transfer(reference):
+    """The known plan must generate the same unmodified controls as the long form."""
+    from rcl.transfer import dispatch
+
+    from ..plan import execute
+    from .trials import profile
+    from .world import Driver, Recorder, World
+    if not DEVICE:
+        DEVICE[0] = World()
+    world = DEVICE[0]
+    task, seed = reference["task"], reference["seed"]
+    record = Recorder(world, task, seed)
+    driver = Driver(record.start, record.step, **profile(["sequence"]))
+    host = Adapter(driver)
+    ids = ",".join(name for pair in route(task, world.spec) for name in pair)
+    reply = execute(dispatch(f"tool.transfer({ids})", host.observe(), 6, "probe"),
+                    lambda name, args: getattr(host, name)(**args))
+    require(reply["status"] == "succeeded" and host.last_fault is None,
+            f"Transfer failed for {task} {seed} {reply.get('error')}")
+    require(len(reply["legs"]) == len(reference["calls"]), "Wrong number of handling calls")
+    trace = record.finish(driver)
+    require(fingerprint(trace) == reference["trace"] and score(task, world.spec, trace) == reference["outcome"],
+            "Different controls, observations or task score")
+    return 1
+
+
 def report(rows):
     require([(r["task"], r["seed"], r["variant"]) for r in rows] == grid(), "Probe grid drift")
     for r in rows:
@@ -101,7 +127,7 @@ def report(rows):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("command", choices=("fit", "audit", "replay", "sequence"))
+    p.add_argument("command", choices=("fit", "audit", "replay", "sequence", "transfer"))
     p.add_argument("--archive", type=Path, default=ROOT/"probes.jsonl.gz")
     p.add_argument("--workers", type=int, default=3)
     args = p.parse_args()
@@ -113,9 +139,10 @@ def main():
     data = list(read(args.archive))
     if args.command == "replay":
         require(data == compute(args.workers), "Mechanical probes drifted")
-    if args.command == "sequence":
+    if args.command in ("sequence", "transfer"):
+        probe = sequence if args.command == "sequence" else transfer
         with ProcessPoolExecutor(max_workers=args.workers) as pool:
-            count = sum(pool.map(sequence, (r for r in data if r["variant"] == "clear"), chunksize=4))
+            count = sum(pool.map(probe, (r for r in data if r["variant"] == "clear"), chunksize=4))
         print(count, "mechanical trials matched the long form exactly")
     print(report(data))
 

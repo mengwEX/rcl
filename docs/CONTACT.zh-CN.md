@@ -147,3 +147,18 @@ scripts/rcl-mcp --task push --robot h1hand --seed 9000 --two-hands examples/sim/
 ```
 
 把 `check` 改成 `run` 并去掉 `--preview` 即可本地执行。单手与双手参数文件分别绑定控制器，机型或控制器不匹配会被拒绝。[推扫参数搜索](../integrations/rua/contact/hands_calibration.py)和[待机点对照](../integrations/rua/contact/parking.py)使用固定 RCL 程序，只衡量设备表现。
+
+## 跨多次观察搬运物体
+
+实验性[搬运客户端](../rcl/transfer.py)允许 RUA 在一行里写一至三对物体和目标。以 `tool.transfer(a,spare,b,home_a,a,home_b)` 为例，先将 a 放到备用垫，再将 b 搬到 a 的原位，最后将 a 搬到 b 的原位。RUA 明确选择每个 ID 和顺序，设备只收到六条普通 compact 请求。Core 指令集保持不变。客户端不会自动选手、循环、后台移动或追加等待。
+
+- 工具需要声明并标定 `handling`，且时钟有明确期限。用 `rcl.transfer` 的 `prepare(source, tree, slots=remaining)` 校验所有 ID、角色和按当前几何展开的动作，提前核对总时长和每对两个派发名额。ID 可用裸名字，设备声明 `quoted_names` 时也可加双引号。不允许嵌套调用、缺失参数或追加其他行。`plan.preview()` 给出顺序、各段时长和总时长。静态预览无法预知后续观察和设备预检结果。
+- 调用 `plan.next_call(tree)` 取得一条源码，带最新快照和独立请求 ID 预检并执行。重新观察后用 `plan.advance(tree, receipt, after)` 返回的新对象替换原计划，直到下一条为 `None`。[MCP 示例](../examples/transfer_client.py)用 `dispatch` 依次发出检查、运行、观察请求，并核对请求 ID。应用管理连接，缺少回执就停止。
+- 每段开始前，若有其他物体中心进入目标的 `capture_m` 半径就停止。堆叠点在对应搬运开始时重新解析，每段内目标漂移超过 `capture_m` 也会停止。核对设备能力、时钟、快照、展开后的动作和成功回执，包括途经点与夹爪采样。夹起后，要在受阻的夹爪附近只观察到指定物体，且实测升高至少为标定提升量的一半。放置后，夹爪要在张开容差内，间隙大于夹紧区间上限，且物体中心距目标不超过 `capture_m`。这些观测条件不能证明物理接触、支撑、避碰或整项任务成功。
+- 中途失败时已经发生的动作保留。客户端不会猜下一个目标、续跑过期计划、撤销释放或自动补动作。把实际结果和当前画面交还 RUA，并独立判定任务结果。
+
+[双物体实验](../integrations/rua/tabletop/PROTOCOL.md)在同一仿真器里提供三种操作方式。`--transfer separate` 分别选择夹起和放置，`--transfer pair` 一次搬运一个物体，`--transfer plan` 一次最多安排三次搬运。默认只预览并检查当前能执行的第一段，加 `--execute` 才会推进仿真。
+
+```bash
+.venv/bin/python -m examples.contact --task table-swap --seed 12864 --transfer plan "Swap the two cubes. Start with the blue cube. Release it on spare before moving the other cube. Finish open and clear."
+```
