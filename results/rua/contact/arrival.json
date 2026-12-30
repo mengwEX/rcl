@@ -1,0 +1,147 @@
+{
+  "arms": {
+    "heading": 0.0,
+    "arrival": 0.18
+  },
+  "records": "a5fa300c5649bdca6dc4392d1b79181f8294ca92b237f701089f523951f492d1",
+  "heading": "6b7cf085d63a1ae386d93f54ae058f83c7b4be891e2e4983b72a696e4acb2fe6",
+  "results": {
+    "h1": {
+      "accept": true,
+      "scores": {
+        "heading": {
+          "episodes": 96,
+          "strict": 60,
+          "west": 20,
+          "north": 21,
+          "east": 19,
+          "wall_ticks": 79,
+          "falls": 0,
+          "error_mm": 19672.785,
+          "resets": 32,
+          "all_pass": 18,
+          "wall_episodes": 36
+        },
+        "arrival": {
+          "episodes": 96,
+          "strict": 92,
+          "west": 30,
+          "north": 31,
+          "east": 31,
+          "wall_ticks": 7,
+          "falls": 0,
+          "error_mm": 18456.054,
+          "resets": 32,
+          "all_pass": 30,
+          "wall_episodes": 4
+        }
+      },
+      "complete_sets": {
+        "start": "heading",
+        "candidate": "arrival",
+        "gained": [
+          39169,
+          39171,
+          39174,
+          39178,
+          39179,
+          39183,
+          39192,
+          39193,
+          39195,
+          39196,
+          39198,
+          39199
+        ],
+        "lost": [],
+        "sign_test": 0.00048828125
+      },
+      "new_wall_contacts": [],
+      "new_falls": []
+    },
+    "h1hand": {
+      "accept": false,
+      "scores": {
+        "heading": {
+          "episodes": 96,
+          "strict": 82,
+          "west": 23,
+          "north": 30,
+          "east": 29,
+          "wall_ticks": 30,
+          "falls": 0,
+          "error_mm": 16717.651,
+          "resets": 32,
+          "all_pass": 21,
+          "wall_episodes": 14
+        },
+        "arrival": {
+          "episodes": 96,
+          "strict": 88,
+          "west": 24,
+          "north": 32,
+          "east": 32,
+          "wall_ticks": 35,
+          "falls": 0,
+          "error_mm": 16123.883,
+          "resets": 32,
+          "all_pass": 24,
+          "wall_episodes": 8
+        }
+      },
+      "complete_sets": {
+        "start": "heading",
+        "candidate": "arrival",
+        "gained": [
+          39172,
+          39176,
+          39179,
+          39187,
+          39188,
+          39189,
+          39192,
+          39198
+        ],
+        "lost": [
+          39170,
+          39171,
+          39175,
+          39182,
+          39196
+        ],
+        "sign_test": 0.5810546875
+      },
+      "new_wall_contacts": [
+        [
+          39170,
+          "west"
+        ],
+        [
+          39171,
+          "west"
+        ],
+        [
+          39173,
+          "west"
+        ],
+        [
+          39175,
+          "west"
+        ],
+        [
+          39182,
+          "west"
+        ],
+        [
+          39190,
+          "west"
+        ],
+        [
+          39196,
+          "west"
+        ]
+      ],
+      "new_falls": []
+    }
+  }
+}

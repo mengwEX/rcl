@@ -1,0 +1,5 @@
+robot,method,correction_m,episodes,strict,west,north,east,wall_ticks,falls,error_mm,resets,all_pass,wall_episodes
+h1,heading,0.0,96,60,20,21,19,79,0,19672.785,32,18,36
+h1,arrival,0.18,96,92,30,31,31,7,0,18456.054,32,30,4
+h1hand,heading,0.0,96,82,23,30,29,30,0,16717.651,32,21,14
+h1hand,arrival,0.18,96,88,24,32,32,35,0,16123.883,32,24,8
