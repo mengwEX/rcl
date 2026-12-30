@@ -28,7 +28,8 @@ class ContactMCPTests(unittest.TestCase):
 
         def replay(role, user, png):
             from integrations.rua.rsi import fingerprint
-            turn = next(turns)
+            turn = next(turns, None)
+            self.assertIsNotNone(turn, "Unexpected model call after the last recorded turn")
             self.assertEqual(fingerprint(role), row["system"])
             self.assertEqual(hashlib.sha256(user.encode()).hexdigest(), turn["user_sha256"])
             self.assertEqual(rgb_digest(png), turn["rgb"])
@@ -70,3 +71,32 @@ class ContactMCPTests(unittest.TestCase):
     def test_maze(self):
         row = next(e for e in read(ARCHIVES/"maze-development.jsonl.gz") if e["method"] == "travel")
         self.check_record("maze", row["seed"], row, False, False)
+
+    def test_preview_then_three_route_legs(self):
+        from mcp import Client
+
+        from examples.contact import operate, parameters
+        from integrations.rua.navigation.trials import registration
+        seed = 11107
+        refs, _, instruction = registration(seed)
+        route = "body.route("+",".join(refs)+")"
+
+        async def test():
+            with tempfile.TemporaryDirectory() as tmp:
+                server = parameters("maze", "h1hand", seed, tmp)
+                async with Client(server) as client:
+                    def operator(role, user, png):
+                        self.assertIn("body.route", role)
+                        return dict(raw=route if "wait_ms(2000)" not in user else "wait_ms(2000)")
+                    a = await operate(client, operator, "maze", instruction, route=True)
+                    self.assertEqual(a["final_scene"]["tick"], 0)
+                    self.assertEqual(a["turns"][0]["check"]["planned_ms"], 18000)
+                    self.assertEqual(len(a["turns"][0]["check"]["checks"]), 3)
+                    b = await operate(client, operator, "maze", instruction, route=True, execute=True)
+                    self.assertEqual(len(b["turns"]), 2)
+                    result = b["turns"][0]["result"]
+                    self.assertEqual(result["status"], "succeeded")
+                    self.assertEqual([step["source"] for step in result["legs"]], [f"body.go({k})" for k in refs])
+                    self.assertEqual(len({step["receipt"]["before"] for step in result["legs"]}), 3)
+                    self.assertEqual(b["final_scene"]["tick"], 1000)
+        asyncio.run(test())

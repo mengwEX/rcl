@@ -100,3 +100,17 @@ bash scripts/setup-contact.sh
 ```
 
 The [client](../examples/contact.py) records the exact generated text, observations, camera hashes, previews and receipts. It can stop on a rejection, depleted call budget or episode boundary. Inspect the final observation for your own instruction. The separate studies run dedicated scoring and replay. For an existing MCP client, use [scripts/rcl-mcp](../scripts/rcl-mcp) with `maze --seed 11006`, `fetch-pick --seed 9701`, `fetch-push --seed 9701` or `fetch-slide --seed 9701`. The standard humanoid server supports `--task push --camera --sweep-calibration examples/sim/sweep-h1hand.json`. All examples run locally in simulation.
+
+## A route spans several observations
+
+A RUA client can offer `body.route(b,c,a)` when the observed `mobile/0.2` device has an enabled `body.go` and the client implements [route planning](../rcl/route.py). The letters must come from the camera and the current tree. They are examples here. This standalone client form accepts two to eight unquoted target IDs in travel order. The server continues to accept ordinary compact calls. A client without route support can send the legs one at a time.
+
+1. Call `prepare(raw, tree)`. The planner checks every ID, target role, XY limit and duration before any motion. It uses the current default `go` time for each leg. Reject the whole plan if its total exceeds the remaining clock or the client's available dispatch slots.
+2. Use `plan.next_call(tree, receipts)` to obtain the next ordinary compact call. Preview, check and run each one with its current snapshot, a separate request ID and the normal batch limit. Retry a transport error only with the exact same request. Record the receipt, re-observe and check the updated snapshot before continuing.
+3. Stop at the first error, change of device constraints or registered targets, stale stamp, clock mismatch or missed arrival. Completed travel remains in effect. Ask RUA to replan from the new camera and tree. The host supplies no route order, fallback movements or automatic hold.
+
+The example below previews a local route through [MCP](../examples/route_client.py). Add `--execute` to step this simulator.
+
+```bash
+.venv/bin/python -m examples.contact --task maze --seed 11107 --route "Walk to the blue, red and yellow markers in order. Stay at the last until time expires."
+```

@@ -100,3 +100,17 @@ bash scripts/setup-contact.sh
 ```
 
 [客户端](../examples/contact.py)保存模型原始文本、观测、相机摘要、预览和回执。它会因请求被拒绝、决策预算耗尽或回合结束而停止。对自定义指令，请结合最后一次观测核对结果。正式实验另有评分和回放工具。现有 MCP 客户端可直接使用 [scripts/rcl-mcp](../scripts/rcl-mcp)，参数为 `maze --seed 11006`、`fetch-pick --seed 9701`、`fetch-push --seed 9701` 或 `fetch-slide --seed 9701`。原有人形仿真服务支持 `--task push --camera --sweep-calibration examples/sim/sweep-h1hand.json`。所有示例均在本地仿真中执行。
+
+## 跨多次观察的路线
+
+当 `mobile/0.2` 设备已启用 `body.go`，并且 RUA 客户端实现了[路线检查](../rcl/route.py)，客户端可以提供 `body.route(b,c,a)`。这里的字母只是示例，实际编号从画面和当前能力树读取。该调用单独使用，按行走顺序接受 2 到 8 个不加引号的目标编号。服务端仍接收普通简写指令。未实现路线功能的客户端可以逐段发送。
+
+1. 先调用 `prepare(raw, tree)`，在起步前检查全部编号、目标角色、XY 范围和时长。每段使用当前 `go` 的默认时长。总时长超过剩余时间，或段数超过客户端剩余下发次数时，拒绝整条路线。
+2. 用 `plan.next_call(tree, receipts)` 取得下一条普通简写指令。每段用当前快照和独立请求 ID 预览、预检、运行，遵守单批时限。传输超时只能重试完全相同的请求。记录回执，重新观察并核对快照，再继续下一段。
+3. 遇到错误、设备约束变化、路标变化、快照过期、时钟不符或未到达，就停止。已经走过的路不会回滚。把新画面和能力树交给 RUA 重做计划。宿主不代选路线、不补动作，也不会自动等待到结束。
+
+下面通过 [MCP 客户端](../examples/route_client.py) 预览路线。加 `--execute` 才会推进仿真。
+
+```bash
+.venv/bin/python -m examples.contact --task maze --seed 11107 --route "Walk to the blue, red and yellow markers in order. Stay at the last until time expires."
+```
