@@ -15,6 +15,31 @@ python3 -m integrations.rua.scorecard --studies push finish refined
 
 One episode counts a single live condition on one device, request and reset. Repeated instructions, vision controls, languages and devices may share a physical scenario. Replays, reviewer calls, diagnostic reinterpretations, mechanical calibrations and unscored MCP examples never enter these counts. The counts measure workload. Neither distinct numeric seeds nor the episode total establish independent draws from a common task population. Report outcomes per comparison and use the grouping rules below. The scorecard includes selected paired contrasts. The original study decisions and their regression checks remain authoritative.
 
+### Sharing a GPU for independent simulations
+
+The [optional launcher](../interleave.py) runs one Linux process per study, each in a separate trusted local source export. The [client](../../../scripts/interleave-client.py) replaces the two context-manager methods that open and close the study's private inference pipe. The original request builder, inference call, reply checks, simulator and packer run in the exported source. The launcher checks Git blob IDs, the development and policy files, and equality of the operator, worker and weight manifest between studies. The earlier Push experiment needs its original launcher.
+
+One request occupies the worker until it returns a full reply. There is no shared dialogue, cross-request batching, response cache or retry. Each study retains its own order and every model call. A failed or partial response stops the pipe. At completion, each study must match its planned episode count and the multiset of user-message and full-generation digests, including duplicate replies. The study audits reconstruct prompts and scores separately. Pixel replay checks the image inputs. Generation seconds measure inference in the worker, excluding queue time, and are unsuitable for comparing deployment latency.
+
+To reproduce two independent runs, start at the repository root in a full Git clone with the [simulation environments and model](../../../docs/CONTACT.md) installed. Set `MODEL` to the local weight directory. This example only checks paths and exports until you remove `--dry-run`. Each export gets its own generated reports under `results/rua/contact`. The raw episode files and sibling logs and exit codes are under `scratch`. Do not merge a new run into an existing confirmation set.
+
+```bash
+set -euo pipefail
+scratch=$(mktemp -d)
+for study in pressure panels; do
+  folder="$scratch/$study"
+  mkdir "$folder"
+  rev=$(awk -F, -v name="$study" '$1 == name {print $3}' integrations/rua/experiments.csv)
+  git archive "$rev" | tar -x -C "$folder"
+  for env in .venv .venv-rua .external; do ln -s "$PWD/$env" "$folder/$env"; done
+  cp results/rua/contact/"$study"-{policy.json,development.jsonl.gz} "$folder/results/rua/contact/"
+done
+export MUJOCO_GL=egl OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 HF_HUB_OFFLINE=1
+python3 -m integrations.rua.interleave --model "$MODEL" --dry-run \
+  --job pressure "$scratch/pressure" "$scratch/pressure-run" \
+  --job panels "$scratch/panels" "$scratch/panels-run"
+```
+
 ## HumanoidBench Push
 
 - Use the pinned upstream MuJoCo environments on H1Hand and H1. Start in the original reset state, use the stock whole-body policy, 20 ms controls and 500-step episode. No compensation, added forces, state edits, post-hoc action repair or completion scripts. Read registered object positions and hand site from the capability tree. Render the existing 480 × 480 camera.
