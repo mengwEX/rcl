@@ -4,6 +4,7 @@ import argparse
 import gc
 import math
 from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass
 from pathlib import Path
 
 from rcl.adapter import Adapter
@@ -18,6 +19,19 @@ from .calibration import ROBOTS
 OFFSETS = tuple((x, y) for x in (0, 80, 160) for y in (0, 80, 160, 240))
 FIT = tuple(range(30000, 30004))
 CHECK = tuple(range(30016, 30032))
+
+
+@dataclass(frozen=True)
+class Grid:
+    offsets: tuple
+    fit: tuple
+    check: tuple
+    minimum: int
+
+
+FIXED = Grid(OFFSETS, FIT, CHECK, 3)
+HEADING = Grid(tuple((0, y) for y in (0, 240, 280, 300, 320, 360)),
+               tuple(range(30048, 30056)), tuple(range(30144, 30160)), 5)
 
 
 def trial(env, robot, params, offset, seed, exit_id):
@@ -66,9 +80,9 @@ def stats(rows, seeds):
                 wall_ticks=walls, falls=falls, error_mm=round(error, 3))
 
 
-def select(rows):
+def select(rows, grid):
     def rank(r):
-        score = stats(r["rows"], FIT)
+        score = stats(r["rows"], grid.fit)
         return (score["falls"], -score["strict"], score["wall_ticks"], score["error_mm"],
                 math.hypot(*r["mm"]), r["mm"])
     return min(rows, key=rank)["mm"]
@@ -80,7 +94,7 @@ def jobs(params, robot, seedlist, offsets):
             yield robot, params[robot], tuple(offset), seedlist[i:i+4]
 
 
-def compute(params, workers):
+def compute(params, workers, grid):
     with ProcessPoolExecutor(max_workers=workers) as pool:
         def stage(offsets, seeds, split):
             data = []
@@ -91,30 +105,30 @@ def compute(params, workers):
                     data.append(dict(robot=robot, split=split, mm=list(offset), rows=[]))
                 data[-1]["rows"].extend(rows)
             return data
-        fit = stage(dict.fromkeys(ROBOTS, OFFSETS), FIT, "fit")
-        compare = {r: [(0, 0), select([d for d in fit if d["robot"] == r])] for r in ROBOTS}
-        return fit+stage(compare, CHECK, "check")
+        fit = stage(dict.fromkeys(ROBOTS, grid.offsets), grid.fit, "fit")
+        compare = {r: [(0, 0), select([d for d in fit if d["robot"] == r], grid)] for r in ROBOTS}
+        return fit+stage(compare, grid.check, "check")
 
 
-def report(rows, params):
+def report(rows, params, grid):
     expected, decisions, counts = [], {}, []
     for r in ROBOTS:
-        expected += [(r, "fit", list(vec)) for vec in OFFSETS]
+        expected += [(r, "fit", list(vec)) for vec in grid.offsets]
     for r in ROBOTS:
-        best = select([d for d in rows if d["robot"] == r and d["split"] == "fit"])
+        best = select([d for d in rows if d["robot"] == r and d["split"] == "fit"], grid)
         expected += [(r, "check", vec) for vec in ([0, 0], best)]
         a, b = (d["rows"] for d in rows if d["robot"] == r and d["split"] == "check")
-        old, new = stats(a, CHECK), stats(b, CHECK)
+        old, new = stats(a, grid.check), stats(b, grid.check)
         regressions = sum(any(y["outcome"][k] and not x["outcome"][k] for k in ("terminated", "wall_ticks"))
                           for x, y in zip(a, b))
-        ok = (new["strict"] >= old["strict"]+3 and not regressions and
+        ok = (new["strict"] >= old["strict"]+grid.minimum and not regressions and
               all(new[k] >= old[k] for k in junction.EXITS))
         decisions[r] = dict(controller=params[r], offset_mm=best if ok else [0, 0], candidate_mm=best,
                             added_hazards=regressions, accept=ok, original=old, candidate=new)
     require([(d["robot"], d["split"], d["mm"]) for d in rows] == expected, "Changed XY grid")
     for d in rows:
         counts.append(dict(robot=d["robot"], split=d["split"], x_mm=d["mm"][0], y_mm=d["mm"][1],
-                           **stats(d["rows"], FIT if d["split"] == "fit" else CHECK)))
+                           **stats(d["rows"], grid.fit if d["split"] == "fit" else grid.check)))
     return dict(settings=decisions, records=fingerprint(rows)), table(counts)
 
 
@@ -123,23 +137,27 @@ def main():
     p.add_argument("mode", choices=("fit", "audit", "replay"))
     p.add_argument("--workers", type=int, default=3)
     p.add_argument("--root", type=Path, default=ROOT)
+    p.add_argument("--heading", action="store_true", help="Scale the correction by the negative X component")
     args = p.parse_args()
     params = read_json(args.root/"route-policy.json")["params"]
-    name = "junction-calibration"
+    name, grid = "junction-calibration", FIXED
+    if args.heading:
+        name, grid = "heading-calibration", HEADING
+        params = {k: dict(v, negative_x_gain=True) for k, v in params.items()}
     source = args.root/(name+".jsonl.gz")
     ledger = args.root/(name+".json")
     sheet = args.root/(name+".csv")
     if args.mode == "fit":
-        save_rows(source, compute(params, args.workers))
+        save_rows(source, compute(params, args.workers, grid))
     rows = list(read(source))
-    policy, csv = report(rows, params)
+    policy, csv = report(rows, params, grid)
     if args.mode == "fit":
         save(ledger, policy)
         with sheet.open("x") as out:
             out.write(csv)
     require(policy == read_json(ledger) and csv == sheet.read_text(), "Changed calibration")
     if args.mode == "replay":
-        require(rows == compute(params, args.workers), "Junction calibration replay failed")
+        require(rows == compute(params, args.workers, grid), "Junction calibration replay failed")
     print(policy)
 
 

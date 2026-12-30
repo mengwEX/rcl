@@ -82,7 +82,7 @@ class Signs:
 
 
 class Junction(Driver):
-    """The same travel controller plus an optional constant XY setpoint correction per device."""
+    """The same travel controller plus an optional calibrated XY setpoint correction."""
 
     def __init__(self, record, robot, labels, params, offset, vision=None, publish=True):
         super().__init__(record.u, robot, labels[:3], record.apply, params)
@@ -92,7 +92,11 @@ class Junction(Driver):
 
     def target(self, pos, velocity):
         target = super().target(pos, velocity)
-        return target+self.offset if self.planar else target
+        if not self.planar:
+            return target
+        if self.calibration.get("negative_x_gain"):
+            return target+self.offset*max(0., -self.tangent[0])
+        return target+self.offset
 
     def describe(self):
         tree = super().describe()
