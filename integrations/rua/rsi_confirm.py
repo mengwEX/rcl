@@ -22,6 +22,7 @@ from .rsi import (
     save_rows,
     simulate,
     stats,
+    wording,
 )
 
 SEEDS = range(4800, 4992)
@@ -152,8 +153,14 @@ def summarize(rows, selected_sha):
 
 def confirm(args):
     frozen = dev_rounds(args)
-    roles = dict(original=BASE, selected=frozen["selected"])
-    require(roles["original"] != roles["selected"], "No eligible new guide to test")
+    if args.wording:
+        candidate = wording(args)
+        roles = dict(original=BASE, selected=candidate["card"])
+        eligible = candidate["accept"]
+    else:
+        roles = dict(original=BASE, selected=frozen["selected"])
+        require(roles["original"] != roles["selected"], "No eligible new guide to test")
+        eligible = True
     path = args.root/"confirmation.jsonl.gz"
     if args.operation == "run":
         require(not path.exists(), "Use a new folder, preserve existing measurements")
@@ -169,7 +176,10 @@ def confirm(args):
             views = [r["view"] for r in rows]
             raw = [{k: r["runs"]["h1hand"][k]["generation"] for k in GUIDES} for r in rows]
             require(rows == as_runs(views, raw, args.workers), "Confirmation replay changed")
-    summary, csv = summarize(rows, frozen["selected_sha256"])
+    summary, csv = summarize(rows, fingerprint(roles["selected"]))
+    summary["study"] = "wording" if args.wording else "examples"
+    summary["development_eligible"] = eligible
+    summary["recommend"] &= eligible
     if args.operation == "run":
         save(args.root/"confirmation.json", summary)
         with (args.root/"confirmation.csv").open("x") as f:
@@ -189,6 +199,7 @@ if __name__ == "__main__":
     p.add_argument("--model-python", type=Path, default=Path(".venv-rua/bin/python"))
     p.add_argument("--model", type=Path)
     p.add_argument("--workers", type=int, default=1)
+    p.add_argument("--wording", action="store_true", help="Test the separately preregistered timing note")
     args = p.parse_args()
     if args.operation == "preflight":
         print(preflight())

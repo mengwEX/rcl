@@ -22,6 +22,11 @@ DEV = grouping.SEEDS
 LIMIT = 2
 CALL = re.compile(r"(?:left|right)\.hand\.(?:move_mm\([a-z]+,[0-9]+\)|(?:index|middle)\.curl_pct\([0-9]+\))")
 ROOT = HERE/"rsi"
+TIMING = """
+One after another, in order, 按顺序 or 逐个: put each action on its own line. Do not use parallel
+for an ordered list, even if different parts could move together.
+Simultaneously or 同时: put only the actions requested together in one parallel group.
+Actions after the group stay on separate lines in the order requested."""
 
 
 def fingerprint(value):
@@ -206,10 +211,47 @@ def dev_rounds(args, fit=False, replay=False):
     return ledger
 
 
+def wording(args, fit=False, replay=False):
+    """Separate fixed follow-up to wrong-target regressions. Preserve the original ledger."""
+    ledger = dev_rounds(args)
+    require(ledger["selected"] == BASE, "The example search already selected a candidate")
+    mistakes = []
+    for i, entry in enumerate(ledger["rounds"], 1):
+        for row in read(args.root/f"round-{i}.jsonl.gz"):
+            seed = row["view"]["seed"]
+            if seed in entry["lost"] and "target" in issue(row["result"]):
+                mistakes.append([i, seed])
+    require(mistakes, "No wrong-target regression to investigate")
+    base = baseline()
+    views = [r["view"] for r in base]
+    refs = [grouping.task(seed)["source"] for seed in DEV]
+    card = BASE+TIMING
+    path = args.root/"wording.jsonl.gz"
+    if fit:
+        if not (args.folder/"images").is_dir():
+            prepare(args.folder/"images", DEV, grouping.task)
+        require(views == [read_json(args.folder/"images"/f"{s}.json") for s in DEV], "Changed inputs")
+        raw = infer(args, "wording", {"trial": card}, views)
+        trial = simulate(views, [r["trial"] for r in raw], refs, args.workers)
+        save_rows(path, trial)
+    else:
+        trial = list(read(path))
+        if replay:
+            responses = [r["result"]["generation"] for r in trial]
+            require(simulate(views, responses, refs, args.workers) == trial, "Wording replay changed")
+    evidence = dict(previous=fingerprint(ledger), wrong_targets=mistakes, card=card, card_sha256=fingerprint(card),
+                    records_sha256=fingerprint(trial), **evaluate(base, trial, base))
+    if fit:
+        save(args.root/"wording.json", evidence)
+    else:
+        require(read_json(args.root/"wording.json") == evidence, "Changed follow-up or outcomes")
+    return evidence
+
+
 def main():
     os.environ.setdefault("MUJOCO_GL", "egl")
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("operation", choices=("fit", "generate", "audit", "replay"))
+    p.add_argument("operation", choices=("fit", "generate", "audit", "replay", "wording"))
     p.add_argument("--root", type=Path, default=ROOT)
     p.add_argument("--folder", type=Path, default=Path("runs/rsi"))
     p.add_argument("--model-python", type=Path, default=Path(".venv-rua/bin/python"))
@@ -219,8 +261,15 @@ def main():
     if args.operation == "generate":
         generate(args.folder, args.model)
         return
+    if args.operation == "wording":
+        result = wording(args, fit=True)
+        print({k: result[k] for k in ("stats", "gained", "lost", "accept")})
+        return
     ledger = dev_rounds(args, fit=args.operation == "fit", replay=args.operation == "replay")
     print("Selected", ledger["selected_sha256"], ledger["selected_stats"])
+    if args.operation != "fit" and (args.root/"wording.json").exists():
+        followup = wording(args, replay=args.operation == "replay")
+        print("Separate timing note", followup["stats"], "Eligible:", followup["accept"])
 
 
 if __name__ == "__main__":
