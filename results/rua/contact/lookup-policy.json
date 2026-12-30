@@ -1,0 +1,130 @@
+{
+  "active": {
+    "h1": {
+      "pose": [
+        0.0375,
+        1.57,
+        0.0,
+        0.69,
+        0.265,
+        1.135
+      ],
+      "lead": null
+    },
+    "h1hand": {
+      "pose": [
+        0.025,
+        1.57,
+        0.78,
+        0.5,
+        0.315,
+        1.11
+      ],
+      "lead": null
+    }
+  },
+  "records": "bca6fd92991256e69468f13a04140b45079bd0622c52aae5bcafe323089ee19f",
+  "scores": {
+    "slots_memory": {
+      "n": 64,
+      "resets": 16,
+      "complete_sets": 0,
+      "clean_prefix_sets": 16,
+      "four_replies": 0,
+      "changed_first": 0,
+      "old_duration": 32,
+      "new_duration": 32,
+      "unstable": 0,
+      "strict": 16,
+      "first": 64,
+      "second": 16,
+      "in_window": 64,
+      "timing": 16,
+      "complete": 64,
+      "calls": 192,
+      "valid": 192,
+      "errors": {},
+      "input_tokens": 85376,
+      "output_tokens": 1920,
+      "same_reply_sets": 16,
+      "four_bound_sets": 0,
+      "repeated_start": 56,
+      "bound": 64,
+      "unavailable": 0,
+      "correct_sources": null,
+      "correct_map": null,
+      "correct_rule": null
+    },
+    "slot_map": {
+      "n": 64,
+      "resets": 16,
+      "complete_sets": 0,
+      "clean_prefix_sets": 16,
+      "four_replies": 1,
+      "changed_first": 0,
+      "old_duration": 22,
+      "new_duration": 25,
+      "unstable": 0,
+      "strict": 21,
+      "first": 64,
+      "second": 22,
+      "in_window": 25,
+      "timing": 22,
+      "complete": 24,
+      "calls": 206,
+      "valid": 113,
+      "errors": {
+        "ARITY": 81,
+        "NO_REFERENCE": 10,
+        "SYNTAX": 2
+      },
+      "input_tokens": 110513,
+      "output_tokens": 4029,
+      "same_reply_sets": 2,
+      "four_bound_sets": 0,
+      "repeated_start": 0,
+      "bound": 24,
+      "unavailable": 0,
+      "correct_sources": 19,
+      "correct_map": 24,
+      "correct_rule": 19
+    }
+  },
+  "selected": "slot_map",
+  "test": [
+    45312,
+    45313,
+    45314,
+    45315,
+    45316,
+    45317,
+    45318,
+    45319,
+    45320,
+    45321,
+    45322,
+    45323,
+    45324,
+    45325,
+    45326,
+    45327
+  ],
+  "arms": {
+    "slots_memory": [
+      "slots_memory",
+      "live"
+    ],
+    "slot_map": [
+      "slot_map",
+      "live"
+    ],
+    "hide_past": [
+      "slot_map",
+      "hide_past"
+    ],
+    "hide_present": [
+      "slot_map",
+      "hide_present"
+    ]
+  }
+}
