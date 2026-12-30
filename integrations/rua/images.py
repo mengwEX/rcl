@@ -13,7 +13,7 @@ from PIL import Image
 from .assets import DEFAULT, ROOT
 from .report import HERE, REVISIONS, read, require
 
-OBSERVATIONS = ("targeting", "call-examples")
+OBSERVATIONS = ("targeting", "call-examples", "retry")
 NOTICES = {"LICENSE", "NOTICE", "HumanoidBench-LICENSE", "README.txt"}
 
 
@@ -132,7 +132,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("archive", type=Path)
     p.add_argument("--build", type=Path, nargs="+", help="Folders with the original RGB inputs")
-    p.add_argument("--restore", type=Path, help="New folder for targeting and call-examples model inputs")
+    p.add_argument("--restore", type=Path, help="New folder for targeting, call-examples and retry model inputs")
     p.add_argument("--humanoid-license", type=Path, default=ROOT/".external/humanoid-bench/LICENSE")
     args = p.parse_args()
     if args.build:

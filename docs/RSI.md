@@ -6,7 +6,7 @@ RUA can produce a valid program, the robot can achieve every requested motion, a
 
 ## What learns
 
-The recursive self-improvement (RSI) experiment in this project is a bounded search over **the usage guide shown to RUA**. A deterministic learner reads development failures, proposes a specific edit, asks the same frozen model to write fresh programs and reruns them in MuJoCo. It can adopt a better guide for the next round or discard it. A person designs the search space and decides whether to publish or enable any change. The process never edits weights, executes model-supplied host code or changes a live controller.
+The recursive self-improvement (RSI) experiments in this project search over **the usage guide shown to RUA** and **which preflight errors warrant a second draft**. A deterministic learner reads development failures and evaluates candidates with the same frozen model and MuJoCo. It can adopt a better guide for the next round or discard it. A person designs the search space and decides whether to publish or enable any change. The process never edits weights, executes model-supplied host code or changes a live controller.
 
 Other experiments test changes to the language or the driver under human review. For example, separating complete outer groups with a newline preserved 24 previously valid first programs and admitted 21 more of 48 paired development responses. [The parser comparison](../integrations/rua/regression.py) requires the same observations and first response bytes before attributing any effect to parsing. It compares previously accepted programs and measured outcomes. [Named offsets](../integrations/rua/README.md) and [calibrated gripper travel](ADAPTER.md) address different failures.
 
@@ -58,6 +58,44 @@ On 96 synthetic H1Hand repair requests the ordinary error yielded 48 passes. The
 
 [Repair measurements](../results/rua/repair.csv) · [Raw replacements and outcomes](../results/rua/repair.jsonl.gz) · [Frozen test](https://github.com/mengwEX/rcl/commit/e5ff038)
 
+## Which errors justify a second draft?
+
+After the [144-instruction comparison](VISION.md#can-the-device-generate-its-own-examples) ended, we **reused those cases as development data** for a separate study. We [defined the search and confirmation rules](https://github.com/mengwEX/rcl/commit/82a39eb) and [sealed the selected rule](https://github.com/mengwEX/rcl/commit/431c461) before new generations.
+
+The [learner](../integrations/rua/retry.py) tries all 64 subsets of six preflight rejection codes, including no retry. It starts with the handwritten `targeting` guide. Only the first rejection code can request a second independent draft. That draft uses `examples`, a note and calls built by `rcl.usage.examples(tree)` from public capabilities. Neither the first answer nor the reference or a score is shown to the second generator. A valid plan never triggers another attempt, so previously correct plans are preserved by construction.
+
+The [development ledger](../results/rua/retry-policy.json) selected only `SYNTAX`. Matching plans rose from 80 to 99 and completed motions from 58 to 76 for 17.1% more output tokens. We also repeated **all 21 development triggers** through the [live MCP client](../results/rua/retry-live.jsonl.gz). The 42 generations matched the archived inputs and responses. Two valid but different plans were blocked. Of the 19 dispatched batches, 18 succeeded and one failed its motion check. This tests the implementation on known cases.
+
+The confirmation set has 96 new instructions per robot, split evenly between Reach and Push observations. We collected 384 independent greedy answers from the same frozen checkpoint, two for each observation. The table counts only the calls and tokens each rule would use. Only matches with the independent reference were executed. Completion means the requested motions met tolerance in MuJoCo. These are single batches, with no requirement to finish the episode.
+
+| Rule on 192 new requests | Calls | Valid | Matching | Completed | Input tokens | Output tokens |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Handwritten guide, one call | 192 | 148 | 117 | 89 | 134,904 | 3,789 |
+| Retry on `SYNTAX` | 201 | 157 | 124 | 96 | 141,633 | 3,959 |
+| Retry on all six codes | 229 | 182 | 148 | 109 | 162,740 | 4,712 |
+
+**Keep one call by default.** Nine retries added seven correct plans and two valid mismatches for 4.5% more output tokens. H1Hand gained four matches and H1 gained three. We required at least four on **each** robot, even if the pooled result passed. The six-code control performed better here, but exceeded the output budget on the earlier split. We did not select a new rule on the confirmation set.
+
+[Per-group counts](../results/rua/retry.csv) · [Gains and adoption decision](../results/rua/retry.json) · [All prompts' observations, answers and receipts](../results/rua/retry.jsonl.gz)
+
+Use Python 3.10+ to refit and audit the recorded results. The fourth command also re-executes the confirmation plans with the [simulator](SIMULATION.md).
+
+```bash
+python3 -m integrations.rua.retry fit --out fitted-policy.json
+python3 -m integrations.rua.retry audit
+python3 -m integrations.rua.retry_live audit
+.venv/bin/python -m integrations.rua.retry replay --workers 4
+```
+
+To regenerate with the [CUDA client](VISION.md) and simulator installed, download [rua-rgb.tar.gz](https://github.com/mengwEX/rcl/releases/download/v0.4.0/rua-rgb.tar.gz) into the repository root. Use fresh output paths. The archive restores only operator inputs. The last command separately exercises all development triggers over MCP and checks for drift against the original generations.
+
+```bash
+.venv-rua/bin/python -m integrations.rua.images rua-rgb.tar.gz --restore runs/observations
+.venv-rua/bin/python -m integrations.rua.retry generate --folder runs/observations/retry
+.venv/bin/python -m integrations.rua.retry score --folder runs/observations/retry --root runs/rechecked
+.venv-rua/bin/python -m integrations.rua.retry_live run --folder runs/retry-live --output runs/retry-live.jsonl.gz
+```
+
 ## Reproduce or extend
 
 From the repository root, the first command checks the published tables and decisions with Python 3.10+ alone. The other commands use the [humanoid setup](SIMULATION.md) to rerun programs on CPU without model weights. EGL is needed to render the video.
@@ -88,4 +126,4 @@ ROOT=runs/new-study
 "$SIM" -m integrations.rua.repair score --root "$ROOT" --folder runs/faults --workers 4
 ```
 
-For an interrupted confirmation run, repeat its command with `--resume` and unchanged inputs. It requires the same roles, views and an unbroken prefix of complete pairs. Keep failed cases, count tokens for every turn, record the model and driver versions and compare on fresh instructions before recommending any change. Never tune on the reserved cases or on RoboDojo layouts or scores. These small synthetic studies use one checkpoint, two related humanoids and a known standing fixture. They establish neither hardware behavior nor a general robotics score.
+For an interrupted confirmation run, repeat its command with `--resume` and unchanged inputs. It requires the same roles, views and an unbroken prefix of complete pairs. Keep failed cases, count tokens for every turn, record the model and driver versions and compare on fresh instructions before recommending any change. Never tune on the reserved cases or on RoboDojo layouts or scores. The tests use one checkpoint and three related humanoid configurations in simulation. They establish neither hardware behavior nor a general robotics score.

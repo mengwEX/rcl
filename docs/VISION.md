@@ -76,12 +76,16 @@ On a [separate 144 instructions](../results/rua/call-examples.csv) each guide sa
 
 `--guide examples` gained 48 matching plans and lost 24 compared with `--guide targeting`. The last row reuses independent responses. It models `--guide targeting --retry-examples`, adding one fresh draft only after a syntax, naming or argument error. No reference discrepancy or motion result can trigger it. It gained 33 matching plans and 27 motions with zero losses, but required 37.3% more output tokens, over the [30% limit](https://github.com/mengwEX/rcl/commit/ea1fe1c). Both options remain experimental. The [decision log](../results/rua/call-examples.json) includes the comparison with the original guide.
 
+### When is one more draft useful?
+
+For a Reach or Push trial, use `--guide targeting --retry-policy results/rua/retry-policy.json` to reproduce the [learned rule](RSI.md#which-errors-justify-a-second-draft). It asks for a fresh draft with device examples only after `SYNTAX`. The alternative `--retry-examples` accepts six rejection codes. The two switches are mutually exclusive. Both leave valid programs untouched, including ones with the wrong intent. Neither resends a motion request. Keep the independent reference check when one is available.
+
 ## MCP contract
 
 - Start `scripts/rcl-mcp --task reach --camera` to expose the optional `rcl://camera/{snapshot}` resource. Read a fresh `rcl_observe` and substitute its opaque token. The simulator returns a 480 × 480 RGB PNG. The client requests `cache_mode="bypass"`. The server serializes reads with dispatch, checks freshness before and after capture and reports `STALE` for old tokens. Reading a frame consumes no simulation time.
 - Verify the `rcl_catalog` snapshot and signatures. Give only public measurements and the requested task to the model. Call `rcl_check` with `syntax="compact/0.4"` and `preview=true`. The returned timeline describes intended effects. Only a motion receipt can report actual results.
 - With `--reference`, the client also requires `rcl_compare` to return `match` against that file on **each** batch. No hidden reference, correction or benchmark score enters generation. Even an exact match depends on the quality of the independent reference.
-- The default is one model turn. Reach and Push allow `--batches 2` with `--execute`. Stop at the first failed check, mismatch, unsuccessful motion or end of episode. Check `receipt.episode.passed` separately from `status`. The batch limit does not promise completion.
+- The default is one batch with one generation. Reach and Push allow `--batches 2` with `--execute`. Each batch can have at most one additional generation when a retry option is enabled. Stop on an unresolved preflight error, mismatch, unsuccessful motion or end of episode. Check `receipt.episode.passed` separately from `status`. The batch limit does not promise completion.
 
 ## Replay without model weights
 

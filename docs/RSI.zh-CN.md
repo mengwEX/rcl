@@ -6,7 +6,7 @@ RUA 写出的程序可以语法合法、机器人每个动作都达到要求，�
 
 ## 哪些环节能自动改进
 
-本项目的递归自我改进实验（RSI）限定在 **RUA 看到的动作调用说明**。程序分析开发集失败原因，生成候选改动，让同一个冻结模型重新写程序，在 MuJoCo 中测量执行效果。达标的版本进入下一轮，未达标的丢弃并保留记录。人负责制定候选范围、复核和发布。代码不会改模型权重、执行模型输出的宿主代码或改动真机控制器。
+本项目的递归自我改进实验（RSI）限定在 **RUA 看到的动作调用说明**和**哪些预检错误值得重写一次**。程序分析开发集失败原因，用同一个冻结模型和 MuJoCo 评估候选改动。达标的说明进入下一轮，未达标的丢弃并保留记录。人负责制定候选范围、复核和发布。代码不会改模型权重、执行模型输出的宿主代码或改动真机控制器。
 
 语言本身和驱动的变化另外测试，由人复核。例如，在完整外层动作组之间允许换行后，开发集 48 对首轮原文中，原先有效的 24 份保留原意，又有 21 份通过预检。[解析器对照](../integrations/rua/regression.py)要求观测和首轮原文完全相同，检查以前合法的程序和运动结果是否被改变。[命名点偏移](../integrations/rua/README.zh-CN.md)和[夹爪行程标定](ADAPTER.zh-CN.md)分别处理不同层的问题。
 
@@ -58,6 +58,44 @@ parallel(left.hand.index.curl_pct(34))
 
 [修复统计](../results/rua/repair.csv) · [模型原文与执行结果](../results/rua/repair.jsonl.gz) · [预先固定的实验](https://github.com/mengwEX/rcl/commit/e5ff038)
 
+## 哪些错误值得再写一次
+
+[144 条指令的对照实验](VISION.zh-CN.md#由设备生成示例效果如何)结束后，将这批记录**转作另一项研究的开发集**。新一批生成前，已提交[搜索和验证规则](https://github.com/mengwEX/rcl/commit/82a39eb)并[固定选中的策略](https://github.com/mengwEX/rcl/commit/431c461)。
+
+[学习程序](../integrations/rua/retry.py)枚举六种预检拒绝码的全部 64 种组合，包括从不重试。第一稿用人工编写的 `targeting` 说明。只根据预检拒绝码决定要不要再写一稿。第二稿独立生成，使用 `examples` 说明和 `rcl.usage.examples(tree)` 从公开能力生成的示例。它看不到第一稿、参考答案和分数。已经有效的计划不会被重写，因此按设计保留了原先正确的计划。
+
+[开发记录](../results/rua/retry-policy.json)只选中 `SYNTAX`。匹配计划从 80 增至 99，动作达标从 58 增至 76，输出 token 增加 17.1%。随后让[真实 MCP 客户端](../results/rua/retry-live.jsonl.gz)在开发集**全部 21 个触发案例**上重新运行。42 次生成的输入与回答均与存档一致。两条合法但不符合参考的计划被拦截。下发 19 批，18 批成功，1 批运动未达标。此处用已知案例检查实现。
+
+新验证集每台机器人各 96 条指令，Reach 和 Push 观测各占一半。固定同一模型，每份观测用两种说明各独立贪心生成一次，共 384 份原文。下表按各策略实际会使用的调用和 token 计费。只执行匹配独立参考的程序，达标表示单批动作在 MuJoCo 中符合容差，不要求完成整个回合。
+
+| 192 条新指令上的策略 | 调用 | 合法 | 匹配 | 达标 | 输入 token | 输出 token |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 人工说明，只生成一次 | 192 | 148 | 117 | 89 | 134,904 | 3,789 |
+| 仅 `SYNTAX` 时重写 | 201 | 157 | 124 | 96 | 141,633 | 3,959 |
+| 六种拒绝码均重写 | 229 | 182 | 148 | 109 | 162,740 | 4,712 |
+
+**默认仍只生成一次。** 额外 9 次调用新增 7 个正确计划，也多出 2 个合法但不匹配的计划，输出 token 增长 4.5%。H1Hand 新增 4 个匹配，H1 新增 3 个。合并统计达标，但预先要求**每台**至少新增 4 个。六种错误都重试的对照组在这里表现更好，但上一批超出输出预算。保留验证结果，不用这批数据另选策略。
+
+[分组统计](../results/rua/retry.csv) · [增益与采用决定](../results/rua/retry.json) · [全部观测、回答与回执](../results/rua/retry.jsonl.gz)
+
+前 3 条命令用 Python 3.10+ 即可重新拟合并核对存档。第 4 条通过[模拟器](SIMULATION.md)重放验证集的动作。
+
+```bash
+python3 -m integrations.rua.retry fit --out fitted-policy.json
+python3 -m integrations.rua.retry audit
+python3 -m integrations.rua.retry_live audit
+.venv/bin/python -m integrations.rua.retry replay --workers 4
+```
+
+复现模型生成时，先安装 [CUDA 客户端](VISION.zh-CN.md)和模拟器，把 [rua-rgb.tar.gz](https://github.com/mengwEX/rcl/releases/download/v0.4.0/rua-rgb.tar.gz) 下载至仓库根目录。请用新的输出路径。解包只恢复模型可见的输入。最后一条单独通过 MCP 运行开发集所有触发案例，并逐条与原始生成比对。
+
+```bash
+.venv-rua/bin/python -m integrations.rua.images rua-rgb.tar.gz --restore runs/observations
+.venv-rua/bin/python -m integrations.rua.retry generate --folder runs/observations/retry
+.venv/bin/python -m integrations.rua.retry score --folder runs/observations/retry --root runs/rechecked
+.venv-rua/bin/python -m integrations.rua.retry_live run --folder runs/retry-live --output runs/retry-live.jsonl.gz
+```
+
 ## 复现或扩展
 
 从仓库根目录执行。第一条仅需要 Python 3.10+，可以检查公开结果与采纳决策。其他命令使用[人形仿真环境](SIMULATION.md)和 CPU 重放，无需下载模型权重。渲染视频需要 EGL。
@@ -88,4 +126,4 @@ ROOT=runs/new-study
 "$SIM" -m integrations.rua.repair score --root "$ROOT" --folder runs/faults --workers 4
 ```
 
-确认阶段中断时，使用相同的参数并加 `--resume` 继续。程序会检查提示、观测和已完整生成的连续配对记录。每次迭代都保留失败样本、计算所有生成成本、记录模型与驱动版本，并使用新指令复核后再决定采用与否。禁止使用保留集或 RoboDojo 布局、分数调优。这里的合成实验只用一个模型、两台相关的人形机器人和已知站立环境，不能推断真机能力或通用机器人的得分。
+确认阶段中断时，使用相同的参数并加 `--resume` 继续。程序会检查提示、观测和已完整生成的连续配对记录。每次迭代都保留失败样本、计算所有生成成本、记录模型与驱动版本，并使用新指令复核后再决定采用与否。禁止使用保留集或 RoboDojo 布局、分数调优。这些合成实验只用一个模型和三种相关的人形机器人仿真配置，不能推断真机能力或通用机器人的得分。

@@ -42,6 +42,8 @@ RUA 读取观测、选择动作、编写 RCL、检查回执，再决定下一步
 
 ## 人形与意图复核
 
+在[实时视觉客户端](../../docs/VISION.zh-CN.md)里，输入一句话，模型读取相机快照，使用和人工操作相同的 RCL 工具。[有界搜索](../../docs/RSI.zh-CN.md#哪些错误值得再写一次)选择了仅在 `SYNTAX` 时重写。在 192 条新指令上，动作达标由 89 条增至 96 条，H1 的改进未达到门槛，仍然只供实验。
+
 在[人形动作的递归自我改进（RSI）实验](../../docs/RSI.zh-CN.md)中，两个自动候选分别回退 8 条和 1 条。另一条人工时序说明在开发集新增通过 6 条，却在 192 条新指令上从 179 条降至 173 条。预检诊断帮助 8 条修复，也损失 3 条。保留原版调用说明和可选诊断。[17 秒动作对照](../../media/timing.mp4)
 
 | 实验 | 观察 | 决策 |
@@ -70,6 +72,8 @@ RUA 读取观测、选择动作、编写 RCL、检查回执，再决定下一步
 
 ## 本地复现
 
+如需用相同输入重新生成，下载[图像包](https://github.com/mengwEX/rcl/releases/download/v0.4.0/rua-rgb.tar.gz)，完成安装后运行 `.venv-rua/bin/python -m integrations.rua.images rua-rgb.tar.gz --restore runs/observations`。在新目录中恢复 `targeting`、`call-examples`、`retry` 共 432 对画面和观测，不包含模型答案或参考程序。
+
 在 x86_64 Linux 或 WSL 的仓库根目录执行。前两条只需 Python 3.10+。后续使用 Python 3.11、CPU MuJoCo 以及约 8.8 MB 经过哈希校验的机器人文件。在 EGL 驱动和字体一致的机器上加 `--pixels` 可以逐像素核对。
 
 ```bash
@@ -85,7 +89,7 @@ python -m integrations.rua.pointing --audit --backend mujoco
 python -m integrations.rua.pointing --audit --backend isaac --settling
 ```
 
-[发布页](https://github.com/mengwEX/rcl/releases/tag/v0.4.0)提供 `rua-rgb.tar.gz`。执行 `python -m integrations.rua.images rua-rgb.tar.gz` 可按日志里的像素摘要校验 917 张去重后的 PNG。`replay` 也接受 `--stage initial`、`examples` 或 `lines`。点号限定版需要使用[对应历史解析器](https://github.com/mengwEX/rcl/commit/b2d52a5)。`report` 会核对全部 384 个语言实验回合和 700 次生成，不修改已有结果。
+[发布页](https://github.com/mengwEX/rcl/releases/tag/v0.4.0)提供 `rua-rgb.tar.gz`。执行 `python -m integrations.rua.images rua-rgb.tar.gz` 可按日志里的像素摘要校验 1,109 张去重后的 PNG。`replay` 也接受 `--stage initial`、`examples` 或 `lines`。点号限定版需要使用[对应历史解析器](https://github.com/mengwEX/rcl/commit/b2d52a5)。`report` 会核对全部 384 个语言实验回合和 700 次生成，不修改已有结果。
 
 人形任务使用单独的 [HumanoidBench 环境](../../docs/SIMULATION.md)。分组和复核实验在 CPU 上可能耗时数分钟。
 

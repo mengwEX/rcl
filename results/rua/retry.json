@@ -1,0 +1,81 @@
+{
+  "codes": [
+    "SYNTAX"
+  ],
+  "changes": {
+    "all": {
+      "plans": {
+        "gained": [
+          8432,
+          8438,
+          8477,
+          8484,
+          8522,
+          8526,
+          8568
+        ],
+        "lost": []
+      },
+      "motions": {
+        "gained": [
+          8432,
+          8438,
+          8477,
+          8484,
+          8522,
+          8526,
+          8568
+        ],
+        "lost": []
+      },
+      "cost_ok": true,
+      "added_valid_mismatch": 2,
+      "eligible": true
+    },
+    "h1hand": {
+      "plans": {
+        "gained": [
+          8432,
+          8438,
+          8477,
+          8484
+        ],
+        "lost": []
+      },
+      "motions": {
+        "gained": [
+          8432,
+          8438,
+          8477,
+          8484
+        ],
+        "lost": []
+      },
+      "cost_ok": true,
+      "added_valid_mismatch": 2,
+      "eligible": true
+    },
+    "h1": {
+      "plans": {
+        "gained": [
+          8522,
+          8526,
+          8568
+        ],
+        "lost": []
+      },
+      "motions": {
+        "gained": [
+          8522,
+          8526,
+          8568
+        ],
+        "lost": []
+      },
+      "cost_ok": true,
+      "added_valid_mismatch": 0,
+      "eligible": false
+    }
+  },
+  "recommend": false
+}

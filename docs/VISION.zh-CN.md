@@ -76,12 +76,16 @@ left.hand.index.curl_pct(70)
 
 `--guide examples` 相比 `--guide targeting` 新增 48 条正确计划，也损失了 24 条。最后一行复用独立生成的结果，估算 `--guide targeting --retry-examples` 的效果。只在语法、命名或参数类型错误后重写一次，参考程序不一致和运动反馈都不会触发。新增匹配 33 条、运动达标 27 条、零回退，但总输出增加 37.3%，超过[事先规定的 30% 上限](https://github.com/mengwEX/rcl/commit/ea1fe1c)。这两个选项保持实验状态。[决策记录](../results/rua/call-examples.json)还保留了与原说明的对照。
 
+### 什么错误值得再写一次
+
+在 Reach 或 Push 实验中，加上 `--guide targeting --retry-policy results/rua/retry-policy.json` 可复现[学习到的规则](RSI.zh-CN.md#哪些错误值得再写一次)。只有 `SYNTAX` 会触发使用设备示例重写。另一选项 `--retry-examples` 允许六种拒绝码，两者互斥。已通过预检的程序即使意图有误也不会重写。两种选项都不会重发运动请求。有独立参考程序时，建议保留比较步骤。
+
 ## MCP 接口约定
 
 - 以 `scripts/rcl-mcp --task reach --camera` 启动，提供可选的 `rcl://camera/{snapshot}` 资源。先调用 `rcl_observe`，把返回的快照令牌原样填入。模拟器返回 480 × 480 的 RGB PNG。客户端指定 `cache_mode="bypass"`。服务端让读图与执行动作互斥，并在截取前后都检查快照。旧令牌会得到 `STALE`，读图不消耗仿真时间。
 - 核对 `rcl_catalog` 的快照与签名。模型只接收公开观测和任务要求。调用 `rcl_check` 时指定 `syntax="compact/0.4"` 和 `preview=true`，时间线描述意图，实际结果以运动回执为准。
 - 提供 `--reference` 时，客户端要求**每一批**都由 `rcl_compare` 与这个文件比较并返回 `match`。参考、标准答案和测评分数不进入模型上下文。即使完全一致，结果仍取决于这份独立参考本身的质量。
-- 默认生成一次。Reach 和 Push 可加 `--batches 2` 与 `--execute`，允许最多两次。任何预检失败、比较不一致、动作未达标或回合结束都会停止。分别查看 `receipt.episode.passed` 和 `status`，限定批次数不保证任务完成。
+- 默认一批，只生成一次。Reach 和 Push 可加 `--batches 2` 与 `--execute`，最多执行两批。启用重写选项时，每批最多额外生成一次。预检仍未通过、比较不一致、动作未达标或回合结束都会停止。分别查看 `receipt.episode.passed` 和 `status`，限定批次数不保证任务完成。
 
 ## 不下载模型也能回放
 

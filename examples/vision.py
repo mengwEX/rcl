@@ -158,7 +158,7 @@ async def main():
     p.add_argument("--reference", type=Path, help="Require an exact planning match to this compact RCL file")
     p.add_argument("--execute", action="store_true", help="Execute in MuJoCo. Default is preflight only.")
     p.add_argument("--batches", type=int, choices=(1, 2), default=1,
-                   help="Allow two model turns on Reach/Push. Check the same reference on each turn.")
+                   help="Allow up to two batches on Reach/Push. Check the same reference on each batch.")
     p.add_argument("--frames", type=Path, help="New directory for each observation's PNG")
     p.add_argument("--log", type=Path, help="New JSONL file with instruction, output and protocol events")
     args = p.parse_args()

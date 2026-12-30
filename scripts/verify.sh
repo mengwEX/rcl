@@ -31,6 +31,8 @@ if [[ "$mode" == --offline || "$mode" == --all ]]; then
     run_module python3 integrations.rua.repair audit
     run_module python3 integrations.rua.targeting audit
     run_module python3 integrations.rua.call_examples audit
+    run_module python3 integrations.rua.retry audit
+    run_module python3 integrations.rua.retry_live audit
     run_module python3 integrations.robodojo.audit --offline-only
 fi
 
@@ -48,6 +50,7 @@ if [[ "$mode" == --humanoid || "$mode" == --all ]]; then
     run_module "$sim" integrations.rua.rsi_confirm replay --wording --workers "$workers"
     run_module "$sim" integrations.rua.targeting replay --workers "$workers"
     run_module "$sim" integrations.rua.call_examples replay --workers "$workers"
+    run_module "$sim" integrations.rua.retry replay --workers "$workers"
     run_module "$sim" benchmarks.audit --physics --workers "$workers"
 fi
 
