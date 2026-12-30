@@ -4,6 +4,7 @@ import argparse
 from collections import defaultdict
 from pathlib import Path
 
+from ..records import TABLETOP
 from ..report import read, require, table
 from ..rsi import fingerprint, read_json
 from .calibration import ROOT
@@ -73,8 +74,7 @@ def summary(root, studies, dev):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--studies", nargs="+", default=["table", "workbench", "transfer", "script",
-                                                   "references", "drafts", "access", "selection", "lessons"])
+    p.add_argument("--studies", nargs="+", choices=TABLETOP, default=TABLETOP)
     p.add_argument("--root", type=Path, default=ROOT)
     p.add_argument("--dev", action="store_true")
     p.add_argument("--write", action="store_true")
@@ -82,6 +82,8 @@ def main():
     args = p.parse_args()
     if args.dev and (args.write or args.check):
         p.error("The saved table covers confirmation only")
+    if (args.write or args.check) and tuple(args.studies) != TABLETOP:
+        p.error("The saved table covers every tabletop comparison")
     csv = summary(args.root, args.studies, args.dev)
     target = args.root/"completion.csv"
     if args.write:
