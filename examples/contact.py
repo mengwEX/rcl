@@ -150,10 +150,10 @@ async def operate(client, agent, task, text, *, execute=False, learned=False, ou
         log("generation", system=system, user=user, generation=reply, **extra)
         raw = reply["raw"]
         source, rejection, binding = numbered.bind(tree, panel, raw, extra.get("light_sample"), scans)
-        if task in PANELS:
-            scans.append(dict(tree=tree, light_sample=lights))
         batch = dict(snapshot=tree["snapshot"], source=source, syntax=COMPACT)
         check = rejection or await call("rcl_check", **batch, preview=True)
+        if task in PANELS:
+            scans.append(dict(tree=tree, light_sample=lights, check=check))
         item = dict(generation=reply, check=check, **binding)
         turns.append(item)
         if not execute:

@@ -5,13 +5,15 @@ import json
 from rcl import channel_holds, holds
 from rcl.language import RCLError
 
+from .. import reconsider
 from . import echo, panel
 from .signals import HOLDS, TICK
 
 FORM = ("slots_current", "slots_memory")
 METHODS = ("listed", "signature", *FORM)
 ROWS = ("map_rows", "map_rows_back")
-MAPS = ("slot_map", *ROWS)
+MAPS = ("slot_map", *ROWS, *reconsider.ALL)
+TURN_LIMIT = 7
 ALL = METHODS+MAPS
 CONTEXT = dict(listed="channels", signature="channels", slots_current="forget", slots_memory="channels")
 TEST = tuple(range(45120, 45136))
@@ -79,15 +81,25 @@ def describe(scope, method):
     return form
 
 
+def correction(tree, previous, scope, method):
+    if method not in reconsider.ALL:
+        return None
+    return reconsider.offer(tree, previous, TURN_LIMIT-len(previous), scope.line_choices(), method)
+
+
 def prompt(tree, text, history, method, sample, previous):
     elapsed = tree["scene"]["tick"]*TICK
     if method == "listed" or elapsed >= panel.OFF:
         return echo.prompt(tree, text, history, "copy_channels", sample, previous)
     if method in MAPS:
         if elapsed >= panel.CHANGE:
-            fields = dict(request=text, elapsed_ms=elapsed, previous=history,
-                          switch_form=describe(mapping(tree, sample, previous), method))
+            scope = mapping(tree, sample, previous)
+            fields = dict(request=text, elapsed_ms=elapsed, previous=history, switch_form=describe(scope, method))
             role = PICK_ROWS if method in ROWS else LOOKUP
+            offer = correction(tree, previous, scope, method)
+            if offer is not None:
+                hint, fields["fields"] = reconsider.present(offer, method)
+                role = "\n".join([hint, NEXT, "The fields specify the two selectors, then the red and blue times."])
             return role, json.dumps(fields, ensure_ascii=False, separators=(",", ":"))
         method = "slots_memory"
     _, user = echo.prompt(tree, text, history, CONTEXT[method], sample, previous)
@@ -110,6 +122,11 @@ def bind(tree, method, raw, sample=None, previous=()):
     if linked:
         offered["sources"] = scope.sources()
     try:
+        if linked and (offer := correction(tree, previous, scope, method)) is not None:
+            literal = reconsider.literal(method)
+            offered["repair_fields"] = offer.rows(literal=literal)
+            raw = offer.bind(raw, tree, slots=TURN_LIMIT-len(previous), literal=literal)
+            offered["repair_source"] = raw
         source = scope.bind(raw, tree)
     except RCLError as exc:
         return None, dict(status="rejected", error=exc.detail), dict(form=offered, bound=None)

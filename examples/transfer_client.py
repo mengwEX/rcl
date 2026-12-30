@@ -2,6 +2,7 @@
 
 import asyncio
 
+from integrations.rua import reconsider
 from integrations.rua.contact.push import repeated
 from integrations.rua.tabletop import (
     bindings,
@@ -57,9 +58,9 @@ async def operate_transfer(agent, task, text, execute, call, observe, log, metho
                     number, program = menu.bind(raw, tree, slots=slots)
                     source = menu.expansions[number-1]
                     item.update(selected=number, program=program, bound=source)
-                elif method in spelling.METHODS:
+                elif method in spelling.METHODS+reconsider.ALL:
                     source = item["bound"] = macro.bind(raw, tree, library=patterns.library("named"),
-                                                        tags=method in spelling.ALIASED)
+                                                        tags=method in spelling.ALIASED+reconsider.ALL)
                 elif method in prefixes.METHODS:
                     library, _, menu = prefixes.options(tree, slots, method)
                     if menu:

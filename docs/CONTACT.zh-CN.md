@@ -501,3 +501,25 @@ source = form.bind(answer, tree)
 - 松爪后调用 `resume.offer(tree, slots, start=initial, menu=menu, library=library, result=first, previous=first_id)`，扣除所有已用调度次数，包括被拒的尝试。客户端检查初始绑定、抓放回执、时钟、工具、物体身份、固定地标和当前快照。原位置保留最初的 ID，锚定在方块上方的点随方块的实测位置移动。可以逐项查看选项里的 `call`、`program` 和剩余的 `bound` 动作。
 - 首次搬运后，只有能唯一确定剩余程序的名称才可省略参数。存在歧义时需复制显示的完整参数。显式使用 `literal=True` 时只接收列出的剩余搬运原文。调用 `resume.dispatch` 时传入相同上下文和新请求 ID。客户端会重新检查，再逐步调度。即使下一步失败，已完成的首次搬运仍然生效。重置、中断或无关的状态变化都应清空上下文。
 - 客户端只能在已核实的停顿点交还控制权，无法中止正在执行的动作。用户后续指令与硬件急停的时效和可靠性要求不同。详见[配对实验方案](../integrations/rua/tabletop/PROTOCOL.md#a-second-instruction-after-the-first-delivery)。
+
+## 改写被拒绝的回答
+
+如果程序在**下发动作前**被拒绝，可选的[选择客户端](../rcl/selection.py)可以让 RUA 再选一次。所有选项仍由 RUA 决定。单个程序的 `select(3)` 表示第三个选项。四个必填字段则按字段顺序写四个编号。
+
+以上面的把手为例，前两个字段分别带上位置编号，依次提供 `first.left`、`first.right`、`second.left` 和 `second.right`。再按红、蓝顺序，各提供 400 或 1000 毫秒。`select(2,3,2,1)` 就选择了前一屏的右灯、后一屏的左灯、红灯 1000 毫秒、蓝灯 400 毫秒。
+
+```python
+from rcl import selection
+
+offer = selection.repair(tree, rejected_tree, rejection, form.line_choices(), slots=remaining)
+print(offer.rows())
+answer = "select(2,3,2,1)"
+replacement = offer.bind(answer, tree, slots=remaining)
+source = form.bind(replacement, tree)
+```
+
+1. 客户端保留原始观测树、拒绝原因和有序选项。先扣除被拒的那次尝试，要求剩余预算为正、快照相同、完整观测未变。动作部分执行、运动失败或反馈丢失后，不能沿用这个机制。
+2. 提供 1 到 16 个字段，每个字段有 1 到 128 个互不重复的可打印单行选项。全部文本含换行分隔符不超过 16,384 字节。保留原选项顺序，编号从 1 起，只用 ASCII 十进制整数，不加前导零和空格。编号缺失或多余时拒绝整条回答。需要逐行复制原文时，`rows` 和 `bind` 都传 `literal=True`，每个字段必须原样选一行。
+3. 只在当前请求里使用本次回答。收到回答或观测变化后丢弃菜单。所选文本仍需通过原表单或程序菜单的检查，按原有规则逐步预检并下发普通简写动作。设备无需实现 `select`。分别记录原回答、所选文本、解析后的动作和实测回执。
+
+[改写实验](../integrations/rua/contact/PROTOCOL.md#one-new-answer-after-rejection)保持首次提示完全相同。`echo` 可以试 `--panel retry_select`，`table-shared` 可以试 `--transfer retry_copy`。用 `--execute` 执行仿真才能进入下一轮。改写后完成任务的回合仍然无法满足“全程无错误”的判据。

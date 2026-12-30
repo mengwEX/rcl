@@ -11,6 +11,7 @@ from rcl.compact import COMPACT, catalog
 from rcl.conformance import check_tree
 from rcl.session import Session
 
+from .. import reconsider
 from ..navigation import cue, junction, junction_trials, routes
 from ..navigation.deadline import UPDATES
 from ..navigation.trials import LIMIT as ROUTE_SLOTS
@@ -102,8 +103,14 @@ FOLLOWUPS = {
     f"update-{k}-{seed}-{task}": ("table-shared", seed, dict(menu=True, transfer=k))
     for k in ("tail", "resume", "resume_back") for seed in (46080, 46084) for task in updates.TASKS
 }
+CORRECTIONS = {
+    **{f"retry-echo-{k}-{v}": ("echo", 43520, dict(panel=k, variant=v))
+       for k in reconsider.ALL for v in echo.CHOICES},
+    **{f"retry-table-{k}-{task}": ("table-shared", 41600, dict(menu=True, transfer=k))
+       for k in reconsider.ALL for task in tasks.TASKS},
+}
 CASES = {**ORIGINAL, **PLANS, **GUIDES, **SIGNS, **BRANCHES, **CHOICES, **LESSONS, **DELAYED,
-         **PATTERNS, **SWITCH, **ECHO, **SPELLING, **COMPACT_CHOICES, **RULES, **FOLLOWUPS}
+         **PATTERNS, **SWITCH, **ECHO, **SPELLING, **COMPACT_CHOICES, **RULES, **FOLLOWUPS, **CORRECTIONS}
 
 
 def request(case, scene):
@@ -220,7 +227,7 @@ def inspect(row):
                 source, rejection, binding = numbered.bind(current, flags.get("panel"), reply["raw"],
                                                             event.get("light_sample"), scans)
                 if task in ("switch", "echo"):
-                    scans.append(dict(tree=current, light_sample=sample))
+                    scans.append(dict(tree=current, light_sample=sample, check=turn["check"]))
                 require({k: turn[k] for k in ("form", "bound") if k in turn} == binding, "Changed form")
                 if rejection:
                     require(turn["check"] == rejection and "receipt" not in turn, "Dispatched an invalid form")
@@ -362,6 +369,7 @@ async def main():
     groups.add_argument("--compact", action="store_true", help="Use program prefixes and switch forms")
     groups.add_argument("--rules", action="store_true", help="Offer rule selectors with both option orders")
     groups.add_argument("--updates", action="store_true", help="Deliver messages after release on the shared table")
+    groups.add_argument("--reconsider", action="store_true", help="Offer a new form only after a rejection")
     p.add_argument("--model", type=Path)
     p.add_argument("--root", type=Path, default=ROOT)
     p.add_argument("--resume", action="store_true")
@@ -371,7 +379,7 @@ async def main():
                             ("branches", BRANCHES), ("choices", CHOICES), ("lessons", LESSONS),
                             ("delayed", DELAYED), ("patterns", PATTERNS), ("switch", SWITCH),
                             ("echo", ECHO), ("spelling", SPELLING), ("compact", COMPACT_CHOICES), ("rules", RULES),
-                            ("updates", FOLLOWUPS)):
+                            ("updates", FOLLOWUPS), ("reconsider", CORRECTIONS)):
         if getattr(args, group):
             stem, cases = "mcp-"+group, examples
     args.folder = args.folder or Path("runs")/("contact-"+stem)

@@ -10,6 +10,77 @@ from .language import NAME, RCLError, check_source
 
 SELECT = re.compile(r"select\(([1-9][0-9]{0,2})\)")
 MAX_CHOICES = 128
+MAX_FIELDS = 16
+FIELD_SELECTION = re.compile(r"select\(([1-9][0-9]{0,2}(?:,[1-9][0-9]{0,2})*)\)")
+
+
+@dataclass(frozen=True)
+class Repair:
+    """One new answer on an unchanged rejection. The original parser must still check the result."""
+
+    fields: tuple
+    slots: int
+    observation: str = field(repr=False)
+
+    def rows(self, *, literal=False):
+        if type(literal) is not bool:
+            raise RCLError("INPUT", "Choose one answer format")
+        if literal:
+            return [list(options) for options in self.fields]
+        return [{str(i): text for i, text in enumerate(options, 1)} for options in self.fields]
+
+    def bind(self, answer, tree, *, slots, literal=False):
+        check_source(answer)
+        if type(literal) is not bool:
+            raise RCLError("INPUT", "Choose one answer format")
+        if type(slots) is not int or slots != self.slots or transfer._encode(tree) != self.observation:
+            raise RCLError("STALE", "Use the original repair observation and remaining budget")
+        if literal:
+            lines = answer.strip().split("\n")
+        else:
+            match = FIELD_SELECTION.fullmatch(answer.strip())
+            if not match:
+                raise RCLError("SYNTAX", "Use select with one positive index per field, separated by commas")
+            lines = match[1].split(",")
+        if len(lines) != len(self.fields):
+            raise RCLError("ARITY", "Choose exactly one option in each field")
+        source = []
+        for i, (value, options) in enumerate(zip(lines, self.fields), 1):
+            if literal and value in options:
+                source.append(value)
+            elif not literal and int(value) <= len(options):
+                source.append(options[int(value)-1])
+            else:
+                raise RCLError("NO_CHOICE", "Choose one of the offered options", target=str(i))
+        return "\n".join(source)
+
+
+def repair(tree, before, rejection, fields, *, slots):
+    """Build from client-owned trees, a preflight rejection and fresh options. Never dispatch here."""
+    check_tree(tree)
+    if not isinstance(before, dict) or transfer._encode(before) != transfer._encode(tree):
+        raise RCLError("STALE", "A repair requires the same observation as the rejected input")
+    if (not isinstance(rejection, dict) or rejection.get("status") != "rejected" or rejection.get("legs") or
+            not isinstance(rejection.get("error"), dict) or not rejection["error"].get("code") or
+            any(k in rejection for k in ("receipt", "elapsed_ms", "reports", "request_id", "after"))):
+        raise RCLError("PRECONDITION", "Only a rejection before dispatch can open a repair")
+    if type(slots) is not int or slots < 1:
+        raise RCLError("BUDGET", "A repair requires an available attempt")
+    if not isinstance(fields, (list, tuple)) or not 1 <= len(fields) <= MAX_FIELDS:
+        raise RCLError("INPUT", "Expected a bounded list of fields")
+    choices = []
+    for options in fields:
+        if not isinstance(options, (list, tuple)) or not 1 <= len(options) <= MAX_CHOICES:
+            raise RCLError("INPUT", "Each field needs a bounded list of alternatives")
+        for text in options:
+            check_source(text)
+            if not text or text != text.strip() or not text.isprintable():
+                raise RCLError("INPUT", "Expected a single nonempty line per alternative")
+        if len(set(options)) != len(options):
+            raise RCLError("INPUT", "Alternatives within a field must be distinct")
+        choices.append(tuple(options))
+    check_source("\n".join(text for row in choices for text in row))
+    return Repair(tuple(choices), slots, transfer._encode(tree))
 
 
 @dataclass(frozen=True)

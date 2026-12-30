@@ -22,6 +22,51 @@ HAS_FETCH = (ROOT/".venv-fetch/bin/python").exists()
 @unittest.skipUnless(READY, "Install the simulator and MCP dependencies")
 class ContactMCPTests(unittest.TestCase):
     @unittest.skipUnless(HAS_FETCH, "Install the tabletop dependencies")
+    def test_correct_an_invalid_program_without_moving_on_the_first_try(self):
+        from integrations.rua.contact import mcp_traces
+
+        async def test():
+            def reply(role, user, png):
+                if user == "wait_remaining()":
+                    raw = user
+                elif "fields" not in json.loads(user):
+                    raw = "tool.apply(transfer,@red,@blue,@blue,@red)"
+                else:
+                    choices, = json.loads(user)["fields"]
+                    key, = [k for k, v in choices.items() if v == "tool.apply(transfer,@red,@blue,@red,@blue)"]
+                    raw = f"select({key})"
+                return dict(raw=raw, input_tokens=100, output_tokens=10, seconds=.1)
+
+            with tempfile.TemporaryDirectory() as tmp:
+                row = await mcp_traces.operate("retry-table-retry_select-match", Path(tmp), reply)
+                _, info = mcp_traces.inspect(row)
+                self.assertEqual((info["ticks"], info["executed"]), (210, 5))
+                first, retry, _ = row["summary"]["turns"]
+                self.assertEqual(first["result"]["legs"], [])
+                self.assertEqual(retry["result"]["repair_source"], "tool.apply(transfer,@red,@blue,@red,@blue)")
+                await mcp_traces.replay(row)
+        asyncio.run(test())
+
+    def test_correct_all_four_light_fields_in_one_answer_over_mcp(self):
+        from integrations.rua.contact import mcp_traces
+
+        async def test():
+            answers = iter(("1 1000\n2 400", "1 red 1000", "select(2,3,2,1)", "wait_remaining()"))
+            def reply(role, user, png):
+                return dict(raw=next(answers), input_tokens=100, output_tokens=10, seconds=.1)
+
+            with tempfile.TemporaryDirectory() as tmp:
+                row = await mcp_traces.operate("retry-echo-retry_select-0", Path(tmp), reply)
+                _, info = mcp_traces.inspect(row)
+                self.assertEqual(info["ticks"], 1000)
+                first, blocked, corrected, _ = row["summary"]["turns"]
+                self.assertNotIn("receipt", blocked)
+                self.assertEqual(first["receipt"]["after"], corrected["receipt"]["before"])
+                self.assertEqual(corrected["bound"], "left.hand.press_ms(lever,1000,1000)")
+                await mcp_traces.replay(row)
+        asyncio.run(test())
+
+    @unittest.skipUnless(HAS_FETCH, "Install the tabletop dependencies")
     def test_no_follow_up_until_acknowledged_release(self):
         from integrations.rua.contact import mcp_traces
 

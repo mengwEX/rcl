@@ -5,6 +5,7 @@ import json
 from rcl import macro, script
 from rcl.language import RCLError, check_source
 
+from .. import reconsider
 from ..report import require
 from ..rsi import read_json
 from . import patterns, relations
@@ -12,13 +13,13 @@ from . import patterns, relations
 METHODS = ("sources", "consistent", "all_tags", "semantic", "opposite")
 FILTERED = ("consistent", "semantic", "opposite")
 ALIASED = ("all_tags", "semantic", "opposite")
-ROLE = """Operate the robot by copying exactly ONE complete line from available_calls and nothing else.
-Choose the program that satisfies the entire instruction. Check which cube goes first.
+MEANING = """Choose the program that satisfies the entire instruction. Check which cube goes first.
 stack takes the bottom cube, top cube and pad.
 transfer takes the first cube, second cube, first destination and second destination.
 swap takes the first cube, second cube and temporary pad.
 Each move picks up, carries, releases and retreats. You will receive a new view after the program.
 After completing the requested moves, select the wait to finish the clock."""
+ROLE = "Operate the robot by copying exactly ONE complete line from available_calls and nothing else.\n"+MEANING
 ALIAS = """An @color in a cube argument selects that cube. In a pad argument it selects a pad of that color."""
 TIMER = "Copy the available wait call exactly. Return only that call."
 
@@ -77,6 +78,36 @@ def prompt(tree, text, history, slots, method):
     role = ROLE+("\n"+ALIAS if method in ALIASED else "")
     data = dict(instruction=text, points=tree["scene"]["objects"], previous=history, available_calls=calls)
     return role, json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+
+
+def correction(tree, prior, slots, method):
+    if not prior or prior[-1]["result"].get("status") != "rejected":
+        return None
+    return reconsider.offer(tree, prior, slots, [offers(tree, slots, "semantic")], method)
+
+
+def revise_prompt(tree, text, history, slots, method, prior):
+    form = correction(tree, prior, slots, method)
+    if form is None:
+        return prompt(tree, text, history, slots, "semantic")
+    hint, fields = reconsider.present(form, method)
+    data = dict(instruction=text, points=tree["scene"]["objects"], previous=history, fields=fields)
+    role = "\n".join([hint, MEANING, ALIAS])
+    return role, json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+
+
+def revise_flow(raw, tree, slots, method, index, prior):
+    form = correction(tree, prior, slots, method)
+    if form is None:
+        return (yield from flow(raw, tree, slots, "semantic", index))
+    literal = reconsider.literal(method)
+    details = dict(repair_fields=form.rows(literal=literal))
+    try:
+        selected = form.bind(raw, tree, slots=slots, literal=literal)
+    except RCLError as exc:
+        return dict(status="rejected", error=exc.detail, preview=None, legs=[], **details)
+    result = yield from flow(selected, tree, slots, "semantic", index)
+    return dict(result, repair_source=selected, **details)
 
 
 def flow(raw, tree, slots, method, index):

@@ -16,7 +16,7 @@ from ..rsi import fingerprint
 from . import echo, guides, numbered, panel
 from .signals import HIGH, LOW, TICK
 
-LIMIT = 7
+LIMIT = numbered.TURN_LIMIT
 BASE = """You operate the simulated switch using compact RCL. Read the colored lights from the image.
 Return only executable RCL. Do not add Markdown, quotes or comments.
 Use the exact advertised switch ID, and hold times as bare integers. Do not add ms to an argument.

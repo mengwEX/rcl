@@ -123,8 +123,10 @@ def development(root, folder, stem, methods, dev, test):
     return policy, entries
 
 
-def report(entries, policy, *, contrasts=None, diagnostic=None):
+def report(entries, policy, *, contrasts=None, diagnostic=None, augment=None):
     scores = examine(entries, POSES, policy["arms"], policy["test"], policy["active"])
+    if augment:
+        augment(entries, scores)
     if diagnostic:
         for e in entries:
             scores[e["robot"]][e["name"]].update(diagnostic(e["rows"]))
@@ -149,7 +151,7 @@ def report(entries, policy, *, contrasts=None, diagnostic=None):
             hazard = paired(data, old, new, lambda o: o["unstable"])
             a, b = scores[robot][old], scores[robot][new]
             effect.update(new_unstable=hazard["gained"],
-                          supported=(len(effect["gained"]) >= len(effect["lost"])+4 and
+                          supported=(len(effect["gained"]) >= len(effect["lost"])+4 and not b.get("drift") and
                                      not hazard["gained"] and b["strict"] >= a["strict"] and
                                      b["old_duration"] >= a["old_duration"] and b["new_duration"] >= a["new_duration"]))
             changes[robot].append(effect)

@@ -12,6 +12,7 @@ from rcl.conformance import check_catalog, check_tree
 from rcl.language import RCLError
 from rcl.transfer import MAX_PAIRS, dispatch, prepare
 
+from .. import reconsider
 from ..contact import choices
 from ..contact.fetch_evidence import check_profile
 from ..contact.fetch_limits import preflight
@@ -41,7 +42,7 @@ SCRIPTS = ("lines", "stages", "moves")
 GUARDED = ("column", "preflight", "access")
 REFERENCES = ("linked", "attributes", "aliases")
 LEARNED = lessons.METHODS+lessons.FILTERED+("per_move",)+patterns.METHODS
-PROGRAMS = menus.METHODS+LEARNED+bindings.METHODS+spelling.METHODS+prefixes.METHODS
+PROGRAMS = menus.METHODS+LEARNED+bindings.METHODS+spelling.METHODS+prefixes.METHODS+reconsider.ALL
 REGISTERED = REFERENCES+drafts.METHODS+PROGRAMS+updates.ALL
 COLUMNS = GUARDED+PROGRAMS+updates.ALL
 BASE = """Operate the simulated gripper with RCL. Read the requested order and colors from the instruction.
@@ -122,6 +123,8 @@ def offers(tree, slots, method):
 
 
 def prompt(tree, text, history, slots, method, prior=()):
+    if method in reconsider.ALL:
+        return spelling.revise_prompt(tree, text, history, slots, method, prior)
     if method in updates.ALL:
         return updates.prompt(tree, text, history, slots, method, prior)
     if method in prefixes.METHODS:
@@ -220,6 +223,8 @@ def feedback(raw, result):
 
 
 def flow(raw, tree, slots, method, index, prior=()):
+    if method in reconsider.ALL:
+        return spelling.revise_flow(raw, tree, slots, method, index, prior)
     if method in updates.ALL:
         return updates.flow(raw, tree, slots, method, index, prior)
     if method in prefixes.METHODS:

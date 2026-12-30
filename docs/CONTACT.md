@@ -501,3 +501,25 @@ The names belong to the client's local, inspectable program library. They add no
 - After release, call `resume.offer(tree, slots, start=initial, menu=menu, library=library, result=first, previous=first_id)`. Deduct all consumed slots, including rejected attempts. The client checks the original program bindings, pickup and release, clock, tool, object identities, fixed landmarks and current snapshot. The original home points keep their IDs. A point anchored above a moving cube follows the observed cube. Inspect each option's `call`, `program` and remaining `bound` motion.
 - A name alone must identify one remaining program after that first move. Otherwise copy all the arguments shown. Only literal suffixes are accepted in the explicit `literal=True` mode. Use `resume.dispatch` with the same context and a new ID. It repeats the checks before dispatch. A completed prefix stays in effect even if the next command fails. Clear the context on reset, interruption or an unrelated change of state.
 - This client operates at a measured pause. It cannot stop a movement already in progress. A late user instruction and a hardware stop have different timing and reliability requirements. See [the paired protocol](../integrations/rua/tabletop/PROTOCOL.md#a-second-instruction-after-the-first-delivery).
+
+## Correct a rejected answer
+
+The optional [selection client](../rcl/selection.py) can offer one fresh attempt when validation rejects a program **before dispatch**. The operator still makes every choice. For a single program, `select(3)` refers to the third option. A form with four required fields accepts four indices in field order.
+
+For the lever example above, let each of the first two fields offer `first.left`, `first.right`, `second.left` and `second.right` with the appropriate position number. Each color offers 400 or 1000 ms, with red first. The answer `select(2,3,2,1)` chooses the earlier right lamp, the later left lamp, 1000 ms for red and 400 ms for blue.
+
+```python
+from rcl import selection
+
+offer = selection.repair(tree, rejected_tree, rejection, form.line_choices(), slots=remaining)
+print(offer.rows())
+answer = "select(2,3,2,1)"
+replacement = offer.bind(answer, tree, slots=remaining)
+source = form.bind(replacement, tree)
+```
+
+1. Keep the original tree, the rejection and the ordered alternatives in the client. Charge the rejected attempt first. Require a positive remaining budget, a matching snapshot and an unchanged observation. Never reuse this mechanism after partial execution, a failed motion or lost feedback.
+2. Supply 1–16 fields. Each has 1–128 unique printable single-line alternatives. The combined text including newline separators must fit the 16,384-byte source limit. Retain row order. Indices are one-based ASCII decimal numbers without leading zeros or spaces. Missing or extra indices reject the whole answer. To require exact text instead, pass `literal=True` to both `rows` and `bind`. Require one offered line per field.
+3. Use the answer only in the outstanding request. Discard the offer after this reply or any state change. Validate the selected text with the original form or program menu, then preview and dispatch normal compact actions individually under their existing rules. No device needs to implement `select`. Log raw input, selected text, resolved actions and measured receipts separately.
+
+The [correction trials](../integrations/rua/contact/PROTOCOL.md#one-new-answer-after-rejection) keep an unchanged first prompt. Try `--panel retry_select` on `echo` or `--transfer retry_copy` on `table-shared`. Allow simulated execution with `--execute` for the next turn. A task can pass after a correction and still fail the error-free criterion.

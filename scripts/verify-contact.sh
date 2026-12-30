@@ -102,6 +102,7 @@ check_study "$sim" contact.mcp_traces mcp --spelling
 check_study "$sim" contact.mcp_traces mcp --compact
 check_study "$sim" contact.mcp_traces mcp --rules
 check_study "$sim" contact.mcp_traces mcp --updates
+check_study "$sim" contact.mcp_traces mcp --reconsider
 python3 -m integrations.rua.inventory --check
 python3 -m integrations.rua.scorecard --check
 python3 -m integrations.rua.inspector --check
