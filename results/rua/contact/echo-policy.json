@@ -1,0 +1,142 @@
+{
+  "active": {
+    "h1": {
+      "pose": [
+        0.0375,
+        1.57,
+        0.0,
+        0.69,
+        0.265,
+        1.135
+      ],
+      "lead": null
+    },
+    "h1hand": {
+      "pose": [
+        0.025,
+        1.57,
+        0.78,
+        0.5,
+        0.315,
+        1.11
+      ],
+      "lead": null
+    }
+  },
+  "records": "1e6e837dcce080e2e9405a4e8d9599daace05bb35e947563434fde411a45fa06",
+  "scores": {
+    "forget": {
+      "n": 64,
+      "resets": 16,
+      "complete_sets": 0,
+      "clean_prefix_sets": 0,
+      "four_replies": 0,
+      "changed_first": 0,
+      "old_duration": 0,
+      "new_duration": 0,
+      "unstable": 0,
+      "strict": 0,
+      "first": 0,
+      "second": 0,
+      "in_window": 0,
+      "timing": 0,
+      "complete": 0,
+      "calls": 128,
+      "valid": 0,
+      "errors": {
+        "SYNTAX": 128
+      },
+      "input_tokens": 60718,
+      "output_tokens": 1628
+    },
+    "timeline": {
+      "n": 64,
+      "resets": 16,
+      "complete_sets": 0,
+      "clean_prefix_sets": 0,
+      "four_replies": 0,
+      "changed_first": 0,
+      "old_duration": 0,
+      "new_duration": 0,
+      "unstable": 0,
+      "strict": 0,
+      "first": 0,
+      "second": 0,
+      "in_window": 0,
+      "timing": 0,
+      "complete": 0,
+      "calls": 128,
+      "valid": 0,
+      "errors": {
+        "SYNTAX": 128
+      },
+      "input_tokens": 60718,
+      "output_tokens": 1628
+    },
+    "channels": {
+      "n": 64,
+      "resets": 16,
+      "complete_sets": 0,
+      "clean_prefix_sets": 0,
+      "four_replies": 0,
+      "changed_first": 0,
+      "old_duration": 0,
+      "new_duration": 0,
+      "unstable": 0,
+      "strict": 0,
+      "first": 0,
+      "second": 0,
+      "in_window": 0,
+      "timing": 0,
+      "complete": 0,
+      "calls": 128,
+      "valid": 0,
+      "errors": {
+        "SYNTAX": 128
+      },
+      "input_tokens": 60718,
+      "output_tokens": 1628
+    }
+  },
+  "selected": "channels",
+  "test": [
+    43648,
+    43649,
+    43650,
+    43651,
+    43652,
+    43653,
+    43654,
+    43655,
+    43656,
+    43657,
+    43658,
+    43659,
+    43660,
+    43661,
+    43662,
+    43663
+  ],
+  "arms": {
+    "forget": [
+      "forget",
+      "live"
+    ],
+    "timeline": [
+      "timeline",
+      "live"
+    ],
+    "channels": [
+      "channels",
+      "live"
+    ],
+    "hide_past": [
+      "channels",
+      "hide_past"
+    ],
+    "hide_present": [
+      "channels",
+      "hide_present"
+    ]
+  }
+}
