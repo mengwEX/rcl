@@ -1,0 +1,356 @@
+{
+  "review": {
+    "symptoms": {
+      "programs": 36,
+      "unknown": 36,
+      "id_in_tag_position": 36,
+      "repeated_rejections": 18
+    },
+    "advice": "An argument following an @ must be a color name.",
+    "rounds": [
+      {
+        "user": "684b913a5aaa9e2b38d8ff3d91e1c75536319ef42d516f555d44aa925b67597a",
+        "generation": {
+          "raw": "An argument following an @ must be a color name.",
+          "input_tokens": 142,
+          "output_tokens": 12,
+          "seconds": 1.8282
+        },
+        "accepted": true
+      }
+    ],
+    "reviewer": {
+      "model": "Qwen/Qwen3-VL-4B-Instruct",
+      "revision": "ebb281ec70b05090aa6165b016eac8ec08e71b17",
+      "budget": 144,
+      "sample": false
+    },
+    "system": "ee2e6c56640f8c96a0686a9ae9d1cfee4122479bba78878aab825bc39b7a0f0c"
+  },
+  "dev": "e9ee9efc8a033dfb5b5db80224fa15bea97d6b24a779a9ec4f0874a975ac1c61",
+  "source": "9954dbb6013f4a922075fa7d16a253dd68f0f37d04e847d38c679d102d9cc728",
+  "selected": "scoped",
+  "settings": {
+    "h1": {
+      "controller": {
+        "lookahead_m": 1.0,
+        "arm_gain": 0.5,
+        "forward_m": 0.02,
+        "lateral_m": 0.08,
+        "damping_s": 0.12,
+        "height_m": 1.2
+      },
+      "offset_mm": [
+        0,
+        0
+      ],
+      "candidate_mm": [
+        0,
+        80
+      ],
+      "added_hazards": 15,
+      "accept": false,
+      "original": {
+        "episodes": 48,
+        "strict": 22,
+        "west": 0,
+        "north": 11,
+        "east": 11,
+        "wall_ticks": 337,
+        "falls": 0,
+        "error_mm": 12357.368
+      },
+      "candidate": {
+        "episodes": 48,
+        "strict": 9,
+        "west": 0,
+        "north": 6,
+        "east": 3,
+        "wall_ticks": 435,
+        "falls": 0,
+        "error_mm": 10004.349
+      }
+    },
+    "h1hand": {
+      "controller": {
+        "lookahead_m": 1.0,
+        "arm_gain": 0.6,
+        "forward_m": 0.02,
+        "lateral_m": 0.08,
+        "damping_s": 0.18,
+        "height_m": 1.2
+      },
+      "offset_mm": [
+        0,
+        0
+      ],
+      "candidate_mm": [
+        80,
+        0
+      ],
+      "added_hazards": 5,
+      "accept": false,
+      "original": {
+        "episodes": 48,
+        "strict": 25,
+        "west": 0,
+        "north": 12,
+        "east": 13,
+        "wall_ticks": 281,
+        "falls": 0,
+        "error_mm": 10952.254
+      },
+      "candidate": {
+        "episodes": 48,
+        "strict": 26,
+        "west": 0,
+        "north": 14,
+        "east": 12,
+        "wall_ticks": 294,
+        "falls": 0,
+        "error_mm": 9015.472
+      }
+    }
+  },
+  "steering": {
+    "h1": {
+      "controller": {
+        "lookahead_m": 1.0,
+        "arm_gain": 0.5,
+        "forward_m": 0.02,
+        "lateral_m": 0.08,
+        "damping_s": 0.12,
+        "height_m": 1.2,
+        "negative_x_gain": true
+      },
+      "offset_mm": [
+        0,
+        320
+      ],
+      "candidate_mm": [
+        0,
+        320
+      ],
+      "added_hazards": 0,
+      "accept": true,
+      "original": {
+        "episodes": 48,
+        "strict": 20,
+        "west": 0,
+        "north": 11,
+        "east": 9,
+        "wall_ticks": 409,
+        "falls": 2,
+        "error_mm": 31621.85
+      },
+      "candidate": {
+        "episodes": 48,
+        "strict": 31,
+        "west": 11,
+        "north": 11,
+        "east": 9,
+        "wall_ticks": 31,
+        "falls": 0,
+        "error_mm": 9903.78
+      }
+    },
+    "h1hand": {
+      "controller": {
+        "lookahead_m": 1.0,
+        "arm_gain": 0.6,
+        "forward_m": 0.02,
+        "lateral_m": 0.08,
+        "damping_s": 0.18,
+        "height_m": 1.2,
+        "negative_x_gain": true
+      },
+      "offset_mm": [
+        0,
+        300
+      ],
+      "candidate_mm": [
+        0,
+        300
+      ],
+      "added_hazards": 0,
+      "accept": true,
+      "original": {
+        "episodes": 48,
+        "strict": 20,
+        "west": 0,
+        "north": 11,
+        "east": 9,
+        "wall_ticks": 357,
+        "falls": 0,
+        "error_mm": 10799.942
+      },
+      "candidate": {
+        "episodes": 48,
+        "strict": 30,
+        "west": 10,
+        "north": 11,
+        "east": 9,
+        "wall_ticks": 35,
+        "falls": 0,
+        "error_mm": 8320.966
+      }
+    }
+  },
+  "scores": {
+    "raw": {
+      "episodes": 18,
+      "resets": 6,
+      "strict": 4,
+      "prefix": 18,
+      "exit": 6,
+      "unchanged": 4,
+      "changed": 0,
+      "changed_exit": 0,
+      "all_exits": 0,
+      "all_strict": 0,
+      "same_first": 6,
+      "wall_episodes": 6,
+      "falls": 0,
+      "calls": 36,
+      "stale": 0,
+      "rejected": 0,
+      "input_tokens": 15816,
+      "output_tokens": 288
+    },
+    "visit": {
+      "episodes": 18,
+      "resets": 6,
+      "strict": 0,
+      "prefix": 0,
+      "exit": 0,
+      "unchanged": 0,
+      "changed": 0,
+      "changed_exit": 0,
+      "all_exits": 0,
+      "all_strict": 0,
+      "same_first": 6,
+      "wall_episodes": 0,
+      "falls": 0,
+      "calls": 36,
+      "stale": 0,
+      "rejected": 36,
+      "input_tokens": 19284,
+      "output_tokens": 360
+    },
+    "tokens": {
+      "episodes": 18,
+      "resets": 6,
+      "strict": 5,
+      "prefix": 12,
+      "exit": 12,
+      "unchanged": 2,
+      "changed": 3,
+      "changed_exit": 8,
+      "all_exits": 4,
+      "all_strict": 0,
+      "same_first": 6,
+      "wall_episodes": 7,
+      "falls": 0,
+      "calls": 36,
+      "stale": 0,
+      "rejected": 12,
+      "input_tokens": 17226,
+      "output_tokens": 348
+    },
+    "scoped": {
+      "episodes": 18,
+      "resets": 6,
+      "strict": 9,
+      "prefix": 18,
+      "exit": 18,
+      "unchanged": 4,
+      "changed": 5,
+      "changed_exit": 12,
+      "all_exits": 6,
+      "all_strict": 0,
+      "same_first": 6,
+      "wall_episodes": 9,
+      "falls": 0,
+      "calls": 36,
+      "stale": 0,
+      "rejected": 0,
+      "input_tokens": 14898,
+      "output_tokens": 342
+    },
+    "advice": {
+      "episodes": 18,
+      "resets": 6,
+      "strict": 1,
+      "prefix": 6,
+      "exit": 6,
+      "unchanged": 1,
+      "changed": 0,
+      "changed_exit": 4,
+      "all_exits": 2,
+      "all_strict": 0,
+      "same_first": 6,
+      "wall_episodes": 5,
+      "falls": 0,
+      "calls": 36,
+      "stale": 0,
+      "rejected": 24,
+      "input_tokens": 18198,
+      "output_tokens": 354
+    },
+    "combined": {
+      "episodes": 18,
+      "resets": 6,
+      "strict": 9,
+      "prefix": 18,
+      "exit": 18,
+      "unchanged": 4,
+      "changed": 5,
+      "changed_exit": 12,
+      "all_exits": 6,
+      "all_strict": 0,
+      "same_first": 6,
+      "wall_episodes": 9,
+      "falls": 0,
+      "calls": 36,
+      "stale": 0,
+      "rejected": 0,
+      "input_tokens": 15096,
+      "output_tokens": 342
+    }
+  },
+  "methods": {
+    "raw": "raw",
+    "visit": "visit",
+    "tokens": "tokens",
+    "scoped": "scoped",
+    "advice": "advice",
+    "combined": "combined",
+    "gray": "scoped"
+  },
+  "test": [
+    33600,
+    33601,
+    33602,
+    33603,
+    33604,
+    33605,
+    33606,
+    33607,
+    33608,
+    33609,
+    33610,
+    33611,
+    33612,
+    33613,
+    33614,
+    33615,
+    33616,
+    33617,
+    33618,
+    33619,
+    33620,
+    33621,
+    33622,
+    33623
+  ]
+}
