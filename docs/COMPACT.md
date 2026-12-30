@@ -29,7 +29,7 @@ Use UTF-8 with the suggested suffix `.rclc`. Source selection never depends on a
 ```ebnf
 program   = group, { separator, group } ;
 separator = "." | line_break ;
-group     = call | "wait_ms", "(", integer, ")"
+group     = call | "wait_ms", "(", integer, ")" | "wait_remaining", "(", ")"
           | "parallel", "(", call, ",", call, { ",", call }, ")" ;
 call      = target, ".", verb, "(", [ values, [ ",", duration ] | duration ], ")" ;
 target    = name, { ".", name } ;
@@ -45,6 +45,7 @@ name      = [a-z][a-z0-9_]* ;
 - A dot, LF, CR or CRLF **between complete outer groups** means sequential execution. Whitespace and `//` comments may surround a dot. Newlines inside argument lists count as whitespace and never replace a comma. A space alone, juxtaposition, semicolon and trailing dot are invalid separators.
 - Only `parallel` starts actions together. It requires 2–4 calls with disjoint locks, supports no nesting and cannot contain waits. Hold shorter members until group end. Every wait or ordinary action costs one of 32 items. Count each expanded path point separately. The whole batch must fit 10,000 ms and the remaining scene window. Both source and expansion must fit 16,384 UTF-8 bytes.
 - Numbers are literals. No plus sign, exponent, arithmetic, variables, loops or implicit conversion. Only a final duration carries a suffix. Write `move_mm(up,50,400ms)` on a fully qualified target. Reject `50mm` in this argument. `wait_ms(400)` has one bare integer argument. Its interval and all durations are positive integer multiples of the tick.
+- `wait_remaining()` is opt-in. Require `"wait_remaining": true` in the tree and catalog, with a finite scene deadline. Use it alone or as the last sequential group. It expands to a positive wait for the observed time left after the planned prefix, counting parallel groups by their longest member. The entire clock must fit one batch of at most 10000 ms. An exhausted, absent or longer clock cannot be truncated or split. Check the full batch against the same snapshot before dispatch. A failed earlier group stops the wait. The [transfer client](CONTACT.md) has its own explicit wait shorthand across requests.
 - `quoted_name` is opt-in. Only where both observation and catalog include `"quoted_names": true` may a point ID, direction or axis have ASCII double quotes. `tool.sweep("block","goal")` then compiles identically to `tool.sweep(block,goal)`. No string expressions, escaped contents, arbitrary text, quoted numbers, quoted paths or alternative units are accepted. Existing devices keep the original spelling.
 - Use [canonical RCL](../SPEC.md) for an explicit trajectory mode or a multi-waypoint `path`. A missing compact spelling never implies a missing capability.
 

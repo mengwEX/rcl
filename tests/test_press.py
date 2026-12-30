@@ -109,6 +109,35 @@ class PressTests(unittest.TestCase):
         failed = self.send("tool.press_ms(goal,400,400)", key="missing")
         self.assertEqual((failed["status"], failed["elapsed_ms"], self.driver.calls), ("failed", 1200, 3))
 
+    def test_explicit_wait_uses_only_the_current_finite_clock(self):
+        from rcl import RCLError
+        from rcl.compact import catalog
+        t = self.tree
+        rest = "wait_remaining()"
+        with self.assertRaises(RCLError):
+            expand(rest, t)
+        t["wait_remaining"] = True
+        t["scene"]["remaining_ms"] = 5000
+        menu = catalog(t)
+        check_tree(t)
+        check_catalog(t, menu)
+        self.assertTrue(menu["wait_remaining"])
+        if Draft202012Validator:
+            check_schema(t, "tree")
+            check_schema(menu, "catalog")
+        self.assertEqual(expand(rest, t), expand("wait_ms(5000)", t))
+        self.assertEqual(expand(LONG+"\n"+SHORT+"\n"+rest, t), expand(LONG+"."+SHORT+".wait_ms(1800)", t))
+        for src in (rest+"\n"+rest, "wait_remaining(123)", "parallel("+SHORT+","+rest+")",
+                    "wait_ms(5000)\n"+rest, "wait_ms(5600)\n"+rest):
+            with self.assertRaises(RCLError):
+                expand(src, t)
+        for ms in (0, 10040, None):
+            t["scene"]["remaining_ms"] = ms
+            with self.assertRaises(RCLError):
+                expand(rest, t)
+        with self.assertRaises(ValueError):
+            check_tree(t)
+
     def test_one_activation_and_release_before_next_press(self):
         for a, length, second, expected in [(4, 10, 0, True), (6, 8, 0, True), (6, 12, 0, True),
                                            (6, 13, 0, False), (6, 0, 0, False), (3, 10, 0, False),

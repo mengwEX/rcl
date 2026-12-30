@@ -7,10 +7,12 @@ from . import handling
 from .checker import validate
 from .language import (
     MAX_ITEMS,
+    MAX_MS,
     MAX_WIDTH,
     NAME,
     RCLError,
     _Parser,
+    budget,
     check_source,
     compile_rcl,
 )
@@ -94,6 +96,8 @@ def catalog(tree):
                   tick_ms=tick, calls=calls)
     if tree.get("quoted_names") is True:
         result["quoted_names"] = True
+    if tree.get("wait_remaining") is True:
+        result["wait_remaining"] = True
     return result
 
 
@@ -250,7 +254,22 @@ class _Compact(_Parser):
     def program(self):
         output = [f'rcl("{self.tree["profile"]}")']
         while True:
-            output.append("."+self.group())
+            if self.token == "wait_remaining" and self.tree.get("wait_remaining") is True:
+                self.take()
+                if self.arguments() or self.token:
+                    self.fail("Use wait_remaining() only as the final group", "BATCH")
+                remaining = self.scene.get("remaining_ms")
+                if type(remaining) is not int or remaining > MAX_MS:
+                    self.fail("The remaining clock must fit a single batch", "BUDGET")
+                if remaining == 0:
+                    self.fail("Reset before starting another episode", "EPISODE_ENDED")
+                elapsed = budget(compile_rcl("".join(output))["steps"]) if self.count else 0
+                if elapsed >= remaining:
+                    self.fail("No remaining time for a positive wait", "BUDGET")
+                output.append(f".wait({remaining-elapsed}ms)")
+                self.count += 1
+            else:
+                output.append("."+self.group())
             if self.solo and (self.count != 1 or self.token):
                 if self.solo in handling.VERBS:
                     self.fail(f"Run one {self.solo} alone and observe again", "BATCH")

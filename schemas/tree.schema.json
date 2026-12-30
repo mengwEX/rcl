@@ -5,10 +5,17 @@
   "type": "object",
   "additionalProperties": false,
   "required": ["profile", "robot", "snapshot", "nodes"],
+  "dependentSchemas": {
+    "wait_remaining": {
+      "required": ["scene"],
+      "properties": {"scene": {"properties": {"remaining_ms": {"type": "integer"}}}}
+    }
+  },
   "properties": {
     "profile": {"type": "string", "pattern": "^(dual_arm/0[.]3|humanoid/0[.]1|[a-z][a-z0-9_]*/0[.]2)$"},
     "robot": {"type": "string", "minLength": 1},
     "quoted_names": {"const": true},
+    "wait_remaining": {"const": true},
     "snapshot": {"type": "string", "minLength": 1},
     "nodes": {
       "type": "array",

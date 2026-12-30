@@ -100,6 +100,10 @@ def check_tree(tree):
     ops = operations(profile)
     _require(ops and tree["robot"] and tree["snapshot"], "Missing profile, robot or snapshot")
     _require("quoted_names" not in tree or tree["quoted_names"] is True, "Expected explicit quoted_names opt-in")
+    if "wait_remaining" in tree:
+        _require(tree["wait_remaining"] is True and profile != PROFILE and
+                 tree.get("scene", {}).get("remaining_ms") is not None,
+                 "Remaining wait requires an advertised finite clock")
     json.dumps(tree, allow_nan=False)
     nodes = tree["nodes"]
     paths = {n["path"] for n in nodes}
