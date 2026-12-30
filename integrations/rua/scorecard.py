@@ -39,6 +39,8 @@ CONTRASTS = {
     "numbered": (("listed", "signature"), ("signature", "slots_memory"), ("listed", "slots_memory"),
                  ("slots_current", "slots_memory")),
     "lookup": (("slots_memory", "slot_map"),),
+    "rows": (("slot_map", "map_rows"), ("slot_map", "map_rows_back"), ("map_rows", "map_rows_back"),
+             ("slots_memory", "map_rows"), ("hide_past", "map_rows"), ("hide_present", "map_rows")),
     "fetch": (("timed", "contact"),),
     "interaction": (("quote", "menu"),),
     "refined": (),  # Per-task choices were recorded before confirmation.
