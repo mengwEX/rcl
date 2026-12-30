@@ -21,11 +21,12 @@ from ..operator import mm
 from ..plan import Replay, execute
 from ..report import require
 from ..rsi import fingerprint
-from . import evidence, registration, tasks, trials
+from . import drafts, evidence, registration, tasks, trials
 
 METHODS = ("separate", "pair", "plan")
 SCRIPTS = ("lines", "stages", "moves")
 REFERENCES = ("linked", "attributes", "aliases")
+REGISTERED = REFERENCES+drafts.METHODS
 BASE = """Operate the simulated gripper with RCL. Read the requested order and colors from the instruction.
 Inspect the camera image. The labels beside cubes and pads are their IDs. Keep the same IDs when they move.
 Return just one complete executable line. Do not include prose, quotes or code fences.
@@ -66,7 +67,7 @@ In a cube position it selects a cube. In a target position it selects a pad. Use
 
 
 def limit(method):
-    return MAX_PAIRS if method == "plan" or method in SCRIPTS+REFERENCES else 1
+    return MAX_PAIRS if method == "plan" or method in SCRIPTS+REGISTERED else 1
 
 
 def offers(tree, slots, method):
@@ -93,7 +94,7 @@ def offers(tree, slots, method):
 
 
 def prompt(tree, text, history, slots, method):
-    if method in REFERENCES:
+    if method in REGISTERED:
         return linked_prompt(tree, text, history, slots, method)
     if method == "lines":
         return prompt(tree, text, history, slots, "separate")
@@ -151,16 +152,24 @@ def linked_prompt(tree, text, history, slots, method):
             item["observed_tags"] = point["tags"]
         dest[f"on({parent})" if parent else key] = item
     role = LINKED+("\n"+TAGS if method == "aliases" else "")
+    if method in drafts.METHODS:
+        revision = drafts.revision(data, method)
+        if revision:
+            role += "\n"+revision
     return role, json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
 
 def feedback(raw, result):
+    if result["status"] == "previewed":
+        return dict(program=raw, status="previewed", effect=result.get("effect"))
     return dict(program=raw, status=result["status"], error=(result.get("error") or {}).get("code"),
                 attempts=[[l["source"], l["receipt"]["status"]] for l in result["legs"] if "receipt" in l])
 
 
 def flow(raw, tree, slots, method, index):
-    if method in REFERENCES:
+    if method in ("reread", "project") and index == 0:
+        return drafts.propose(raw, tree, slots, method)
+    if method in REGISTERED:
         return references.dispatch(raw, tree, slots, f"rua-{index}", tags=method == "aliases")
     if method in SCRIPTS:
         return script.dispatch(raw, tree, slots, f"rua-{index}")
@@ -171,7 +180,7 @@ def flow(raw, tree, slots, method, index):
 def episode(world, render, agent, task, seed, method, color, images=None):
     from .world import Driver, Recorder
     log = Recorder(world, task, seed)
-    observed = registration.observe(render, color) if method in REFERENCES else None
+    observed = registration.observe(render, color) if method in REGISTERED else None
     driver = Driver(log.start, log.step, registration=observed, **trials.profile(["menu"]))
     host = Adapter(driver)
     text = tasks.instruction(task, world.spec)
@@ -211,9 +220,9 @@ def audit(row, task, seed, method, color, *, world=None, render=None, frames=Non
     require((row["task"], row["seed"], row["instruction"], row["guide"], row["color"], row["operator"]) ==
             (task, seed, text, method, color, checkpoint()), "Unexpected transfer trial")
     profile = trials.profile(["menu"])
-    require(("registration" in row) == (method in REFERENCES), "Wrong observation mode")
+    require(("registration" in row) == (method in REGISTERED), "Wrong observation mode")
     observed = row.get("registration")
-    if method in REFERENCES:
+    if method in REGISTERED:
         require(observed["rgb"] == row["turns"][0]["rgb"] and
                 set(observed["samples"]) == set(tasks.CUBES) | (set(spec["targets"]) & {"base", "p", "q", "spare"}),
                 "Unbound image samples")
@@ -269,12 +278,19 @@ def metrics(rows):
         failed = False
         for t in row["turns"]:
             result = t["result"]
+            if result["status"] == "previewed":
+                continue
             if result["status"] != "succeeded":
                 failed = True
             elif failed and any(l["receipt"]["reports"] for l in result["legs"]):
                 return row["outcome"]["strict"]
         return False
     counts = Counter((a.get("error") or {}).get("code", "ok") for a in results)
+    extra = {}
+    if rows[0].get("guide") in drafts.METHODS:
+        proposed = [r["turns"] for r in rows if r["turns"][0]["result"]["status"] == "previewed"]
+        extra = dict(drafts=len(proposed),
+                     revised=sum(t[0]["generation"]["raw"] != t[1]["generation"]["raw"] for t in proposed))
     return dict(n=len(rows), strict=sum(o["strict"] for o in obs), first=sum(o["first"] for o in obs),
                 wrong_first=sum(bool(o["lifts"]) and not o["first"] for o in obs), no_lift=sum(not o["lifts"] for o in obs),
                 order=sum(o["order"] for o in obs), stages=sum(o["stages"] for o in obs),
@@ -287,4 +303,4 @@ def metrics(rows):
                 partial=sum(a["preview"] is not None and a["status"] != "succeeded" and
                             any("receipt" in leg for leg in a["legs"]) for a in results),
                 recovered=sum(map(recovered, rows)), errors=dict(counts),
-                **{k: sum(t["generation"][k] for t in turns) for k in ("input_tokens", "output_tokens")})
+                **{k: sum(t["generation"][k] for t in turns) for k in ("input_tokens", "output_tokens")}, **extra)

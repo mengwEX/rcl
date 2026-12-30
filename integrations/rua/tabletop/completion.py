@@ -27,7 +27,7 @@ def completion(row):
     explicit = bool(wait and not elapsed and receipt and receipt.get("reports") == [] and
                     last["status"] == "succeeded" and receipt["status"] == "succeeded" and
                     receipt["elapsed_ms"] >= 400)
-    clean = all(r["status"] == "succeeded" for r in results)
+    clean = all(r["status"] in ("succeeded", "previewed") for r in results)
     return dict(strict=int(o["strict"]), active_wait=int(explicit), strict_wait=int(o["strict"] and explicit),
                 clean_wait=int(o["strict"] and explicit and clean),
                 strict_with_remaining_time=int(o["strict"] and bool(elapsed)),
@@ -59,7 +59,8 @@ def summary(root, studies, dev):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--studies", nargs="+", default=["table", "workbench", "transfer", "script", "references"])
+    p.add_argument("--studies", nargs="+", default=["table", "workbench", "transfer", "script",
+                                                   "references", "drafts"])
     p.add_argument("--root", type=Path, default=ROOT)
     p.add_argument("--dev", action="store_true")
     p.add_argument("--write", action="store_true")

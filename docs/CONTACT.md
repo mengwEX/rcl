@@ -225,3 +225,15 @@ The [junction simulator](../integrations/rua/navigation/junction.py) changes the
 .venv/bin/python -m examples.contact --task junction --seed 30000 --variant 1 "Walk to the red, then the pink, then the blue sign in order. Allow 6 s per leg. The signs may change color at 12 s. Use the color visible then for the last leg. Avoid the walls. Stay at the last sign until time expires."
 .venv/bin/python -m examples.contact --task fetch-pick --seed 16002 --reviewed "Pick up block and bring it to goal."
 ```
+
+## Preview the effect of several placements
+
+`rcl.projection.project(source, tree, slots=9, tags=False)` inspects a [complete handling script](../rcl/projection.py) without invoking a robot. It applies the same reference, timing and handling checks as the script. It then moves a copy of each object point to the requested destination. A target with an `anchor` follows the updated position of its parent. All other points stay fixed.
+
+Each move records `from_m`, `to_m` and `near_before`. `already_near` flags a destination within the device's capture radius of the current load. Regrasping in place can be deliberate, so this is advisory. A later occupied destination lists `occupied_by` and leaves `projected_m` unset (`null`). The ordinary first-pick check still rejects an occupied first target. On completion `projected_m` contains the hypothetical object coordinates in metres. The result assumes perfect release and no uncommanded motion. It cannot establish support, stability or collision clearance. It grants no permission to move and never changes the submitted source or observation.
+
+In the [review example](../integrations/rua/tabletop/drafts.py), `--transfer reread` shows the model its own unexecuted draft. `--transfer project` adds the projection. Both charge one slot for the draft. Only a subsequent, complete model response can move the arm, and only with `--execute`. The example below stops after the first preview.
+
+```bash
+.venv/bin/python -m examples.contact --task table-swap --seed 12864 --transfer project "Exchange the two cubes. Start with red. Put it on spare and release before moving the other cube. Finish with jaws open, clear of both cubes."
+```

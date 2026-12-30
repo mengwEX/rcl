@@ -65,6 +65,15 @@ def verify_views(group):
     evidence = [[r["registration"] for r in rows] for name, rows in group.items()
                 if name != "gray" and "registration" in rows[0]]
     require(all(items == evidence[0] for items in evidence), "Different measured tags on identical images")
+    if "reread" in group and "project" in group:
+        names = [k for k in ("attributes", "reread", "project") if k in group]
+        for rows in zip(*(group[k] for k in names)):
+            for key in ("user_sha256", "role_sha256", "rgb"):
+                require(len({r["turns"][0][key] for r in rows}) == 1, "Different initial draft inputs")
+            for r in rows[-2:]:
+                a, b = r["turns"][:2]
+                require(a["result"]["status"] == "previewed" and a["tree"] == b["tree"] and
+                        a["rgb"] == b["rgb"] and not a["result"]["legs"], "Motion during review")
 
 
 def selection(group):
@@ -119,7 +128,11 @@ def report(groups, policy, split=CONFIRM, pairs=None):
     for name, rows in groups.items():
         for task in (*TASKS, "all"):
             part = [r for r in rows if task == "all" or r["task"] == task]
-            summary.append(dict(method=name, task=task, **transfers.metrics(part)))
+            item = dict(method=name, task=task, **transfers.metrics(part))
+            if "project" in groups:
+                item.setdefault("drafts", 0)
+                item.setdefault("revised", 0)
+            summary.append(item)
     if pairs is None:
         pairs = [("separate", "pair"), ("separate", "plan"), ("pair", "plan")]
     pairs = [*pairs, ("gray", policy["selected"])]

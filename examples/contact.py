@@ -146,8 +146,8 @@ async def main():
     p.add_argument("--route-guide", choices=("refresh", "focus"), help="Try a revised Maze interface")
     p.add_argument("--menu", action="store_true", help="Offer preflighted arm calls in Fetch and tabletop scenes")
     p.add_argument("--reviewed", action="store_true", help="Use the Fetch menu chosen on development failures")
-    from integrations.rua.tabletop.transfers import METHODS, REFERENCES, SCRIPTS
-    p.add_argument("--transfer", choices=(*METHODS, *SCRIPTS, *REFERENCES),
+    from integrations.rua.tabletop.transfers import METHODS, REGISTERED, SCRIPTS
+    p.add_argument("--transfer", choices=(*METHODS, *SCRIPTS, *REGISTERED),
                    help="Offer separate handling, transfers or a checked handling script on the tabletop")
     p.add_argument("--calibrated", action="store_true", help="Use the device-specific Push candidate")
     p.add_argument("--two-hands", action="store_true", help="Let RUA select a hand on the calibrated Push policy")
@@ -187,7 +187,7 @@ async def main():
         p.error("--out must be a new directory")
     with tempfile.TemporaryDirectory() as temp:
         server = parameters(args.task, args.robot or "h1hand", args.seed, temp, args.calibrated, menu=args.menu,
-                            both=args.two_hands, references=args.transfer in REFERENCES, variant=args.variant)
+                            both=args.two_hands, references=args.transfer in REGISTERED, variant=args.variant)
         with Inference(args.model) as agent:
             async with Client(server) as client:
                 result = await operate(client, agent, args.task, args.instruction, execute=args.execute,

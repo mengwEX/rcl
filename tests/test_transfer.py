@@ -180,3 +180,40 @@ class PhysicalTransfer(unittest.TestCase):
         end["scene"]["objects"]["a"]["position_m"][1] -= .08
         with self.assertRaisesRegex(RCLError, "open jaws"):
             place.advance(after, delivery, end)
+
+    def test_draft_has_no_motion_until_the_operator_rewrites_it(self):
+        import json
+
+        from integrations.rua.tabletop import transfers
+        from integrations.rua.tabletop.camera import camera
+        original = "tool.transfer(a,spare,b,home_b)\nwait_remaining()"
+        changed = self.source+"\nwait_remaining()"
+        with camera(self.world) as render:
+            for mode in ("project", "reread"):
+                prompts = []
+                def agent(role, user, png):
+                    prompts.append((role, json.loads(user), png))
+                    return dict(raw=original if len(prompts) == 1 else changed,
+                                input_tokens=120, output_tokens=33, seconds=.01)
+                args = "swap", 12864, mode, True
+                r = transfers.episode(self.world, render, agent, *args)
+                transfers.audit(r, *args, world=self.world, render=render)
+                self.assertEqual(len(prompts), 2)
+                self.assertEqual(prompts[0][-1], prompts[1][-1])
+                a, b = r["turns"]
+                self.assertEqual(a["tree"], b["tree"])
+                self.assertEqual(a["result"]["legs"], [])
+                self.assertEqual(b["result"]["status"], "succeeded")
+                self.assertEqual(len(b["result"]["legs"]), 7)
+                self.assertEqual(transfers.metrics([r])["revised"], 1)
+                self.assertEqual(transfers.metrics([r])["recovered"], 0)
+                note = prompts[1][1]
+                self.assertEqual(note["slots_left"], 17)
+                self.assertEqual(note["unexecuted_draft"], original)
+                if mode == "project":
+                    self.assertTrue(note["draft_projection"]["moves"][1]["already_there"])
+                    a["result"]["effect"]["moves"][1]["already_there"] = False
+                    with self.assertRaises(ValueError):
+                        transfers.audit(r, *args)
+                else:
+                    self.assertNotIn("draft_projection", note)

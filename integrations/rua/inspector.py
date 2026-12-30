@@ -11,7 +11,7 @@ from .navigation.junction import exit_index
 from .report import HERE, read, require
 from .tabletop.completion import completion
 
-TABLETOP = ("table", "workbench", "transfer", "script", "references")
+TABLETOP = ("table", "workbench", "transfer", "script", "references", "drafts")
 STUDIES = ("push", "hands", "layout", "maze", "route", "hold", "finish", "junction",
            "fetch", "interaction", "refined", *TABLETOP)
 DEFAULT = HERE/"inspector.html"

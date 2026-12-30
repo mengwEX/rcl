@@ -85,7 +85,9 @@ def program(draw, row, idx, tick):
         error = (response.get("error") or {}).get("code")
         color = ACCENT if k == idx else SUB
         status = "OK"
-        if k == idx and tick < row["trace"]["used"]:
+        if response["status"] == "previewed":
+            status = "Draft"
+        elif k == idx and tick < row["trace"]["used"]:
             status = "Running"
         elif error:
             color, status = WARN, error
@@ -201,7 +203,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--seed", type=int, required=True)
     p.add_argument("--method", default="menu")
-    p.add_argument("--study", default="table", choices=("table", "workbench", "transfer", "script"))
+    p.add_argument("--study", default="table", choices=("table", "workbench", "transfer", "script",
+                                                        "references", "drafts"))
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--still", type=Path)
     args = p.parse_args()

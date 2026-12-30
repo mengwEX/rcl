@@ -225,3 +225,15 @@ wait_remaining()
 .venv/bin/python -m examples.contact --task junction --seed 30000 --variant 1 "Walk to the red, then the pink, then the blue sign in order. Allow 6 s per leg. The signs may change color at 12 s. Use the color visible then for the last leg. Avoid the walls. Stay at the last sign until time expires."
 .venv/bin/python -m examples.contact --task fetch-pick --seed 16002 --reviewed "Pick up block and bring it to goal."
 ```
+
+## 预演多次放置的结果
+
+`rcl.projection.project(source, tree, slots=9, tags=False)` 可以离线检查[完整的搬运脚本](../rcl/projection.py)。先沿用脚本原有的引用、计时和搬运检查，再复制物体坐标，假设每次都能准确放到目标点。带 `anchor` 的点跟随所属物体更新，其他目标点固定。
+
+每一步记录 `from_m`、`to_m` 和 `near_before`。如果负载当前位置距目标不超过设备的捕获半径，就标记 `already_near`。有时需要原地重新抓取，所以这只作提醒。若预演发现后续目标被占用，会列出 `occupied_by`，并令 `projected_m` 为 `null`。第一步遇到占用时仍由原抓取检查拒绝执行。预演顺利结束时，`projected_m` 给出假设的物体终点坐标，单位是米。预演假定精确释放且没有其他运动，无法保证支撑、稳定或避障。预演结果不能用来授权运动，也不会改写程序或观测。
+
+[复核示例](../integrations/rua/tabletop/drafts.py)中，`--transfer reread` 让模型重新阅读自己尚未执行的草稿，`--transfer project` 还会展示预演结果。草稿都占用一个名额。只有加上 `--execute` 且模型再次输出完整可执行的程序后，机械臂才可能运动。下例会在第一次预演后停止。
+
+```bash
+.venv/bin/python -m examples.contact --task table-swap --seed 12864 --transfer project "Exchange the two cubes. Start with red. Put it on spare and release before moving the other cube. Finish with jaws open, clear of both cubes."
+```

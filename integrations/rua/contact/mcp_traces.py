@@ -226,7 +226,7 @@ async def operate(case, root, agent):
     with tempfile.TemporaryDirectory(dir=root) as temp:
         options = dict(flags)
         server = parameters(task, "h1hand", seed, temp, menu=flags.get("menu", False),
-                            both=flags.get("both", False), references=flags.get("transfer") in transfers.REFERENCES,
+                            both=flags.get("both", False), references=flags.get("transfer") in transfers.REGISTERED,
                             variant=options.pop("variant", None))
         path = Path(temp)/case
         async with Client(server) as client:

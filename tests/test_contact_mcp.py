@@ -245,6 +245,43 @@ class ContactMCPTests(unittest.TestCase):
                     self.assertEqual(b["turns"][0]["result"]["status"], "succeeded")
         asyncio.run(test())
 
+    @unittest.skipUnless(HAS_FETCH, "Install the Fetch stack")
+    def test_inspect_then_revise_over_mcp(self):
+        import json
+
+        from mcp import Client
+
+        from examples.contact import operate, parameters
+        from integrations.rua.tabletop.tasks import instruction, layout
+        text = instruction("swap", layout("swap", 12864))
+        candidate = "tool.transfer(a,spare,b,home_b)\nwait_remaining()"
+        revision = "tool.transfer(a,spare,b,home_a,a,home_b)\nwait_remaining()"
+
+        def agent(role, user, png):
+            data = json.loads(user)
+            if "unexecuted_draft" not in data:
+                return dict(raw=candidate)
+            self.assertTrue(data["draft_projection"]["moves"][1]["already_there"])
+            self.assertEqual(data["unexecuted_draft"], candidate)
+            self.assertEqual(data["remaining_ms"], 8400)
+            return dict(raw=revision)
+
+        async def test():
+            with tempfile.TemporaryDirectory() as tmp:
+                server = parameters("table-swap", "h1hand", 12864, tmp, menu=True, references=True)
+                async with Client(server) as client:
+                    args = client, agent, "table-swap", text
+                    a = await operate(*args, menu=True, transfer="project")
+                    self.assertEqual(a["turns"][0]["check"]["status"], "previewed")
+                    self.assertEqual(a["final_scene"]["tick"], 0)
+                    b = await operate(*args, menu=True, transfer="project", execute=True)
+                    first, second = b["turns"]
+                    self.assertFalse(first["result"]["legs"])
+                    self.assertEqual(second["generation"]["raw"], revision)
+                    self.assertEqual(second["result"]["status"], "succeeded")
+                    self.assertEqual(b["final_scene"]["tick"], 210)
+        asyncio.run(test())
+
     def test_route_and_hold_is_four_dispatches(self):
         from mcp import Client
 
