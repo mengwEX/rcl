@@ -45,10 +45,13 @@ def worker(path):
     agent = Operator(path)
     for line in sys.stdin:
         request = json.loads(line)
-        image = Image.open(io.BytesIO(base64.b64decode(request["png"], validate=True))).convert("RGB")
+        parts = []
+        if "png" in request:
+            image = Image.open(io.BytesIO(base64.b64decode(request["png"], validate=True))).convert("RGB")
+            parts.append({"type": "image", "image": image})
+        parts.append({"type": "text", "text": request["user"]})
         chat = [{"role": "system", "content": [{"type": "text", "text": request["role"]}]},
-                {"role": "user", "content": [{"type": "image", "image": image},
-                                             {"type": "text", "text": request["user"]}]}]
+                {"role": "user", "content": parts}]
         print(json.dumps(asdict(agent.generate(chat)), allow_nan=False), flush=True)
 
 
@@ -72,7 +75,13 @@ class Inference:
             raise RuntimeError("Operator exited early")
 
     def __call__(self, role, user, png):
-        request = dict(role=role, user=user, png=base64.b64encode(png).decode("ascii"))
+        return self._send(dict(role=role, user=user, png=base64.b64encode(png).decode("ascii")))
+
+    def review(self, role, user):
+        """Classify aggregate development symptoms without presenting a scene to act on."""
+        return self._send(dict(role=role, user=user))
+
+    def _send(self, request):
         print(json.dumps(request, allow_nan=False), file=self.proc.stdin, flush=True)
         result = self.proc.stdout.readline()
         if not result:
