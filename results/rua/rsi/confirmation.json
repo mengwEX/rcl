@@ -1,0 +1,87 @@
+{
+  "model": "Qwen/Qwen3-VL-4B-Instruct",
+  "revision": "ebb281ec70b05090aa6165b016eac8ec08e71b17",
+  "selected_sha256": "59bec60b368167f26284f9bf4175fdd2dd2d6d94985156210080d5165b0ce221",
+  "records_sha256": "c2b7dffb5f274adaa233e6ca4a96dab032b68377f7ed47a627ad32429b893e2f",
+  "h1hand": {
+    "original": {
+      "n": 192,
+      "passed": 179,
+      "outcomes": {
+        "pass": 179,
+        "plan.group_width": 12,
+        "plan.target": 1
+      },
+      "input_tokens": 114366,
+      "output_tokens": 7122
+    },
+    "selected": {
+      "n": 192,
+      "passed": 173,
+      "outcomes": {
+        "pass": 173,
+        "plan.group_width": 16,
+        "plan.target": 2,
+        "reject.SYNTAX": 1
+      },
+      "input_tokens": 128574,
+      "output_tokens": 7085
+    },
+    "gains": [
+      4876
+    ],
+    "losses": [
+      4814,
+      4842,
+      4853,
+      4880,
+      4906,
+      4912,
+      4942
+    ],
+    "within_budget": true,
+    "gate": false
+  },
+  "g1": {
+    "original": {
+      "n": 192,
+      "passed": 179,
+      "outcomes": {
+        "pass": 179,
+        "plan.group_width": 12,
+        "plan.target": 1
+      },
+      "input_tokens": 114366,
+      "output_tokens": 7122
+    },
+    "selected": {
+      "n": 192,
+      "passed": 173,
+      "outcomes": {
+        "pass": 173,
+        "plan.group_width": 16,
+        "plan.target": 2,
+        "reject.SYNTAX": 1
+      },
+      "input_tokens": 128574,
+      "output_tokens": 7085
+    },
+    "gains": [
+      4876
+    ],
+    "losses": [
+      4814,
+      4842,
+      4853,
+      4880,
+      4906,
+      4912,
+      4942
+    ],
+    "within_budget": true,
+    "gate": false
+  },
+  "recommend": false,
+  "study": "wording",
+  "development_eligible": true
+}

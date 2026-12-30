@@ -24,6 +24,9 @@ def referenced():
         yield r["rgb"]
     for r in read(HERE/"grouping.jsonl.gz"):
         yield r["view"]["rgb"]
+    for study in ("round-1", "round-2", "wording", "confirmation"):
+        for row in read(HERE/"rsi"/(study+".jsonl.gz")):
+            yield row["view"]["rgb"]
     for r in read(HERE/"addressing.jsonl.gz"):
         yield r["runs"]["qualified"]["frames"][0]
 
