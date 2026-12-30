@@ -393,3 +393,48 @@ The [RUA experiment](../integrations/rua/tabletop/pattern_study.py) derives shap
 `macro.menu(tree, "tool", slots=slots, library=library)` lists complete bindings from a single observation. A row has a local `id`, the `source` with a final `wait_remaining()` and the literal RCL expansion in `bound`. Show the wait to the operator. A standalone wait can also be offered. Never add a wait to a free-form call. Retain the menu and use `menu.dispatch("select(3)", tree, slots, request, library=library)` for the reply. The client checks the observation, slots, definitions and order again before issuing the same measured transfers.
 
 The optional generator considers distinct loads and clear static pads. It skips ambiguous or obstructed projections. It accepts no task, score or requested color. It inspects at most 512 assignments and offers at most 128 rows. An oversized menu fails as a whole. A feasible projection guarantees neither reachability nor successful handling. Device implementations need only the underlying handling operations, observations and ordinary wait.
+
+### Shorten an unambiguous program choice
+
+The optional [shorthand client](../rcl/shortcuts.py) works with a specific list of complete applications. Review the list before use. A client can group them by a learned pattern and narrow them by observed relations, if the operator opted into those filters. The program name and the first load are always explicit. Each prefix must identify exactly one application in this list. A literal ID and a unique tag for that same ID count as the same argument when checking uniqueness.
+
+```python
+from rcl import shortcuts
+
+library = {"exchange": {"order": "xyx", "targets": ["temp", "start_x", "start_y"]}}
+programs = [
+    "tool.apply(exchange,@red,@blue,base)",
+    "tool.apply(exchange,@blue,@red,base)",
+    "wait_remaining()",
+]
+menu = shortcuts.offer(tree, "tool", programs, slots=slots, library=library, tags=True)
+print(menu.rows())  # Each entry contains call, program and bound.
+index, program = menu.bind("tool.choose(exchange,@red)", tree, slots=slots, library=library)
+```
+
+On this menu, `tool.choose(exchange,@red)` binds to the first complete application. If there is a second temporary pad with the same two objects in the same order, both choices must show their full arguments. Duplicate bindings and projected conflicts invalidate the offer. An unknown choice, a partial copy or an appended command is rejected. The wait is a separate decision. This client form has no meaning outside its menu.
+
+Keep the immutable menu until the answer. Drive `menu.dispatch(answer, tree, slots, request, library=library)` through the same check, run and observe transport as a literal script. Check every receipt and discard the menu after the decision. Changing the snapshot, any observation field, the available slots or pattern definitions invalidates the selection. Retain the original answer, its application and the expanded script. A device needs only the underlying handling and clock capabilities. The agent can inspect a simulated preview with
+
+```bash
+.venv/bin/python -m examples.contact --task table-shared --seed 41600 --transfer short "Swap the cubes, starting with red. Release the first on base before moving the other. Finish open and clear."
+```
+
+### Fill a scoped press form
+
+A [client form](../rcl/holds.py) lets an operator fill only the hold times after explicitly selecting a device, target and number of presses. A capable host advertises that action and supports the full count. Present the scope, current choices and positions with the prompt. A form reply is valid only in that interaction.
+
+```python
+from rcl import holds
+
+form = holds.offer(tree, "left.hand.press_ms", "lever", 2)
+print(form.public())
+source = form.bind("1 400\n2 1000", tree)
+assert source == "left.hand.press_ms(lever,400,1000)"
+```
+
+Accept exactly one index and one allowed duration per position, separated by ASCII spaces, tabs or line breaks. Indices start at one and increase by one. Require positive decimal integers without signs or leading zeros. Reject a missing or repeated index, a comment, an unavailable hold, an active target or a change of observation. Check the total including overhead against the request limit and remaining time. Record both the raw answer and binding and send only the bound compact call through the usual checks. Any form error ends this attempt before dispatch. The normal compact parser does not accept a list of bare numbers. Once the form closes, waiting requires a separate decision.
+
+```bash
+.venv/bin/python -m examples.contact --task echo --panel slots_memory --seed 43520 --variant 0 "Press lever for 1000 ms then 400 ms. For press three use the earlier left lamp and for four the new right lamp. Red means 400 ms and blue means 1000 ms. Release and wait until 20000 ms."
+```

@@ -4,12 +4,14 @@ from concurrent.futures import ProcessPoolExecutor
 from itertools import product
 from pathlib import Path
 
+from rcl import macro
+
 from ..contact import review
 from ..contact.evidence import paired
 from ..contact.inference import Inference
 from ..report import read, require, table
 from ..rsi import fingerprint, read_json, save, save_rows
-from . import bindings, lessons, spelling, study, transfers
+from . import bindings, lessons, patterns, prefixes, spelling, study, transfers
 from . import transfer_study as common
 from .completion import completion
 from .tasks import TASKS
@@ -50,6 +52,11 @@ def verify(group, arms, seeds):
                     "Incorrect instruction-only contrast")
             tree = turns[0]["tree"]
             require(lessons.support(tree) == (2, 3, 2, 2), "Missing tabletop relations")
+            if arms[name] in prefixes.METHODS:
+                lib = patterns.library("named")
+                original = tuple(macro.bind(line, tree, library=lib, tags=True)
+                                 for line in spelling.offers(tree, LIMIT, "semantic"))
+                prefixes.verify(tree, LIMIT, arms[name], original)
             if arms[name] in spelling.METHODS:
                 offered = spelling.offers(tree, LIMIT, arms[name])
                 require(1 <= len(offered) <= 25 and offered[-1] == "wait_remaining()",

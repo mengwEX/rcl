@@ -21,6 +21,42 @@ HAS_FETCH = (ROOT/".venv-fetch/bin/python").exists()
 
 @unittest.skipUnless(READY, "Install the simulator and MCP dependencies")
 class ContactMCPTests(unittest.TestCase):
+    def test_press_form_is_explicit_and_rejects_extra_commands(self):
+        from mcp import Client
+
+        from examples.contact import operate, parameters
+        from integrations.rua.switch import numbered
+        seed = 43520
+        answers = iter(["1 1000 2 400\nwait_remaining()", "1 1000 2 400", "1 400\n2 400"])
+
+        def write(role, user, png):
+            if user == "wait_remaining()":
+                return dict(raw=user)
+            fields = json.loads(user)
+            scope = fields["switch_form"]
+            self.assertEqual(scope, dict(call="left.hand.press_ms", switch="lever", positions=[1, 2],
+                                         durations_ms=[400, 1000]))
+            self.assertNotIn("available_calls", fields)
+            return dict(raw=next(answers))
+
+        async def test():
+            with tempfile.TemporaryDirectory() as tmp:
+                server = parameters("echo", "h1hand", seed, tmp, variant=0)
+                async with Client(server) as client:
+                    result = await operate(client, write, "echo", numbered.instruction(seed),
+                                           execute=True, panel="slots_memory", out=Path(tmp)/"run")
+                turns = result["turns"]
+                self.assertEqual(turns[0]["check"]["status"], "rejected")
+                self.assertIsNone(turns[0]["bound"])
+                self.assertNotIn("receipt", turns[0])
+                self.assertEqual(turns[1]["bound"], "left.hand.press_ms(lever,1000,400)")
+                self.assertEqual(turns[2]["bound"], "left.hand.press_ms(lever,400,400)")
+                self.assertEqual(result["final_scene"]["tick"], 1000)
+                events = [json.loads(s) for s in (Path(tmp)/"run/events.jsonl").read_text().splitlines()]
+                self.assertEqual([e["args"]["source"] for e in events if e["event"] == "rcl_run"],
+                                 [turns[1]["bound"], turns[2]["bound"], "wait_remaining()"])
+        asyncio.run(test())
+
     def test_sensor_history_during_two_lever_batches(self):
         from mcp import Client
 
@@ -88,6 +124,36 @@ class ContactMCPTests(unittest.TestCase):
                     self.assertEqual(actual["check"], original["check"])
                     r = original["receipt"]
                     self.assertEqual(dict(actual["receipt"], before=r["before"], after=r["after"]), r)
+        asyncio.run(test())
+
+    @unittest.skipUnless(HAS_FETCH, "Install the Fetch stack")
+    def test_bound_and_abbreviated_program_previews_do_not_move(self):
+        from mcp import Client
+
+        from examples.contact import operate, parameters
+        from integrations.rua.tabletop.tasks import instruction, layout
+
+        def choose(role, user, png):
+            data = json.loads(user)
+            if "current_menu" in data:
+                row = next(s for s in data["current_menu"] if "swap,a,b,base" in s)
+                return dict(raw=row.split()[0])
+            return dict(raw=next(s for s in data["available_calls"] if "(swap," in s))
+
+        async def test():
+            with tempfile.TemporaryDirectory() as tmp:
+                text = instruction("swap", layout("shared", 41600))
+                server = parameters("table-shared", "h1hand", 41600, tmp, menu=True,
+                                    references=True, pickup_column=True)
+                async with Client(server) as client:
+                    for method in ("forms", "semantic", "short"):
+                        output = await operate(client, choose, "table-shared", text, menu=True, transfer=method)
+                        self.assertEqual(output["final_scene"]["tick"], 0)
+                        item, = output["turns"]
+                        self.assertEqual(item["check"]["status"], "valid")
+                        self.assertEqual(item["bound"].count("tool.transfer("), 3)
+                        self.assertEqual(item["plan"]["planned_ms"], 8400 if method == "forms" else 6840)
+                        self.assertEqual(len(item["plan"]["legs"]), 7 if method == "forms" else 6)
         asyncio.run(test())
 
     @unittest.skipUnless(HAS_FETCH, "Install the Fetch stack")

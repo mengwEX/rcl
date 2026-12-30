@@ -2,9 +2,10 @@
 
 import unittest
 from copy import deepcopy
+from unittest.mock import patch
 
 from integrations.rua.plan import execute
-from integrations.rua.tabletop import purpose, relations, spelling
+from integrations.rua.tabletop import prefixes, purpose, relations, spelling
 from rcl import RCLError, macro, shortcuts
 from rcl.adapter import Adapter
 
@@ -180,6 +181,32 @@ class MacroTests(unittest.TestCase):
                                   (self.tree, 7, dict(BOOK, three=BOOK["two"]))):
             data = execute(menu.dispatch(menu.calls[0], tree, slots, "test", library=book), fail)
             self.assertEqual((data["error"]["code"], data["legs"]), ("STALE", []))
+
+    def test_finish_is_separate_and_verb_order_stays_fixed(self):
+        self.tree["wait_remaining"] = True
+        self.tree["scene"]["remaining_ms"] = 8400
+        self.tree["nodes"][1]["actions"]["move"]["default_ms"] = 240
+        self.tree["nodes"][2]["actions"]["curl"]["default_ms"] = 200
+        points = self.tree["scene"]["objects"]
+        points.update(upper=dict(role="target", position_m=[.35, -.01, .35],
+                                 anchor=dict(object="other", offset_m=[0, 0, .05])),
+                      pad1=dict(role="target", position_m=[.42, -.03, .3], tags=["blue"]),
+                      pad2=dict(role="target", position_m=[.28, -.02, .3], tags=["red"]))
+        with patch.object(prefixes, "read_json", return_value=dict(stack="stack", transfer="aaa", swap="swap")):
+            _, _, short = prefixes.options(self.tree, 18, "short")
+            _, calls, revised = prefixes.options(self.tree, 18, "revised")
+            _, inverse, _ = prefixes.options(self.tree, 18, "revised_back")
+            self.assertEqual(short.expansions, revised.expansions)
+            self.assertEqual(calls, tuple(c.replace("transfer", "aaa") for c in short.calls))
+            self.assertEqual(calls[-1], "wait_remaining()")
+            self.assertEqual(inverse, calls[:-1][::-1]+calls[-1:])
+            self.assertIn("tool.choose(aaa,@red)", calls)
+            self.assertTrue(all("wait" not in s for s in revised.expansions[:-1]))
+            for p in points.values():
+                p.pop("tags", None)
+            _, gray, _ = prefixes.options(self.tree, 18, "revised")
+            self.assertEqual(len(gray), 25)
+            self.assertNotIn("tool.choose(aaa,block)", gray)
 
     def test_word_review_can_only_change_one_label(self):
         history = dict(names=["first", "second"], history=[

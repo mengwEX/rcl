@@ -28,6 +28,7 @@ from . import (
     lessons,
     menus,
     patterns,
+    prefixes,
     registration,
     spelling,
     tasks,
@@ -39,8 +40,9 @@ SCRIPTS = ("lines", "stages", "moves")
 GUARDED = ("column", "preflight", "access")
 REFERENCES = ("linked", "attributes", "aliases")
 LEARNED = lessons.METHODS+lessons.FILTERED+("per_move",)+patterns.METHODS
-REGISTERED = REFERENCES+drafts.METHODS+menus.METHODS+LEARNED+bindings.METHODS+spelling.METHODS
-COLUMNS = GUARDED+menus.METHODS+LEARNED+bindings.METHODS+spelling.METHODS
+PROGRAMS = menus.METHODS+LEARNED+bindings.METHODS+spelling.METHODS+prefixes.METHODS
+REGISTERED = REFERENCES+drafts.METHODS+PROGRAMS
+COLUMNS = GUARDED+PROGRAMS
 BASE = """Operate the simulated gripper with RCL. Read the requested order and colors from the instruction.
 Inspect the camera image. The labels beside cubes and pads are their IDs. Keep the same IDs when they move.
 Return just one complete executable line. Do not include prose, quotes or code fences.
@@ -119,6 +121,8 @@ def offers(tree, slots, method):
 
 
 def prompt(tree, text, history, slots, method):
+    if method in prefixes.METHODS:
+        return prefixes.prompt(tree, text, history, slots, method)
     if method in spelling.METHODS:
         return spelling.prompt(tree, text, history, slots, method)
     if method in bindings.METHODS:
@@ -213,6 +217,8 @@ def feedback(raw, result):
 
 
 def flow(raw, tree, slots, method, index):
+    if method in prefixes.METHODS:
+        return prefixes.flow(raw, tree, slots, method, index)
     if method in spelling.METHODS:
         return spelling.flow(raw, tree, slots, method, index)
     if method in bindings.METHODS:

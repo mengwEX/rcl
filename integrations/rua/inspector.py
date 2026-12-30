@@ -20,7 +20,7 @@ from .records import (
     repetitions,
 )
 from .report import HERE, require
-from .switch import echo, guides, panel
+from .switch import echo, guides, numbered, panel
 from .tabletop.completion import completion, loads
 
 DEFAULT = HERE/"inspector.html"
@@ -45,7 +45,8 @@ def result(study, row):
         return result
     if study in LEVER:
         if study in MEMORY:
-            goals = echo.goals(row["seed"], row["branch"])
+            task = numbered if study == "numbered" else echo
+            goals = task.goals(row["seed"], row["branch"])
         else:
             colors, mapping, _ = panel.assignment(row["seed"], row["branch"])
             goals = [mapping[c] for c in colors]
@@ -73,8 +74,9 @@ def summarize(study, row, code):
         clock = t["tree"]["scene"]
         entry = [code(gen["raw"]), decision["status"], error, clock["tick"]*clock["tick_ms"],
                  gen["output_tokens"], [code(v) for v in details]]
-        if decision.get("bound") and decision["bound"] != gen["raw"].strip():
-            entry.append(code(decision["bound"]))
+        bound = decision.get("bound") or t.get("bound")
+        if bound and bound != gen["raw"].strip():
+            entry.append(code(bound))
         if decision["status"] == "remembered":
             point, = decision["note"]["points"]
             entry.append(code(point["id"]+" → "+", ".join("@"+tag for tag in point["tags"])))

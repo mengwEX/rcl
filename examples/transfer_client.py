@@ -3,8 +3,17 @@
 import asyncio
 
 from integrations.rua.contact.push import repeated
-from integrations.rua.tabletop import lessons, menus, patterns, transfers, trials
-from rcl import references, routine, script
+from integrations.rua.tabletop import (
+    bindings,
+    lessons,
+    menus,
+    patterns,
+    prefixes,
+    spelling,
+    transfers,
+    trials,
+)
+from rcl import macro, references, routine, script
 from rcl.conformance import check_catalog
 
 from .route_client import run_steps
@@ -42,6 +51,22 @@ async def operate_transfer(agent, task, text, execute, call, observe, log, metho
                     menu = menus.menu(tree, slots, method)
                     number, source = menu.bind(raw, tree, slots=slots, literal=method == "literal")
                     item.update(selected=number, bound=source)
+                elif method in bindings.METHODS:
+                    menu = bindings.options(tree, slots, method)
+                    number, program = menu.bind(raw, tree, slots=slots)
+                    source = menu.expansions[number-1]
+                    item.update(selected=number, program=program, bound=source)
+                elif method in spelling.METHODS:
+                    source = item["bound"] = macro.bind(raw, tree, library=patterns.library("named"),
+                                                        tags=method in spelling.ALIASED)
+                elif method in prefixes.METHODS:
+                    library, _, menu = prefixes.options(tree, slots, method)
+                    if menu:
+                        number, program = menu.bind(raw, tree, slots=slots, library=library)
+                        item.update(selected=number, program=program)
+                        source = item["bound"] = menu.expansions[number-1]
+                    else:
+                        source = item["bound"] = macro.bind(raw, tree, library=library, tags=True)
                 elif method in patterns.CALLS:
                     source = item["bound"] = patterns.bind(raw, tree, method)
                 elif method in lessons.ORDERS:

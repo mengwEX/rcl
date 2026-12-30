@@ -110,6 +110,8 @@ const methods={
  forget:["Current pair","只看当前灯色"],timeline:["Earlier pairs","灯色历史"],channels:["Named sides","标注左右"],
  copy_current:["Calls · Current pair","列出调用 · 当前灯色"],copy_timeline:["Calls · Earlier pairs","列出调用 · 灯色历史"],
  copy_channels:["Calls · Named sides","列出调用 · 标注左右"],reverse_channels:["Reversed calls","倒序调用"],
+ listed:["List of four calls","四条完整调用"],signature:["Call signature","调用签名"],
+ slots_current:["Numbered holds · Current","时长表单 · 当前读数"],slots_memory:["Numbered holds · Both","时长表单 · 两屏读数"],
  hide_past:["Earlier lights hidden","遮掉旧灯"],hide_present:["Current lights hidden","遮掉新灯"],
  checked:["Checked references","核对引用"],examples:["Past programs","历史成功程序"],routine:["Learned orders","学习到的搬运顺序"],
  filtered:["Compatible examples","筛选可用示例"],filtered_routine:["Compatible orders","筛选可用顺序"],
@@ -118,6 +120,9 @@ const methods={
  forms:["Complete options","完整选项"],described:["Options with effects","解释每个选项"],backwards:["Effects reversed","带解释选项倒序"],
  sources:["Executable calls","完整可执行调用"],consistent:["Learned target relations","学习到的落点关系"],
  all_tags:["All calls by tag","全部标签调用"],semantic:["Preferred calls by tag","按关系筛选标签调用"],opposite:["Preferences reversed","筛选后倒序"],
+ renamed:["Revised verb","复盘后改名"],renamed_back:["Revised verb · Reversed","改名 · 倒序"],
+ short:["Unique prefix","唯一前缀"],short_back:["Unique prefix · Reversed","唯一前缀 · 倒序"],
+ revised:["Revised verb and prefix","改名与缩写"],revised_back:["Both changes · Reversed","改名与缩写 · 倒序"],
  plain:["Original calls","原始调用"],typed:["Typed examples","参数示例"],nominal:["Default sweep","默认推扫"],
  learned:["Selected guide","开发集筛选的提示"],calibrated:["Calibrated sweep","分机型标定的推扫"],
  single:["Left only","仅左手"],follow:["Idle hand follows pelvis","空闲手随骨盆移动"],
@@ -149,9 +154,11 @@ const titles={
  delayed:["Junction · Earlier light","岔路 · 先前灯色"],approach:["Junction · Arrival","岔路 · 到站补偿"],
  pressure:["Lever · Initial interface","把手 · 初始接口"],panels:["Lever · Live panels","把手 · 两屏按压"],
  timers:["Lever · Finish","把手 · 收尾"],echo:["Lever · Memory","把手 · 记忆按压"],recall:["Lever · Memory and calls","把手 · 记忆与选项"],
+ numbered:["Lever · Numbered holds","把手 · 时长表单"],
  lessons:["Tabletop · Learned programs","桌面 · 轨迹学习"],filtering:["Tabletop · Relevant examples","桌面 · 筛选示例"],
  shared:["Shared table · Instructions","共用桌面 · 不同指令"],patterns:["Shared table · Program names","共用桌面 · 程序名称"],
  bindings:["Shared table · Program options","共用桌面 · 程序选项"],spelling:["Shared table · Slot relations","共用桌面 · 落点关系"],
+ prefixes:["Shared table · Argument prefixes","共用桌面 · 参数缩写"],
  push:["Push · Sweep","推箱 · 推扫"], hands:["Push · Hand choice","推箱 · 选择用手"],
  junction:["Junction · Changing signs","岔路 · 路标变色"],selectors:["Junction · Arguments","岔路 · 标签参数"],
  cue:["Junction · Memory","岔路 · 记忆"],
@@ -169,16 +176,17 @@ const contexts={h1:"H1",h1hand:"H1Hand",h1_scoped:["H1 · Changing signs","H1 ·
 const defaults={push:["typed","nominal"],hands:["follow","parked"],maze:["hand","travel"],route:["step","route"],
  delayed:["journal","tagged"],approach:["heading","arrival"],pressure:["plain","lines"],panels:["series","sensed_series"],
  timers:["header","literal"],echo:["forget","channels"],recall:["copy_current","copy_channels"],
+ numbered:["slots_current","slots_memory"],prefixes:["semantic","revised"],
  lessons:["examples","routine"],filtering:["examples","filtered"],shared:["examples","per_move"],patterns:["named","reordered"],
  bindings:["forms","described"],spelling:["reordered","semantic"],
  hold:["exact","hold"],finish:["terminal","refresh"],fetch:["timed","contact"],interaction:["quote","menu"],table:["base","menu"],
  layout:["parked","reverse"],refined:["menu","reviewed"],workbench:["menu","shortlist"],transfer:["separate","plan"],
  script:["separate","moves"],references:["plan","attributes"],junction:["raw","visit"],drafts:["reread","project"],
  access:["stages","preflight"],selectors:["visit","scoped"],selection:["literal","indexed"],cue:["current","journal"]};
-const isShared=k=>["shared","patterns","bindings","spelling"].includes(k);
+const isShared=k=>["shared","patterns","bindings","spelling","prefixes"].includes(k);
 const isTable=k=>isShared(k)||["table","workbench","transfer","script","references","drafts","access","selection","lessons","filtering"].includes(k);
 const isSigns=k=>["junction","selectors","cue","delayed","approach"].includes(k);
-const isLever=k=>["pressure","panels","timers","echo","recall"].includes(k);
+const isLever=k=>["pressure","panels","timers","echo","recall","numbered"].includes(k);
 const isCue=k=>["cue","delayed"].includes(k)||(k==="approach"&&group().context==="h1_tagged");
 const lamps=xs=>xs.map(c=>key(({red:["red","红"],blue:["blue","蓝"],unknown:["unknown","未知"]})[c]||c)).join(" → ");
 const kindNames={gain:["Gained","新增成功"],loss:["Lost","退步"],both:["Both passed","均成功"],none:["Both failed","均失败"],excluded:["Already at goal","起点达标"]};
@@ -243,9 +251,9 @@ function score(id,rows){
 }
 function criteria(study){
  if(isLever(study)){
-  const task=["echo","recall"].includes(study)?
-   tr("Four continuations per reset. After two fixed presses use one past and one current light.",
-      "每个起点有四种组合。先按两个固定时长，再分别使用旧灯和新灯。"):
+  const task=["echo","recall","numbered"].includes(study)?
+   tr("Four continuations per reset. After the first two requested holds use one past and one current light.",
+      "每个起点有四种组合。先按指定的两个时长，再分别使用旧灯和新灯。"):
    tr("Two continuations per reset. Read each panel left to right. The second panel appears at 6 s.",
       "每个起点有两种后续灯序。每屏从左往右读，第 6 秒换屏。");
   return task+tr(" Each hold must be within 180 ms of its target. Verify contact and release, keep the door closed, stay balanced and finish the 20 s clock.",

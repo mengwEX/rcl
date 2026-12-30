@@ -18,7 +18,7 @@ from ..navigation.trials import registration
 from ..plan import Replay, execute
 from ..report import read, require
 from ..rsi import fingerprint, read_json, save, save_rows
-from ..switch import echo, panel
+from ..switch import echo, numbered, panel
 from ..switch import guides as lamps
 from ..switch import trials as lever
 from ..tabletop import menus, tasks, transfers, trials
@@ -88,8 +88,14 @@ SPELLING = {
     f"spelling-{k}-{task}": ("table-shared", 41600, dict(menu=True, transfer=k))
     for k in ("forms", "described", "sources", "consistent", "semantic", "opposite") for task in tasks.TASKS
 }
+COMPACT_CHOICES = {
+    **{f"prefix-{k}-{task}": ("table-shared", 41600, dict(menu=True, transfer=k))
+       for k in ("short", "revised", "revised_back") for task in tasks.TASKS},
+    **{f"numbered-{seed}-{v}": ("echo", seed, dict(panel="slots_memory", variant=v))
+       for seed in (43520, 43521) for v in echo.CHOICES},
+}
 CASES = {**ORIGINAL, **PLANS, **GUIDES, **SIGNS, **BRANCHES, **CHOICES, **LESSONS, **DELAYED,
-         **PATTERNS, **SWITCH, **ECHO, **SPELLING}
+         **PATTERNS, **SWITCH, **ECHO, **SPELLING, **COMPACT_CHOICES}
 
 
 def request(case, scene):
@@ -105,7 +111,7 @@ def request(case, scene):
     if name == "switch":
         return panel.instruction(seed)
     if name == "echo":
-        return echo.instruction(seed)
+        return lever.scenario(flags["panel"]).instruction(seed)
     task = name.split("-")[1]
     if task == "shared":
         return tasks.instruction(case.rsplit("-", 1)[1], tasks.layout(task, seed))
@@ -151,7 +157,7 @@ def inspect(row):
     client_plan = task in ("maze", "junction", "cue") or method is not None
     signs = flags.get("memory", flags.get("sign_guide", "visit"))
     turn_tree, slots = None, trials.LIMIT if method else ROUTE_SLOTS
-    scans = []
+    scans, direct = [], []
     if task in ("switch", "echo"):
         feedback, slots, stop_repeat = lever.feedback, lever.LIMIT, True
     elif not client_plan:
@@ -202,6 +208,12 @@ def inspect(row):
                 else:
                     user = view(current, catalog(current), summary["instruction"], history)
                 turn = summary["turns"][len(history)]
+                source, rejection, binding = numbered.bind(current, flags.get("panel"), reply["raw"])
+                require({k: turn[k] for k in ("form", "bound") if k in turn} == binding, "Changed form")
+                if rejection:
+                    require(turn["check"] == rejection and "receipt" not in turn, "Dispatched an invalid form")
+                else:
+                    direct.append((source, turn["check"]))
                 history.append(feedback(reply["raw"], turn.get("receipt", turn["check"])))
             require((event["system"], event["user"]) == (role, user), "Wrong model input")
             generations.append((event, rgb))
@@ -259,7 +271,7 @@ def inspect(row):
         require(len(history) == slots or not current["scene"]["remaining_ms"] or
                 (task in ("switch", "echo") and lever.stop(history)) or
                 (stop_repeat and push.repeated(history)), "Unfinished batch session")
-        requests = [(t["generation"]["raw"], t["check"]) for t in batches]
+        requests = direct
     require(requests == sent and received == [t["receipt"] for t in batches if "receipt" in t],
             "Dispatch does not match recorded model text")
     return generations, dict(case=case, turns=len(generations), checks=checks, executed=len(actions),
@@ -333,6 +345,7 @@ async def main():
     groups.add_argument("--switch", action="store_true", help="Read changing panels and a measured lever")
     groups.add_argument("--echo", action="store_true", help="Combine past and current lamps during a press sequence")
     groups.add_argument("--spelling", action="store_true", help="Compare numbered and copyable program choices")
+    groups.add_argument("--compact", action="store_true", help="Use program prefixes and switch forms")
     p.add_argument("--model", type=Path)
     p.add_argument("--root", type=Path, default=ROOT)
     p.add_argument("--resume", action="store_true")
@@ -341,7 +354,7 @@ async def main():
     for group, examples in (("plans", PLANS), ("guides", GUIDES), ("signs", SIGNS),
                             ("branches", BRANCHES), ("choices", CHOICES), ("lessons", LESSONS),
                             ("delayed", DELAYED), ("patterns", PATTERNS), ("switch", SWITCH),
-                            ("echo", ECHO), ("spelling", SPELLING)):
+                            ("echo", ECHO), ("spelling", SPELLING), ("compact", COMPACT_CHOICES)):
         if getattr(args, group):
             stem, cases = "mcp-"+group, examples
     args.folder = args.folder or Path("runs")/("contact-"+stem)

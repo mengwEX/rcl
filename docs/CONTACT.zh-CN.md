@@ -393,3 +393,48 @@ wait_remaining()
 `macro.menu(tree, "tool", slots=slots, library=library)` 根据同一次观测列出参数已填好的程序。每行含局部编号 `id`、末尾带 `wait_remaining()` 的 `source` 和展开后的 RCL 源码 `bound`。须向操作者展示等待动作。菜单还可单独列出等待。自由编写的调用不会自动补等待。客户端保存原菜单，用 `menu.dispatch("select(3)", tree, slots, request, library=library)` 处理回复。派发前重新核对观测、剩余次数、程序定义与顺序，执行时逐步复测。
 
 这个可选生成器枚举不同负载和空闲的固定落点，跳过有歧义或预测受阻的组合。输入不包含任务、得分或指定颜色。最多检查 512 种参数组合，最多提供 128 行。超限则拒绝整份菜单。通过预检仍可能出现无法到达或抓取失败。设备端只需支持底层搬运动作、观测与普通等待。
+
+### 缩写能够唯一确定的程序
+
+可选的[缩写客户端](../rcl/shortcuts.py)接收一组完整的程序调用。使用前先检查候选集合。操作方启用过滤时，客户端可以按学到的模板分组，再按实测关系缩小范围。每条调用至少写明程序名和第一个物体。参数前缀必须在这组候选中唯一。物体 ID 和指向同一物体的唯一标签在判定时视为同一个参数。
+
+```python
+from rcl import shortcuts
+
+library = {"exchange": {"order": "xyx", "targets": ["temp", "start_x", "start_y"]}}
+programs = [
+    "tool.apply(exchange,@red,@blue,base)",
+    "tool.apply(exchange,@blue,@red,base)",
+    "wait_remaining()",
+]
+menu = shortcuts.offer(tree, "tool", programs, slots=slots, library=library, tags=True)
+print(menu.rows())  # 每一项包含 call、program、bound。
+index, program = menu.bind("tool.choose(exchange,@red)", tree, slots=slots, library=library)
+```
+
+这份菜单中的 `tool.choose(exchange,@red)` 对应第一条完整的调用。如果同样的两个物体按相同顺序搬运，但有两个不同的临时落点，两条候选就必须都写全参数。绑定重复或预测到冲突时，整份菜单无效。拒绝未列出的选项、残缺调用和尾随命令。等待单独决策。缩写只在当前菜单中有效。
+
+收到回答之前保留不可变的菜单。通过与普通脚本相同的检查、执行、观测流程驱动 `menu.dispatch(answer, tree, slots, request, library=library)`。逐项核验回执，决策后丢弃菜单。快照、观测字段、剩余调用预算或模板定义发生变化都会让原选择失效。保留原始回答、完整的程序调用和展开脚本。设备只需实现下层搬运动作和时钟能力。以下命令可以让智能体在仿真中预览。
+
+```bash
+.venv/bin/python -m examples.contact --task table-shared --seed 41600 --transfer short "Swap the cubes, starting with red. Release the first on base before moving the other. Finish open and clear."
+```
+
+### 填写限定开关的时长表单
+
+显式选定设备、目标和按压次数后，[客户端表单](../rcl/holds.py)允许操作方只填写时长。设备必须已声明这一动作并支持所需次数。向操作方同时展示作用范围、当前可选时长和位置编号。回答仅对这一次表单有效。
+
+```python
+from rcl import holds
+
+form = holds.offer(tree, "left.hand.press_ms", "lever", 2)
+print(form.public())
+source = form.bind("1 400\n2 1000", tree)
+assert source == "left.hand.press_ms(lever,400,1000)"
+```
+
+每个位置必须填写一对编号和合法时长。用 ASCII 空格、制表符或换行分隔。编号从一开始依次递增。只允许不带符号或前导零的十进制正整数。拒绝缺号、重号、注释、未提供的时长、已经激活的目标以及发生变化的观测。计入接近和释放耗时后，同时检查单次请求上限与剩余时间。保存原始回答和绑定结果，只有绑定后的紧凑调用能通过常规检查进入执行阶段。表单出错时，本次尝试不发动作。常规紧凑语法不接受裸数字列表。表单结束后，等待需要单独决策。
+
+```bash
+.venv/bin/python -m examples.contact --task echo --panel slots_memory --seed 43520 --variant 0 "Press lever for 1000 ms then 400 ms. For press three use the earlier left lamp and for four the new right lamp. Red means 400 ms and blue means 1000 ms. Release and wait until 20000 ms."
+```

@@ -1,0 +1,41 @@
+{
+  "prior": "ac07153f1d2de4194a60126b4b650fae7ca3792983619f041621e977fdc22ccc",
+  "feedback": {
+    "verbs": {
+      "stack": {
+        "attempted": 39,
+        "unsuccessful": 0
+      },
+      "transfer": {
+        "attempted": 89,
+        "unsuccessful": 42
+      },
+      "swap": {
+        "attempted": 64,
+        "unsuccessful": 4
+      }
+    },
+    "unrecognized": 0
+  },
+  "replace": "transfer",
+  "role": "You maintain a small vocabulary of useful robot programs. Another operator often selects one of\nyour verbs in failed trials. Pick a more specific replacement based on what its successful users requested\nand how its destinations relate to the loads. Distinguish this purpose from the other programs.\nGive ONE new short English verb in lowercase. No punctuation, explanation or code. Avoid all reserved words.",
+  "prompt": "{\"replace\":\"transfer\",\"trials\":{\"attempted\":89,\"unsuccessful\":42},\"past_requests\":[\"Carry the two cubes to the pads of matching color, p and q. Start with the red cube. Lift each load in the gripper. Finish fully open, over 65 mm away from both cube centers for 400 ms.\",\"把两个方块分别搬到同色圆垫 p、q 上。先搬蓝色方块。每次都要用夹爪夹起搬运，最后完全张开夹爪，退至离两块中心都超过 65 毫米并保持 400 毫秒。\"],\"program\":{\"order\":\"xy\",\"targets\":[\"r\",\"s\"]},\"target_slots\":{\"r\":\"x\",\"s\":\"y\"},\"legend\":\"A slot labeled x or y matches the tag of that load. Unlabeled means no tag.\",\"other_programs\":{\"stack\":{\"order\":\"xy\",\"targets\":[\"r\",\"on(x)\"]},\"swap\":{\"order\":\"xyx\",\"targets\":[\"temp\",\"start_x\",\"start_y\"]}},\"reserved\":[\"stack\",\"transfer\",\"swap\"]}",
+  "operator": {
+    "model": "Qwen/Qwen3-VL-4B-Instruct",
+    "revision": "ebb281ec70b05090aa6165b016eac8ec08e71b17",
+    "budget": 144,
+    "sample": false
+  },
+  "generation": {
+    "raw": "move",
+    "input_tokens": 318,
+    "output_tokens": 2,
+    "seconds": 1.712
+  },
+  "accepted": true,
+  "revised": {
+    "stack": "stack",
+    "transfer": "move",
+    "swap": "swap"
+  }
+}

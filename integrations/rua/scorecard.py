@@ -36,6 +36,8 @@ CONTRASTS = {
     "echo": (("forget", "channels"),),
     "recall": (("channels", "copy_channels"), ("copy_current", "copy_channels"),
                ("copy_timeline", "copy_channels"), ("copy_channels", "reverse_channels")),
+    "numbered": (("listed", "signature"), ("signature", "slots_memory"), ("listed", "slots_memory"),
+                 ("slots_current", "slots_memory")),
     "fetch": (("timed", "contact"),),
     "interaction": (("quote", "menu"),),
     "refined": (),  # Per-task choices were recorded before confirmation.
@@ -54,6 +56,11 @@ CONTRASTS = {
     "bindings": (("forms", "described"), ("described", "backwards")),
     "spelling": (("reordered", "semantic"), ("sources", "consistent"), ("consistent", "semantic"),
                  ("all_tags", "semantic"), ("semantic", "opposite")),
+    "prefixes": (("semantic", "renamed"), ("opposite", "renamed_back"), ("semantic", "short"),
+                 ("opposite", "short_back"), ("short", "revised"), ("short_back", "revised_back"),
+                 ("renamed", "revised"), ("renamed_back", "revised_back"), ("semantic", "revised"),
+                 ("opposite", "revised_back"), ("semantic", "opposite"), ("renamed", "renamed_back"),
+                 ("short", "short_back"), ("revised", "revised_back")),
 }
 
 
@@ -156,11 +163,11 @@ def compare(study, context, lang, arms, before, after):
 
 def select(study, name, root):
     options = list(CONTRASTS[study])
-    if study in ("refined", "recall", "spelling"):
+    if study in ("refined", "recall", "numbered", "spelling", "prefixes"):
         policy = read_json(sets.directory(study, root)/f"{study}-policy.json")
         if study == "refined":
             return [("menu", policy[name]["chosen"])]
-        masked = ("hide_past", "hide_present") if study == "recall" else ("gray",)
+        masked = ("hide_past", "hide_present") if study in sets.MEMORY else ("gray",)
         options.extend((k, policy["selected"]) for k in masked)
     return options
 
