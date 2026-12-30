@@ -5,6 +5,7 @@ from uuid import uuid4
 
 import numpy as np
 
+from ..checker import check_clock
 from ..language import DIRECTIONS, PROFILE, SCENE_PROFILE, RCLError
 from ..session import Session
 from . import backend
@@ -129,16 +130,8 @@ class Humanoid(Session):
         return deepcopy(self._scene)
 
     def _preflight(self, program, planned_ms):
-        if self.episode.done:
-            raise RCLError("EPISODE_ENDED", "Reset before starting another episode")
-        if planned_ms > self._scene["remaining_ms"]:
-            raise RCLError("BUDGET", "Program exceeds remaining episode time")
-        for i, group in enumerate(program["steps"]):
-            durations = ([a["ms"] for a in group["do"]] if "do" in group
-                         else [group["wait_ms"]])
-            durations.extend(p["ms"] for a in group.get("do", []) for p in a.get("points", []))
-            if any(ms % 20 for ms in durations):
-                raise RCLError("TIME_GRID", "Use multiples of 20ms for HumanoidBench", step=i)
+        if self.profile == PROFILE:  # The 0.1 tree lacks the private scene clock.
+            check_clock(program, planned_ms, self._scene)
         for action in program["steps"][0].get("do", []):
             self._plan(action, 0)
 

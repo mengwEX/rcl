@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:rcl:humanoid:0.2:program",
-  "title": "RCL humanoid 0.1 and 0.2 program",
+  "$id": "urn:rcl:core:0.2:program",
+  "title": "RCL 0.2 and legacy humanoid/0.1 program",
   "type": "object",
   "additionalProperties": false,
   "required": ["profile", "steps"],
   "properties": {
-    "profile": {"enum": ["humanoid/0.1", "humanoid/0.2"]},
+    "profile": {"type": "string", "pattern": "^(humanoid/0[.]1|[a-z][a-z0-9_]*/0[.]2)$"},
     "steps": {
       "type": "array",
       "minItems": 1,
@@ -98,6 +98,16 @@
       "properties": {"position_m": {"$ref": "#/$defs/xyz"}, "ms": {"$ref": "#/$defs/ms"}}
     }
   },
+  "allOf": [
+    {
+      "if": {"properties": {"profile": {"not": {"enum": ["humanoid/0.1", "humanoid/0.2"]}}}},
+      "then": {
+        "properties": {
+          "steps": {"items": {"properties": {"do": {"items": {"properties": {"op": {"enum": ["move", "rotate", "curl", "reach", "path"]}}}}}}}
+        }
+      }
+    }
+  ],
   "if": {"properties": {"profile": {"const": "humanoid/0.1"}}},
   "then": {
     "properties": {

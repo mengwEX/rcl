@@ -1,0 +1,163 @@
+"""Offline capability-tree and program checks. Never imports a user driver."""
+
+import argparse
+import json
+import math
+import re
+import sys
+from pathlib import Path
+
+from .checker import validate
+from .language import DIRECTIONS, NAME, RCLError, compile_rcl
+from .profiles import PROFILE, SCENE_PROFILE, operations
+
+PATH = re.compile(r"[a-z][a-z0-9_]*(?:[.][a-z][a-z0-9_]*)*")
+
+
+def _require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def _positive(value):
+    return type(value) in (float, int) and math.isfinite(value) and value > 0
+
+
+def _xyz(values):
+    return (isinstance(values, list) and len(values) == 3 and
+            all(type(v) in (int, float) and math.isfinite(v) for v in values))
+
+
+def _capability(path, op, cap, paths, tick):
+    key = f"{path}.{op}"
+    lo, hi = cap["min_ms"], cap["max_ms"]
+    _require(type(lo) is int and type(hi) is int and 1 <= lo <= hi <= 10000 and
+             (lo + tick - 1) // tick * tick <= hi, f"{key}: unusable time range")
+    _require(type(cap["enabled"]) is bool and
+             (("reason" not in cap) if cap["enabled"] else bool(cap.get("reason"))),
+             f"{key}: check enabled and reason")
+    locks = cap["locks"]
+    _require(isinstance(locks, list) and locks and len(set(locks)) == len(locks) and
+             set(locks) <= paths, f"{key}: missing, duplicate or unknown resource lock")
+    _require(any(lock == "body" or (path + ".").startswith(lock + ".") for lock in locks),
+             f"{key}: lock must cover the target")
+    if op in ("move", "step"):
+        _require(cap["directions"] and set(cap["directions"]) <= DIRECTIONS.keys() and
+                 cap["frame"] in ("body", "hand") and _positive(cap["max_m"]),
+                 f"{key}: invalid translation")
+    if op in ("move", "step", "reach", "path"):
+        _require(_positive(cap["tolerance_m"]), f"{key}: invalid position tolerance")
+    if op == "rotate":
+        _require(cap["axes"] and set(cap["axes"]) <= {"x", "y", "z"} and cap["frame"] == "body"
+                 and 0 < cap["max_rad"] <= math.pi and _positive(cap["tolerance_rad"]),
+                 f"{key}: invalid rotation")
+    if op == "curl":
+        _require(0 <= cap["min_fraction"] <= cap["max_fraction"] <= 1 and
+                 _positive(cap["tolerance_fraction"]), f"{key}: invalid closure")
+    if op in ("reach", "path"):
+        _require(cap["frame"] == "world" and _xyz(cap["low_m"]) and _xyz(cap["high_m"])
+                 and all(l <= h for l, h in zip(cap["low_m"], cap["high_m"])),
+                 f"{key}: invalid workspace")
+    if op == "reach":
+        _require(cap["modes"] and set(cap["modes"]) <= {"linear", "track"},
+                 f"{key}: invalid interpolation modes")
+    if op == "path":
+        segment = cap["min_segment_ms"]
+        _require(2 <= cap["max_points"] <= 8 and type(segment) is int and segment > 0 and
+                 2 * ((segment + tick - 1) // tick) * tick <= hi and _positive(cap["max_via_error_m"]),
+                 f"{key}: invalid path bounds")
+    if op == "step":
+        side = path.split(".")[0]
+        _require(path in ("left.foot", "right.foot") and "body" in locks and
+                 set(cap["directions"]) <= {"forward", "back", side},
+                 f"{key}: invalid foot or support lock")
+    if op == "stand":
+        _require(path == "body" and 0 < cap["settle_ms"] <= lo and
+                 _positive(cap["min_head_m"]) and -1 <= cap["min_upright"] <= 1,
+                 f"{key}: invalid stand criteria")
+
+
+def check_tree(tree):
+    """Cross-field checks in addition to the structural JSON Schema."""
+    profile = tree["profile"]
+    ops = operations(profile)
+    _require(ops and tree["robot"] and tree["snapshot"], "Missing profile, robot or snapshot")
+    json.dumps(tree, allow_nan=False)
+    nodes = tree["nodes"]
+    paths = {n["path"] for n in nodes}
+    _require(len(paths) == len(nodes) and "body" in paths, "Expected distinct nodes and one body")
+    tick = 1
+    if profile != PROFILE:
+        scene = tree["scene"]
+        tick, remaining = scene["tick_ms"], scene["remaining_ms"]
+        _require(type(tick) is int and 1 <= tick <= 10000 and type(scene["tick"]) is int
+                 and scene["tick"] >= 0, "Invalid scene clock")
+        _require(remaining is None or (type(remaining) is int and remaining >= 0
+                                       and not remaining % tick), "Invalid deadline")
+        _require(scene["frame"] == "world" and _xyz(scene["body_origin_m"]) and
+                 math.isfinite(scene["body_yaw_rad"]), "Invalid base frame")
+        if profile == SCENE_PROFILE:
+            _require(math.isfinite(scene["head_height_m"]), "Missing head measurement")
+        for name, obj in scene["objects"].items():
+            _require(NAME.fullmatch(name) and obj["role"] in ("object", "target")
+                     and _xyz(obj["position_m"]), f"Invalid scene reference {name}")
+        for name, obj in scene["sites"].items():
+            _require(name in paths and NAME.fullmatch(obj["site"]) and _xyz(obj["position_m"]),
+                     f"Invalid scene site {name}")
+    else:
+        _require("scene" not in tree, "0.1 tree cannot contain a scene")
+    for node in nodes:
+        path = node["path"]
+        _require(PATH.fullmatch(path) and (path.rpartition(".")[0] or "body") in paths,
+                 f"{path}: missing parent or invalid path")
+        _require(NAME.fullmatch(node["role"]) and (path == "body") == (node["role"] == "body"),
+                 f"{path}: invalid role")
+        _require(isinstance(node["state"], dict), f"{path}: invalid state")
+        for op, cap in node["actions"].items():
+            _require(op in ops, f"{path}: unsupported operation {op}")
+            _capability(path, op, cap, paths, tick)
+
+
+def check_schema(value, name):
+    """Validate the published JSON structure offline, including installed wheels."""
+    try:
+        from jsonschema import Draft202012Validator
+    except ImportError as exc:
+        raise ValueError("Install the schema extra with pip install '.[schema]'") from exc
+    if name not in ("tree", "program", "receipt"):
+        raise ValueError("Unknown schema")
+    root = Path(__file__).resolve().parent
+    folder = root / "schemas" if (root / "schemas").is_dir() else root.parent / "schemas"
+    schema = json.loads((folder / f"{name}.schema.json").read_text(encoding="utf-8"))
+    error = next(Draft202012Validator(schema).iter_errors(value), None)
+    if error:
+        raise ValueError(f"{name}{error.json_path}: {error.message}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("tree", type=Path, help="Recorded observe() response in JSON")
+    parser.add_argument("sources", type=Path, nargs="*", help="Optional RCL programs")
+    parser.add_argument("--schema", action="store_true", help="Also validate both JSON Schemas (jsonschema)")
+    args = parser.parse_args()
+    try:
+        tree = json.loads(args.tree.read_text(encoding="utf-8"))
+        if args.schema:
+            check_schema(tree, "tree")
+        check_tree(tree)
+        for path in args.sources:
+            program = compile_rcl(path.read_text(encoding="utf-8"))
+            if args.schema:
+                check_schema(program, "program")
+            ms = validate(program, tree)
+            print(f"{path}: valid for this snapshot, {ms} ms")
+    except (OSError, ValueError, KeyError, TypeError, OverflowError) as exc:
+        error = exc.detail if isinstance(exc, RCLError) else dict(code="INPUT", message=str(exc))
+        print(json.dumps(error), file=sys.stderr)
+        return 2
+    print(f"{tree['robot']}: {tree['profile']}, {len(tree['nodes'])} nodes")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

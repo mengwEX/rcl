@@ -1,0 +1,4 @@
+rcl("arm/0.2")
+  .tool.move(up, 5cm, body, 400ms)
+  .tool.reach(goal, 800ms)
+  .tool.gripper.curl(60%, 500ms)

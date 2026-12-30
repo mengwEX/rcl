@@ -1,0 +1,134 @@
+# Implementing RCL on a robot
+
+**English** · [简体中文](ADAPTER.zh-CN.md) · [Core specification](../SPEC.md) · [Reference driver](../examples/arm.py)
+
+RUA should be able to ask two questions before any motion. Which control points can this device move, and how will it verify the requested effect? Publish only operations that the adapter can measure. Keep the device-specific geometry, gains and servo loop inside the controller.
+
+## 1. Choose a profile
+
+### humanoid/0.2
+
+`body` is the root. The body origin is the pelvis reference. The projected forward direction sets +X. Right and left are the robot's own sides. `s` below means `left` or `right`. The two side nodes must exist when their children exist. A side's arm, hand and foot are separate addressable parts even when the controller couples them.
+
+| RCL path | Control point and effect | Typical implementation and verification |
+| --- | --- | --- |
+| `body.stand` | Stabilize the body in double support | Balance controller. Measure head height, torso vertical projection and both feet in contact throughout the final settling window. |
+| `head.rotate` | Rotate the head frame about its reference center | Use a neck controller if present. Measure the relative orientation, and omit unavailable axes. |
+| `s.hand.move` | Translate a calibrated palm or equivalent endpoint | Solve for the frozen-frame displacement. Use forward kinematics or an external tracker to measure it. |
+| `s.hand.reach` and `s.hand.path` | Hit a world target or follow a timed route | IK, Cartesian servo or a learned whole-body policy. Advertise a `body` lock when balance or gait is coupled. Measure in world coordinates. |
+| `s.hand.curl` | Set the calibrated closure of the entire hand | Gripper gap or a validated hand synergy. Omit this verb if only individual finger control is calibrated. |
+| `s.hand.index.curl` | Set one finger's absolute closure | Map the normalized fraction to the selected tendon or joints. Measure the same calibration curve in reverse. Middle, ring, little and thumb have distinct paths. |
+| `s.hand.index.move` | Translate the measured fingertip pad in the local hand frame | Requires fingertip position feedback. A finger angle alone cannot establish displacement. |
+| `s.shin.move` | Translate the ankle center of an unloaded leg | Require verified support on the opposite side and an approved leg controller. Own `body`. |
+| `s.foot.step` | Transfer weight, swing the foot and reestablish double support | Own `body` and use a gait controller. Confirm support at both ends, contact transitions, ankle displacement and stable landing. |
+
+A hand reference should be defined by an actual calibrated point on the palm. Declare an equivalent point when a robot has a different end effector. At the calibrated open pose, +X on the hand points toward the middle finger root, +Z points toward the back of the hand, and +Y completes the right-handed basis. Use `scene.sites` to name the actual site. Never equate the contact surface with a site without calibration.
+
+**Implemented simulation mappings** are deliberately task-specific.
+
+| Robot and task | Exposed actions | Native control and measurements |
+| --- | --- | --- |
+| H1, Stand | `stand` and both hand `move` operations | [Position control](../rcl/sim/backend.py), center-of-mass feedback at the ankles, damped Jacobian control and gravity compensation at the arms. Measure the two MuJoCo hand sites. |
+| H1Hand, Stand | H1 actions plus index, middle, ring and little `curl` on each hand | Measure the mean normalized length of the proximal servo and combined tendon. No thumb or independent fingertip translation is advertised. |
+| G1, Stand | `stand`, both hand `move` operations and `curl` on the two index and two middle fingers | [Torque controller](../rcl/sim/g1.py), joint feedback, gravity and estimated support moments. Each finger uses two measured joint angles with opposite signs on opposite hands. |
+| H1 or H1Hand, Reach and Push | Left hand `move`, `reach` and `path` | [Single-hand checkpoint](https://github.com/carlosferrazza/humanoid-bench/tree/cb1189039151c8aadaaa987b442da54383c87fab/data/reach_one_hand). The whole-body controller claims `body`. The right hand remains observable. |
+
+The G1 mapping follows the [Dex3-1 finger order](https://github.com/unitreerobotics/unitree_mujoco/blob/main/unitree_robots/g1/g1_joint_index_dds.md) in the [benchmark model](https://github.com/carlosferrazza/humanoid-bench/blob/cb1189039151c8aadaaa987b442da54383c87fab/humanoid_bench/assets/robots/g1_torque.xml). The simulation binds digits three/four to index and five/six to middle. Its `curl` duration starts at 2,000 ms. H1Hand allows shorter commands. The same 2,000 ms gesture runs on both.
+
+The physical simulation exposes a subset of the vocabulary. Only the older [mock](HUMANOID.md) demonstrates head rotation, fingertip translation, shin control and stepping. The head is read-only in the benchmark.
+
+### arm/0.2
+
+Use `body` for a fixed base, `tool` for the tool center point (TCP) and `tool.gripper` for a gripper when fitted. Positive body axes are forward, left and up. The TCP node stores a body-frame position. The scene stores the corresponding world point. A device without an independently controlled gripper omits the child.
+
+The [bench arm fixture](../examples/arm.py) maps one program to two fictional device interfaces. Their base and world frames coincide. The tool begins at `[0.30, 0, 0.25]` m. The program raises it 5 cm, reaches `[0.40, 0.05, 0.30]` m and closes to 60%.
+
+| Native interface | Position encoding | Final native position | Final gap |
+| --- | --- | --- | --- |
+| `mm` | Right, forward, up in integer mm | `[-50, 400, 300]` | 32 of 80 mm |
+| `counts` | Up, left, forward at 50 µm per count | `[6000, 1000, 8000]` | 480 of 1,200 counts |
+
+These are deterministic fixtures for testing conversion and error handling. No arm dynamics or force sensing is simulated. The gap conversion is `fraction = (open − measured) / (open − closed)`. The inverse sets the requested native gap. Validate the calibration locally, including sign, zero, range and attainable rates.
+
+## 2. Write the driver
+
+The Python [Adapter](../rcl/adapter.py) supplies parsing, preflight against the tree, snapshot handling, ID deduplication and goal-versus-measurement checks. Other languages can implement the [same wire contract](../SPEC.md) directly. Implement these three driver methods for the Python host.
+
+| Method | Driver responsibility |
+| --- | --- |
+| `describe() -> dict` | Read coherent state, limits, frames, objects and clock. Return the tree without `snapshot`. Return stable measurements between meaningful state changes. The host creates the token. |
+| `preflight(program) -> None` | Check the compiled program without motion. Reject infeasible plans with `RCLError(code, message, step=i)`. The host also calls it with one group immediately before dispatch. |
+| `execute(group) -> Feedback` | Accept a `do` array or a `wait_ms` group. Start all members together, monitor locally, measure at group end and return elapsed milliseconds plus ordered measurements. |
+
+`Feedback(elapsed_ms, actuals, fault=None)` contains a tuple with one measurement per action. Waits return the empty tuple. A native transport timeout can be reported with `fault="TIMEOUT"`. An early abort uses `"ABORTED"`. A missing measurement is `None`. The host invalidates the session after ambiguous feedback. Its last tree is only a diagnostic snapshot.
+
+| Action | Element of `actuals` |
+| --- | --- |
+| `move` or `step` | Measured **displacement**, three metres-valued components in the start frame. The gait driver must also verify support transitions. |
+| `rotate` | Measured relative unit quaternion `[x,y,z,w]` in the frozen body axes. |
+| `curl` | Measured closure as a number in [0,1]. |
+| `reach` | Measured **position** in world metres. |
+| `path` | Ordered list of `{"actual_m":[x,y,z],"elapsed_ms":n}` per attempted segment. The driver stops immediately on excessive via deviation. |
+| `stand` | Integer length in ms of the uninterrupted final stable interval. |
+
+A driver must never copy a command into its feedback field. If a controller advances by 40 mm on a 50 mm command, the host must see 40 mm. The following example intentionally stops before closing the gripper.
+
+```python
+from pathlib import Path
+from examples.arm import BenchArm
+from rcl.adapter import Adapter
+
+driver = BenchArm("counts", gain=0.8)
+host = Adapter(driver)
+tree = host.observe()
+source = Path("examples/arm.rcl").read_text(encoding="utf-8")
+assert host.check(tree["snapshot"], source)["planned_ms"] == 1700
+reply = host.run("lift-1", tree["snapshot"], source)
+assert reply["error"]["code"] == "OUT_OF_TOLERANCE"
+assert len(reply["reports"]) == 1 and driver.closure() == 0
+assert host.run("lift-1", tree["snapshot"], source) == reply
+```
+
+## 3. Connect RUA
+
+From the repository root run the following commands. The first four require only Python 3.10+. Run the rest after [installing the simulator](SIMULATION.md).
+
+```bash
+python3 -m examples.arm tree --model counts > arm-tree.json
+python3 -m rcl.conformance arm-tree.json examples/arm.rcl
+python3 -m examples.arm run examples/arm.rcl --model mm
+python3 -m examples.arm run examples/arm.rcl --model counts
+.venv/bin/python -m examples.rua --arm
+.venv/bin/python -m examples.rua
+```
+
+Add `--schema` to the offline command for structural validation of the input tree and compiled program. Install `python3 -m pip install ".[schema]"` first. The [receipt schema](../schemas/receipt.schema.json) covers the response envelope. Compare each returned action with the actual program separately.
+
+The [rule-based RUA example](../examples/rua.py) selects an enabled `reach` capability and checks workspace, trajectory mode, duration and remaining time. Both endpoints use the same client code. Only the launch command changes. This example does not depend on a specific RUA runtime or a model API.
+
+Use an absolute path to [the launcher](../scripts/rcl-mcp) in a client that accepts an `mcpServers` block. Replace the example checkout path. Use `["arm","--model","counts"]` for the fixture.
+
+```json
+{
+  "mcpServers": {
+    "rcl": {
+      "command": "/absolute/path/to/rcl/scripts/rcl-mcp",
+      "args": ["--task", "reach", "--robot", "h1hand", "--seed", "106", "--compensate"]
+    }
+  }
+}
+```
+
+To expose a new driver, construct `host = Adapter(your_driver)` and call `server_for(host).run(transport="stdio")` from [rcl.mcp_server](../rcl/mcp_server.py). Keep stdout reserved for MCP. Serialize access to the driver and keep the same session across tools. `rcl_observe()` returns the tree, `rcl_check(snapshot, source)` validates a candidate and `rcl_run(request_id, snapshot, source)` executes it once. The tool binding uses the [Python MCP SDK](https://github.com/modelcontextprotocol/python-sdk).
+
+## 4. Verify an implementation
+
+1. Validate a recorded tree with the [tree schema](../schemas/tree.schema.json) and `python3 -m rcl.conformance tree.json program.rcl`. The CLI is offline. It checks the declared contract and cannot prove physical feasibility.
+2. Test a valid action, an unsupported part, a disabled action, invalid units, an out-of-bounds endpoint and a parent/child conflict. All preflight failures must have zero dispatches.
+3. Verify measured positions and angles with known fixtures, including a rotated base, nonzero origin, one reversed axis and a gripper with nonzero minimum gap.
+4. Inject an undershoot, a missing sample, a late result and a broken link after dispatch. Check retained effects, stopped tails and exact-ID retries. See [contract tests](../tests/test_adapter.py).
+5. Use `python3 -m unittest discover -v`, then run the same scripts against a simulator. Compare physical task outcomes separately from action outcomes. A successful grip command alone cannot establish that an object was picked up.
+
+For a ROS 2 bridge, the adapter can act as an [action client](https://design.ros2.org/articles/actions.html). Map one group to a locally synchronized controller, transform incoming measurements to the declared frame, and publish a receipt only after obtaining feedback. Shared controller locks must cover all coupled parts. The included [ROS 2 bag](../results/ros/push-102/) is offline telemetry. It does not connect to a ROS graph.
+
+A hardware integration needs independent authorization, calibrated limits, local safety monitoring, loss-of-control handling and a site-specific risk assessment. This project includes no live motor driver, emergency-stop implementation or hardware certification. Review the [OSHA robotics guidance](https://www.osha.gov/otm/section-4-safety-hazards/chapter-4) for general system-integration hazards.

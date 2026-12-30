@@ -5,10 +5,15 @@ cd "$(dirname "$0")/.."
 ref=cb1189039151c8aadaaa987b442da54383c87fab
 dest="${RCL_HB_PATH:-.external/humanoid-bench}"
 if [[ ! -e "$dest" ]]; then
-    git init -q "$dest"
-    git -C "$dest" remote add origin https://github.com/carlosferrazza/humanoid-bench.git
-    git -C "$dest" fetch --depth=1 origin "$ref"
-    git -C "$dest" checkout -q --detach FETCH_HEAD
+    mkdir -p "$(dirname "$dest")"
+    tmp="$(mktemp -d "${dest}.XXXXXX")"
+    trap 'rm -rf -- "$tmp"' EXIT
+    git init -q "$tmp"
+    git -C "$tmp" remote add origin https://github.com/carlosferrazza/humanoid-bench.git
+    git -C "$tmp" fetch --depth=1 origin "$ref"
+    git -C "$tmp" checkout -q --detach FETCH_HEAD
+    [[ "$(git -C "$tmp" rev-parse HEAD)" == "$ref" ]]
+    mv -Tn "$tmp" "$dest"
 fi
 if [[ "$(git -C "$dest" rev-parse HEAD)" != "$ref" ]]; then
     echo "Expected HumanoidBench $ref in $dest. Set RCL_HB_PATH to a fresh checkout." >&2

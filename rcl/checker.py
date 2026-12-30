@@ -31,6 +31,8 @@ def check_group(actions, nodes, step, scene=None):
         if not cap["min_ms"] <= action["ms"] <= cap["max_ms"]:
             raise RCLError("LIMIT", "Duration outside advertised range", **where)
         if op in ("move", "step"):
+            if op == "step" and nodes["body"]["state"].get("support") != "both":
+                raise RCLError("DISABLED", "Stepping requires double support", **where)
             if action["distance_m"] > cap["max_m"]:
                 raise RCLError("LIMIT", "Distance exceeds max_m", **where)
         elif op == "rotate":
@@ -66,6 +68,21 @@ def check_group(actions, nodes, step, scene=None):
         held.extend(cap["locks"])
 
 
+def check_clock(program, planned_ms, scene):
+    """Shared discrete-time contract. A continuous session can omit its deadline."""
+    remaining, tick = scene["remaining_ms"], scene["tick_ms"]
+    if remaining == 0:
+        raise RCLError("EPISODE_ENDED", "Reset before starting another episode")
+    if remaining is not None and planned_ms > remaining:
+        raise RCLError("BUDGET", "Program exceeds remaining episode time")
+    for i, group in enumerate(program["steps"]):
+        durations = ([a["ms"] for a in group["do"]] if "do" in group
+                     else [group["wait_ms"]])
+        durations.extend(p["ms"] for a in group.get("do", []) for p in a.get("points", []))
+        if any(ms % tick for ms in durations):
+            raise RCLError("TIME_GRID", f"Use multiples of {tick}ms", step=i)
+
+
 def validate(program, tree):
     """Check the entire batch before dispatching anything."""
     if program["profile"] != tree["profile"]:
@@ -75,4 +92,6 @@ def validate(program, tree):
     for i, step in enumerate(program["steps"]):
         if "do" in step:
             check_group(step["do"], nodes, i, tree.get("scene"))
+    if "scene" in tree and "tick_ms" in tree["scene"]:
+        check_clock(program, elapsed, tree["scene"])
     return elapsed

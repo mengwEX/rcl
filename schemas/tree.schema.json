@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:rcl:humanoid:0.2:tree",
-  "title": "RCL humanoid 0.1 and 0.2 tree",
+  "$id": "urn:rcl:core:0.2:tree",
+  "title": "RCL 0.2 and legacy humanoid/0.1 tree",
   "type": "object",
   "additionalProperties": false,
   "required": ["profile", "robot", "snapshot", "nodes"],
   "properties": {
-    "profile": {"enum": ["humanoid/0.1", "humanoid/0.2"]},
+    "profile": {"type": "string", "pattern": "^(humanoid/0[.]1|[a-z][a-z0-9_]*/0[.]2)$"},
     "robot": {"type": "string", "minLength": 1},
     "snapshot": {"type": "string", "minLength": 1},
     "nodes": {
@@ -30,7 +30,7 @@
       "required": ["path", "role", "state", "actions"],
       "properties": {
         "path": {"$ref": "#/$defs/path"},
-        "role": {"enum": ["body", "side", "head", "torso", "arm", "hand", "finger", "thigh", "shin", "foot"]},
+        "role": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
         "state": {
           "type": "object",
           "additionalProperties": false,
@@ -119,7 +119,6 @@
         "remaining_ms",
         "body_origin_m",
         "body_yaw_rad",
-        "head_height_m",
         "sites",
         "objects"
       ],
@@ -127,7 +126,7 @@
         "frame": {"const": "world"},
         "tick_ms": {"$ref": "#/$defs/ms"},
         "tick": {"type": "integer", "minimum": 0},
-        "remaining_ms": {"type": "integer", "minimum": 0},
+        "remaining_ms": {"type": ["integer", "null"], "minimum": 0},
         "body_origin_m": {"$ref": "#/$defs/xyz"},
         "body_yaw_rad": {"type": "number"},
         "head_height_m": {"type": "number"},
@@ -193,6 +192,22 @@
       "unevaluatedProperties": false
     }
   },
+  "allOf": [
+    {
+      "if": {"properties": {"profile": {"enum": ["humanoid/0.1", "humanoid/0.2"]}}},
+      "then": {
+        "properties": {
+          "scene": {"required": ["head_height_m"]},
+          "nodes": {"items": {"properties": {"role": {"enum": ["body", "side", "head", "torso", "arm", "hand", "finger", "thigh", "shin", "foot"]}}}}
+        }
+      },
+      "else": {
+        "properties": {
+          "nodes": {"items": {"properties": {"actions": {"propertyNames": {"enum": ["move", "rotate", "curl", "reach", "path"]}}}}}
+        }
+      }
+    }
+  ],
   "if": {"properties": {"profile": {"const": "humanoid/0.1"}}},
   "then": {
     "not": {"required": ["scene"]},

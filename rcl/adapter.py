@@ -1,0 +1,216 @@
+"""Small, synchronous driver interface for RCL hosts. No hardware transport."""
+
+import math
+from copy import deepcopy
+from dataclasses import dataclass
+from typing import Protocol
+from uuid import uuid4
+
+from .conformance import check_tree
+from .language import DIRECTIONS, RCLError
+from .session import Session
+
+
+@dataclass(frozen=True)
+class Feedback:
+    """One group of measurements in source order. See docs/ADAPTER.md."""
+
+    elapsed_ms: int
+    actuals: tuple = ()
+    fault: str | None = None
+
+
+class Driver(Protocol):
+    def describe(self) -> dict:
+        """Return a coherent capability tree without a snapshot token."""
+        ...
+
+    def preflight(self, program: dict) -> None:
+        """Check local constraints without dispatch. Raise RCLError on rejection."""
+        ...
+
+    def execute(self, group: dict) -> Feedback:
+        """Start an entire group, hold shorter members and measure at group end."""
+        ...
+
+
+def _vector(x, length):
+    if not isinstance(x, (list, tuple)) or len(x) != length or not all(
+            type(v) in (float, int) and math.isfinite(v) for v in x):
+        raise ValueError("Invalid measured vector")
+    return list(x)
+
+
+def _report(step, action, cap, scene, value):
+    """Use requested goals and measured effects. A driver cannot self-award success."""
+    op = action["op"]
+    extra = {}
+    if op in ("move", "step"):
+        unit, tolerance = "m", cap["tolerance_m"]
+        goal = [v * action["distance_m"] for v in DIRECTIONS[action["direction"]]]
+    elif op == "reach":
+        unit, tolerance = "m", cap["tolerance_m"]
+        goal = (scene["objects"][action["ref"]]["position_m"] if "ref" in action
+                else action["position_m"])
+    elif op == "path":
+        unit, tolerance = "m", cap["tolerance_m"]
+        goal = action["points"][-1]["position_m"]
+    elif op == "rotate":
+        unit, tolerance = "rad", cap["tolerance_rad"]
+        half = action["angle_rad"] / 2
+        goal = [0.0, 0.0, 0.0, math.cos(half)]
+        goal["xyz".index(action["axis"])] = math.sin(half)
+    elif op == "curl":
+        goal, unit, tolerance = action["fraction"], "fraction", cap["tolerance_fraction"]
+    else:
+        goal, unit, tolerance = cap["settle_ms"], "ms", 0
+
+    actual, error = value, None
+    if value is not None:
+        if op == "path":
+            # The driver must stop on a missed via point. Check its measurements.
+            points, samples = action["points"], []
+            if not 1 <= len(value) <= len(points):
+                raise ValueError("Incorrect path measurement count")
+            for i, (point, sample) in enumerate(zip(points, value)):
+                actual = _vector(sample["actual_m"], 3)
+                ms = sample["elapsed_ms"]
+                if type(ms) is not int or not 0 <= ms <= point["ms"]:
+                    raise ValueError("Invalid path timing")
+                dist = math.dist(point["position_m"], actual)
+                samples.append(dict(index=i, actual_m=actual, error_m=dist, elapsed_ms=ms))
+            extra["measurements"] = samples
+        if unit == "m":
+            actual = _vector(actual, 3)
+            error = math.dist(goal, actual)
+        elif unit == "rad":
+            actual = _vector(value, 4)
+            norm = math.hypot(*actual)
+            if abs(norm - 1) > 1e-6:
+                raise ValueError("Expected a unit quaternion")
+            dot = sum(x*y for x, y in zip(goal, actual)) / norm
+            error = 2 * math.acos(min(1.0, abs(dot)))
+        elif unit == "fraction":
+            if type(value) not in (int, float) or not 0 <= value <= 1:
+                raise ValueError("Invalid closure feedback")
+            error = abs(goal - value)
+        else:
+            if type(value) is not int or not 0 <= value <= action["ms"]:
+                raise ValueError("Invalid stable duration")
+            error = max(0, goal - actual)
+    return dict(step=step, action=action, goal=goal, actual=actual, unit=unit, error=error,
+                tolerance=tolerance, status="succeeded" if error is not None and error <= tolerance
+                else "failed", **extra)
+
+
+class Adapter(Session):
+    """Bind a trusted driver to a single-writer observe/check/run session."""
+
+    def __init__(self, driver: Driver):
+        self.driver = driver
+        self.last_fault = None
+        self._bind(self._read(uuid4().hex))
+
+    def _read(self, token):
+        tree = deepcopy(self.driver.describe())
+        tree["snapshot"] = token
+        check_tree(tree)
+        return tree
+
+    def _disable(self, exc):
+        self.last_fault = exc
+        self._tree["snapshot"] = uuid4().hex
+        for node in self._nodes.values():
+            for cap in node["actions"].values():
+                cap.update(enabled=False, reason="FEEDBACK_LOST")
+
+    def _refresh(self, *, new_token):
+        if self.last_fault is not None:
+            return
+        try:
+            tree = self._read(self._tree["snapshot"])
+            if (tree["robot"], tree["profile"]) != (self._tree["robot"], self._tree["profile"]):
+                raise ValueError("Device identity changed within a session")
+            if tree != self._tree:
+                if new_token:
+                    tree["snapshot"] = uuid4().hex
+                self._tree = tree
+                self._nodes = {node["path"]: node for node in tree["nodes"]}
+        except Exception as exc:
+            self._disable(exc)
+
+    def observe(self):
+        self._refresh(new_token=True)
+        return super().observe()
+
+    def _prepare(self, snapshot, source):
+        self._refresh(new_token=True)
+        if self.last_fault is not None:
+            raise RCLError("FEEDBACK_LOST", "Resolve driver fault and start a new session")
+        return super()._prepare(snapshot, source)
+
+    def _preflight(self, program, planned_ms):
+        try:
+            self.driver.preflight(deepcopy(program))
+        except RCLError:
+            raise
+        except Exception as exc:
+            self._disable(exc)
+            raise RCLError("FEEDBACK_LOST", "Driver preflight unavailable") from exc
+
+    def _execute_step(self, step, group, result):
+        actions = group.get("do", [])
+        duration = max((a["ms"] for a in actions), default=group.get("wait_ms"))
+        scene = self._tree.get("scene")
+        caps = [self._nodes[a["target"]]["actions"][a["op"]] for a in actions]
+        # Recheck local geometry once preceding groups have moved the device.
+        try:
+            self._preflight(dict(profile=self._tree["profile"], steps=[group]), duration)
+        except RCLError as exc:
+            exc.detail["step"] = step
+            raise
+        reports = []
+        try:
+            feedback = self.driver.execute(deepcopy(group))
+            if not isinstance(feedback, Feedback) or len(feedback.actuals) != len(actions):
+                raise ValueError("Expected one measurement per action")
+            if type(feedback.elapsed_ms) is not int or feedback.elapsed_ms < 0:
+                raise ValueError("Invalid driver duration")
+            result["elapsed_ms"] += feedback.elapsed_ms
+            for a, cap, value in zip(actions, caps, feedback.actuals):
+                reports.append(_report(step, a, cap, scene, value))
+            self._refresh(new_token=False)
+            if self.last_fault is not None or any(r["actual"] is None for r in reports):
+                raise ValueError("Incomplete feedback")
+        except Exception as exc:
+            # Execution may already have started. Cache this failure so that a
+            # retry cannot dispatch an ambiguous command a second time.
+            self._disable(exc)
+            result["reports"].extend(reports)
+            for i in range(len(reports), len(actions)):
+                result["reports"].append(_report(step, actions[i], caps[i], scene, None))
+            raise RCLError("FEEDBACK_LOST", "Driver feedback unavailable", step=step) from exc
+        result["reports"].extend(reports)
+        for report, cap in zip(reports, caps):
+            action = report["action"]
+            if action["op"] == "step":
+                landed = self._nodes.get(action["target"], {}).get("state", {}).get("contact")
+                if not landed or self._nodes["body"]["state"].get("support") != "both":
+                    report["status"] = "failed"
+                    raise RCLError("ABORTED", "Could not verify landing", step=step)
+            if action["op"] == "path":
+                samples = report["measurements"]
+                for sample in samples[:len(action["points"])-1]:
+                    if sample["error_m"] > cap["max_via_error_m"]:
+                        report["status"] = "failed"
+                        raise RCLError("PATH_DEVIATION", "Missed via point",
+                                       step=step, point=sample["index"])
+                if (len(samples) != len(action["points"]) or
+                        any(s["elapsed_ms"] != p["ms"] for s, p in zip(samples, action["points"]))):
+                    report["status"] = "failed"
+                    raise RCLError("ABORTED", "Path incomplete", step=step)
+        if feedback.fault or feedback.elapsed_ms != duration:
+            for report in reports:
+                report["status"] = "failed"
+            code = "TIMEOUT" if feedback.elapsed_ms > duration or feedback.fault == "TIMEOUT" else "ABORTED"
+            raise RCLError(code, "Driver stopped or missed the group duration", step=step)

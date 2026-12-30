@@ -1,148 +1,156 @@
-# RCL 语言与执行规范 · 草案 0.1
+# Robot Control Language specification
 
-本文定义文本语法、编译结果和宿主行为。[Humanoid 规格](docs/HUMANOID.md) 定义部位、动作和验收规则。两份文档一起构成 `humanoid/0.1`。文中的“必须”表示互操作要求，“建议”允许实现自行选择。未声明的语法和能力默认拒绝。
+**English** · [简体中文](SPEC.zh-CN.md) · [Adapter guide](docs/ADAPTER.md) · [Back to README](README.md)
 
-## 1. 一次交互
+**RCL Core 0.2 · public draft.** RUA uses a small program to request physical effects from a robot. A profile gives the robot's parts stable names and defines the control points. A device advertises the subset it can execute. Its adapter owns trajectory generation, feedback control and local constraints.
 
-```text
-Agent                 RCL 宿主                         机器人适配器
-  │ observe() ───────────▶│ 读取部位、状态、可用动作 ──────▶│
-  │◀── tree + snapshot ──│◀──────────────────────────────│
-  │ check(snapshot, src) ▶│ 编译、检查整批，无副作用          │
-  │◀── valid / rejected ─│                                │
-  │ run(id, snapshot, src)▶│ 重新预检，按组下发 ────────────▶│ 本地规划与闭环
-  │                      │◀── 每组实测与完成状态 ──────────│
-  │◀── result ───────────│ 达标才继续，遇错停止              │
-  │ observe() ───────────▶│ 获取最新身体树                  │
-```
+The words **must**, **should** and **may** describe requirements, recommendations and options. The text defines behavior. JSON Schemas define structural checks. An implementation must enforce both. The reference transport is local stdio. No particular robot middleware, joint layout or model provider is required.
 
-这些是宿主提供的工具，可封装为本地函数或 RPC。一次会话绑定一台机器人、一个授权上下文和一个写入者。模型只提交有限的动作程序。读取新观测、判断任务是否完成、修改程序都发生在批次之间。宿主可以在一次工具调用内部完成预检和执行。
+## 1. Session
 
-| 工具 | 成功结果 | 约定 |
+A session binds one robot, one profile and one writer. An implementation must serialize writes. It must expose three operations. An MCP binding prefixes their names with `rcl_`.
+
+| Operation | Inputs | Output |
 | --- | --- | --- |
-| `observe()` | [能力树](schemas/tree.schema.json)，含 `snapshot` | 只读。快照由宿主签发，调用方当作不透明字符串 |
-| `check(snapshot, source)` | `{"status":"valid","planned_ms":950}` | 可选的独立预检。失败返回 `rejected` 和 `error`。不保留资源 |
-| `run(request_id, snapshot, source)` | 第 5 节的回执 | 必须自行预检。请求 ID 由调用方分配，匹配 `[A-Za-z0-9_-]{1,64}` |
+| `observe` | None | A coherent [capability tree](schemas/tree.schema.json) and opaque `snapshot` |
+| `check` | `snapshot, source` | `{"status":"valid","planned_ms":800}` or `rejected` with an error |
+| `run` | `request_id, snapshot, source` | A receipt containing measured results or a rejection |
 
-所有工具都在脚本之外。脚本不能切换设备、授权能力、修改限制、读取文件、发网络请求或直接访问电机。首版不定义网络传输、设备发现或身份认证。
+`observe` and `check` must not dispatch motion. A successful check reserves no resources. A live device may change while the caller is thinking. The host must invalidate the snapshot on a relevant change, recheck at dispatch and reject stale input. A simulator may pause between batches.
 
-## 2. 文本语法
+`request_id` matches `[A-Za-z0-9_-]{1,64}`. Check the session's ID history before checking freshness. Repeating the exact ID, snapshot and source returns a copy of the original receipt, including a prior rejection. Reusing an ID with changed input returns `ID_CONFLICT`. Never substitute a new ID on a transport timeout. Memory-backed deduplication ends with the session. A new session cannot resolve an ambiguous earlier physical action.
 
-扩展名 `.rcl`，UTF-8，无 BOM，区分大小写。空格、Tab、CR、LF 和从 `//` 到行尾的注释只允许出现在词法单元之间。换行不终止调用。下列 EBNF 中单引号表示字面量，花括号表示重复零次或多次，方括号表示可选。
+## 2. Tree and profiles
+
+The tree contains `robot`, `profile`, `snapshot`, `nodes` and a `scene`. A node has a unique dot-delimited `path`, a `role`, measured `state` and an `actions` map. `body` is the single root. A top-level path such as `tool` or `left` is its child. All other parents must be present. Tree order is insignificant.
+
+Every action lists `enabled`, `locks`, `min_ms`, `max_ms` and operation-specific bounds. A disabled action must give a `reason`. An absent node, an absent action and a disabled action mean different things. A client must inspect the tree before using a capability. Each lock names a node. At least one must cover the target. Two paths conflict when equal, when one is an ancestor of the other, or when one is `body`. Compare whole segments.
+
+| Layer | Contract |
+| --- | --- |
+| Core 0.2 | Session, grammar, scheduling, measurements, errors, `move`, `rotate`, `curl`, `reach` and `path` |
+| `humanoid/0.2` | Left and right body parts, `stand` and `step`. A hand can expose independent fingers. Read the [body mapping](docs/ADAPTER.md#humanoid02). |
+| `arm/0.2` | Fixed base, a tool center point at `tool` and an optional `tool.gripper`. Read the [arm mapping](docs/ADAPTER.md#arm02). |
+| Other `kind/0.2` | A documented set of paths, roles, control points and supported core operations. The compiler can parse the core syntax. A host must bind the exact profile explicitly. |
+| `humanoid/0.1` | [Legacy contract](docs/LEGACY.zh-CN.md) with no scene, `reach`, `path` or `stand`. No implicit upgrade. |
+
+A new profile may omit any optional capability. Adding a new verb or reinterpreting an existing verb requires an explicit grammar or profile revision. A robot model, firmware revision or end-effector change usually needs only a new capability declaration.
+
+### Scene and coordinates
+
+Use metres, radians and integer milliseconds in the wire format. Vectors use `[x,y,z]`. The right-handed `body` frame uses +X forward, +Y left and +Z up. The horizontal origin and heading are calibrated per profile. `world` is fixed for the session. `hand` is a calibrated local frame on the addressed side. Matrices below act on column vectors.
+
+- `scene.frame` is `world`. `body_origin_m` and `body_yaw_rad` give the gravity-aligned base transform. For a point `p_world = body_origin_m + Rz(body_yaw_rad) × p_body`. A displacement uses the rotation only.
+- `scene.sites[path]` identifies the adapter's physical reference `site` and its measured world `position_m`. Node positions use the profile's local frame. A hand site can differ from the actual contact surface.
+- `scene.objects[name]` gives a `role` of `target` or `object` and a world `position_m`. A name is an opaque reference for this scene. Resolve it at **group start**, then freeze the goal. Reread it after motion if the object can move.
+- `tick_ms` is the time quantum. `tick` is the current count. `remaining_ms` is the available window, `null` for an open session or zero for an ended one. The humanoid scene also exposes `head_height_m`.
+- Freeze relative axes at group start. Use that same frame to compare the two measured poses even if the base moved. Unit quaternions use `[x,y,z,w]`. Opposite signs encode the same orientation.
+
+## 3. Source and compiled form
+
+Use UTF-8 source, a `.rcl` suffix and no byte order mark. Identifiers are case-sensitive ASCII. Whitespace and `//` line comments are allowed between tokens. All quantities and quoted profile IDs are indivisible tokens. The EBNF uses single quotes for literals, braces for repetition and brackets for optional parts.
 
 ```ebnf
-program   = 'rcl', '(', '"humanoid/0.1"', ')', chain, { chain } ;
-chain     = '.', ( action | parallel | wait ) ;
-parallel  = 'parallel', '(', action, ',', action, { ',', action }, ')' ;
-wait      = 'wait', '(', duration, ')' ;
-action    = path, '.', ( translation | rotation | closure ) ;
-path      = name, { '.', name } ;
-translation = ( 'move' | 'step' ), '(', direction, ',', length, ',',
-              frame, ',', duration, ')' ;
-rotation  = 'rotate', '(', axis, ',', angle, ',', frame, ',', duration, ')' ;
-closure   = 'curl', '(', fraction, ',', duration, ')' ;
-direction = 'forward' | 'back' | 'left' | 'right' | 'up' | 'down' ;
-axis      = 'x' | 'y' | 'z' ;
-frame     = 'body' | 'hand' ;
-length    = decimal, ( 'mm' | 'cm' | 'm' ) ;
-angle     = decimal, ( 'deg' | 'rad' ) ;
-fraction  = decimal, '%' ;
-duration  = digits, 'ms' ;
-decimal   = [ '-' ], digits, [ '.', digits ] ;
+program     = 'rcl', '(', profile, ')', chain, { chain } ;
+profile     = '"', name, '/0.2"' ;
+chain       = '.', ( action | parallel | wait ) ;
+parallel    = 'parallel', '(', action, ',', action, { ',', action }, ')' ;
+wait        = 'wait', '(', duration, ')' ;
+action      = target, '.', ( translation | rotation | closure | reach | route | stand ) ;
+target      = name, { '.', name } ;
+translation = ( 'move' | 'step' ), '(', direction, ',', length, ',', frame, ',', duration, ')' ;
+rotation    = 'rotate', '(', axis, ',', angle, ',', frame, ',', duration, ')' ;
+closure     = 'curl', '(', fraction, ',', duration, ')' ;
+reach       = 'reach', '(', ( name | xyz, ',', 'world' ), ',', [ 'linear', ',' ], duration, ')' ;
+route       = 'path', '(', 'world', ',', via, { ',', via }, ',', 'to', point, ')' ;
+via         = 'via', point ;
+point       = '(', xyz, ',', duration, ')' ;
+xyz         = length, ',', length, ',', length ;
+stand       = 'stand', '(', duration, ')' ;
+direction   = 'forward' | 'back' | 'left' | 'right' | 'up' | 'down' ;
+axis        = 'x' | 'y' | 'z' ;
+frame       = 'body' | 'hand' ;
+length      = decimal, ( 'mm' | 'cm' | 'm' ) ;
+angle       = decimal, ( 'rad' | 'deg' ) ;
+fraction    = decimal, '%' ;
+duration    = digits, 'ms' ;
+decimal     = [ '-' ], digits, [ '.', digits ] ;
 ```
 
-- `name` 匹配 `[a-z][a-z0-9_]*`。`digits` 为 1 到 6 位 ASCII 数字。数值和单位是一个连续词法单元。禁止指数、正号、裸数、NaN 和 Infinity。
-- 距离必须大于 0，反方向用方向词表达。旋转角满足 `0 < |angle| ≤ π rad`。闭合度为 0% 到 100%。时长为 1 到 10000 的整数毫秒。还要满足目标能力的限制。
-- 最长 16384 字节，每批 1 到 32 项。每个动作或等待各占一项。并行组包含 2 到 4 个动作，不允许嵌套、等待或尾逗号。
-- 点号前是部位路径，最后一次调用是动作。路径根 `body` 在子节点路径中省略。使用固定版本，不自动回退。未知路径在能力检查时拒绝。
-- 没有变量、循环、表达式、条件、动态求值和隐式单位。更复杂的策略由外层 Agent 或宿主产生下一批动作。
-
-## 3. 编译结果
-
-编译器将源文本转换成 [Program JSON](schemas/program.schema.json)。例如以下两种表示等价。
+`name` matches `[a-z][a-z0-9_]*`. Each `digits` has 1–6 ASCII digits. Distance must be positive. Coordinates allow zero and signed values. Angles must satisfy `0 < abs(angle) ≤ π` radians. Closure ranges from 0% to 100%. Durations are 1–10000 ms inclusive, further constrained by the tree. There are no loops, variables, expressions, nested parallel groups or arbitrary host calls.
 
 ```rcl
-rcl("humanoid/0.1")
-  .parallel(head.rotate(z, 15deg, body, 500ms), left.hand.move(up, 8cm, body, 700ms))
-  .left.hand.index.curl(35%, 250ms)
+rcl("arm/0.2")
+  .tool.move(up, 5cm, body, 400ms)
+  .tool.reach(goal, 800ms)
+  .tool.gripper.curl(60%, 500ms)
 ```
+
+The [compiled program](schemas/program.schema.json) uses SI units, fractions in [0,1] and one `do` array per group. A delay uses `{"wait_ms":200}`. The example compiles to the following value.
 
 ```json
 {
-  "profile": "humanoid/0.1",
+  "profile": "arm/0.2",
   "steps": [
-    {"do": [
-      {"target": "head", "op": "rotate", "axis": "z", "angle_rad": 0.2617993877991494, "frame": "body", "ms": 500},
-      {"target": "left.hand", "op": "move", "direction": "up", "distance_m": 0.08, "frame": "body", "ms": 700}
-    ]},
-    {"do": [
-      {"target": "left.hand.index", "op": "curl", "fraction": 0.35, "ms": 250}
-    ]}
+    {"do": [{"target":"tool","op":"move","direction":"up","distance_m":0.05,"frame":"body","ms":400}]},
+    {"do": [{"target":"tool","op":"reach","ref":"goal","frame":"world","mode":"track","ms":800}]},
+    {"do": [{"target":"tool.gripper","op":"curl","fraction":0.6,"ms":500}]}
   ]
 }
 ```
 
-`steps` 按顺序执行。每步只包含 `do` 或 `wait_ms`。单动作编译为长度为 1 的 `do`。等待示例为 `{"wait_ms":200}`。距离转米，角度转弧度，百分数除以 100，时长保留整数毫秒。实现应使用至少双精度的数值精度。
+The reference host accepts source text. A host accepting serialized programs must also reject duplicate keys, non-finite numbers, extra fields and any disagreement between segment durations and total time. Never evaluate RCL as a host language.
 
-参考宿主的入口只接受源码。若另一个宿主接受外部 JSON，必须拒绝重复键、非有限数值和未知字段，先按 Schema 检查结构，再执行同样的预算、能力和运行时检查。Schema 无法表达所有跨字段限制。
+## 4. Action semantics
 
-## 4. 执行语义
+| Verb | Meaning and minimum acceptance criteria |
+| --- | --- |
+| `move(direction,distance,frame,ms)` | Translate the advertised control point by the requested displacement. Compare measured displacement in the frozen frame with the requested vector. Use Euclidean error ≤ `tolerance_m`. |
+| `rotate(axis,angle,body,ms)` | Relative right-handed rotation about a body axis through the control point. Compare relative unit quaternions using `2 acos(min(1,abs(dot(q_goal,q_actual))))` ≤ `tolerance_rad`. |
+| `curl(fraction,ms)` | Absolute calibrated closure. 0% is open and 100% is the closed reference. Absolute fractional error must be ≤ `tolerance_fraction`. It makes no claim of a secure grasp. |
+| `reach(goal,ms)` or `reach(x,y,z,world,ms)` | Reach a frozen world point. The default `track` sends the final setpoint. Optional `linear` immediately before duration requests linearly interpolated setpoints. The actual endpoint must be within `tolerance_m`. |
+| `path(world,via(…),to(…))` | 1–7 intermediate points and exactly one terminal point, each with a duration. Interpolate each line from the measured segment start. Stop on any via error above `max_via_error_m`. Apply `tolerance_m` to the endpoint. Record every attempted point. |
+| `wait(ms)` | Continue active local control for the stated interval. No motion report. |
+| `body.stand(ms)` | Humanoid only. End with at least `settle_ms` continuously meeting the advertised head-height and upright thresholds with both feet supported. Report stable milliseconds and any shortfall. |
+| `foot.step(direction,distance,body,ms)` | Humanoid only, on a side-qualified foot. Own `body`, start with valid support, move the ankle reference and verify landing and stable support. The physical adapters here omit this capability. |
 
-### 4.1 预检与重放
+A reference and an explicit point are mutually exclusive. `linear` describes setpoints, not a collision guarantee. A route compiles to ordered `points` of `position_m` and `ms`, with the last entry always terminal.
 
-1. 在会话内先查请求 ID。同一 ID、同一快照和完全相同的源码重试，返回原回执，禁止二次执行。相同 ID 改变内容时返回 `ID_CONFLICT`。不同会话不共享去重记录。
-2. 新请求必须提供当前有效的快照。快照过期、设备重连、权限或相关控制状态改变时返回 `STALE`，要求重新观察。已经接受的批次消耗该快照，即使中途失败也必须换发。静态拒绝不消耗快照。
-3. 编译整段，检查所有动作的目标、操作、可用状态、参数范围、坐标系、锁和预算。预检以提交时的树为准，不能寄希望于前一步解除后一步的禁用状态。若需要这种转换，应分批观察。
-4. 任何预检错误都拒绝整批，零动作下发。检查通过仅表示符合当前声明的能力。开始每组前，适配器必须根据最新状态重检可行性。状态失效或不可测时停止。
-
-### 4.2 调度
-
-- 一组中的动作共享起始采样时刻，目标相对于该时刻的实测状态计算。按组同时启动，不允许暗中改成串行。需要严格同步而控制器无法保证时拒绝该组。
-- 每个动作的 `ms` 是期望运动时长。并行组的计划耗时取组内最大值。较早结束的动作须保持完成条件到组末。所有成员都达标后才能进入下一步。不得为追赶时间绕过本地限制。
-- `wait(ms)` 是在本地持续监控下延迟下一步，不关闭控制器。计划总时长为各步耗时之和，包含等待，最多 10000 ms。真实耗时另计。真机宿主还必须实施独立超时和失联处置。
-- 并行成员分别声明独占的 `locks`。同一路径、祖先与后代冲突，按完整点分段比较。`body` 与一切冲突。例如 `left.hand` 与 `left.hand.index` 冲突。适配器可为耦合部位声明共同的上级锁。
-- 任何成员失败时停止发起后续组，正在运行的成员由本地控制器按设备策略安全中止或收尾。保留已发生的物理效果和可获得的报告。禁止隐式回滚、重试、缩小目标、替换部位或放宽容差。
-
-## 5. 回执与错误
-
-`run` 返回终态。下例是一个欠行程的简化数值示例，快照 ID 仅用于展示。
-
-```json
-{
-  "request_id": "lift", "before": "s7", "after": "s8",
-  "status": "failed", "elapsed_ms": 700,
-  "reports": [{
-    "step": 0,
-    "action": {"target": "left.hand", "op": "move", "direction": "up", "distance_m": 0.08, "frame": "body", "ms": 700},
-    "goal": [0, 0, 0.08], "actual": [0, 0, 0.072],
-    "unit": "m", "error": 0.008, "tolerance": 0.002, "status": "failed"
-  }],
-  "error": {"code": "OUT_OF_TOLERANCE", "message": "Observe before replanning", "step": 0}
-}
+```rcl
+rcl("humanoid/0.2")
+  .left.hand.path(world,
+    via(65cm, -20cm, 1.06m, 1000ms),
+    to(69cm, 16cm, 1.06m, 1300ms))
 ```
 
-| 批次状态 | 含义 |
+## 5. Scheduling and feedback
+
+1. A batch is at most 16,384 bytes, 32 items and 10,000 ms. Count a wait or an ordinary action once, and every point of a path once. `parallel` takes 2–4 actions. All durations, including waits and path segments, must fit the device time grid. A group costs the longest member duration. A path costs the sum of its segment times.
+2. Before **any** dispatch, validate the whole program against the same snapshot, including profile, limits, locks, references, time budget and local feasibility. Reject the entire batch on a known violation.
+3. Recheck each group against the latest state. Start its actions together. Hold earlier finishers to group end and measure each member. Reject unsupported synchronization. Never substitute a different part, drop a member, relax a tolerance or silently serialize.
+4. On a failure, start no further groups. Preserve earlier effects. On acceptance issue a new snapshot token, even if the first group subsequently fails. Return measurements in source order. Reobserve before replanning.
+5. A receipt contains `request_id`, `before`, `after`, `status`, `elapsed_ms` and `reports`. Each started action has `step` (zero-based), `action`, `goal`, `actual`, `unit`, `error`, `tolerance` and `status`. Path samples add `measurements` with zero-based `index`, `actual_m`, `error_m` and segment `elapsed_ms`. Missing feedback uses null measurements and errors. Never copy goals into missing measurements.
+
+| Status | Effect |
 | --- | --- |
-| `rejected` | 本次没有执行。报告为空，耗时 0。旧请求携带的 `before` 可能已过期 |
-| `succeeded` | 所有动作均以实测结果通过验收，所有等待完成 |
-| `failed` | 已接受，执行或复检失败。可能发生部分运动，必须重新观察 |
+| `rejected` | No dispatch. Zero elapsed time and no reports. |
+| `succeeded` | Every requested action passed, and all waits completed. |
+| `failed` | Execution or a runtime recheck failed. Some motion may have occurred. |
+| `interrupted` | The environment ended before the program finished. The host reports available measurements. |
 
-`before` 为提交的快照，`after` 为生成回执时的快照标识。重放的回执是历史记录。必须通过 `observe()` 获取当前树。`elapsed_ms` 为本地耗时。报告按步骤及源码内的成员顺序排列，步骤从 0 开始，等待占步骤但没有报告。每个已启动动作都应有报告。若中止或丢失反馈，应返回 `status:"failed"`、`actual:null` 和 `error:null`，不得用目标值代替观测。
+An optional `episode` describes the external task separately. `episode.passed` remains null until termination or truncation. A successful push can interrupt the hand trajectory when the box enters the goal. A successful movement may also leave the task incomplete. See the [MCP trace](results/manual/push-805.jsonl).
 
-失败时顶层 `error` 必须含 `code`、`message`，可附 `step`、`target`、`op` 或从 1 开始的 `line`、`column`。按错误码处理，不解析消息文本。
+### Errors
 
-| 错误码 | 调用方处理 |
+A top-level `error` has a stable `code` and a human-readable `message`. It may locate `step`, `point`, `target`, `op` or 1-based `line` and `column`. Branch on codes.
+
+| Codes | Client response |
 | --- | --- |
-| `SYNTAX` · `UNIT` · `RANGE` · `OP` · `PROFILE` | 修正语法、单位、取值、动作或版本 |
-| `BUDGET` · `CONFLICT` | 拆短程序或把冲突动作改成串行 |
-| `NO_TARGET` · `UNSUPPORTED` | 缺部位或缺动作。重新选用任务允许的能力 |
-| `DISABLED` · `FRAME` · `AXIS` · `DIRECTION` · `LIMIT` | 读能力及禁用原因，检查参考系与边界 |
-| `BAD_ID` · `ID_CONFLICT` · `STALE` | 检查请求身份和最新观测。结果不明时先查原请求 |
-| `OUT_OF_TOLERANCE` | 已运动但超差。先取新观测，检查环境和剩余目标 |
-| `UNREACHABLE` · `TIMEOUT` · `FEEDBACK_LOST` · `ABORTED` | 适配器拒绝、超时、反馈丢失或中止。按设备策略处置，禁止自动重放 |
+| `INPUT`, `PROFILE`, `SYNTAX`, `UNIT`, `RANGE`, `OP` | Correct the envelope, version, syntax or quantity. |
+| `BAD_ID`, `ID_CONFLICT`, `STALE` | Resolve request identity and refresh observations. |
+| `NO_TARGET`, `UNSUPPORTED`, `DISABLED`, `NO_REFERENCE` | Inspect capabilities and current scene. |
+| `FRAME`, `DIRECTION`, `AXIS`, `LIMIT`, `TIME_GRID`, `BUDGET`, `CONFLICT` | Revise the plan within advertised limits. |
+| `UNREACHABLE`, `OUT_OF_TOLERANCE`, `PATH_DEVIATION` | Reobserve. Recompute remaining work only when appropriate. |
+| `EPISODE_ENDED`, `TIMEOUT`, `ABORTED`, `FEEDBACK_LOST` | Stop. Resolve the task or driver state before further commands. |
 
-## 6. 范围与参考
-
-`0.1` 定义短批次的同步终态接口。参考实现是单写者、内存去重、虚拟时间。断电后的结果确认、实时进度流、远程取消协议、场景物体树、接触力和抓取效果留给后续规范。接入真机前还需满足 [本地控制要求](docs/HUMANOID.md#真机适配边界)。
-
-设计借鉴了 [WAI-ARIA 的角色、状态与属性](https://www.w3.org/TR/wai-aria-1.2/) 和 [ROS 2 Actions 的目标、反馈与结果](https://design.ros2.org/articles/actions.html)。RCL 的字段、动作与执行规则由本草案定义，不依赖特定中间件。
+This draft does not define authorization, physical emergency stops, network cancellation, durable recovery or a safety certification scheme. The robot-side controller retains authority to refuse motion. See the [implementation checklist](docs/ADAPTER.md) before writing an adapter.

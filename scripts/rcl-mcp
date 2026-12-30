@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Entry point usable from any working directory, including an MCP client's.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if [[ ! -x .venv/bin/python ]]; then
+    echo "Run bash scripts/setup-sim.sh in the RCL checkout first." >&2
+    exit 1
+fi
+if [[ "${1:-}" == arm ]]; then
+    shift
+    exec .venv/bin/python -m examples.arm mcp "$@"
+fi
+exec .venv/bin/python -m rcl.sim.mcp_server "$@"

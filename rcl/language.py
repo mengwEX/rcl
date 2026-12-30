@@ -5,8 +5,10 @@ import re
 from decimal import Decimal
 from typing import NoReturn
 
-PROFILE = "humanoid/0.1"
-SCENE_PROFILE = "humanoid/0.2"
+from .profiles import PROFILE as PROFILE
+from .profiles import SCENE_PROFILE as SCENE_PROFILE
+from .profiles import operations
+
 MAX_BYTES = 16_384
 MAX_ITEMS = 32
 MAX_WIDTH = 4
@@ -162,6 +164,8 @@ class _Parser:
         if len(path) < 2:
             self.fail("Expected target.operation")
         op = path.pop()
+        if op not in self.ops:
+            self.fail(f"Unknown operation {op!r} for this profile", "OP")
         self.take("(")
         action = {"target": ".".join(path), "op": op}
         if op in ("move", "step"):
@@ -178,11 +182,11 @@ class _Parser:
             action["frame"] = self.name(("body", "hand"))
         elif op == "curl":
             action["fraction"] = self.quantity({"%": 0.01})
-        elif self.profile == SCENE_PROFILE and op == "path":
+        elif op == "path":
             return self.path(action)
-        elif self.profile == SCENE_PROFILE and op == "reach":
+        elif op == "reach":
             self.reach(action)
-        elif self.profile != SCENE_PROFILE or op != "stand":
+        elif op != "stand":
             self.fail(f"Unknown operation {op!r}", "OP")
         if op not in ("reach", "stand"):
             self.take(",")
@@ -214,8 +218,9 @@ class _Parser:
     def program(self):
         self.take("rcl")
         self.take("(")
-        if self.token not in (f'"{PROFILE}"', f'"{SCENE_PROFILE}"'):
-            self.fail("Unknown RCL profile", "PROFILE")
+        self.ops = operations(self.token[1:-1]) if self.token.startswith('"') else frozenset()
+        if not self.ops:
+            self.fail("Unsupported RCL profile or version", "PROFILE")
         self.profile = self.take()[1:-1]
         self.take(")")
         steps = [self.step()]
@@ -226,6 +231,12 @@ class _Parser:
 
 
 def compile_rcl(source):
-    if len(source.encode("utf-8")) > MAX_BYTES:
+    if not isinstance(source, str):
+        raise RCLError("INPUT", "Expected UTF-8 source text")
+    try:
+        size = len(source.encode("utf-8"))
+    except UnicodeEncodeError as exc:
+        raise RCLError("INPUT", "Invalid UTF-8 text") from exc
+    if size > MAX_BYTES:
         raise RCLError("BUDGET", "Source exceeds 16384 bytes")
     return _Parser(source).program()

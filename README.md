@@ -4,9 +4,9 @@
 
 **RCL is a general-purpose robot control language specification for RUA.** RUA reads a robot's capability tree, writes a short program and checks what actually moved. Each robot implements the advertised actions with its own planner, controller or skill.
 
-The first profile targets humanoids. This repository includes a reference interpreter, MCP tools, a MuJoCo adapter, 2,900 replayable HumanoidBench episodes and an offline ROS 2 recording. The reference implementations run in simulation only.
+The first profile targets humanoids, with a second profile for fixed-base arms. This repository includes a reference interpreter, MCP tools, a MuJoCo adapter, 2,900 replayable HumanoidBench episodes and an offline ROS 2 recording. The reference implementations run in simulation only.
 
-[Three robots side by side](media/transfer.mp4) · [Task video](media/humanoid.mp4) · [Results](results/) · [Experiment design](benchmarks/PROTOCOL.md) · [Specification](SPEC.md) · [Apache-2.0](LICENSE)
+[Language specification](SPEC.md) · [Adapter guide](docs/ADAPTER.md) · [RUA client](examples/rua.py) · [Transfer video](media/transfer.mp4) · [Evaluation](docs/EVALUATION.md) · [Apache-2.0](LICENSE)
 
 [![H1Hand pushing a box. Blue marks the tracked hand site and green marks the target.](media/mcp-805.gif)](media/mcp-805.mp4)
 
@@ -40,6 +40,17 @@ In Reach, the upstream single-hand policy moves the whole body to guide the left
 rcl("humanoid/0.2").left.hand.reach(goal, 10000ms)
 ```
 
+## Implement the same action on different robots
+
+A driver implements three methods. `describe()` advertises capabilities and measurements, `preflight()` checks local constraints, and `execute()` dispatches a group and returns measured effects. The RCL host handles parsing, lock conflicts, request deduplication and error checks. The [adapter guide](docs/ADAPTER.md) defines the control point, frame and acceptance criteria for each action.
+
+For example, [one arm program](examples/arm.rcl) raises the tool center point 5 cm, reaches a named target and closes the gripper to 60%. The two [in-memory drivers](examples/arm.py) use different axis orders and encode positions in millimetres or encoder counts. Try them from the project root with Python 3.10+ and no dependencies.
+
+```bash
+python3 -m examples.arm run examples/arm.rcl --model mm
+python3 -m examples.arm run examples/arm.rcl --model counts
+```
+
 ## Run on WSL or Linux
 
 Tested on x86_64 with Python 3.12 and a CPU. Install Git and preferably uv. Allow several GB for the pinned [HumanoidBench checkout](https://github.com/carlosferrazza/humanoid-bench/tree/cb1189039151c8aadaaa987b442da54383c87fab), its policies and Python dependencies.
@@ -57,6 +68,8 @@ python -m examples.mcp_operator --task push --seed 805
 ```
 
 The last command starts an interactive MCP client. Enter one complete program per line and press Ctrl+D to exit. To connect RUA, launch `python -m rcl.sim.mcp_server --task push --seed 805` over stdio. Each process hosts one episode and exposes `rcl_observe`, `rcl_check` and `rcl_run`.
+
+Run `python -m examples.rua` or `python -m examples.rua --arm` to let the same sample client discover a capable `reach` endpoint on either robot. See the [MCP configuration](docs/ADAPTER.md#3-connect-rua) and [simulation guide](docs/SIMULATION.md).
 
 For a dependency-free introduction, use Python 3.10+ to run `python3 -m rcl tree` and `python3 -m rcl run examples/greet.rcl` from the project root. These use the [0.1 mock](docs/MOCK.md). Run the tests with `python3 -m unittest discover -v`.
 
@@ -91,8 +104,8 @@ Use `python3 -m benchmarks.audit` to recompute and verify the tables from the ar
 
 ## Implement RCL
 
-- The [0.1 language](SPEC.md) and [humanoid profile](docs/HUMANOID.md) define the original grammar, scheduling and retry behavior. Version 0.2 adds scenes, world targets, waypoint paths and task outcomes.
-- The [program schema](schemas/program.schema.json) and [tree schema](schemas/tree.schema.json) describe wire formats. The host also checks bounds and resource conflicts.
-- See the [simulation adapters](rcl/sim/) and [contract tests](tests/). For each action, specify a control point, unit, frame, lock, completion condition and failure behavior.
+- [RCL Core 0.2](SPEC.md) defines the syntax, actions, scene model, scheduling and retry rules. The [legacy 0.1 specification](docs/LEGACY.zh-CN.md) and [body definitions](docs/HUMANOID.md) remain available for existing clients.
+- The [program schema](schemas/program.schema.json), [tree schema](schemas/tree.schema.json) and [receipt schema](schemas/receipt.schema.json) describe wire formats. The host also checks bounds and resource conflicts.
+- See the [driver interface](rcl/adapter.py), [simulation adapters](rcl/sim/) and [contract tests](tests/). For each action, specify a control point, unit, frame, lock, completion condition and failure behavior.
 
 The RCL source and specifications use [Apache-2.0](LICENSE). The setup script fetches the external environment, robot assets and policy weights separately. Their respective licenses apply.

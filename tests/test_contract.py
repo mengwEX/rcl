@@ -54,7 +54,7 @@ class ContractTests(unittest.TestCase):
             self.assertEqual(blocks("README.md", language), blocks("README.zh-CN.md", language))
 
     def test_documented_scripts(self):
-        for name in ("README.md", "SPEC.md", "docs/HUMANOID.md", "docs/AGENT.md", "docs/MOCK.md"):
+        for name in ("README.md", "docs/LEGACY.zh-CN.md", "docs/HUMANOID.md", "docs/AGENT.md", "docs/MOCK.md"):
             sources = blocks(name, "rcl")
             self.assertTrue(sources)
             for source in sources:
@@ -68,8 +68,8 @@ class ContractTests(unittest.TestCase):
                         self.assertEqual(result["elapsed_ms"], 950)
 
     def test_documented_json(self):
-        program, failure = [json.loads(block) for block in blocks("SPEC.md", "json")]
-        self.assertEqual(program, compile_rcl(blocks("SPEC.md", "rcl")[0]))
+        program, failure = [json.loads(block) for block in blocks("docs/LEGACY.zh-CN.md", "json")]
+        self.assertEqual(program, compile_rcl(blocks("docs/LEGACY.zh-CN.md", "rcl")[0]))
         robot = MockRobot(gain=0.9)
         result = robot.run("lift", robot.observe()["snapshot"],
                            'rcl("humanoid/0.1").left.hand.move(up,8cm,body,700ms)')

@@ -4,9 +4,9 @@
 
 **RCL 是一套通用机器人控制语言规范，供 RUA 操作机器人。** RUA 读取机器人的能力树，用一段短脚本描述要移动的部位、目标和时长，再根据实测反馈调整下一步。不同机器人由各自的适配器把同一动作映射到本机的规划器、运动控制器或技能。
 
-第一套身体规格面向人形机器人。仓库包括参考实现、MCP 工具、MuJoCo 仿真、2,900 个可复现的 HumanoidBench 回合和 ROS 2 离线记录。当前没有真机输出。
+首个规格面向人形机器人，另有固定基座机械臂的接入示例。仓库包括参考实现、MCP 工具、MuJoCo 仿真、2,900 个可复现的 HumanoidBench 回合和 ROS 2 离线记录。当前没有真机输出。
 
-[三种配置同步对照](media/transfer.mp4) · [操作录像](media/humanoid.mp4) · [测评数据](results/) · [实验设计](benchmarks/PROTOCOL.md) · [语言规范](SPEC.md) · [Apache-2.0](LICENSE)
+[通用语言规范](SPEC.zh-CN.md) · [机器人适配指南](docs/ADAPTER.zh-CN.md) · [RUA 调用示例](examples/rua.py) · [三种配置同步对照](media/transfer.mp4) · [评测报告](docs/EVALUATION.md) · [Apache-2.0](LICENSE)
 
 [![手动通过 MCP 操作 H1Hand 推箱子，蓝点为左手控制点，绿色为目标](media/mcp-805.gif)](media/mcp-805.mp4)
 
@@ -40,6 +40,17 @@ rcl("humanoid/0.2")
 rcl("humanoid/0.2").left.hand.reach(goal, 10000ms)
 ```
 
+## 不同机器人如何实现同一个动作
+
+厂商实现三个方法。用 `describe()` 公布本机能力与测量，用 `preflight()` 检查本地约束，再用 `execute()` 执行一组动作并报告实测值。RCL 宿主负责解析、冲突检查、请求去重和误差验收。[适配指南](docs/ADAPTER.zh-CN.md)逐项说明了控制点、坐标系和验收标准。
+
+例如，下面的[机械臂脚本](examples/arm.rcl)先抬高工具中心点 5 cm，再移到场景目标，最后把夹爪闭合至 60%。两套[内存驱动](examples/arm.py)分别用毫米和编码器计数，坐标轴顺序也不同。用 Python 3.10+ 在仓库根目录直接试用，无需安装仿真依赖。
+
+```bash
+python3 -m examples.arm run examples/arm.rcl --model mm
+python3 -m examples.arm run examples/arm.rcl --model counts
+```
+
 ## 在 WSL 或 Linux 上跑
 
 在 x86_64、Python 3.12、CPU 环境验证。需要 Git，推荐安装 uv。脚本下载固定版本的 [HumanoidBench](https://github.com/carlosferrazza/humanoid-bench/tree/cb1189039151c8aadaaa987b442da54383c87fab) 和 CPU 依赖，首次运行请预留数 GB 空间。
@@ -57,6 +68,8 @@ python -m examples.mcp_operator --task push --seed 805
 ```
 
 最后一条启动交互式 MCP 客户端，每行输入一个完整程序，Ctrl+D 退出。让 RUA 接管时，可用 `python -m rcl.sim.mcp_server --task push --seed 805` 作为 stdio 服务。每个进程维护一个回合，工具为 `rcl_observe`、`rcl_check`、`rcl_run`。
+
+安装后运行 `python -m examples.rua` 或 `python -m examples.rua --arm`，同一个示例客户端会从树里找出可执行 `reach` 的部位。参见 [MCP 配置](docs/ADAPTER.zh-CN.md#3-供-rua-操作)和[仿真复现说明](docs/SIMULATION.md)。
 
 只试语言可以跳过仿真安装。Python 3.10+ 在项目根目录运行 `python3 -m rcl tree` 与 `python3 -m rcl run examples/greet.rcl`。这两个命令使用 [0.1 MockRobot](docs/MOCK.md)，只验证协议。运行测试用 `python3 -m unittest discover -v`。
 
@@ -91,8 +104,8 @@ python -m examples.mcp_operator --task push --seed 805
 
 ## 开发与接入
 
-- [核心语法、调度与幂等](SPEC.md) 及 [人形部位约定](docs/HUMANOID.md) 定义 0.1 基础。0.2 在此基础上引入场景、世界坐标、路径和回合状态。
-- [程序 Schema](schemas/program.schema.json) 与 [能力树 Schema](schemas/tree.schema.json) 描述两版格式。参数范围与资源冲突还要经过运行时预检。
-- [适配器](rcl/sim/) 和 [一致性测试](tests/) 给出可执行的接口约定。新增动作请说明控制点、单位、坐标系、锁、完成条件与失败案例。
+- [通用语言规范 0.2](SPEC.zh-CN.md) 定义文本、动作、场景、调度和幂等。[旧版 0.1](docs/LEGACY.zh-CN.md) 与[人形部位约定](docs/HUMANOID.md)供已有调用方参考。
+- [程序 Schema](schemas/program.schema.json)、[能力树 Schema](schemas/tree.schema.json) 与 [回执 Schema](schemas/receipt.schema.json) 描述数据格式。参数范围与资源冲突还要经过运行时预检。
+- [通用驱动接口](rcl/adapter.py)、[仿真实现](rcl/sim/)和[一致性测试](tests/) 给出可执行的接口约定。新增动作请说明控制点、单位、坐标系、锁、完成条件与失败案例。
 
 本仓库的 RCL 源码和规范采用 [Apache-2.0](LICENSE)。外部环境、模型、训练权重和机器人资产由安装脚本单独获取，遵循各自的许可。这里没有真机输出接口。

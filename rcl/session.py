@@ -67,6 +67,7 @@ class Session:
             result["status"] = "succeeded"
         except RCLError as exc:
             result["error"] = exc.detail
+        result["after"] = self._tree["snapshot"]
         self._annotate(result)
         self._history[request_id] = (snapshot, source), deepcopy(result)
         return result

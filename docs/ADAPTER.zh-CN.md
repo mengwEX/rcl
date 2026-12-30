@@ -1,0 +1,134 @@
+# 为不同机器人实现 RCL 动作
+
+[English](ADAPTER.md) · **简体中文** · [通用规范](../SPEC.zh-CN.md) · [可运行驱动示例](../examples/arm.py)
+
+接入时先回答两个问题。这台设备能移动哪些控制点？动作执行后用什么数据验收？只声明能够测量的能力。几何参数、控制增益和高频反馈环都留在本地控制器。
+
+## 1. 选择形态规格
+
+### humanoid/0.2
+
+根节点为 `body`，参考原点在骨盆，朝向在水平面上的投影为 +X。左右以机器人自身为准。下表的 `s` 代表 `left` 或 `right`。子节点存在时必须提供相应的父节点。手、手臂和脚可以分别寻址，耦合约束通过锁表达。
+
+| RCL 路径 | 控制点与动作 | 对应的本机实现与验收 |
+| --- | --- | --- |
+| `body.stand` | 稳定在双脚支撑姿态 | 调用平衡控制器，持续测量头高、躯干竖直投影和双脚接触。末段连续满足稳定窗口才通过。 |
+| `head.rotate` | 绕头部参考中心旋转头部坐标系 | 有颈部机构时调用颈部控制器，使用相对姿态验收。省略无法独立控制的轴。 |
+| `s.hand.move` | 平移标定掌心或等效末端 | 将冻结坐标系下的位移转换成目标，求解关节运动。用正运动学或外部定位测量实际位移。 |
+| `s.hand.reach` 和 `s.hand.path` | 到达一个世界坐标，或按时间经过多个点 | 使用逆运动学、笛卡尔伺服或全身学习策略。耦合步态和平衡时独占 `body`。用世界坐标验收。 |
+| `s.hand.curl` | 整手绝对闭合度 | 标定夹爪开口或整手协同曲线。只有单指闭合标定时省略整手能力。 |
+| `s.hand.index.curl` | 独立控制食指闭合度 | 把比例映射到对应肌腱或关节，再用同一标定曲线逆向换算实测值。中指、无名指、小指与拇指各有独立路径。 |
+| `s.hand.index.move` | 在手局部系中移动食指指腹 | 必须有指腹位置反馈。单独一个关节角度不足以验收指尖位移。 |
+| `s.shin.move` | 移动非承重腿的踝中心 | 检查对侧支撑和本地腿控许可，独占 `body`。 |
+| `s.foot.step` | 换重、摆腿、恢复双脚支撑 | 由步态控制器接管并独占 `body`。验证两端支撑、接触切换、踝中心位移和稳定落脚。 |
+
+建议使用实际标定的掌心点。末端结构不同时公布等效控制点。标定张开时，手的 +X 从腕朝中指根部，+Z 指向手背，+Y 补全右手系。`scene.sites` 指明实际观测点。接触面与控制点之间的偏移需要另行标定。
+
+**当前人形仿真实现**根据任务开放不同能力。
+
+| 机型与任务 | 声明能力 | 本机控制和测量 |
+| --- | --- | --- |
+| H1，Stand | `stand`、双手 `move` | [位置控制](../rcl/sim/backend.py)，踝部质心反馈，双臂使用阻尼雅可比控制和重力补偿。读取两个 MuJoCo 手部控制点。 |
+| H1Hand，Stand | 在 H1 基础上增加双手食指、中指、无名指、小指的 `curl` | 测量近端伺服和联动肌腱的平均归一化长度。未开放拇指和独立指尖平移。 |
+| G1，Stand | `stand`、双手 `move`、双手食指和中指的 `curl` | [力矩控制](../rcl/sim/g1.py)，关节反馈、重力项和支撑力矩估计。每根手指测两个关节，左右手的闭合方向符号相反。 |
+| H1 或 H1Hand，Reach 和 Push | 左手 `move`、`reach` 和 `path` | [单手策略权重](https://github.com/carlosferrazza/humanoid-bench/tree/cb1189039151c8aadaaa987b442da54383c87fab/data/reach_one_hand)。全身控制器独占 `body`，右手仍可观测。 |
+
+G1 参考 [Dex3-1 手部电机顺序](https://github.com/unitreerobotics/unitree_mujoco/blob/main/unitree_robots/g1/g1_joint_index_dds.md)和[测评环境中的关节定义](https://github.com/carlosferrazza/humanoid-bench/blob/cb1189039151c8aadaaa987b442da54383c87fab/humanoid_bench/assets/robots/g1_torque.xml)，仿真将 three/four 映射到食指，five/six 映射到中指。G1 的 `curl` 最短 2,000 ms。H1Hand 可以更快，同一条 2,000 ms 的手势指令可在两者上执行。
+
+当前动力学适配器只开放已实现的子集。头部旋转、指尖平移、小腿控制和迈步仅在 [0.1 MockRobot](HUMANOID.md) 中演示。测评环境中的头部只读。
+
+### arm/0.2
+
+`body` 表示固定基座，`tool` 表示工具中心点 TCP，安装夹爪时增加 `tool.gripper`。基座正轴依次向前、向左、向上。节点记录基座系中的 TCP 位置，场景记录对应世界坐标。没有独立夹爪能力时省略该子节点。
+
+[台架机械臂示例](../examples/arm.py)将同一程序翻译给两套虚拟设备。示例中基座系与世界系重合。TCP 从 `[0.30, 0, 0.25]` m 出发，先抬高 5 cm，再到 `[0.40, 0.05, 0.30]` m，最后闭合至 60%。
+
+| 原生接口 | 位置编码 | 终点原生位置 | 最终开口 |
+| --- | --- | --- | --- |
+| `mm` | 向右、向前、向上，整数毫米 | `[-50, 400, 300]` | 32 mm，最大 80 mm |
+| `counts` | 向上、向左、向前，每计数 50 µm | `[6000, 1000, 8000]` | 480 计数，最大 1,200 计数 |
+
+这两个内存驱动仅验证轴向、单位转换和错误处理。没有机械臂动力学和力传感。夹爪换算公式为 `闭合度 = (全开间距 − 实测间距) / (全开间距 − 全闭间距)`。反解得到原生目标开口。本地标定时应确认符号、零位、量程和可实现的速度。
+
+## 2. 编写驱动
+
+Python [Adapter](../rcl/adapter.py) 负责解析、能力树预检、快照、请求去重以及按目标与观测计算误差。其他语言可直接实现[相同的传输契约](../SPEC.zh-CN.md)。使用 Python 宿主只需对接三个驱动方法。
+
+| 方法 | 厂商需要提供的行为 |
+| --- | --- |
+| `describe() -> dict` | 读取一致的状态、边界、坐标系、场景物体和时钟。返回不含 `snapshot` 的树。状态没有实质变化时保持读数稳定，令牌由宿主生成。 |
+| `preflight(program) -> None` | 在不运动的情况下检查已编译程序。不可行时抛出 `RCLError(code, message, step=i)`。宿主还会在下发每组前单独传入该组复检。 |
+| `execute(group) -> Feedback` | 接收 `do` 数组或 `wait_ms` 等待组。同步启动所有成员，在本地监测并于组末测量，返回实耗毫秒数和有序实测值。 |
+
+`Feedback(elapsed_ms, actuals, fault=None)` 中的 `actuals` 是与动作同序的元组。等待返回空元组。设备通信超时可用 `fault="TIMEOUT"`，提前中止用 `"ABORTED"`。缺失测量用 `None`。反馈无法确认时宿主停用该会话，最后一棵树只用于诊断。
+
+| 动作 | 对应的 `actuals` 元素 |
+| --- | --- |
+| `move` 或 `step` | 在起始冻结系下的**实测位移**，三个分量以米为单位。步态驱动还要验证支撑切换。 |
+| `rotate` | 在冻结身体轴下的相对单位四元数 `[x,y,z,w]`。 |
+| `curl` | [0,1] 之间的实测闭合度。 |
+| `reach` | 以米为单位的**实测世界位置**。 |
+| `path` | 每个尝试过的分段返回 `{"actual_m":[x,y,z],"elapsed_ms":n}`，按顺序组成列表。途经点超差时由驱动当场停止。 |
+| `stand` | 结束时连续稳定的整数毫秒数。 |
+
+不允许把下发值直接抄成反馈。若请求 50 mm，实际只移动了 40 mm，驱动就必须报告 40 mm。下面的例子会在闭合夹爪前停止。
+
+```python
+from pathlib import Path
+from examples.arm import BenchArm
+from rcl.adapter import Adapter
+
+driver = BenchArm("counts", gain=0.8)
+host = Adapter(driver)
+tree = host.observe()
+source = Path("examples/arm.rcl").read_text(encoding="utf-8")
+assert host.check(tree["snapshot"], source)["planned_ms"] == 1700
+reply = host.run("lift-1", tree["snapshot"], source)
+assert reply["error"]["code"] == "OUT_OF_TOLERANCE"
+assert len(reply["reports"]) == 1 and driver.closure() == 0
+assert host.run("lift-1", tree["snapshot"], source) == reply
+```
+
+## 3. 供 RUA 操作
+
+在仓库根目录执行。前四条只需 Python 3.10+。后两条请先[安装仿真环境](SIMULATION.md)。
+
+```bash
+python3 -m examples.arm tree --model counts > arm-tree.json
+python3 -m rcl.conformance arm-tree.json examples/arm.rcl
+python3 -m examples.arm run examples/arm.rcl --model mm
+python3 -m examples.arm run examples/arm.rcl --model counts
+.venv/bin/python -m examples.rua --arm
+.venv/bin/python -m examples.rua
+```
+
+安装 `python3 -m pip install ".[schema]"` 后，在离线命令中加入 `--schema` 还会校验输入树和编译结果的结构。[回执 Schema](../schemas/receipt.schema.json) 定义响应的外层结构。还需逐个核对回执内容与实际提交的动作。
+
+[RUA 侧规则客户端](../examples/rua.py)自动选择启用的 `reach` 部位，检查工作空间、轨迹模式、时长和剩余时间。两个端点使用同一套调用代码，只更换启动参数。示例无需特定 RUA 运行环境或模型 API。
+
+客户端若支持 `mcpServers` 配置，将 [启动器](../scripts/rcl-mcp) 改为本机仓库中的绝对路径。切换到机械臂示例时将参数数组改为 `["arm","--model","counts"]`。
+
+```json
+{
+  "mcpServers": {
+    "rcl": {
+      "command": "/absolute/path/to/rcl/scripts/rcl-mcp",
+      "args": ["--task", "reach", "--robot", "h1hand", "--seed", "106", "--compensate"]
+    }
+  }
+}
+```
+
+接入自己的驱动时，构造 `host = Adapter(your_driver)`，再用 [rcl.mcp_server](../rcl/mcp_server.py) 的 `server_for(host).run(transport="stdio")` 启动。标准输出专供 MCP 使用。所有工具共享同一会话并串行访问驱动。`rcl_observe()` 读取能力树，`rcl_check(snapshot, source)` 预检，`rcl_run(request_id, snapshot, source)` 执行一次。工具绑定使用 [Python MCP SDK](https://github.com/modelcontextprotocol/python-sdk)。
+
+## 4. 接入验收
+
+1. 用[能力树 Schema](../schemas/tree.schema.json)和 `python3 -m rcl.conformance tree.json program.rcl` 检查导出的树。命令只读取离线数据，不能证明轨迹实际可行。
+2. 分别测试有效动作、缺失部位、禁用动作、错误单位、越界终点和父子资源冲突。任何预检拒绝都应为零下发。
+3. 用已知数据验证位置与角度换算。测试旋转基座、非零原点、反向坐标轴和最小开口非零的夹爪。
+4. 注入欠位移、读数丢失、超时和下发后断链，检查已发生的效果、后续动作停止和相同 ID 重试。参见[契约测试](../tests/test_adapter.py)。
+5. 运行 `python3 -m unittest discover -v`，再在仿真中执行同样的脚本。任务结果和单动作结果分开统计。夹爪闭合通过不能单独证明物体已被拿起。
+
+接 ROS 2 时，适配器可以作为 [Action 客户端](https://design.ros2.org/articles/actions.html)。将一组动作交给本地同步控制器，把反馈转换到声明的坐标系，拿到反馈后再生成回执。共享同一个控制器的耦合部位必须声明共同的锁。随仓库提供的 [ROS 2 包](../results/ros/push-102/) 是离线遥测记录，未连接 ROS 图。
+
+接入真机还需独立授权、限位标定、本地安全监测、失联处置和现场风险评估。仓库未提供真机电机驱动、急停实现或硬件安全认证。系统集成风险可参考 [OSHA 机器人安全指引](https://www.osha.gov/otm/section-4-safety-hazards/chapter-4)。

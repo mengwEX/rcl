@@ -2,7 +2,22 @@
 
 把 `observe`、`check` 和 `run` 注册为三个工具，绑定在同一会话上。宿主负责快照和请求 ID 的传递。模型只写 RCL 源码，业务层可以用 Python、Lua 或 JavaScript 调用宿主。一次工具调用可以提交多组动作。
 
-## 可直接用于提示词的约定
+## 供 RUA 使用的 0.2 接口
+
+当前版本请先读[通用规范](../SPEC.zh-CN.md)和[适配指南](ADAPTER.zh-CN.md)。通过 MCP 启动 [RCL 服务](../scripts/rcl-mcp)后，把以下约定交给 RUA。
+
+```text
+先调用 rcl_observe，读取 profile、nodes、scene 和 snapshot。只选择实际启用的动作。
+以返回的 profile 作为源码头。世界坐标读 scene.sites 和 scene.objects，时间遵循 tick_ms。
+对指定目标选取支持 reach 的控制点，检查 modes、工作空间、锁、min_ms 和 max_ms。
+若缺少能力就说明原因。不得把手腕到点、手指闭合、物体接触和任务成功混为一谈。
+调用 rcl_check(snapshot,source)。通过后用同一快照和源码调用 rcl_run(request_id,snapshot,source)。
+每批后重新观测。超差时根据新位置重算，超时后禁止换 ID 重发。remaining_ms 为零时结束。
+```
+
+[可运行的 RUA 侧客户端](../examples/rua.py)在两个不同规格上使用同一选择逻辑。以下保留 0.1 模拟机示例。
+
+## 可直接用于提示词的 0.1 约定
 
 ```text
 你通过 RCL humanoid/0.1 控制一台人形机器人。

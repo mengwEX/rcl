@@ -1,0 +1,113 @@
+# Run RCL in simulation
+
+[README](../README.md) · [简体中文快速开始](../README.zh-CN.md) · [Adapter guide](ADAPTER.md) · [Evaluation](EVALUATION.md)
+
+The backend uses [MuJoCo](https://mujoco.readthedocs.io/en/stable/overview.html) through an unmodified [HumanoidBench checkout](https://github.com/carlosferrazza/humanoid-bench/tree/cb1189039151c8aadaaa987b442da54383c87fab). It calls Gymnasium's reset and step methods. One control tick advances ten 2 ms physics steps. The 50 Hz controller keeps running through waits. The benchmark clock pauses between calls, so elapsed simulation time excludes RUA reasoning and transport latency.
+
+## Installation
+
+Tested on Linux x86_64 in WSL with CPython 3.12 and CPU inference. Git, Bash and uv are recommended. Without uv use Python 3.12 with venv and pip available. Run commands from the repository root.
+
+```bash
+bash scripts/setup-sim.sh
+source .venv/bin/activate
+python -m unittest discover -v
+```
+
+The script installs dependencies in `.venv` and fetches the exact upstream commit into `.external/humanoid-bench`. To reuse a checkout, export `RCL_HB_PATH` as an absolute path before setup and keep it set while running the simulator. The version must match the script. These directories are omitted from the repository. See [dependency versions](../requirements-sim.txt) and the [initial manifest](../results/holdout/manifest.json). Core and bench-arm examples use only the standard library. Optional tests skip if their dependencies are missing.
+
+## Interactive operation
+
+Each CLI invocation creates a new session. Use `serve`, the MCP service or one Python object to keep a session alive. Seeds are unsigned 32-bit integers. The initial pose and task sampler use separate random generators, both seeded by the adapter.
+
+```bash
+python -m rcl.sim tree --task stand --robot g1 --json > g1-tree.json
+python -m rcl.conformance g1-tree.json examples/sim/fingers.rcl
+python -m rcl.sim check examples/sim/fingers.rcl --task stand --robot g1
+python -m rcl.sim run examples/sim/balance.rcl --task stand --robot h1
+python -m rcl.sim run examples/sim/gesture.rcl --task stand --robot h1hand
+python -m rcl.sim run examples/sim/reach.rcl --task reach --seed 106 --compensate
+python -m rcl.sim serve --task push --seed 805
+```
+
+In `serve`, send one JSON object per line. Start with `{"method":"observe"}`, then send `{"method":"check","snapshot":"…","source":"…"}`. Change the method to `run` and add a unique `request_id` to dispatch. `{"method":"scene"}` returns only sensor data. Use the literal snapshot from the same running process. CLI exit codes are 0 for success, 2 for rejection, 3 for failed motion and 4 for interruption. A terminal task score is independent of that code.
+
+```python
+from rcl.sim import Humanoid
+
+with Humanoid("reach", "h1hand", seed=106, compensate=True) as robot:
+    for i in range(2):
+        tree = robot.observe()
+        source = 'rcl("humanoid/0.2").left.hand.reach(goal,10000ms)'
+        assert robot.check(tree["snapshot"], source)["status"] == "valid"
+        result = robot.run(f"batch-{i}", tree["snapshot"], source)
+        print(result["status"], result["episode"]["passed"])
+        if result["episode"]["passed"] is not None:
+            break
+```
+
+The standalone [MCP client](../examples/mcp_operator.py) records observe/check/run messages in a **new** log file. Use the [RUA example](../examples/rua.py) for automatic discovery. The [adapter guide](ADAPTER.md#3-connect-rua) includes a client configuration.
+
+```bash
+python -m examples.mcp_operator --task push --seed 805 --log runs/operator.jsonl
+python -m benchmarks.replay --manual results/manual/push-805.jsonl
+python -m benchmarks.replay h1hand/push/recover/102
+python -m benchmarks.replay --from-dir results/paths h1hand/push/packed/309
+python -m benchmarks.replay --from-dir results/portable g1/stand/portable/500
+```
+
+The replayer executes archived source in order after a new reset. It checks the initial scene, each status, elapsed time, report, error and episode state. Snapshot tokens are regenerated. This comparison is exact. A different CPU math library, package version or upstream revision can lead to numerical divergence. Report the environment and first mismatching field if it does.
+
+### Manual run on seed 805
+
+Enter these four lines separately in the MCP client. They reproduce the [recorded operator session](../results/manual/push-805.jsonl). They are specific to this seed. Inspect the refreshed scene after each line.
+
+```text
+rcl("humanoid/0.2").left.hand.reach(36cm,-20cm,1.11m,world,500ms)
+rcl("humanoid/0.2").left.hand.path(world,via(65cm,-20cm,1.06m,1000ms),to(69cm,16cm,1.06m,1300ms))
+rcl("humanoid/0.2").left.hand.path(world,via(55cm,8cm,1.12m,240ms),via(54cm,33cm,1.12m,240ms),to(74cm,49cm,1.12m,240ms))
+rcl("humanoid/0.2").left.hand.path(world,via(98cm,39cm,1.12m,400ms),via(104cm,33cm,1.03m,600ms),to(72cm,14cm,1.03m,1160ms))
+```
+
+Batch 1 moves into position. Batch 2 pushes past the goal and misses its hand endpoint. Batch 3 repositions around the measured box and also misses its intended endpoint. Batch 4 reaches the task goal while its hand path is in progress. The episode terminates after 244 ticks. This does not establish that the box would remain in the circle.
+
+## Reproduce the tables
+
+```bash
+python3 -m benchmarks.audit
+python -m benchmarks.audit --physics --workers 7
+python -m benchmarks.run --start 100 --count 100 --workers 7 --out runs/initial
+python -m benchmarks.run --suite paths --start 300 --count 100 --workers 7 --out runs/paths
+python -m benchmarks.run --suite portable --start 500 --count 100 --workers 7 --out runs/portable
+python -m benchmarks.run --suite fingers --start 500 --count 100 --workers 7 --out runs/fingers
+for suite in initial paths portable fingers; do
+    python -m benchmarks.analyze "runs/$suite"
+done
+```
+
+The audit reads the four published archives without modifying them. The run commands generate fresh plans in separate directories. Set `--workers 1` on memory-constrained machines. For a quick smoke test use `--count 1 --robots h1hand --tasks reach` with the initial suite. Add `--resume` to reuse matching completed local chunks. Never merge duplicate attempts by choosing the best score.
+
+## ROS 2 telemetry and video
+
+```bash
+mkdir -p runs
+python -m benchmarks.replay h1hand/push/recover/102 --bag runs/push-102
+python -m benchmarks.replay --manual results/manual/push-805.jsonl --video runs/manual.mp4
+python -m benchmarks.transfer_video --out runs/transfer.mp4
+python -m benchmarks.render h1hand/push/recover/102 h1hand/stand/motions/100 h1hand/reach/corrected/106 --seconds 10 --out runs/tasks.mp4
+```
+
+Use a fresh bag directory. [rosbags](https://ternaris.gitlab.io/rosbags/topics/rosbag2.html) writes a ROS 2 Jazzy-compatible SQLite3 recording and reads it back. The [supplied bag](../results/ros/push-102/) has 189 ticks × 6 telemetry streams and eight source/receipt pairs, totaling 1,150 messages. Timestamps start at simulation time zero. With a compatible ROS 2 installation, inspect it using `ros2 bag info results/ros/push-102`. Recording and validation need no ROS daemon or robot.
+
+| Topic under `/rcl_sim/` | Type | Contents |
+| --- | --- | --- |
+| `joint_states` | `sensor_msgs/msg/JointState` | Robot hinge positions and velocities extracted by joint address |
+| `pelvis` | `geometry_msgs/msg/PoseStamped` | Floating base pose, quaternion converted to xyzw |
+| `left_hand`, `right_hand`, `goal`, `box` | `geometry_msgs/msg/PointStamped` | World points when present |
+| `source`, `receipt` | `std_msgs/msg/String` | RCL before dispatch and the JSON receipt at return |
+
+Video rendering uses EGL, a local H.264 encoder from imageio-ffmpeg and DejaVu fonts. Headless runs and ROS export require no renderer. Colored markers and the hand trail are visual annotations. No physics parameter or reward is altered for the recordings. Each clip in the multi-task video shows up to ten seconds. The transfer video compares only the identical first motion batch.
+
+### Adapter limits
+
+The current physical adapter offers Stand on H1, H1Hand and G1, and Reach/Push on H1 and H1Hand. The upstream Stand environment sets global height constants on G1 construction. RCL refuses overlapping G1 and H1 Stand sessions in one process and restores the previous constants after closing G1. Use context managers or close sessions explicitly. Use separate processes for parallel simulations. The [benchmark runner](../benchmarks/run.py) does this automatically.
