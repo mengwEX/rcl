@@ -51,7 +51,7 @@ The optional `targeting` guide shows two examples with fictional points and expl
   --frames runs/reach-106 --log runs/reach-106.jsonl
 ```
 
-[Watch the simulation](../media/vision.mp4) · [Both model turns](../results/manual/vision/targeting.jsonl) · [Initial camera](../results/manual/vision/targeting/before.png) · [Second observation](../results/manual/vision/targeting/between.png) · [Final camera](../results/manual/vision/targeting/after.png)
+[Watch the simulation](../media/vision.mp4) · [Both model turns](../results/manual/vision/follow.jsonl) · [Initial camera](../results/manual/vision/follow/before.png) · [Second observation](../results/manual/vision/follow/between.png) · [Final camera](../results/manual/vision/follow/after.png)
 
 In the complete local Reach episode the left hand stayed within 5 cm for 935 of 1,000 control ticks. Return was 18,555.67 against a 12,000 pass threshold. We excluded this development case from the [independent confirmation protocol](../integrations/rua/PROTOCOL.md#named-points-and-timing-in-the-live-humanoid-client).
 
@@ -60,6 +60,21 @@ In the complete local Reach episode the left hand stayed within 5 cm for 935 of 
 On [96 fresh instructions](../results/rua/targeting.csv), preflight acceptance rose from 18 to 71, matching plans from 5 to 58, and completed motions from 1 to 46. For the 16 tracking requests all 16 new plans matched, up from zero. Only exact plans were executed. Of the 58 matched programs, 11 missed a motion tolerance and one episode ended early. These are single batches on Reach and Push observations, without a requirement to push the box or finish the episode.
 
 We kept `--guide targeting` optional. It gained 57 plans and [lost four](../results/rua/targeting.json), violating the [preregistered rule](https://github.com/mengwEX/rcl/commit/df725b8). Three losses involved a requested offset. Each call used 84 more input tokens, with total output falling from 5,458 to 2,212 tokens. Inspect the [192 model responses](../results/rua/targeting.jsonl.gz) or run `python3 -m integrations.rua.targeting audit`. After simulator setup, `.venv/bin/python -m integrations.rua.targeting replay` also checks motion receipts.
+
+**Camera correction.** In the [original run](../results/manual/vision/targeting.jsonl), the robot walked out of a fixed view. Its last two frames showed the same floor. The policy still had public positions. The current camera keeps the initial frame, then centers on the measured pelvis and left hand. We repeated both model calls with that camera. The images changed, the sources, motion reports and return were identical. This result cannot establish how much the model relied on vision.
+
+### Can the device generate its own examples?
+
+On a [separate 144 instructions](../results/rua/call-examples.csv) each guide saw the same camera, capability data and user request. The [examples helper](COMPACT.md#generate-examples-for-this-device) generated one valid sample per available form. The model also received a fixed note on selecting actions. The table counts individual model calls, matching plans, motions completed within tolerance, and total output tokens.
+
+| Guide | Calls | Valid | Matching | Completed | Tokens |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original | 144 | 34 | 9 | 1 | 8,607 |
+| Handwritten targeting examples | 144 | 97 | 80 | 58 | 3,365 |
+| Device examples | 144 | 118 | 104 | 80 | 4,347 |
+| Targeting, then device examples on selected errors | 186 | 134 | 113 | 85 | 4,620 |
+
+`--guide examples` gained 48 matching plans and lost 24 compared with `--guide targeting`. The last row reuses independent responses. It models `--guide targeting --retry-examples`, adding one fresh draft only after a syntax, naming or argument error. No reference discrepancy or motion result can trigger it. It gained 33 matching plans and 27 motions with zero losses, but required 37.3% more output tokens, over the [30% limit](https://github.com/mengwEX/rcl/commit/ea1fe1c). Both options remain experimental. The [decision log](../results/rua/call-examples.json) includes the comparison with the original guide.
 
 ## MCP contract
 
@@ -75,7 +90,7 @@ After `bash scripts/setup-sim.sh`, these commands verify every recorded motion, 
 ```bash
 .venv/bin/python -m benchmarks.replay --manual results/manual/vision/h1hand.jsonl
 .venv/bin/python -m benchmarks.replay --manual results/manual/vision/g1.jsonl
-.venv/bin/python -m benchmarks.replay --manual results/manual/vision/targeting.jsonl
+.venv/bin/python -m benchmarks.replay --manual results/manual/vision/follow.jsonl
 ```
 
 Add `--video replay.mp4` with EGL to render a replay from the measured physics, or `--bag runs/reach-bag` to export verified ROS 2 telemetry. The replay camera follows the task and adds markers. The model received the separate unannotated PNG files linked above.

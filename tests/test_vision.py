@@ -23,7 +23,7 @@ def events(name):
 
 class VisionTests(unittest.TestCase):
     def test_live_operations_use_only_checked_sources_and_current_images(self):
-        for name, count in (("h1hand", 1), ("g1", 1), ("plain", 0), ("targeting", 2)):
+        for name, count in (("h1hand", 1), ("g1", 1), ("plain", 0), ("targeting", 2), ("follow", 2)):
             host = Session()
             source = check = match = after = camera = menu = None
             dispatched = 0
@@ -79,7 +79,7 @@ class VisionTests(unittest.TestCase):
     @unittest.skipUnless(importlib.util.find_spec("PIL"), "Optional PNG verification")
     def test_committed_pixels(self):
         from PIL import Image
-        for name in ("h1hand", "g1", "plain", "targeting"):
+        for name in ("h1hand", "g1", "plain", "targeting", "follow"):
             for row in events(name):
                 if row["tool"] != "camera":
                     continue
@@ -89,6 +89,18 @@ class VisionTests(unittest.TestCase):
                     self.assertEqual(image.size, (480, 480))
                     digest = hashlib.sha256(image.convert("RGB").tobytes()).hexdigest()
                     self.assertEqual(digest, result["rgb_sha256"])
+
+    def test_follow_camera_preserves_reset_observation_and_motion(self):
+        fixed, follow = events("targeting"), events("follow")
+        def frames(log):
+            return [r["result"]["rgb_sha256"] for r in log if r["tool"] == "camera"]
+        def runs(log):
+            return [(r["args"]["source"], r["result"]["reports"], r["result"]["episode"])
+                    for r in log if r["tool"] == "rcl_run"]
+        self.assertEqual(frames(fixed)[0], frames(follow)[0])
+        self.assertEqual(frames(fixed)[1], frames(fixed)[2])
+        self.assertEqual(len(set(frames(follow))), 3)
+        self.assertEqual(runs(fixed), runs(follow))
 
     def test_holdout_balance_and_separation(self):
         counts = Counter()

@@ -51,7 +51,7 @@ left.hand.index.curl_pct(70)
   --frames runs/reach-106 --log runs/reach-106.jsonl
 ```
 
-[仿真视频](../media/vision.mp4) · [两轮模型输出](../results/manual/vision/targeting.jsonl) · [初始相机](../results/manual/vision/targeting/before.png) · [第二次观测](../results/manual/vision/targeting/between.png) · [结束画面](../results/manual/vision/targeting/after.png)
+[仿真视频](../media/vision.mp4) · [两轮模型输出](../results/manual/vision/follow.jsonl) · [初始相机](../results/manual/vision/follow/before.png) · [第二次观测](../results/manual/vision/follow/between.png) · [结束画面](../results/manual/vision/follow/after.png)
 
 本地 Reach 完整回合中，左手在 1,000 个控制周期里有 935 个处于目标 5 厘米内。得分 18,555.67，通过门槛为 12,000。[独立验证](../integrations/rua/PROTOCOL.md#named-points-and-timing-in-the-live-humanoid-client)排除了这个开发案例。
 
@@ -60,6 +60,21 @@ left.hand.index.curl_pct(70)
 在 [96 条新指令](../results/rua/targeting.csv)上，预检通过从 18 条升到 71 条，计划符合意图从 5 条升到 58 条，运动达标从 1 条升到 46 条。16 条跟踪指令的计划匹配从 0 提升到 16。只下发与独立参考完全一致的程序。58 条匹配程序中，11 条超出运动容差，1 条因回合提前结束而中断。这里在 Reach 和 Push 初始观测上测试单批动作，没有要求把箱子推到目标或完成整个回合。
 
 `--guide targeting` 保留为可选项。虽然新增 57 条正确计划，但[回退 4 条](../results/rua/targeting.json)，其中 3 条要求偏移，未通过[提前固定的采纳条件](https://github.com/mengwEX/rcl/commit/df725b8)。每次多用 84 个输入 token，总输出从 5,458 降到 2,212 个 token。可查看 [192 次模型原文](../results/rua/targeting.jsonl.gz)或用 `python3 -m integrations.rua.targeting audit` 复核。装好仿真环境后，`.venv/bin/python -m integrations.rua.targeting replay` 还会核对运动回执。
+
+**镜头修正。** [初次运行](../results/manual/vision/targeting.jsonl)时，机器人走出了固定镜头，后两帧都只剩地面，模型仍能读取能力树里的位置。当前实现保留原始第一帧，之后镜头对准实测骨盆和左手的中点。换镜头后重新生成了两轮，画面变化，程序、回执与得分相同。这个结果无法说明模型有多大程度依赖视觉。
+
+### 由设备生成示例，效果如何
+
+在另外 [144 条新指令](../results/rua/call-examples.csv)上，每种说明使用相同的相机、能力数据和用户请求。[示例生成器](COMPACT.zh-CN.md#为当前设备生成调用示例)为可用写法各生成一条有效调用。模型还收到了一段固定的动作选择说明。表中统计模型调用次数、计划匹配数、运动容差内完成数和输出 token 总量。
+
+| 调用说明 | 生成次数 | 预检通过 | 计划匹配 | 运动达标 | 输出 token |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 原说明 | 144 | 34 | 9 | 1 | 8,607 |
+| 手写到点与偏移示例 | 144 | 97 | 80 | 58 | 3,365 |
+| 设备生成示例 | 144 | 118 | 104 | 80 | 4,347 |
+| 先用手写示例，特定错误后用设备示例重试 | 186 | 134 | 113 | 85 | 4,620 |
+
+`--guide examples` 相比 `--guide targeting` 新增 48 条正确计划，也损失了 24 条。最后一行复用独立生成的结果，估算 `--guide targeting --retry-examples` 的效果。只在语法、命名或参数类型错误后重写一次，参考程序不一致和运动反馈都不会触发。新增匹配 33 条、运动达标 27 条、零回退，但总输出增加 37.3%，超过[事先规定的 30% 上限](https://github.com/mengwEX/rcl/commit/ea1fe1c)。这两个选项保持实验状态。[决策记录](../results/rua/call-examples.json)还保留了与原说明的对照。
 
 ## MCP 接口约定
 
@@ -75,7 +90,7 @@ left.hand.index.curl_pct(70)
 ```bash
 .venv/bin/python -m benchmarks.replay --manual results/manual/vision/h1hand.jsonl
 .venv/bin/python -m benchmarks.replay --manual results/manual/vision/g1.jsonl
-.venv/bin/python -m benchmarks.replay --manual results/manual/vision/targeting.jsonl
+.venv/bin/python -m benchmarks.replay --manual results/manual/vision/follow.jsonl
 ```
 
 有 EGL 时加 `--video replay.mp4` 可以从仿真轨迹渲染视频，加 `--bag runs/reach-bag` 可以导出并校验 ROS 2 遥测。回放镜头按任务构图，额外标注控制点与目标。模型实际看到的是上方链接中未加标注的相机 PNG。

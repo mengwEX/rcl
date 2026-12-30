@@ -85,7 +85,7 @@ python -m integrations.rua.pointing --audit --backend mujoco
 python -m integrations.rua.pointing --audit --backend isaac --settling
 ```
 
-The [release](https://github.com/mengwEX/rcl/releases/tag/v0.4.0) includes `rua-rgb.tar.gz`. Use `python -m integrations.rua.images rua-rgb.tar.gz` to verify 669 unique PNGs against the recorded pixel hashes. `replay` also accepts `--stage initial`, `examples` or `lines`. Use [the historical parser](https://github.com/mengwEX/rcl/commit/b2d52a5) for the dot-only stage. `report` audits all 384 language episodes and 700 generations without changing results.
+The [release](https://github.com/mengwEX/rcl/releases/tag/v0.4.0) includes `rua-rgb.tar.gz`. Use `python -m integrations.rua.images rua-rgb.tar.gz` to verify 917 unique PNGs against the recorded pixel hashes. `replay` also accepts `--stage initial`, `examples` or `lines`. Use [the historical parser](https://github.com/mengwEX/rcl/commit/b2d52a5) for the dot-only stage. `report` audits all 384 language episodes and 700 generations without changing results.
 
 For the humanoid trials use a separate [HumanoidBench environment](../../docs/SIMULATION.md). The grouping and reviewer studies take a few minutes on CPU.
 

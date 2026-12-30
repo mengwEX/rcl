@@ -30,13 +30,14 @@ if [[ "$mode" == --offline || "$mode" == --all ]]; then
     run_module python3 integrations.rua.rsi_confirm audit --wording
     run_module python3 integrations.rua.repair audit
     run_module python3 integrations.rua.targeting audit
+    run_module python3 integrations.rua.call_examples audit
     run_module python3 integrations.robodojo.audit --offline-only
 fi
 
 if [[ "$mode" == --humanoid || "$mode" == --all ]]; then
     [[ -x "$sim" ]] || { echo "Run bash scripts/setup-sim.sh first." >&2; exit 2; }
     run_module "$sim" unittest discover -q
-    for trial in h1hand g1 targeting; do
+    for trial in h1hand g1 targeting follow; do
         run_module "$sim" benchmarks.replay --manual "results/manual/vision/$trial.jsonl"
     done
     run_module "$sim" integrations.rua.gestures replay
@@ -46,6 +47,7 @@ if [[ "$mode" == --humanoid || "$mode" == --all ]]; then
     done
     run_module "$sim" integrations.rua.rsi_confirm replay --wording --workers "$workers"
     run_module "$sim" integrations.rua.targeting replay --workers "$workers"
+    run_module "$sim" integrations.rua.call_examples replay --workers "$workers"
     run_module "$sim" benchmarks.audit --physics --workers "$workers"
 fi
 

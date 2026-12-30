@@ -85,7 +85,7 @@ python -m integrations.rua.pointing --audit --backend mujoco
 python -m integrations.rua.pointing --audit --backend isaac --settling
 ```
 
-[发布页](https://github.com/mengwEX/rcl/releases/tag/v0.4.0)提供 `rua-rgb.tar.gz`。执行 `python -m integrations.rua.images rua-rgb.tar.gz` 可按日志里的像素摘要校验 669 张去重后的 PNG。`replay` 也接受 `--stage initial`、`examples` 或 `lines`。点号限定版需要使用[对应历史解析器](https://github.com/mengwEX/rcl/commit/b2d52a5)。`report` 会核对全部 384 个语言实验回合和 700 次生成，不修改已有结果。
+[发布页](https://github.com/mengwEX/rcl/releases/tag/v0.4.0)提供 `rua-rgb.tar.gz`。执行 `python -m integrations.rua.images rua-rgb.tar.gz` 可按日志里的像素摘要校验 917 张去重后的 PNG。`replay` 也接受 `--stage initial`、`examples` 或 `lines`。点号限定版需要使用[对应历史解析器](https://github.com/mengwEX/rcl/commit/b2d52a5)。`report` 会核对全部 384 个语言实验回合和 700 次生成，不修改已有结果。
 
 人形任务使用单独的 [HumanoidBench 环境](../../docs/SIMULATION.md)。分组和复核实验在 CPU 上可能耗时数分钟。
 
