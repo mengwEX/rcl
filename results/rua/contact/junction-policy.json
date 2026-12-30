@@ -1,0 +1,362 @@
+{
+  "settings": {
+    "h1": {
+      "controller": {
+        "lookahead_m": 1.0,
+        "arm_gain": 0.5,
+        "forward_m": 0.02,
+        "lateral_m": 0.08,
+        "damping_s": 0.12,
+        "height_m": 1.2
+      },
+      "offset_mm": [
+        0,
+        0
+      ],
+      "candidate_mm": [
+        0,
+        80
+      ],
+      "added_hazards": 15,
+      "accept": false,
+      "original": {
+        "episodes": 48,
+        "strict": 22,
+        "west": 0,
+        "north": 11,
+        "east": 11,
+        "wall_ticks": 337,
+        "falls": 0,
+        "error_mm": 12357.368
+      },
+      "candidate": {
+        "episodes": 48,
+        "strict": 9,
+        "west": 0,
+        "north": 6,
+        "east": 3,
+        "wall_ticks": 435,
+        "falls": 0,
+        "error_mm": 10004.349
+      }
+    },
+    "h1hand": {
+      "controller": {
+        "lookahead_m": 1.0,
+        "arm_gain": 0.6,
+        "forward_m": 0.02,
+        "lateral_m": 0.08,
+        "damping_s": 0.18,
+        "height_m": 1.2
+      },
+      "offset_mm": [
+        0,
+        0
+      ],
+      "candidate_mm": [
+        80,
+        0
+      ],
+      "added_hazards": 5,
+      "accept": false,
+      "original": {
+        "episodes": 48,
+        "strict": 25,
+        "west": 0,
+        "north": 12,
+        "east": 13,
+        "wall_ticks": 281,
+        "falls": 0,
+        "error_mm": 10952.254
+      },
+      "candidate": {
+        "episodes": 48,
+        "strict": 26,
+        "west": 0,
+        "north": 14,
+        "east": 12,
+        "wall_ticks": 294,
+        "falls": 0,
+        "error_mm": 9015.472
+      }
+    }
+  },
+  "steering": {
+    "h1": {
+      "controller": {
+        "lookahead_m": 1.0,
+        "arm_gain": 0.5,
+        "forward_m": 0.02,
+        "lateral_m": 0.08,
+        "damping_s": 0.12,
+        "height_m": 1.2,
+        "negative_x_gain": true
+      },
+      "offset_mm": [
+        0,
+        320
+      ],
+      "candidate_mm": [
+        0,
+        320
+      ],
+      "added_hazards": 0,
+      "accept": true,
+      "original": {
+        "episodes": 48,
+        "strict": 20,
+        "west": 0,
+        "north": 11,
+        "east": 9,
+        "wall_ticks": 409,
+        "falls": 2,
+        "error_mm": 31621.85
+      },
+      "candidate": {
+        "episodes": 48,
+        "strict": 31,
+        "west": 11,
+        "north": 11,
+        "east": 9,
+        "wall_ticks": 31,
+        "falls": 0,
+        "error_mm": 9903.78
+      }
+    },
+    "h1hand": {
+      "controller": {
+        "lookahead_m": 1.0,
+        "arm_gain": 0.6,
+        "forward_m": 0.02,
+        "lateral_m": 0.08,
+        "damping_s": 0.18,
+        "height_m": 1.2,
+        "negative_x_gain": true
+      },
+      "offset_mm": [
+        0,
+        300
+      ],
+      "candidate_mm": [
+        0,
+        300
+      ],
+      "added_hazards": 0,
+      "accept": true,
+      "original": {
+        "episodes": 48,
+        "strict": 20,
+        "west": 0,
+        "north": 11,
+        "east": 9,
+        "wall_ticks": 357,
+        "falls": 0,
+        "error_mm": 10799.942
+      },
+      "candidate": {
+        "episodes": 48,
+        "strict": 30,
+        "west": 10,
+        "north": 11,
+        "east": 9,
+        "wall_ticks": 35,
+        "falls": 0,
+        "error_mm": 8320.966
+      }
+    }
+  },
+  "scores": {
+    "raw": {
+      "episodes": 18,
+      "resets": 6,
+      "strict": 4,
+      "prefix": 18,
+      "exit": 6,
+      "unchanged": 4,
+      "changed": 0,
+      "changed_exit": 0,
+      "all_exits": 0,
+      "all_strict": 0,
+      "same_first": 6,
+      "wall_episodes": 6,
+      "falls": 0,
+      "calls": 36,
+      "stale": 0,
+      "rejected": 0,
+      "input_tokens": 15816,
+      "output_tokens": 288
+    },
+    "guard": {
+      "episodes": 18,
+      "resets": 6,
+      "strict": 4,
+      "prefix": 18,
+      "exit": 6,
+      "unchanged": 4,
+      "changed": 0,
+      "changed_exit": 0,
+      "all_exits": 0,
+      "all_strict": 0,
+      "same_first": 6,
+      "wall_episodes": 14,
+      "falls": 0,
+      "calls": 48,
+      "stale": 12,
+      "rejected": 0,
+      "input_tokens": 22614,
+      "output_tokens": 348
+    },
+    "index": {
+      "episodes": 18,
+      "resets": 6,
+      "strict": 3,
+      "prefix": 15,
+      "exit": 5,
+      "unchanged": 3,
+      "changed": 0,
+      "changed_exit": 0,
+      "all_exits": 0,
+      "all_strict": 0,
+      "same_first": 6,
+      "wall_episodes": 12,
+      "falls": 0,
+      "calls": 49,
+      "stale": 10,
+      "rejected": 6,
+      "input_tokens": 26420,
+      "output_tokens": 347
+    },
+    "visit": {
+      "episodes": 18,
+      "resets": 6,
+      "strict": 0,
+      "prefix": 0,
+      "exit": 0,
+      "unchanged": 0,
+      "changed": 0,
+      "changed_exit": 0,
+      "all_exits": 0,
+      "all_strict": 0,
+      "same_first": 6,
+      "wall_episodes": 0,
+      "falls": 0,
+      "calls": 36,
+      "stale": 0,
+      "rejected": 36,
+      "input_tokens": 19284,
+      "output_tokens": 360
+    }
+  },
+  "changes": [
+    {
+      "before": "raw",
+      "after": "guard",
+      "gained": [],
+      "lost": [],
+      "supported": false
+    },
+    {
+      "before": "raw",
+      "after": "index",
+      "gained": [],
+      "lost": [
+        [
+          30244,
+          0
+        ]
+      ],
+      "supported": false
+    },
+    {
+      "before": "raw",
+      "after": "visit",
+      "gained": [],
+      "lost": [
+        [
+          30242,
+          0
+        ],
+        [
+          30243,
+          0
+        ],
+        [
+          30244,
+          0
+        ],
+        [
+          30245,
+          0
+        ]
+      ],
+      "supported": false
+    },
+    {
+      "before": "guard",
+      "after": "index",
+      "gained": [],
+      "lost": [
+        [
+          30244,
+          0
+        ]
+      ],
+      "supported": false
+    },
+    {
+      "before": "index",
+      "after": "visit",
+      "gained": [],
+      "lost": [
+        [
+          30242,
+          0
+        ],
+        [
+          30243,
+          0
+        ],
+        [
+          30245,
+          0
+        ]
+      ],
+      "supported": false
+    }
+  ],
+  "selected": null,
+  "dev": "a8d5f352831c44db2a926a9f2f91101d4333f4388f8c94220b95a161792eed88",
+  "methods": {
+    "raw": "raw",
+    "guard": "guard",
+    "index": "index",
+    "visit": "visit",
+    "gray": "visit"
+  },
+  "test": [
+    30480,
+    30481,
+    30482,
+    30483,
+    30484,
+    30485,
+    30486,
+    30487,
+    30488,
+    30489,
+    30490,
+    30491,
+    30492,
+    30493,
+    30494,
+    30495,
+    30496,
+    30497,
+    30498,
+    30499,
+    30500,
+    30501,
+    30502,
+    30503
+  ]
+}
