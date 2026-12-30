@@ -1,0 +1,234 @@
+"""Unscored end-to-end demonstrations over MCP stdio. Verify every request, image and receipt."""
+
+import argparse
+import asyncio
+import json
+import os
+import tempfile
+from pathlib import Path
+
+from rcl.compact import COMPACT, catalog
+from rcl.conformance import check_tree
+from rcl.session import Session
+
+from ..navigation import routes
+from ..navigation.route_evidence import Replay
+from ..navigation.trials import LIMIT as ROUTE_SLOTS
+from ..navigation.trials import registration
+from ..report import read, require
+from ..rsi import fingerprint, read_json, save, save_rows
+from ..tabletop import tasks
+from . import fetch_trials, hands, push
+from .evidence import ROOT
+from .fetch_limits import preflight
+from .inference import Inference, checkpoint, rgb_digest
+
+# All demonstrations use development cases, one attempt per case. None count as additional wins.
+CASES = {
+    "push": ("push", 9004, {}),
+    "hands": ("push", 15000, dict(both=True)),
+    "maze": ("maze", 11107, dict(route_hold=True)),
+    "pick": ("fetch-pick", 16002, dict(menu=True)),
+    "sweep": ("fetch-push", 16033, dict(menu=True)),
+    "strike": ("fetch-slide", 16065, dict(menu=True)),
+    "match": ("table-match", 12800, dict(menu=True)),
+    "stack": ("table-stack", 12832, dict(menu=True)),
+    "swap": ("table-swap", 12864, dict(menu=True)),
+}
+
+
+def request(case, scene):
+    name, seed, flags = CASES[case]
+    if name == "push":
+        return (hands if flags.get("both") else push).instruction(seed)
+    if name == "maze":
+        return registration(seed)[2]
+    task = name.split("-")[1]
+    if name.startswith("table-"):
+        return tasks.instruction(task, tasks.layout(task, seed))
+    points = scene["objects"]
+    return fetch_trials.request(task, seed, points["block"]["position_m"], points["goal"]["position_m"])
+
+
+def normalize(data):
+    """Snapshots are random server nonces. Preserve the equivalence relation and all other fields."""
+    stamps = {}
+    def walk(v):
+        if isinstance(v, list):
+            return [walk(x) for x in v]
+        if isinstance(v, dict):
+            result = {}
+            for k, x in v.items():
+                if k in ("before", "after", "snapshot") and isinstance(x, str):
+                    require(len(bytes.fromhex(x)) == 16, "Unexpected stamp")
+                    result[k] = stamps.setdefault(x, f"s{len(stamps)}")
+                else:
+                    result[k] = walk(x)
+            return result
+        return v
+    return walk(data)
+
+
+def inspect(row):
+    case = row["case"]
+    task, seed, flags = CASES[case]
+    require(row["operator"] == checkpoint() and row["seed"] == seed and row["flags"] == flags,
+            "Different demonstration or operator")
+    events, summary = row["events"], row["summary"]
+    first = events[0]["result"]
+    require(events[0]["event"] == "rcl_observe" and first["scene"]["tick"] == 0 and
+            summary["task"] == task and summary["execute"] and summary["instruction"] == request(case, first["scene"]),
+            "Unexpected initial state or request")
+    current, pending, next_stamp, rgb = None, None, None, None
+    generations, actions, issued, checks = [], [], set(), 0
+    sent, received, planned = [], [], []
+    turn_tree, slots = None, ROUTE_SLOTS
+    for event in events:
+        op = event["event"]
+        if op == "rcl_observe":
+            tree = event["result"]
+            check_tree(tree)
+            if next_stamp:
+                require(tree["snapshot"] == next_stamp, "Wrong observation after dispatch")
+            elif current is not None:
+                require(tree == current, "Unrequested motion")
+            current, pending, next_stamp, rgb = tree, None, None, None
+        elif op == "observation":
+            rgb = event["rgb_sha256"]
+            require(event["snapshot"] == current["snapshot"] and len(bytes.fromhex(rgb)) == 32, "Bad image ID")
+        elif op == "rcl_catalog":
+            require(event["result"] == catalog(current) and rgb, "Changed catalog")
+        elif op == "generation":
+            reply = event["generation"]
+            require(rgb and not pending and not next_stamp and
+                    0 < reply["output_tokens"] <= checkpoint()["budget"] and reply["input_tokens"] > 0,
+                    "Unbound operator call")
+            require(turn_tree is None or task != "maze", "Missing route decision")
+            turn_tree = current
+            generations.append((event, rgb))
+        elif op == "rcl_check":
+            args = event["args"]
+            require(generations and not next_stamp and args["snapshot"] == current["snapshot"] and
+                    args["syntax"] == COMPACT and args["preview"], "Bad preflight state")
+            host = Session()
+            host._bind(current)
+            if flags.get("menu"):
+                host._preflight = lambda program, ms: preflight(current, program)
+            require(host.check(**args) == event["result"], "Different preflight")
+            sent.append((args["source"], event["result"]))
+            checks += 1
+            pending = args if event["result"]["status"] == "valid" else None
+        elif op == "rcl_run":
+            args, r = event["args"], event["result"]
+            require(pending and all(args[k] == pending[k] for k in ("snapshot", "source", "syntax")) and
+                    r["before"] == current["snapshot"] != r["after"] and
+                    args["request_id"] == r["request_id"] and r["request_id"] not in issued, "Wrong dispatch")
+            next_stamp, pending = r["after"], None
+            issued.add(r["request_id"])
+            actions.append(args["source"])
+            received.append(r)
+        else:
+            require(op == "route_decision" and task == "maze", "Unknown event")
+            raw = generations[-1][0]["generation"]["raw"]
+            flow = routes.dispatch(raw, turn_tree, slots, True, f"rua-{len(generations)-1}", allow_hold=True)
+            recorded = event["result"]
+            exchange = Replay(turn_tree, recorded, None)
+            require(routes.execute(flow, exchange) == recorded and exchange.tree == current, "Route protocol drift")
+            planned.append(recorded)
+            slots -= max(1, len(recorded["legs"]))
+            turn_tree = None
+    require(not pending and not next_stamp and rgb and summary["final_scene"] == current["scene"] and
+            [e["generation"] for e, _ in generations] == [t["generation"] for t in summary["turns"]],
+            "Incomplete protocol log")
+    if task == "maze":
+        require(planned == [t["result"] for t in summary["turns"]], "Missing route plan")
+        batches = [leg for r in planned for leg in r["legs"]]
+        requests = [(leg["source"], leg["check"]) for leg in batches]
+    else:
+        batches = summary["turns"]
+        requests = [(t["generation"]["raw"], t["check"]) for t in batches]
+    require(requests == sent and received == [t["receipt"] for t in batches if "receipt" in t],
+            "Dispatch does not match recorded model text")
+    return generations, dict(case=case, turns=len(generations), checks=checks, executed=len(actions),
+                             ticks=current["scene"]["tick"], programs=[t["generation"]["raw"] for t in summary["turns"]],
+                             actions=actions, digest=fingerprint(row))
+
+
+def load(case, root):
+    path = root/case
+    events = list(map(json.loads, (path/"events.jsonl").read_text(encoding="utf-8").splitlines()))
+    for e in events:
+        if e["event"] == "observation":
+            data = (path/f'{e["index"]:02}.png').read_bytes()
+            require(rgb_digest(data) == e["rgb_sha256"], "PNG differs from recorded observation")
+    return dict(case=case, seed=CASES[case][1], flags=CASES[case][2], operator=checkpoint(),
+                summary=read_json(path/"summary.json"), events=events)
+
+
+async def operate(case, root, agent):
+    from mcp import Client
+
+    from examples.contact import operate as run
+    from examples.contact import parameters
+    task, seed, flags = CASES[case]
+    with tempfile.TemporaryDirectory(dir=root) as temp:
+        server = parameters(task, "h1hand", seed, temp, menu=flags.get("menu", False), both=flags.get("both", False))
+        path = Path(temp)/case
+        async with Client(server) as client:
+            tree = (await client.call_tool("rcl_observe", {})).structured_content
+            summary = await run(client, agent, task, request(case, tree["scene"]), execute=True, out=path, **flags)
+        save(path/"summary.json", summary)
+        path.rename(root/case)
+    row = load(case, root)
+    print(inspect(row)[1], flush=True)
+    return row
+
+
+async def replay(row):
+    expected = iter(inspect(row)[0])
+
+    def recorded(system, user, png):
+        event, rgb = next(expected)
+        require((system, user, rgb_digest(png)) == (event["system"], event["user"], rgb), "Operator input drift")
+        return event["generation"]
+
+    with tempfile.TemporaryDirectory() as folder:
+        latest = await operate(row["case"], Path(folder), recorded)
+        require(next(expected, None) is None and normalize(row) == normalize(latest), "MCP transcript drift")
+
+
+async def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("mode", choices=("run", "pack", "audit", "replay"))
+    p.add_argument("--folder", type=Path, default=Path("runs/contact-mcp"))
+    p.add_argument("--model", type=Path)
+    p.add_argument("--root", type=Path, default=ROOT)
+    p.add_argument("--resume", action="store_true")
+    args = p.parse_args()
+    os.environ.setdefault("MUJOCO_GL", "egl")
+    if args.mode == "run":
+        args.folder.mkdir(parents=True, exist_ok=args.resume)
+        with Inference(args.model) as agent:
+            for case in CASES:
+                if (args.folder/case).exists():
+                    inspect(load(case, args.folder))
+                else:
+                    await operate(case, args.folder, agent)
+    archive = args.root/"mcp.jsonl.gz"
+    if args.mode in ("run", "pack"):
+        data = [load(k, args.folder) for k in CASES]
+        results = [inspect(r)[1] for r in data]
+        save_rows(archive, data)
+        save(args.root/"mcp.json", results)
+        return
+    data = list(read(archive))
+    require([r["case"] for r in data] == list(CASES) and [inspect(r)[1] for r in data] == read_json(args.root/"mcp.json"),
+            "Missing demonstrations or transcript changes")
+    if args.mode == "replay":
+        for r in data:
+            await replay(r)
+    print(len(data), "unscored MCP demonstrations checked")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
