@@ -133,11 +133,11 @@ def generate(folder, model):
         print(seed, "complete", flush=True)
 
 
-def execute(sim, seed, card, answer):
+def execute(sim, seed, card, answer, reference=None):
     sim.reset(seed)
     tree = sim.observe()
     token = tree["snapshot"]
-    expected = expand(task(seed)["source"], tree)
+    expected = expand(task(seed)["source"] if reference is None else reference, tree)
     require(sim.check(token, expected)["status"] == "valid", "Invalid oracle")
     draft = answer["raw"]
     try:
