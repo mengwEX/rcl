@@ -49,8 +49,8 @@ def check_group(actions, nodes, step, scene=None):
                 if not all(lo <= x <= hi for lo, x, hi in zip(
                         cap["low_m"], point["position_m"], cap["high_m"])):
                     raise RCLError("LIMIT", "Point outside workspace", point=index, **where)
-        elif op == "reach":
-            if action["mode"] not in cap["modes"]:
+        elif op in ("pose", "reach"):
+            if op == "reach" and action["mode"] not in cap["modes"]:
                 raise RCLError("UNSUPPORTED", "Unavailable trajectory mode", **where)
             point = action.get("position_m")
             if "ref" in action:

@@ -8,6 +8,8 @@ from uuid import uuid4
 
 from .conformance import check_tree
 from .language import DIRECTIONS, RCLError
+from .pose import angle
+from .pose import unit as unit_quaternion
 from .session import Session
 
 
@@ -48,6 +50,19 @@ def _report(step, action, cap, scene, value):
     if op in ("move", "step"):
         unit, tolerance = "m", cap["tolerance_m"]
         goal = [v * action["distance_m"] for v in DIRECTIONS[action["direction"]]]
+    elif op == "pose":
+        goal = {k: action[k] for k in ("position_m", "orientation_xyzw")}
+        tolerance = dict(m=cap["tolerance_m"], rad=cap["tolerance_rad"])
+        actual = error = None
+        passed = False
+        if value is not None:
+            actual = dict(position_m=_vector(value["position_m"], 3),
+                          orientation_xyzw=unit_quaternion(value["orientation_xyzw"]))
+            error = dict(m=math.dist(goal["position_m"], actual["position_m"]),
+                         rad=angle(goal["orientation_xyzw"], actual["orientation_xyzw"]))
+            passed = all(error[k] <= tolerance[k] for k in ("m", "rad"))
+        return dict(step=step, action=action, goal=goal, actual=actual, unit="pose", error=error,
+                    tolerance=tolerance, status="succeeded" if passed else "failed")
     elif op == "reach":
         unit, tolerance = "m", cap["tolerance_m"]
         goal = (scene["objects"][action["ref"]]["position_m"] if "ref" in action

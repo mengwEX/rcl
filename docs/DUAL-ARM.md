@@ -1,0 +1,45 @@
+# Dual-arm profile 0.3
+
+[简体中文](DUAL-ARM.zh-CN.md) · [Core contract](../SPEC.md) · [Driver API](ADAPTER.md) · [Source](../examples/dual.rcl)
+
+`dual_arm/0.3` is an opt-in extension for two arms in one calibrated world frame. It inherits the Core 0.2 session, timing, lock, measurement and error rules. It adds one verb, `pose`. Earlier versions must reject the new verb. The original `reach` still constrains only a point.
+
+## Names and control points
+
+`body` is the gravity-aligned workcell origin. `left` and `right` identify the installed arms, from the robot’s perspective. Each arm may advertise a `tool` with position and orientation, and a sibling `gripper` with a closure fraction. A device must publish where the tool frame lies. The X5 example controls the origin and axes of link6, offset from the physical fingertips.
+
+- `scene.sites["left.tool"].position_m` and the corresponding tool state give the world position. `state.orientation_xyzw` is the unit quaternion rotating tool coordinates into world coordinates. An adapter converting `wxyz` must permute the components in both directions.
+- A fully open gripper has closure 0. A fully closed one has closure 1. With normalized openness `g` the RCL closure is `1 - g`. If only a commanded aperture is available, expose it as a command reference in the application. A measured motion receipt requires sensor feedback.
+- A tool lock and a gripper lock can be independent only if a driver supports simultaneous control. Shared drives must lock their common parent. Coordinated grasping of one rigid object can impose further kinematic constraints. The driver checks these in `preflight`.
+
+## Syntax
+
+`pose` accepts a world point, orientation and duration.
+
+```ebnf
+pose = 'pose', '(', xyz, ',', 'xyzw', '(', decimal, ',', decimal, ',', decimal, ',', decimal, ')', ',', 'world', ',', duration, ')' ;
+```
+
+Use the Core decimal format with at most six fractional digits and no units for quaternion components. Reject a quaternion if its norm differs from one by more than 0.000002. Normalize at compile time. The compiled action carries `op`, `target`, `frame`, `position_m`, `orientation_xyzw` and `ms`.
+
+```rcl
+rcl("dual_arm/0.3")
+  .parallel(
+    left.tool.pose(-20cm,0m,1m,xyzw(0,0,0.707107,0.707107),world,800ms),
+    left.gripper.curl(60%,800ms),
+    right.tool.pose(20cm,0m,1m,xyzw(0,0,-0.707107,0.707107),world,800ms),
+    right.gripper.curl(60%,800ms)
+  )
+```
+
+The capability contains `frame="world"`, inclusive `low_m` and `high_m`, `tolerance_m` and `tolerance_rad` in addition to the shared fields. The capability box is only a coarse filter. The robot adapter still owns IK, motion limits, collision checks, local feedback and interruption.
+
+## Execution and feedback
+
+Use straight-line translation and shortest-arc spherical interpolation from the starting orientation. For a negative quaternion dot product negate the destination before interpolating. At exactly zero use the supplied sign. Interpolate closure linearly. Hold shorter commands until their group ends. The endpoint is sampled on the last tick of the requested duration. Four actions per group and 32 actions per batch allow eight synchronized waypoints.
+
+For a live `Adapter`, start each group at the measured state. A measured pose is a dictionary of `position_m` and `orientation_xyzw`. The report uses `unit="pose"`. Both `error` and `tolerance` are dictionaries with keys `m` and `rad`. The errors are Euclidean distance and `2 × acos(clamp(abs(dot(q_actual, q_goal)), 0, 1))`. Both must be within tolerance. Invalid feedback stops dispatch.
+
+Some simulators ask for a whole sequence of references before the next observation. [`rcl.dual.plan`](../rcl/dual.py) validates an entire program and samples its nominal trajectory, starting from the supplied snapshot, then from each previous commanded endpoint. It returns setpoints only. A caller must not issue successful motion receipts from these references alone. For execution with per-group measurements, use [`Adapter`](../rcl/adapter.py). Test the distinction with `python3 -m unittest tests.test_dual`.
+
+The profile permits other Core operations when explicitly advertised. The reference dual-arm sampler implements only `pose`, `curl` and `wait`. A new embodiment should verify component order, handedness, tool offsets, time quantization, gripper calibration, joint limits and workspace before accepting the example.

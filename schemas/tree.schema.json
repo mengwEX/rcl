@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:rcl:core:0.2:tree",
-  "title": "RCL 0.2 and legacy humanoid/0.1 tree",
+  "$id": "urn:rcl:core:0.3:tree",
+  "title": "RCL dual_arm/0.3, Core 0.2 and humanoid/0.1 tree",
   "type": "object",
   "additionalProperties": false,
   "required": ["profile", "robot", "snapshot", "nodes"],
   "properties": {
-    "profile": {"type": "string", "pattern": "^(humanoid/0[.]1|[a-z][a-z0-9_]*/0[.]2)$"},
+    "profile": {"type": "string", "pattern": "^(dual_arm/0[.]3|humanoid/0[.]1|[a-z][a-z0-9_]*/0[.]2)$"},
     "robot": {"type": "string", "minLength": 1},
     "snapshot": {"type": "string", "minLength": 1},
     "nodes": {
@@ -51,6 +51,7 @@
             "rotate": {"$ref": "#/$defs/rotation"},
             "curl": {"$ref": "#/$defs/closure"},
             "stand": {"$ref": "#/$defs/standCap"},
+            "pose": {"$ref": "#/$defs/poseCap"},
             "reach": {"$ref": "#/$defs/reachCap"},
             "path": {"$ref": "#/$defs/pathCap"}
           }
@@ -165,6 +166,18 @@
       },
       "unevaluatedProperties": false
     },
+    "poseCap": {
+      "$ref": "#/$defs/capability",
+      "required": ["frame", "low_m", "high_m", "tolerance_m", "tolerance_rad"],
+      "properties": {
+        "frame": {"const": "world"},
+        "low_m": {"$ref": "#/$defs/xyz"},
+        "high_m": {"$ref": "#/$defs/xyz"},
+        "tolerance_m": {"$ref": "#/$defs/positive"},
+        "tolerance_rad": {"$ref": "#/$defs/positive"}
+      },
+      "unevaluatedProperties": false
+    },
     "reachCap": {
       "$ref": "#/$defs/capability",
       "required": ["frame", "low_m", "high_m", "tolerance_m", "modes"],
@@ -194,6 +207,10 @@
   },
   "allOf": [
     {
+      "if": {"properties": {"profile": {"not": {"const": "dual_arm/0.3"}}}},
+      "then": {"properties": {"nodes": {"items": {"properties": {"actions": {"not": {"required": ["pose"]}}}}}}}
+    },
+    {
       "if": {"properties": {"profile": {"enum": ["humanoid/0.1", "humanoid/0.2"]}}},
       "then": {
         "properties": {
@@ -203,7 +220,7 @@
       },
       "else": {
         "properties": {
-          "nodes": {"items": {"properties": {"actions": {"propertyNames": {"enum": ["move", "rotate", "curl", "reach", "path"]}}}}}
+          "nodes": {"items": {"properties": {"actions": {"propertyNames": {"enum": ["move", "rotate", "curl", "reach", "path", "pose"]}}}}}
         }
       }
     }

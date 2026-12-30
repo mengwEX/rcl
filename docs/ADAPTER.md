@@ -50,6 +50,8 @@ The [bench arm fixture](../examples/arm.py) maps one program to two fictional de
 
 These are deterministic fixtures for testing conversion and error handling. No arm dynamics or force sensing is simulated. The gap conversion is `fraction = (open − measured) / (open − closed)`. The inverse sets the requested native gap. Validate the calibration locally, including sign, zero, range and attainable rates.
 
+For two tool frames and independent grippers, see [dual_arm/0.3](DUAL-ARM.md).
+
 ## 2. Write the driver
 
 The Python [Adapter](../rcl/adapter.py) supplies parsing, preflight against the tree, snapshot handling, ID deduplication and goal-versus-measurement checks. Other languages can implement the [same wire contract](../SPEC.md) directly. Implement these three driver methods for the Python host.

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:rcl:core:0.2:receipt",
+  "$id": "urn:rcl:core:0.3:receipt",
   "title": "RCL run receipt",
   "type": "object",
   "additionalProperties": false,
@@ -40,6 +40,21 @@
     }
   ],
   "$defs": {
+    "pose": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["position_m", "orientation_xyzw"],
+      "properties": {
+        "position_m": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+        "orientation_xyzw": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}}
+      }
+    },
+    "metric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["m", "rad"],
+      "properties": {"m": {"type": "number", "minimum": 0}, "rad": {"type": "number", "minimum": 0}}
+    },
     "value": {
       "anyOf": [
         {"type": "number"},
@@ -56,21 +71,46 @@
           "type": "object",
           "required": ["op", "target", "ms"],
           "properties": {
-            "op": {"enum": ["move", "rotate", "curl", "reach", "path", "stand", "step"]},
+            "op": {"enum": ["move", "rotate", "curl", "reach", "path", "stand", "step", "pose"]},
             "target": {"type": "string"},
             "ms": {"type": "integer", "minimum": 1, "maximum": 10000}
           }
         },
-        "unit": {"enum": ["m", "rad", "fraction", "ms"]},
-        "goal": {"$ref": "#/$defs/value"},
-        "actual": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/value"}]},
-        "error": {"type": ["number", "null"], "minimum": 0},
-        "tolerance": {"type": "number", "minimum": 0},
+        "unit": {"enum": ["m", "rad", "fraction", "ms", "pose"]},
+        "goal": {},
+        "actual": {},
+        "error": {},
+        "tolerance": {},
         "status": {"enum": ["succeeded", "failed", "interrupted"]},
         "measurements": {"type": "array", "maxItems": 8, "items": {"type": "object"}}
       },
-      "if": {"properties": {"status": {"const": "succeeded"}}},
-      "then": {"properties": {"actual": {"$ref": "#/$defs/value"}, "error": {"type": "number"}}}
+      "allOf": [
+        {
+          "if": {"properties": {"action": {"properties": {"op": {"const": "pose"}}}}},
+          "then": {
+            "properties": {
+              "unit": {"const": "pose"},
+              "goal": {"$ref": "#/$defs/pose"},
+              "actual": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/pose"}]},
+              "error": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/metric"}]},
+              "tolerance": {"$ref": "#/$defs/metric"}
+            }
+          },
+          "else": {
+            "properties": {
+              "unit": {"not": {"const": "pose"}},
+              "goal": {"$ref": "#/$defs/value"},
+              "actual": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/value"}]},
+              "error": {"type": ["number", "null"], "minimum": 0},
+              "tolerance": {"type": "number", "minimum": 0}
+            }
+          }
+        },
+        {
+          "if": {"properties": {"status": {"const": "succeeded"}}},
+          "then": {"properties": {"actual": {"not": {"type": "null"}}, "error": {"not": {"type": "null"}}}}
+        }
+      ]
     }
   }
 }

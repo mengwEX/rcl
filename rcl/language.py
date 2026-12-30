@@ -5,6 +5,7 @@ import re
 from decimal import Decimal
 from typing import NoReturn
 
+from .pose import unit
 from .profiles import PROFILE as PROFILE
 from .profiles import SCENE_PROFILE as SCENE_PROFILE
 from .profiles import operations
@@ -122,6 +123,25 @@ class _Parser:
             self.take(",")
         return values
 
+    def pose(self, action):
+        action["position_m"] = self.xyz()
+        self.take("xyzw")
+        self.take("(")
+        q = []
+        for i in range(4):
+            if i:
+                self.take(",")
+            if not re.fullmatch(r"-?[0-9]{1,6}(?:\.[0-9]{1,6})?", self.token):
+                self.fail("Expected a decimal quaternion component", "UNIT")
+            q.append(float(self.take()))
+        self.take(")")
+        self.take(",")
+        self.take("world")
+        try:
+            action.update(frame="world", orientation_xyzw=unit(q))
+        except ValueError as exc:
+            self.fail(str(exc), "RANGE")
+
     def path(self, action):
         self.take("world")
         self.take(",")
@@ -182,6 +202,8 @@ class _Parser:
             action["frame"] = self.name(("body", "hand"))
         elif op == "curl":
             action["fraction"] = self.quantity({"%": 0.01})
+        elif op == "pose":
+            self.pose(action)
         elif op == "path":
             return self.path(action)
         elif op == "reach":

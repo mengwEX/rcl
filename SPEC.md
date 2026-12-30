@@ -6,6 +6,8 @@
 
 The words **must**, **should** and **may** describe requirements, recommendations and options. The text defines behavior. JSON Schemas define structural checks. An implementation must enforce both. The reference transport is local stdio. No particular robot middleware, joint layout or model provider is required.
 
+For two arms, the separate [dual_arm/0.3 extension](docs/DUAL-ARM.md) adds `pose` for simultaneous position and orientation constraints. The following text specifies Core 0.2.
+
 ## 1. Session
 
 A session binds one robot, one profile and one writer. An implementation must serialize writes. It must expose three operations. An MCP binding prefixes their names with `rcl_`.

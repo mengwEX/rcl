@@ -9,7 +9,8 @@ from pathlib import Path
 
 from .checker import validate
 from .language import DIRECTIONS, NAME, RCLError, compile_rcl
-from .profiles import PROFILE, SCENE_PROFILE, operations
+from .pose import unit
+from .profiles import DUAL_PROFILE, PROFILE, SCENE_PROFILE, operations
 
 PATH = re.compile(r"[a-z][a-z0-9_]*(?:[.][a-z][a-z0-9_]*)*")
 
@@ -45,7 +46,7 @@ def _capability(path, op, cap, paths, tick):
         _require(cap["directions"] and set(cap["directions"]) <= DIRECTIONS.keys() and
                  cap["frame"] in ("body", "hand") and _positive(cap["max_m"]),
                  f"{key}: invalid translation")
-    if op in ("move", "step", "reach", "path"):
+    if op in ("move", "step", "reach", "path", "pose"):
         _require(_positive(cap["tolerance_m"]), f"{key}: invalid position tolerance")
     if op == "rotate":
         _require(cap["axes"] and set(cap["axes"]) <= {"x", "y", "z"} and cap["frame"] == "body"
@@ -54,7 +55,9 @@ def _capability(path, op, cap, paths, tick):
     if op == "curl":
         _require(0 <= cap["min_fraction"] <= cap["max_fraction"] <= 1 and
                  _positive(cap["tolerance_fraction"]), f"{key}: invalid closure")
-    if op in ("reach", "path"):
+    if op == "pose":
+        _require(_positive(cap["tolerance_rad"]), f"{key}: invalid angle tolerance")
+    if op in ("reach", "path", "pose"):
         _require(cap["frame"] == "world" and _xyz(cap["low_m"]) and _xyz(cap["high_m"])
                  and all(l <= h for l, h in zip(cap["low_m"], cap["high_m"])),
                  f"{key}: invalid workspace")
@@ -113,6 +116,10 @@ def check_tree(tree):
         _require(NAME.fullmatch(node["role"]) and (path == "body") == (node["role"] == "body"),
                  f"{path}: invalid role")
         _require(isinstance(node["state"], dict), f"{path}: invalid state")
+        if profile == DUAL_PROFILE and "pose" in node["actions"]:
+            _require(path in ("left.tool", "right.tool") and path in scene["sites"],
+                     f"{path}: missing world tool center")
+            unit(node["state"]["orientation_xyzw"])
         for op, cap in node["actions"].items():
             _require(op in ops, f"{path}: unsupported operation {op}")
             _capability(path, op, cap, paths, tick)

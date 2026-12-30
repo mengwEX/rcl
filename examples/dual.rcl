@@ -1,0 +1,7 @@
+rcl("dual_arm/0.3")
+  .parallel(
+    left.tool.pose(-20cm,0m,1m,xyzw(0,0,0.707107,0.707107),world,800ms),
+    left.gripper.curl(60%,800ms),
+    right.tool.pose(20cm,0m,1m,xyzw(0,0,-0.707107,0.707107),world,800ms),
+    right.gripper.curl(60%,800ms)
+  )
