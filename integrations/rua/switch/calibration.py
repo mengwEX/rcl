@@ -26,9 +26,9 @@ def holds(seed):
     return CODES[seed % len(CODES)]
 
 
-def trial(env, robot, lead, seed):
+def trial(env, robot, lead, seed, pose=None):
     from .device import Station
-    station = Station(env, robot, seed, POSES[robot], lead=lead)
+    station = Station(env, robot, seed, POSES[robot] if pose is None else pose, lead=lead)
     host = Adapter(station)
     commands = [f"left.hand.press_ms(lever,{v})" for v in holds(seed)]
     status, measured = [], []
