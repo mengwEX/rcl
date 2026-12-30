@@ -1,0 +1,69 @@
+{
+  "records": "f243cf4cf13d527ddbcc2f0511660ee86dd142b84f3533a9a95785a39da26624",
+  "candidate": [
+    0.0375,
+    1.57,
+    0.0,
+    0.69,
+    0.265,
+    1.135
+  ],
+  "accept": true,
+  "pose": [
+    0.0375,
+    1.57,
+    0.0,
+    0.69,
+    0.265,
+    1.135
+  ],
+  "strict": {
+    "start": "original",
+    "candidate": "adjusted",
+    "gained": [
+      40387,
+      40394,
+      40401,
+      40402,
+      40404,
+      40407,
+      40412,
+      40413
+    ],
+    "lost": [],
+    "sign_test": 0.0078125
+  },
+  "stable": {
+    "start": "original",
+    "candidate": "adjusted",
+    "gained": [
+      40394,
+      40401,
+      40402,
+      40404,
+      40412
+    ],
+    "lost": [],
+    "sign_test": 0.0625
+  },
+  "scores": {
+    "original": {
+      "episodes": 32,
+      "strict": 24,
+      "unstable": 5,
+      "timing": 32,
+      "contact": 29,
+      "receipt": 32,
+      "total_error_ms": 10640
+    },
+    "adjusted": {
+      "episodes": 32,
+      "strict": 32,
+      "unstable": 0,
+      "timing": 32,
+      "contact": 32,
+      "receipt": 32,
+      "total_error_ms": 2120
+    }
+  }
+}
