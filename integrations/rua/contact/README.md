@@ -68,6 +68,17 @@ python3 -m integrations.rua.case spelling 41600 --development --method opposite 
 
 Omit `--method` to list matching choices when several records share a seed. The part after `/` identifies a continuation. `--development` reads the discovery file for the named study. Reused controls live in their original archive. The per-case verifier checks one trajectory. Use the full study audit to verify split membership, selection and totals.
 
+## Verify a complete comparison
+
+Run the first command with standard Python. It rebuilds the scores for all conditions in the [Maze comparison](../../../results/rua/contact/finish.csv), checks their assigned seeds and prints gains and losses on matched starts. The second runs the recorded programs in the simulator and compares the measured states and camera hashes. Both use the recorded RUA replies, so neither needs a model download.
+
+```bash
+bash scripts/verify-contact.sh audit finish
+RCL_WORKERS=2 bash scripts/verify-contact.sh replay finish
+```
+
+Use the short study name from the [experiment list](../experiments.csv) when its results are available. Before replay, run `bash scripts/setup-sim.sh` for humanoids or `bash scripts/setup-contact.sh` for Fetch and the two-cube tasks. A difference in a render or receipt stops the check. Keep the original archive for diagnosis.
+
 ## Run a development case
 
 Run from the repository root on Linux or WSL with the dependencies described in the [setup guide](../../../docs/CONTACT.md). The setup commands install the physics environments and download the pinned model. The last two commands execute a local simulation. Omit `--execute` to inspect the first reply only.

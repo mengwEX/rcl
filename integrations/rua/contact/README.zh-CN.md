@@ -68,6 +68,17 @@ python3 -m integrations.rua.case spelling 41600 --development --method opposite 
 
 同一种子有多条记录时，省略 `--method` 会列出选项。`/` 后的数字代表分支。`--development` 读取指定实验的开发档案，复用的对照保存在原实验中。单局复现只核对一条轨迹。核对数据划分、选择过程和总分需运行完整的实验审计。
 
+## 复核整组对照
+
+第一条命令只需标准 Python。它从原始记录重新统计[迷宫实验](../../../results/rua/contact/finish.csv)各组得分，核对预留种子，并输出相同起点上新增和丢失的成功案例。第二条命令在仿真中重新执行程序，核对实际状态和相机画面哈希。两者都使用 RUA 当时的原始回复，无需下载模型。
+
+```bash
+bash scripts/verify-contact.sh audit finish
+RCL_WORKERS=2 bash scripts/verify-contact.sh replay finish
+```
+
+可以从[实验清单](../experiments.csv)中选择已有成绩的实验名。回放前，人形任务运行 `bash scripts/setup-sim.sh`，Fetch 和双物块任务运行 `bash scripts/setup-contact.sh`。画面或回执有差异时，检查会中止，请保留原始记录用于排查。
+
 ## 运行一个开发样本
 
 在 Linux 或 WSL 上按[接入说明](../../../docs/CONTACT.zh-CN.md)准备依赖，从仓库根目录运行。前三条命令安装物理仿真环境并下载固定版本的模型。最后两条命令执行本地仿真。去掉 `--execute` 可以只查看第一次回复。
