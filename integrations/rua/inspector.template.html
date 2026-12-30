@@ -111,13 +111,16 @@ const methods={
  travel:["Base travel","机身行走"],gray:["Neutral colors","去色对照"],step:["One destination","单段行走"],
  route:["Named route","多段路线"],exact:["Single-line reminder","单行提醒"],
  refresh:["Refresh active guide","按可用时长更新指引"],focus:["One multi-leg option","只展示一种多段形式"],
+ raw:["Literal route","固定路线"],guard:["Watch for sign changes","检查标志变化"],index:["Show sign colors","显示标志颜色"],
+ visit:["Resolve each visit","逐段查找路标"],steer:["Visit with calibrated steering","逐段查找并补偿转向"],
  terminal:["Simpler final turn","简化最后一轮"],hold:["Explicit final hold","显式到达并保持"],
  card:["Device guide","设备提示"],timed:["Calibrated timing","标定时长"],contact:["Contact calls","接触动作"],
  quote:["Quoted names allowed","允许带引号名称"],sequence:["Pick and place","抓放简写"],
  menu:["Concrete choices","具体动作菜单"],reviewed:["After RUA review","RUA 复盘后"],base:["Original vocabulary","原始动作"]
 };
 const titles={
- push:["Push · Sweep","推箱 · 推扫"], hands:["Push · Hand choice","推箱 · 选手"],
+ push:["Push · Sweep","推箱 · 推扫"], hands:["Push · Hand choice","推箱 · 选择用手"],
+ junction:["Junction · Changing signs","岔路 · 路标变色"],
  maze:["Maze · Base travel","迷宫 · 机身行走"],route:["Maze · Route","迷宫 · 路线"],hold:["Maze · Arrival","迷宫 · 到达保持"],
  finish:["Maze · Active guide","迷宫 · 更新指引"],fetch:["Fetch · Contact","Fetch · 接触"],interaction:["Fetch · Paired language","Fetch · 双语配对"],
  layout:["Push · Order sensitivity","推箱 · 选项顺序"],refined:["Fetch · Review","Fetch · 复盘"],
@@ -130,7 +133,7 @@ const contexts={h1:"H1",h1hand:"H1Hand",pick:["Pick and Place","抓取放置"],p
 const defaults={push:["typed","nominal"],hands:["follow","parked"],maze:["hand","travel"],route:["step","route"],
  hold:["exact","hold"],finish:["terminal","refresh"],fetch:["timed","contact"],interaction:["quote","menu"],table:["base","menu"],
  layout:["parked","reverse"],refined:["menu","reviewed"],workbench:["menu","shortlist"],transfer:["separate","plan"],
- script:["separate","moves"],references:["plan","attributes"]};
+ script:["separate","moves"],references:["plan","attributes"],junction:["raw","visit"]};
 const isTable=k=>["table","workbench","transfer","script","references"].includes(k);
 const kindNames={gain:["Gained","新增成功"],loss:["Lost","退步"],both:["Both passed","均成功"],none:["Both failed","均失败"],excluded:["Already at goal","起点达标"]};
 const signs={gain:"+",loss:"−",both:"✓",none:"·",excluded:"×"};
@@ -164,11 +167,13 @@ function score(id,rows){
  const turns=eligible.flatMap(r=>r[1]);
  const tok=turns.reduce((s,t)=>s+t[4],0);
  $(id+"Stat").replaceChildren(make("strong",win+" / "+n),make("b",pct.toFixed(1)+"%"),
-   make("span",tr("Per case","每回合")+"  "+(turns.length/n).toFixed(1)+tr(" calls"," 次调用")+" · "+(tok/n).toFixed(1)+" tokens"));
+   make("span",n?tr("Per case","每回合")+"  "+(turns.length/n).toFixed(1)+tr(" calls"," 次调用")+" · "+(tok/n).toFixed(1)+" tokens":tr("No eligible case","无有效场景")));
  $(id+"Fill").style.width=pct+"%";
  return pct;
 }
 function criteria(study){
+ if(study==="junction")return tr("One reset per triple. The suffix /0 keeps signs fixed. /1 and /2 redirect the last leg at 12 s. Reach the correct stations at 6, 12 and 18 s, finish 1,000 ticks without wall contact or falls and hold for the last second.",
+  "每个起点对应三局。/0 保持原色，/1 和 /2 在第 12 秒切换末段目标。要求在第 6、12、18 秒到达指定路标，走满 1,000 步，无碰墙或跌倒，最后一秒保持在终点。");
  if(["push","hands","layout"].includes(study))return tr("Strict pass requires an upstream pass, measured contact and no drop. Starts within 50 mm are excluded. Contact in the two-hand study can come from either side.",
   "严格成功要求环境通过、测得接触且箱子未掉落。起点距离目标不足 50 毫米的回合不计入分母。双手实验的接触可来自任一侧。");
  if(["maze","route","hold","finish"].includes(study))return tr("One fixed maze. Visit the markers in order, complete 1,000 ticks, earn at least 1,200 return, avoid walls and falls, and remain within 400 mm of the finish for the last second.",
@@ -214,6 +219,12 @@ function compare(){
 }
 function facts(study,o){
  const yn=x=>x?tr("Yes","是"):tr("No","否");
+ if(study==="junction"){
+  const point=i=>[tr("Start leg","第一站"),tr("Junction","岔路"),tr("West","西"),tr("North","北"),tr("East","东")][i]||tr("Missed","未到站");
+  return [[tr("Requested exit","目标出口"),point(o[2])],[tr("At 18 s","18 秒位置"),point(o[3])],
+   [tr("First two stations","前两站达标"),yn(o[4])],[tr("Held 1 s","保持 1 秒"),yn(o[5])],
+   [tr("Wall ticks","碰墙步数"),o[6]],[tr("Ticks","步数"),o[7]],[tr("Fall","跌倒"),yn(o[8])]];
+ }
  if(["push","hands","layout"].includes(study)){
   const data=[[tr("Contact ticks","接触步数"),o[2]],[tr("Closest","最近距离"),o[3]+" mm"],[tr("Drop","掉落"),yn(o[4])]];
   if(o[5]!=null)data.push([tr("Left / right ticks","左 / 右接触步数"),o[5]+" / "+o[6]]);
@@ -222,7 +233,8 @@ function facts(study,o){
  if(["maze","route","hold","finish"].includes(study))return [[tr("Markers","路标"),o[2]+" / 3"],[tr("Ticks","步数"),o[3]],
   [tr("Wall ticks","碰墙步数"),o[4]],[tr("At finish","终点保持"),o[5]+" ms"],[tr("Return","回报"),o[6]],[tr("Fall","跌倒"),yn(o[7])]];
  if(isTable(study))return [[tr("Stages","步骤"),o[2]+" / "+o[3]],[tr("Stable","稳定物块"),o[4]+" / 2"],
-  [tr("Clear","夹爪退离"),yn(o[5])],[tr("Drop","掉落"),yn(o[6])],[tr("Lift order","抬升顺序"),o[7].join(" → ")||"—"]];
+  [tr("Clear","夹爪退离"),yn(o[5])],[tr("Drop","掉落"),yn(o[6])],[tr("Lift order","抬升顺序"),o[7].join(" → ")||"—"],
+  [tr("Explicit wait","显式等待"),yn(o[8])],[tr("Clean pass with wait","无报错且等待达标"),yn(o[9])]];
  const data=[[tr("Final error","终点误差"),o[2]+" mm"],[tr("Touched","接触"),yn(o[3])],
   [tr("Drop","掉落"),yn(o[7])],[tr("Environment success","环境达标"),yn(o[8])]];
  if(group().context==="pick")data.push([tr("Lifted","抬升"),yn(o[4])],[tr("Held","夹持"),yn(o[5])],[tr("Released","松开"),yn(o[6])]);

@@ -7,10 +7,13 @@ from pathlib import Path
 
 from .contact.calibration import strict as push_pass
 from .navigation.calibration import strict as maze_pass
+from .navigation.junction import exit_index
 from .report import HERE, read, require
+from .tabletop.completion import completion
 
 TABLETOP = ("table", "workbench", "transfer", "script", "references")
-STUDIES = ("push", "hands", "layout", "maze", "route", "hold", "finish", "fetch", "interaction", "refined", *TABLETOP)
+STUDIES = ("push", "hands", "layout", "maze", "route", "hold", "finish", "junction",
+           "fetch", "interaction", "refined", *TABLETOP)
 DEFAULT = HERE/"inspector.html"
 
 
@@ -23,9 +26,14 @@ def result(study, row):
     if study in ("maze", "route", "hold", "finish"):
         return [1, int(maze_pass(o)), max(0, o["reached"]-1), o["ticks"], o["wall_ticks"],
                 o["held_ticks"]*20, round(o["episode_return"], 2), int(o["terminated"])]
+    if study == "junction":
+        s = row["score"]
+        return [1, int(s["strict"]), exit_index(row["seed"], row["variant"]), s["stations"][2],
+                int(s["prefix"]), int(s["held"]), o["wall_ticks"], o["ticks"], int(o["terminated"])]
     if study in TABLETOP:
+        detail = completion(row)
         return [1, int(o["strict"]), o["stages"], o["required"], o["stable"], int(o["clear"]),
-                int(o["dropped"]), o["lifts"]]
+                int(o["dropped"]), o["lifts"], detail["active_wait"], detail["clean_wait"]]
     if study in ("fetch", "interaction", "refined"):
         return [int(o["initial_m"] >= .05), int(o["strict"]), round(o["final_m"]*1000), int(o["touched"]),
                 int(o["lifted"]), int(o["held"]), int(o["released"]), int(o["dropped"]), int(o["success"])]
@@ -63,7 +71,7 @@ def dataset(studies=STUDIES, root=HERE):
             require(method and name, "Unknown operator trace")
             key = (name, lang)
             block = by_key.setdefault(key, dict(study=study, context=name, language=lang, arms={}, seeds={}))
-            seed = r["seed"]
+            seed = f'{r["seed"]}/{r["variant"]}' if study == "junction" else r["seed"]
             available = block["arms"].setdefault(method, {})
             require(seed not in available, "Duplicate episode")
             utterance = block["seeds"].setdefault(seed, code(r["instruction"]))
@@ -85,6 +93,9 @@ def dataset(studies=STUDIES, root=HERE):
                 facts = dict(strict=sum(x[0][1] for x in records.values()),
                              eligible=sum(x[0][0] for x in records.values()), calls=sum(len(x[1]) for x in records.values()),
                              output_tokens=sum(t[4] for x in records.values() for t in x[1]))
+                if study == "junction":
+                    facts["exit"] = sum(x[0][2] == x[0][3] for x in records.values())
+                    facts["resets"] = len({k.split("/")[0] for k in records})
                 require(int(summary.get("n", summary.get("episodes"))) == len(samples) and
                         all(int(summary[k]) == v for k, v in facts.items() if k in summary), "CSV mismatch")
             groups[(study, name, lang)] = block
