@@ -91,7 +91,8 @@ def audit(row, robot, seed, params, enabled, edits, color, *, env=None, pixels=F
                     hashlib.sha256(user.encode()).hexdigest() == t["user_sha256"], "Changed model input")
             replay = Replay(tree, t["result"], host)
             raw = gen["raw"]
-            result = routes.execute(routes.dispatch(raw, tree, slots, enabled, f"rua-{i}"), replay)
+            flow = routes.dispatch(raw, tree, slots, enabled, f"rua-{i}", allow_hold="deadline" in edits)
+            result = routes.execute(flow, replay)
             require(result == t["result"], "Route expansion or preview mismatch")
             history.append(routes.feedback(raw, result))
             slots -= max(1, len(result["legs"]))

@@ -115,6 +115,8 @@ The example below previews a local route through [MCP](../examples/route_client.
 .venv/bin/python -m examples.contact --task maze --seed 11107 --route "Walk to the blue, red and yellow markers in order. Stay at the last until time expires."
 ```
 
+The optional `--route-hold` client additionally offers `body.route_hold(b,c,a)`. Pass `allow_hold=True` to `prepare` only when offering this form. It requests one explicit final `wait_ms(N)` after the last **verified** arrival. `N` is the initial finite deadline minus all travel durations and must fit one ordinary batch of 1–10,000 ms on the device clock. In the 20-second Maze example the preview lists three 6-second movements and a 2-second wait. The client reserves four slots. A failed arrival prevents the wait. Its receipt verifies elapsed time only. The application still has to check whether the robot stayed within the finish radius.
+
 ## Pick and place
 
 An optional `handling` field on a `contact_arm/0.2` tool combines existing operations. Each call occupies a separate batch. For example, after a successful `tool.pick(block)`, reobserve the block, aperture and tool center. If carrying the correct load, `tool.place(goal)` moves to a release point. Use `tool.reach(goal)` to keep holding at a raised goal.

@@ -3,7 +3,8 @@
 import unittest
 from copy import deepcopy
 
-from rcl.adapter import Adapter
+from integrations.rua.navigation import routes
+from rcl.adapter import Adapter, Feedback
 from rcl.compact import COMPACT
 from rcl.language import RCLError
 from rcl.route import prepare
@@ -25,6 +26,9 @@ class Navigator(Mobile):
         return tree
 
     def execute(self, group):
+        if "wait_ms" in group:
+            self.tick += group["wait_ms"]//20
+            return Feedback(group["wait_ms"], ())
         if self.block:
             self.actual = [-0.5, -0.5]
         else:
@@ -61,6 +65,48 @@ class RouteTests(unittest.TestCase):
         self.assertIsNone(self.plan.next_call(self.host.observe(), self.receipts))
         self.assertEqual(self.driver.tick, 720)
         self.assertEqual(len({r["before"] for r in self.receipts}), 3)
+
+    def dispatch(self, slots=4):
+        plan = routes.dispatch("body.route_hold(a,b,c)", self.tree, slots, True, "test", allow_hold=True)
+        return routes.execute(plan, lambda name, args: getattr(self.host, name)(**args))
+
+    def test_explicit_hold_is_a_separate_bounded_dispatch(self):
+        raw = "body.route_hold(a,b,c)"
+        with self.assertRaises(RCLError):
+            prepare(raw, self.tree)
+        with self.assertRaisesRegex(RCLError, "bounded wait"):
+            prepare("body.route_hold(a,b)", self.tree, allow_hold=True)
+        self.assertEqual(self.dispatch(slots=3)["error"]["code"], "BUDGET")
+        self.assertEqual(self.host.observe(), self.tree)
+        plan = prepare(raw, self.tree, allow_hold=True)
+        expected = ["body.go(a)", "body.go(b)", "body.go(c)", "wait_ms(5600)"]
+        self.assertEqual(plan.preview()["legs"], expected)
+        self.assertEqual(plan.preview()["planned_ms"], 20000)
+        result = self.dispatch()
+        self.assertEqual(result["status"], "succeeded")
+        self.assertEqual([l["source"] for l in result["legs"]], expected)
+        self.assertEqual(self.driver.tick, 1000)
+        receipts = [l["receipt"] for l in result["legs"]]
+        self.assertEqual(len(set(r["before"] for r in receipts)), 4)
+        self.assertIsNone(plan.next_call(self.host.observe(), receipts))
+        for field, value in (("elapsed_ms", 4800), ("reports", receipts[0]["reports"]),
+                             ("before", self.tree["snapshot"]), ("status", "failed")):
+            invalid = deepcopy(receipts)
+            invalid[-1][field] = value
+            with self.assertRaises(RCLError):
+                plan.next_call(self.host.observe(), invalid)
+
+    def test_no_hold_on_leg_failure_or_ambiguous_deadlines(self):
+        for remaining in (None, 14400, 24600, 12000):
+            tree = deepcopy(self.tree)
+            tree["scene"]["remaining_ms"] = remaining
+            with self.assertRaises(RCLError):
+                prepare("body.route_hold(a,b,c)", tree, allow_hold=True)
+        self.driver.block = True
+        r = self.dispatch()
+        self.assertEqual(r["status"], "failed")
+        self.assertEqual(len(r["legs"]), 1)
+        self.assertEqual(self.driver.tick, 240)
 
     def test_no_partial_on_invalid_plan(self):
         for raw, code in [("body.route(a)", "ARITY"), ("body.route(a,b,c,a,b)", "BUDGET"),

@@ -115,6 +115,8 @@ bash scripts/setup-contact.sh
 .venv/bin/python -m examples.contact --task maze --seed 11107 --route "Walk to the blue, red and yellow markers in order. Stay at the last until time expires."
 ```
 
+可选客户端参数 `--route-hold` 额外提供 `body.route_hold(b,c,a)`。只有启用这个写法时，才给 `prepare` 传 `allow_hold=True`。这条指令明确要求在**核验最后一次到达**后再执行一次 `wait_ms(N)`。用当前有限时长扣除行走时间得到 `N`，必须在 1 到 10,000 毫秒内并对齐设备时钟。20 秒迷宫的预览列出 3 次各 6 秒的移动和 1 次 2 秒的等待，共占 4 个名额。某段没走到就不会等待。等待回执只证明执行时长，是否保持在终点范围内仍要单独测量。
+
 ## 抓取和放置
 
 `contact_arm/0.2` 的工具节点可选填 `handling`，用已有动作组合出两种简写，每条单独占一批。例如，执行 `tool.pick(block)` 后，重新观察物块、夹爪开口和工具中心。确认夹对了物体，再用 `tool.place(goal)` 搬到放置点并松开。如果需要在空中目标保持夹紧，用 `tool.reach(goal)`。

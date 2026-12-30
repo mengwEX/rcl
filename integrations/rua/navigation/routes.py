@@ -5,7 +5,7 @@ import json
 
 from rcl.compact import COMPACT, catalog
 from rcl.conformance import check_tree
-from rcl.language import RCLError
+from rcl.language import MAX_MS, RCLError
 from rcl.route import MAX_LEGS, prepare
 
 from ..contact.inference import checkpoint, rgb_digest
@@ -21,16 +21,22 @@ A go call finishes its own travel. Use bare lowercase IDs. Wait only after all r
 Every observed arrival is listed below. Each batch returns a fresh observation."""
 ROUTE = """A route lists the letters for multiple visits in order. Write just one body.route call for them.
 Each leg is checked and measured separately. After the last arrival, send the remaining hold in a new turn."""
+HOLD = """For a route followed by a hold until episode end, write one body.route_hold call.
+Pass the letters in visit order as positional arguments separated by commas.
+Each leg is checked separately before starting the next one. The last step waits until the clock runs out.
+For a route without a hold, write one body.route call instead."""
 HINTS = {
     "exact": "Write exactly one line, ending with the closing parenthesis. Never append a wait to a movement.",
     "legend": "Identify the letter inside each requested color, then write those letters in the requested order.",
     "remaining": "When no further whole leg fits, use the offered hold to finish the episode.",
     "ordered": "The IDs in a route are positional arguments separated by commas. Choose the order from the image.",
+    "terminal": "If there is only one available call, output that call exactly once.",
 }
 
 
 def role(routes, edits):
-    return "\n".join([ROLE]+([ROUTE] if routes else [])+[HINTS[k] for k in edits])
+    spec = HOLD if "deadline" in edits else ROUTE
+    return "\n".join([ROLE]+([spec] if routes else [])+[HINTS[k] for k in edits if k != "deadline"])
 
 
 def message(tree, text, history, slots, routes, edits):
@@ -39,26 +45,35 @@ def message(tree, text, history, slots, routes, edits):
     leg = call["ms"]
     capacity = min(slots, MAX_LEGS, s["remaining_ms"]//leg)
     choices = {}
+    if routes and "deadline" in edits:
+        counts = [n for n in range(2, min(capacity, slots-1)+1) if 0 < s["remaining_ms"]-n*leg <= MAX_MS]
+        if counts:
+            choices["body.route_hold(id1,id2,...)"] = dict(effect="walk the listed route and stay until episode end",
+                                                            min_ids=min(counts), max_ids=max(counts), ms_per_id=leg,
+                                                            hold_ms="remaining_ms minus travel time", extra_slots=1)
     if capacity >= 2 and routes:
         choices["body.route(id1,id2,...)"] = dict(effect="walk the listed route", min_ids=2,
                                                    max_ids=capacity, ms_per_id=leg)
     if capacity:
         choices[call["signature"]] = dict(effect="walk to a single marker", ms=leg)
     choices[f'wait_ms({min(10000,s["remaining_ms"])})'] = dict(effect="stay at the current target")
+    if not capacity and "terminal" in edits:
+        return json.dumps(dict(remaining_ms=s["remaining_ms"], slots_left=slots, available_calls=choices),
+                          separators=(",", ":"))
     data = dict(instruction=text, ids=sorted(s["objects"]), body_mm=mm(s["body_origin_m"]),
                 remaining_ms=s["remaining_ms"], slots_left=slots, available_calls=choices,
                 arrived_at=[k for h in history for k in h["arrivals"]], previous=history[-2:])
     return json.dumps(data, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
 
 
-def dispatch(raw, start, slots, routes, request):
+def dispatch(raw, start, slots, routes, request, *, allow_hold=False):
     """Pure client protocol. A connection error must propagate, never advance a plan on a timeout."""
     tree, plan, preview = start, None, None
     legs, receipts = [], []
     if routes and "body.route" in raw:
         try:
-            plan = prepare(raw, tree)
-            if len(plan.refs) > slots:
+            plan = prepare(raw, tree, allow_hold=allow_hold)
+            if len(plan.preview()["legs"]) > slots:
                 raise RCLError("BUDGET", "Route exceeds the remaining dispatch slots")
             preview = plan.preview()
         except RCLError as exc:
@@ -131,7 +146,7 @@ def episode(env, robot, seed, params, agent, routes, edits=(), *, color=True, im
             user = message(tree, text, history, slots, routes, edits)
             generation = agent(system, user, png)
             raw = generation["raw"]
-            result = execute(dispatch(raw, tree, slots, routes, f"rua-{len(turns)}"),
+            result = execute(dispatch(raw, tree, slots, routes, f"rua-{len(turns)}", allow_hold="deadline" in edits),
                              lambda name, args: getattr(host, name)(**args))
             require(host.last_fault is None, "Driver fault")
             history.append(feedback(raw, result))

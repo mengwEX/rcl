@@ -54,8 +54,9 @@ def interface(task, learned=False):
             fetch_trials.feedback, fetch_trials.LIMIT, True)
 
 
-async def operate(client, agent, task, text, *, execute=False, learned=False, out=None, route=False):
-    if route and task != "maze":
+async def operate(client, agent, task, text, *, execute=False, learned=False, out=None, route=False,
+                  route_hold=False):
+    if (route or route_hold) and task != "maze":
         raise ValueError("Route plans require the Maze base driver")
     if out:
         out.mkdir(exist_ok=False, parents=True)
@@ -82,9 +83,9 @@ async def operate(client, agent, task, text, *, execute=False, learned=False, ou
             (out/f"{index:02}.png").write_bytes(png)
         return tree, png
 
-    if route:
+    if route or route_hold:
         from .route_client import operate_route
-        return await operate_route(agent, text, execute, learned, call, observe, log)
+        return await operate_route(agent, text, execute, learned, call, observe, log, hold=route_hold)
     system, view, feedback, limit, stop_repeat = interface(task, learned)
     tree, png = await observe(0)
     turns, history = [], []
@@ -129,6 +130,7 @@ async def main():
     p.add_argument("--out", type=Path, help="New directory for PNG frames and exact protocol events")
     p.add_argument("--learned", action="store_true", help="Use the study's selected interface changes")
     p.add_argument("--route", action="store_true", help="Offer client-side route plans in Maze")
+    p.add_argument("--route-hold", action="store_true", help="Offer explicit arrival and hold plans in Maze")
     p.add_argument("--calibrated", action="store_true", help="Use the device-specific Push candidate")
     p.add_argument("--execute", action="store_true", help="Enable simulation steps. Default is one preflight.")
     args = p.parse_args()
@@ -138,8 +140,10 @@ async def main():
         p.error("--robot selects a humanoid, use a Fetch task alone")
     if args.calibrated and args.task != "push":
         p.error("--calibrated is for humanoid Push")
-    if args.route and args.task != "maze":
+    if (args.route or args.route_hold) and args.task != "maze":
         p.error("--route is for Maze")
+    if args.route_hold and (args.learned or args.route):
+        p.error("--route-hold has its own guide and includes ordinary routes")
     if args.out and args.out.exists():
         p.error("--out must be a new directory")
     with tempfile.TemporaryDirectory() as temp:
@@ -147,7 +151,7 @@ async def main():
         with Inference(args.model) as agent:
             async with Client(server) as client:
                 result = await operate(client, agent, args.task, args.instruction, execute=args.execute,
-                                       learned=args.learned, out=args.out, route=args.route)
+                                       learned=args.learned, out=args.out, route=args.route, route_hold=args.route_hold)
     result["operator"] = checkpoint()
     print(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2))
     if args.out:

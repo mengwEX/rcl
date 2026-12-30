@@ -12,14 +12,14 @@ from rcl.language import RCLError
 from rcl.route import prepare
 
 
-async def preview(call, tree, raw, slots):
+async def preview(call, tree, raw, slots, *, allow_hold=False):
     async def check(source):
         return await call("rcl_check", source=source, snapshot=tree["snapshot"], syntax=COMPACT, preview=True)
     if "body.route" not in raw:
         return await check(raw)
     try:
-        plan = prepare(raw, tree)
-        if len(plan.refs) > slots:
+        plan = prepare(raw, tree, allow_hold=allow_hold)
+        if len(plan.preview()["legs"]) > slots:
             raise RCLError("BUDGET", "Route exceeds the remaining dispatch slots")
     except RCLError as exc:
         return dict(status="rejected", error=exc.detail)
@@ -30,8 +30,10 @@ async def preview(call, tree, raw, slots):
     return item
 
 
-async def operate_route(agent, text, execute, learned, call, observe, log):
+async def operate_route(agent, text, execute, learned, call, observe, log, *, hold=False):
     edits = read_json(ROOT/"route-policy.json")["rules"]["selected"] if learned else []
+    if hold:
+        edits = ["exact", "deadline"]
     system = routes.role(True, edits)
     slots, observation = trials.LIMIT, 0
     turns, history = [], []
@@ -44,10 +46,10 @@ async def operate_route(agent, text, execute, learned, call, observe, log):
         item = dict(generation=reply)
         raw = reply["raw"]
         if not execute:
-            item["check"] = await preview(call, tree, raw, slots)
+            item["check"] = await preview(call, tree, raw, slots, allow_hold=hold)
             turns.append(item)
             break
-        flow = routes.dispatch(raw, tree, slots, True, f"rua-{len(turns)}")
+        flow = routes.dispatch(raw, tree, slots, True, f"rua-{len(turns)}", allow_hold=hold)
         value = stamp = None
         while True:
             try:

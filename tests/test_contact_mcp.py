@@ -100,3 +100,33 @@ class ContactMCPTests(unittest.TestCase):
                     self.assertEqual(len({step["receipt"]["before"] for step in result["legs"]}), 3)
                     self.assertEqual(b["final_scene"]["tick"], 1000)
         asyncio.run(test())
+
+    def test_route_and_hold_is_four_dispatches(self):
+        from mcp import Client
+
+        from examples.contact import operate, parameters
+        from integrations.rua.navigation.trials import registration
+        seed = 11107
+        refs, _, instruction = registration(seed)
+
+        def operator(role, user, png):
+            self.assertIn("body.route_hold", role)
+            self.assertIn("body.route_hold", user)
+            return dict(raw="body.route_hold("+",".join(refs)+")")
+
+        async def test():
+            with tempfile.TemporaryDirectory() as tmp:
+                server = parameters("maze", "h1hand", seed, tmp)
+                async with Client(server) as client:
+                    a = await operate(client, operator, "maze", instruction, route_hold=True)
+                    self.assertEqual(a["final_scene"]["tick"], 0)
+                    self.assertEqual(a["turns"][0]["check"]["planned_ms"], 20000)
+                    self.assertEqual(len(a["turns"][0]["check"]["checks"]), 4)
+                    b = await operate(client, operator, "maze", instruction, route_hold=True, execute=True)
+                    self.assertEqual(len(b["turns"]), 1)
+                    result = b["turns"][0]["result"]
+                    self.assertEqual(result["status"], "succeeded")
+                    self.assertEqual(result["legs"][-1]["source"], "wait_ms(2000)")
+                    self.assertEqual(len({step["receipt"]["before"] for step in result["legs"]}), 4)
+                    self.assertEqual(b["final_scene"]["tick"], 1000)
+        asyncio.run(test())
