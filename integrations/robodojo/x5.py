@@ -69,7 +69,7 @@ class X5:
         linear = np.cross(axes, p-origins)
         return p, rot, np.vstack([linear.T, axes.T])
 
-    def solve(self, arm, q, goal):
+    def solve(self, arm, q, goal, *, rotation_weight=0.12):
         """Damped least squares, warm-started at the measured joint positions."""
         origin = q[:6].copy()
         j = origin.copy()
@@ -80,18 +80,18 @@ class X5:
             residual = np.r_[goal[:3]-position, angle]
             if np.linalg.norm(residual[:3]) < 2e-5 and np.linalg.norm(angle) < 2e-4:
                 break
-            jac[3:] *= 0.12
-            residual[3:] *= 0.12
+            jac[3:] *= rotation_weight
+            residual[3:] *= rotation_weight
             inc = np.linalg.solve(jac.T @ jac + 1e-5*np.eye(6), jac.T @ residual)
             j += inc / max(1, np.max(abs(inc))/0.15)
             j = np.clip(j, self.limits[:6, 0], self.limits[:6, 1])
         # The stock arm declares 5 rad/s. Limit requested motion over one 40 ms interval.
         return origin + np.clip(j-origin, -0.20, 0.20)
 
-    def controls(self, q, goal):
+    def controls(self, q, goal, *, weights=None):
         commands = self.initial(np.column_stack([q[:, :6], goal[:, 7]]))
         for i in range(len(SIDES)):
-            commands[i, :6] = self.solve(i, q[i], goal[i])
+            commands[i, :6] = self.solve(i, q[i], goal[i], rotation_weight=0.12 if weights is None else weights[i])
         return commands
 
     def forward(self, q):

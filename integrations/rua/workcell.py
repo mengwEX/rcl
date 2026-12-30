@@ -115,9 +115,10 @@ class Bench:
 class Driver:
     """Feedback driver. The compiler checks every group, then we check local geometry."""
 
-    def __init__(self, rig, robot):
+    def __init__(self, rig, robot, *, point_weight=0.12):
         self.rig = rig
         self.robot = robot
+        self.point_weight = point_weight
         self.tick = 0
         self.points = {}
         self.trace = [self.rig.joints().tolist()]
@@ -151,7 +152,7 @@ class Driver:
         return tree
 
     def _resolve(self, state, group):
-        """Retain tool orientation and keep each arm in its independent half-space."""
+        """Prefer the starting orientation and keep each arm in its independent half-space."""
         resolved = deepcopy(group)
         for a in resolved.get("do", []):
             if a["op"] == "curl":
@@ -184,9 +185,15 @@ class Driver:
     def execute(self, group):
         start = self.state()
         resolved = self._resolve(start, group)
+        # Only point-only requests may use a different orientation preference.
+        # All holds, relative moves and gripper-only groups keep their old weights.
+        weights = [0.12, 0.12]
+        for a in group.get("do", []):
+            if a["op"] == "reach":
+                weights[SIDES.index(a["target"].split(".")[0])] = self.point_weight
         ticks = 0
         for goal in dual.sample_group(start, resolved, TICK):
-            command = self.robot.controls(self.rig.joints(), np.asarray(as_rows(goal)))
+            command = self.robot.controls(self.rig.joints(), np.asarray(as_rows(goal)), weights=weights)
             self.rig.advance(command)
             self.trace.append(self.rig.joints().tolist())
             self.tick += 1
