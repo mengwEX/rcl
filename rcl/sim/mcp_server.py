@@ -7,7 +7,10 @@ from .backend import ROBOTS, TASKS, supported
 from .robot import Humanoid
 
 INSTRUCTIONS = """You control one MuJoCo episode via RCL humanoid/0.2. Observe first.
-Use only enabled capabilities with durations on the 20ms grid. Chain calls after
+Use only enabled capabilities with durations on the 20ms grid. For compact/0.4,
+read rcl_catalog for this snapshot. Copy complete paths, e.g. left.hand.move_mm(up,80).
+Use newlines for sequences and parallel(a,b) only for simultaneous disjoint actions.
+Set syntax="compact/0.4" on check and run. For the default syntax, chain calls after
 rcl("humanoid/0.2"). Examples: .body.stand(1000ms), .left.hand.move(up,8cm,body,800ms),
 .left.hand.index.curl(60%,2000ms), .left.hand.reach(goal,2000ms),
 .left.hand.reach(40cm,-10cm,1m,world,linear,700ms), or
@@ -15,7 +18,7 @@ rcl("humanoid/0.2"). Examples: .body.stand(1000ms), .left.hand.move(up,8cm,body,
 Parallel calls use .parallel(action,action) with disjoint locks.
 Use .wait(1000ms) to let the active local controller continue. Keep batches
 within 10000ms and the remaining time. Check for errors before running. Observe
-again after a batch. Never replay a relative command with a new ID on timeout.
+again after a batch. Retry on timeout with the exact ID, snapshot, syntax and source.
 The RCL motion result and episode.passed are separate. An interrupted command
 can coincide with a successful task. End when scene.remaining_ms is zero."""
 

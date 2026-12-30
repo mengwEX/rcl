@@ -1,0 +1,113 @@
+# RUA 与 RoboDojo
+
+[English](README.md) · **简体中文** · [RCL](../../README.zh-CN.md) · [Agent 实验](../rua/README.zh-CN.md) · [Agent 适配器](policy/RUA/README.md) · [离线对照实验](PROTOCOL.md)
+
+**目前完成本地接入，尚未申请、上榜或运行正式评测。** 面向 Agent 赛道的候选是 `policy/RUA`。冻结的多模态模型在推理时决定动作并编写 RCL。协议和编译器同样可供传统规划器、学习策略调用。历史目录 `policy/RCL` 是独立的模仿学习对照实验。RUA 不会加载它的权重。
+
+按[官方评测协议](https://robodojo-benchmark.com/leaderboard/protocol?lang=en)，应根据实际决策方式判断赛道。计划按 Agent 的一个种子、四个维度评估，排除 Open。最终资格由组委会认定。任何本地或官方 RoboDojo 布局的运行反馈均不得用于反复调优或挑选版本。语言和控制器的优化使用[独立仿真环境](../rua/PROTOCOL.md)。未来正式申请前须遵循[提交流程](https://robodojo-benchmark.com/doc/usage/robodojo-submission/)。
+
+## Agent 能读取什么
+
+- 唯一的任务语言来自 `extra_info.detailed_instruction`。模型还能读取可用的头部和腕部 RGB、机器人状态、完整动作签名，以及当前环境最近至多四次程序反馈。新回合清空队列与记忆。提示中不含任务名、布局编号、得分、预制答案、示范库、外部服务或其他回合的记录。
+- 所有任务共用一套提示、权重和采样设置。[桥接器](policy/RUA/agent.py)预检整段程序，每次至多返回八个 40 毫秒参考值。下一组开始前重新观测，跟踪误差超限就取消尾部动作。规划时若缺少正式描述或头部图像，会保持当前位置。控制点为 link6，距指尖约 145 毫米。机身 +X 沿世界 +Y。
+- XPolicyLab 接口传送控制参考值。夹爪读数可能是指令开度，即使读数符合参考值也不能断言抓牢。[RCL 驱动契约](../../docs/ADAPTER.zh-CN.md)要求用实测效果生成动作回执。
+
+## 本地检查状态
+
+| 项目 | 依据 |
+| --- | --- |
+| ✅ 版本和安装 | 固定 [RoboDojo](https://github.com/RoboDojo-Benchmark/RoboDojo/tree/c178b386181aba4caeed02c4b64d7df7d8401a38)、[XPolicyLab](https://github.com/XPolicyLab/XPolicyLab/tree/e17e8b0934d193374a1aa16d90c9f0c64ca46d2e) 和[资源版本](https://huggingface.co/datasets/RoboDojo-Benchmark/RoboDojo/tree/7289160159f99f9a65d3dc56921b053e14676326)。安装检查通过 19 项，策略使用独立虚拟环境，跳过 1 项 Conda 名称检查。 |
+| ✅ 通信和推理 | XPolicyLab 批处理调试客户端在编码及原始图像模式下各跑 10 回合、每回合 20 步。它没有正式任务描述，只检验通信与保持行为。[带 RGB 和物理反馈的独立测试](../../results/robodojo/bridge.json)另行检验模型编程和动态批次。[96 条新指令](../../results/rua/addressing.csv)用于检验接口。 |
+| ✅ 生成计划 | [46 个试运行配置](../../results/robodojo/agent-plan.json)，实际打分 0 项。当前版本把 Generalization 展开为 24 个配置，另有 Precision 8 个、Long-Horizon 8 个和 Memory 6 个。 |
+| ⚠️ 原生 RGB 评测 | WSL2、Ubuntu 24.04、12 GB RTX 5070。CUDA 推理和 Isaac Sim 5.1.0.0 的 CPU PhysX 可用。Vulkan 枚举只看到软件渲染器，Kit 无法建立图形设备，相机读不到有效画面。隔离仿真环境还存在 Isaac Lab 和上游安装脚本对 Starlette 的版本要求冲突。参阅 [NVIDIA 关于 WSL 的说明](https://forums.developer.nvidia.com/t/is-it-possible-to-run-isaac-sim-in-wsl2/349609)。 |
+| ❌ 正式申请 | 未联系组委会、未向上游提交 PR、未送审、未提交成绩。当前适配器是实验候选。 |
+
+在安装了 `uv` 和 Git 的 Linux 环境中，从仓库根目录先装独立工作台。Agent 安装脚本会添加 XPolicyLab 和 CUDA 版 PyTorch。只想在 CPU 上重放记录时，先设置 `RCL_TORCH_INDEX=https://download.pytorch.org/whl/cpu` 再安装 Agent。[RUA 文档](../rua/README.zh-CN.md)中的主实验 240 回合回放只需要工作台环境。
+
+```bash
+bash scripts/setup-rua.sh
+bash scripts/setup-dojo.sh --agent
+source .venv-rua/bin/activate
+python -m unittest integrations.robodojo.test_policy -v
+python -m integrations.robodojo.bridge --replay
+python -m integrations.rua.addressing --replay
+bash scripts/run-dojo.sh --dry-run
+```
+
+若要用原模型操控独立工作台，请下载上游权重并使用新的输出路径。加载器只读本地文件。[校验表](policy/RUA/qwen-files.json)固定全部 12 个文件。调试客户端命令见[部署说明](policy/RUA/README.md)。
+
+```bash
+bash .external/RoboDojo/XPolicyLab/policy/RUA/download_checkpoint.sh
+python -m integrations.robodojo.bridge --out runs/fresh-bridge.json
+```
+
+本地原生测评需要已按许可配置好的 [RoboDojo 仿真环境](https://github.com/RoboDojo-Benchmark/RoboDojo)和受支持的原生 Linux RTX 主机。脚本不会自动同意许可、报名或提交结果。`RCL_DOJO` 指向包含完整 RUA 策略文件的官方仓库，`RCL_POLICY_ENV` 为策略环境的绝对路径，`RCL_SIM_ENV` 为仿真 Conda 环境名称，默认 `robodojo`。脚本锁定上述 46 个配置。评测前先冻结系统。
+
+```bash
+bash scripts/run-dojo.sh --probe
+bash scripts/run-dojo.sh --run
+```
+
+`--run` 会先重新探测相机、校验模型，再请求原生本地测评。读不到有空间变化的 RGB 图像就会在任何任务开始前停止。查看 `runs/` 下的新目录，保留全部结果。不使用仿真器隐藏状态代替失效的相机。
+
+## 独立的模仿学习对照
+
+原[实验方案](PROTOCOL.md)和[策略说明](policy/RCL/README.md)用于研究简短的 RCL 程序可以保留多少运动细节。预测器读取 96×72 头部 RGB、仅含当前和过去观测的本体状态与语言特征，输出一个终点和分层的中点修正。另有等参数量的逐帧回归头作对照。两者各 2,177,920 个参数，在同一块 RTX 5070 上使用种子 0、批大小 512 训练 40 轮。[训练记录](../../results/robodojo/training/) · [数据清单](policy/RCL/data_manifest.json)
+
+3,500 条公开示范覆盖 35 项任务，共 1,856,102 帧。每个任务第 00–79 条用于训练，80–89 条用于选择检查点，90–99 条合计 350 条留作最终比较。模型从示范中的真实历史观测预测随后八步指令。每个窗口 320 毫秒、互不重叠。[22,974 个测试窗口](../../results/robodojo/offline/summary.csv)，双臂共 367,584 个采样点。下表误差相对示范**指令**计算。
+
+| 方法 | 平均毫米 | 平均角度 | 平均开度误差，百分点 |
+| --- | ---: | ---: | ---: |
+| 保持最近观测 | 18.472 | 3.987 | 2.978 |
+| 匀速外推 | 12.857 | 2.365 | 2.292 |
+| 逐帧输出 | 4.029 | 0.926 | 0.876 |
+| 分层输出 | 3.996 | 0.928 | 0.881 |
+| 单段直线 | 7.035 | 1.441 | 1.503 |
+| RCL 编译结果 | 4.055 | 0.942 | 0.898 |
+
+[压缩器](policy/RCL/motion.py)在预测的八个时刻中选出最少的同步动作组，并检查双臂每个中间采样。[结果](../../results/robodojo/offline/manifest.json)平均 3.415 组，减少 57.3%，源码字节减少 56.6%。解析实际文本后，相对**预测轨迹**的最大误差向上保留三位小数分别为 1.999 毫米、1.000° 和 2.000 个百分点，超限次数为零。结果支持压缩表示的价值，无法说明精度优于逐帧模型。用示范历史逐窗预测也不能推断闭环任务完成率。
+
+### 真实物理引擎中的动作跟踪
+
+对每条留出示范取[中间的一个窗口](../../results/robodojo/offline/midpoints.jsonl.gz)，在空场景 X5 上从零关节速度开始，每条参考指令步进十次物理。位姿通过要求两臂位置误差均不超过 15 毫米，角误差均不超过 0.1 弧度。全部通过还要求两个夹爪的开度误差都在 8 个百分点内。以下误差均相对下发的指令。
+
+| 独立物理引擎 | 位姿通过 | 全部通过 | 末帧平均毫米 |
+| --- | ---: | ---: | ---: |
+| [MuJoCo](../../results/robodojo/mujoco/summary.json) | 349/350 | 272/350 | 0.406 |
+| [Isaac Sim](../../results/robodojo/isaac/summary.json) | 349/350 | 259/350 | 0.337 |
+
+两边位姿失败的都是第 1894 条示范。所有夹爪失败都集中在 90 个末帧目标超过机械止点达指令量程 8% 以上的窗口。指令量程和物理量程存在差异，详见单独的[标定与控制器实验](../rua/README.zh-CN.md)。这里是空载场景，没有正式布局和任务物体，不能证明任务完成或真机安全。
+
+### 复现检查
+
+第一条命令只需 Python 3.10+。后续使用上面的工作台安装环境。审计会重算加权平均误差、核验检查点选择、合并成对的输入、重编译每个中点程序并对原始反馈重新计分。完整重做所有窗口的预测还需要原始数据和权重。
+
+```bash
+python3 -m integrations.robodojo.audit --offline-only
+.venv-rua/bin/python -m integrations.robodojo.audit --inputs runs/midpoints.jsonl
+.venv-rua/bin/python -m integrations.robodojo.tracking --backend mujoco --inputs runs/midpoints.jsonl --raw .external/rua --dojo .external/rua --out runs/mj
+.venv-rua/bin/python -m integrations.rua.calibration --backend mujoco --raw .external/rua --dojo .external/rua --out runs/sweep.json
+.venv-rua/bin/python -m integrations.rua.pointing --root runs/reach
+.venv-rua/bin/python -m integrations.rua.pointing --settling --root runs/reach
+```
+
+运行无相机 Isaac 实验时，在仓库根目录使用已配置的仿真环境 Python。`RCL_DOJO` 设为包含匹配 `Assets` 和 Isaac Lab 的完整仓库绝对路径。每个进程结束后检查日志中的 `RCL_TRACKING_COMPLETE`、`RCL_SWEEP_COMPLETE` 或 `RCL_POINTING_COMPLETE`。
+
+```bash
+python -m integrations.robodojo.tracking --backend isaac --inputs runs/midpoints.jsonl --raw "$RCL_DOJO" --dojo "$RCL_DOJO" --out runs/isaac
+python -m integrations.rua.calibration --backend isaac --raw "$RCL_DOJO" --dojo "$RCL_DOJO" --out runs/sweep-isaac.json
+python -m integrations.rua.pointing --backend isaac --raw "$RCL_DOJO" --dojo "$RCL_DOJO" --settling --root runs/reach
+```
+
+完整离线推理使用单独环境。[发布页](https://github.com/mengwEX/rcl/releases/tag/v0.4.0)提供本项目训练的小型对照模型及配置、RCL wheel 和实验输入图片。公开示范由准备数据命令另行下载。使用新的输出目录。[策略说明](policy/RCL/README.md)还给出了从头训练的步骤。
+
+```bash
+bash scripts/setup-dojo.sh --control
+source .venv-dojo/bin/activate
+P=.external/RoboDojo/XPolicyLab/policy/RCL
+bash "$P/download_checkpoint.sh" --with-dense
+bash "$P/process_data.sh" RoboDojo study arx_x5 ee 100
+python -m integrations.robodojo.offline --data "$P/data/RoboDojo-study-arx_x5-ee" --model "$P/checkpoints/RoboDojo-rcl1-arx_x5-ee-0" --baseline "$P/checkpoints/RoboDojo-dense-arx_x5-ee-0" --split test --out runs/offline
+```
+
+代码与测量的[来源说明](NOTICE)单独列出。原始视频、仿真软件、机器人几何和第三方模型权重按各自上游项目的方式获取。

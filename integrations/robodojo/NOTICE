@@ -1,6 +1,6 @@
 Robot Control Language integration
 
-The deployment loop and shell launchers in policy/RCL are adapted from the
+The deployment loop and shell launchers in policy/RCL and policy/RUA are adapted from the
 XPolicyLab demo_policy template (Apache License 2.0), XPolicyLab contributors.
 https://github.com/XPolicyLab/XPolicyLab/tree/e17e8b0934d193374a1aa16d90c9f0c64ca46d2e/policy/demo_policy
 
@@ -9,7 +9,7 @@ RoboDojo-Benchmark contributors (Apache License 2.0).
 https://huggingface.co/datasets/RoboDojo-Benchmark/RoboDojo/tree/7289160159f99f9a65d3dc56921b053e14676326
 results/robodojo/initial.jsonl.gz contains a reduced, restructured selection
 of initial joint positions and end-effector observations from the joint and
-EE demonstration exports. Rendered images show the X5 robot. Model weights,
+EE demonstration exports. Rendered images show the X5 robot. The control model weights,
 measurements, receipts, and evaluation tables were generated in this project.
 
 See the repository LICENSE for the Apache License 2.0. Upstream software,

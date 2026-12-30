@@ -2,15 +2,44 @@
 
 [English](README.md) · **简体中文**
 
-**RCL 是一套通用机器人控制语言规范，供 RUA 操作机器人。** RUA 读取机器人的能力树，用一段短脚本描述要移动的部位、目标和时长，再根据实测反馈调整下一步。不同机器人由各自的适配器把同一动作映射到本机的规划器、运动控制器或技能。
+**RCL 是供 RUA 操作机器人的通用控制语言。** RUA 像浏览器 Agent 读取无障碍树一样，先读取机器人的能力树，再用脚本组合动作，根据实测结果决定下一步。各家机器人自行实现轨迹、平衡和电机控制。RCL 与具体模型解耦，首个规格面向人形机器人，也支持单臂和双臂。
 
-首个规格面向人形机器人，另有固定基座机械臂的接入示例。仓库包括参考实现、MCP 工具、MuJoCo 仿真、2,900 个可复现的 HumanoidBench 回合和 ROS 2 离线记录。当前没有真机输出。
+[简写语法](docs/COMPACT.zh-CN.md) · [核心规范](SPEC.zh-CN.md) · [适配新机器人](docs/ADAPTER.zh-CN.md) · [双臂扩展](docs/DUAL-ARM.zh-CN.md) · [RUA 实验](integrations/rua/README.zh-CN.md) · [RoboDojo](integrations/robodojo/README.zh-CN.md) · [Apache-2.0](LICENSE)
 
-[通用语言规范](SPEC.zh-CN.md) · [机器人适配指南](docs/ADAPTER.zh-CN.md) · [RUA 调用示例](examples/rua.py) · [三种配置同步对照](media/transfer.mp4) · [评测报告](docs/EVALUATION.md) · [Apache-2.0](LICENSE)
+## 让机器人站稳、同时抬起双手，再弯曲左手食指
 
-[![手动通过 MCP 操作 H1Hand 推箱子，蓝点为左手控制点，绿色为目标](media/mcp-805.gif)](media/mcp-805.mp4)
+```rclc
+body.stand(2000ms)
+parallel(left.hand.move_mm(up,100),right.hand.move_mm(up,100))
+left.hand.index.curl_pct(70)
+```
 
-**一次真实的协议交互**　上图是 [MCP 操作记录](results/manual/push-805.jsonl) 在 MuJoCo 中的回放。第 805 号种子，第一次推过了头，读回箱子位置后绕到另一侧推回。4 批脚本、4.88 秒仿真时间，箱子距目标从 13.06 cm 缩至 4.84 cm，得分 966.55，过关线 700。环境在首次入圈时结束，末条手部轨迹被中断。一次任务成功可以包含动作失败。
+选择 `syntax="compact/0.4"`，把[这三行](examples/sim/gesture.rclc)作为一批提交。`move_mm` 用毫米，`curl_pct` 按校准行程指定闭合百分比。换行串行，`parallel` 同时开始。省略时长时，宿主按设备能力补全。H1Hand 用 3.6 秒，G1 的手指需要更久，整批用 4.8 秒。H1 缺少独立手指，预检返回 `NO_TARGET`，没有执行任何动作。
+
+## 让模型实际写 RCL
+
+[![模型通过 RCL 操控两台 X5 追踪移动后的蓝色检测点](media/rua.gif)](media/rua.mp4)
+
+[30 秒回放](media/rua.mp4)同时显示原始程序、仿真画面和实测误差，包含失败案例。在独立的 MuJoCo 工作台中，固定 Qwen3-VL-4B-Instruct，给三种接口相同的 80 个场景、初始图像和指令。每个场景最多生成三次。
+
+| 给模型看的接口 | 首轮完成 | 最终完成 | 平均输出 token / 回合 |
+| --- | ---: | ---: | ---: |
+| 标准语法和完整示例 | 40/80 | 61/80 | 104.68 |
+| 简写 | 37/80 | 61/80 | 42.81 |
+| 简写加 `offset_mm` 签名与示例 | 55/80 | **78/80** | **30.03** |
+
+简写先降低了生成成本。加入 `left.tool.offset_mm(a,5,-20,15)` 这样的调用后，宿主根据当前快照中的命名点计算目标，减少模型手算坐标的错误。偏移任务从 2/20 提高到 18/20。整体新增通过 17 个，回退 0 个，平均输出 token 减少 71.3%。实验同时改变了语法说明、动作目录和示例。任务限于空载指向和夹爪开合，未测试抓取或真机。
+
+[RUA 实验报告](integrations/rua/README.zh-CN.md)解释如何从失败中改进语法、用新场景验证、保留回退案例。RUA 由模型在推理时选择动作，按 [RoboDojo Agent 方向](integrations/robodojo/README.zh-CN.md)接入。所有改进使用独立仿真。WSL 的 Isaac Sim 相机没有可用的 RTX 渲染，尚无 RoboDojo 正式成绩。
+
+在仓库根目录，前两条命令仅用 Python 3.10+ 即可检查记录。后两条用 uv 安装独立环境，在 CPU 上重放 240 个回合，无需下载大模型。
+
+```bash
+python3 -m integrations.rua.report
+python3 -m integrations.rua.regression
+bash scripts/setup-rua.sh
+.venv-rua/bin/python -m integrations.rua.replay
+```
 
 ## RUA 如何控制机器人
 
@@ -22,7 +51,7 @@
 | 批量操作 | 点号串行，`parallel` 并行，`wait` 让本地控制器继续运行 |
 | 检查页面变化 | `check` 预检整批，`run` 回报目标、实测值、误差、动作状态与任务得分 |
 
-下面这批动作可在 H1Hand 和 G1 的 Stand 环境运行。先稳住身体，同时抬起双手，再弯曲左手食指。
+下面是标准写法，显式指定每个时长。手指动作用 2 秒，整批在 H1Hand 和 G1 的 Stand 环境都用 4.8 秒。
 
 ```rcl
 rcl("humanoid/0.2")
@@ -47,6 +76,7 @@ rcl("humanoid/0.2").left.hand.reach(goal, 10000ms)
 例如，下面的[机械臂脚本](examples/arm.rcl)先抬高工具中心点 5 cm，再移到场景目标，最后把夹爪闭合至 60%。两套[内存驱动](examples/arm.py)分别用毫米和编码器计数，坐标轴顺序也不同。用 Python 3.10+ 在仓库根目录直接试用，无需安装仿真依赖。
 
 ```bash
+python3 -m examples.arm check examples/arm.rclc --syntax compact/0.4 --preview
 python3 -m examples.arm run examples/arm.rcl --model mm
 python3 -m examples.arm run examples/arm.rcl --model counts
 ```
@@ -67,11 +97,25 @@ python -m benchmarks.replay --manual results/manual/push-805.jsonl
 python -m examples.mcp_operator --task push --seed 805
 ```
 
-最后一条启动交互式 MCP 客户端，每行输入一个完整程序，Ctrl+D 退出。让 RUA 接管时，可用 `python -m rcl.sim.mcp_server --task push --seed 805` 作为 stdio 服务。每个进程维护一个回合，工具为 `rcl_observe`、`rcl_check`、`rcl_run`。
+最后一条启动交互式 MCP 客户端，每行输入一个完整程序，Ctrl+D 退出。让 RUA 接管时，可用 `python -m rcl.sim.mcp_server --task push --seed 805` 作为 stdio 服务。每个进程维护一个回合。`rcl_observe` 和 `rcl_catalog` 返回快照与可用签名，`rcl_check` 预检整批，`rcl_compare` 比对两份程序，`rcl_run` 执行并返回实测结果。
+
+下面先通过 MCP 检查机械臂的位置、闭合度与重复请求，再运行开头的人形程序并重放。每次记录用新的日志路径。`--preview` 让客户端在执行前打印计划，若只做预检请用 `python -m rcl.sim check`。
+
+```bash
+python -m examples.compact --model counts
+python -m examples.mcp_operator --task stand --program examples/sim/gesture.rclc --syntax compact/0.4 --preview --log runs/gesture.jsonl
+python -m benchmarks.replay --manual runs/gesture.jsonl
+```
 
 安装后运行 `python -m examples.rua` 或 `python -m examples.rua --arm`，同一个示例客户端会从树里找出可执行 `reach` 的部位。参见 [MCP 配置](docs/ADAPTER.zh-CN.md#3-供-rua-操作)和[仿真复现说明](docs/SIMULATION.md)。
 
 只试语言可以跳过仿真安装。Python 3.10+ 在项目根目录运行 `python3 -m rcl tree` 与 `python3 -m rcl run examples/greet.rcl`。这两个命令使用 [0.1 MockRobot](docs/MOCK.md)，只验证协议。运行测试用 `python3 -m unittest discover -v`。
+
+## 通过 MCP 操作人形机器人
+
+[![手动通过 MCP 操作 H1Hand 推箱子，蓝点为左手控制点，绿色为目标](media/mcp-805.gif)](media/mcp-805.mp4)
+
+**一次真实的协议交互**　上图是 [MCP 操作记录](results/manual/push-805.jsonl) 在 MuJoCo 中的回放。第 805 号种子，第一次推过了头，读回箱子位置后绕到另一侧推回。4 批脚本、4.88 秒仿真时间，箱子距目标从 13.06 cm 缩至 4.84 cm，得分 966.55，过关线 700。环境在首次入圈时结束，末条手部轨迹被中断。一次任务成功可以包含动作失败。
 
 ## 同一段源码在不同机型上表现怎样
 
@@ -85,7 +129,7 @@ python -m examples.mcp_operator --task push --seed 805
 
 [四指脚本](examples/sim/fingers.rcl) 在 H1Hand 和 G1 各通过 100/100 回合。普通 H1 因缺少独立手指，在整批开始前返回 `NO_TARGET`。G1 目前仅支持 Stand。查看[手部位移](results/portable/summary.csv)和[手指闭合度](results/fingers/summary.csv)统计。
 
-## 哪些改动有用
+## 固定规划器的 2,900 个人形仿真回合
 
 在同一台 H1 的两种末端配置上各测了三项任务。下表是带灵巧手的 H1Hand，每种方法均为同一组 100 个种子的配对实验。
 

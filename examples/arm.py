@@ -120,6 +120,7 @@ def main():
 
         server_for(host, name="RCL bench arm", instructions=(
             'In-memory arm/0.2 session. Observe first. Try rcl("arm/0.2").tool.reach(goal,800ms). '
+            'For tool.reach(goal), read rcl_catalog and set syntax="compact/0.4" on check and run. '
             'Check actions against the returned tree. Read the measured result after every run.'
         )).run(transport="stdio")
         return 0

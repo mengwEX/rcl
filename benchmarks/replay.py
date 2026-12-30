@@ -134,7 +134,7 @@ def from_mcp(path):
         if not (args["snapshot"] == reply["before"] == snapshot and
                 args["request_id"] == reply["request_id"]):
             raise ValueError("MCP log contains a session gap")
-        batches.append(dict(source=args["source"], result=reply))
+        batches.append(dict(source=args["source"], syntax=args.get("syntax", "rcl"), result=reply))
         snapshot = reply["after"]
     if not batches:
         raise ValueError("No rcl_run in log")
@@ -151,7 +151,8 @@ def compare(sim, record, sink=None):
         source, archived = batch["source"], batch["result"]
         if sink:
             sink.text("source", source, sim)
-        reply = sim.run(archived["request_id"], sim.observe()["snapshot"], source)
+        reply = sim.run(archived["request_id"], sim.observe()["snapshot"], source,
+                        syntax=batch.get("syntax", "rcl"))
         if sink:
             sink.text("receipt", json.dumps(reply, allow_nan=False), sim)
         # Snapshot tokens are intentionally unique to the new session.

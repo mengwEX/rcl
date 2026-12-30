@@ -228,3 +228,28 @@ class PhysicsTests(unittest.TestCase):
             self.assertEqual(rows[0]["result"], rows[2]["result"])
             self.assertEqual(rows[-2]["tool"], "rcl_run")
             self.assertEqual(replay(from_mcp(path))["ticks"], 50)
+
+    @unittest.skipUnless(importlib.util.find_spec("mcp"), "Optional dependency: mcp")
+    def test_compact_file_is_one_mcp_batch(self):
+        from benchmarks.replay import from_mcp, replay
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "record.jsonl"
+            program = Path(folder) / "gesture.rclc"
+            raw = (ROOT / "examples/sim/gesture.rclc").read_text().replace("\n", "\r\n")
+            program.write_bytes(raw.encode())
+            process = subprocess.run(
+                [sys.executable, "-m", "examples.mcp_operator", "--task", "stand",
+                 "--program", str(program), "--syntax", "compact/0.4", "--preview", "--log", str(path)],
+                cwd=ROOT, capture_output=True, text=True, timeout=90,
+            )
+            self.assertEqual(process.returncode, 0, process.stderr)
+            rows = [json.loads(line) for line in path.read_text().splitlines()]
+            self.assertEqual([row["tool"] for row in rows],
+                             ["rcl_observe", "rcl_catalog", "rcl_check", "rcl_run", "rcl_observe"])
+            self.assertEqual(rows[2]["result"]["planned_ms"], 3600)
+            self.assertIn("preview", rows[2]["result"])
+            record = from_mcp(path)
+            self.assertEqual(record["batches"][0]["source"], raw)
+            self.assertEqual(record["batches"][0]["syntax"], "compact/0.4")
+            self.assertEqual(replay(record)["ticks"], 180)

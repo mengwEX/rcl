@@ -1,0 +1,113 @@
+# RUA and RoboDojo
+
+**English** · [简体中文](README.zh-CN.md) · [RCL](../../README.md) · [Agent experiments](../rua/README.md) · [Agent adapter](policy/RUA/README.md) · [Offline control](PROTOCOL.md)
+
+**Local integration only. No application, leaderboard score or official run.** The Agent candidate is `policy/RUA`. A frozen multimodal model chooses the actions and writes RCL programs at inference time. The protocol and compiler can also carry actions from a classical planner or a learned policy. The old `policy/RCL` directory is the separate imitation-learning control. RUA never loads its weights.
+
+Under the [evaluation protocol](https://robodojo-benchmark.com/leaderboard/protocol?lang=en), classification follows the actual decision process. Our proposed Agent evaluation uses one seed and four dimensions, excluding Open. The organizers decide eligibility. Never use feedback from a local or official benchmark layout for iterative improvement or version selection. We use [independent simulation fixtures](../rua/PROTOCOL.md) for language and controller development. Follow the [official submission procedure](https://robodojo-benchmark.com/doc/usage/robodojo-submission/) before any future submission.
+
+## What the Agent receives
+
+- The only task language comes from `extra_info.detailed_instruction`. The model also gets available head/wrist RGB, measured state, qualified action signatures and up to four recent program results in that environment. New episodes clear the queues and memory. No task names, layout IDs, scores, precomputed answers, demonstration library, external services or shared episode history enter the prompt.
+- The same prompt, weights and sampling settings operate every environment. [The bridge](policy/RUA/agent.py) preflights the whole program and returns up to eight 40 ms references at a time. It reobserves before the next group and cancels the tail after a missed reference. Missing instruction or head RGB at planning time produces a hold. The reference point is link6, roughly 145 mm behind the fingertips. Body +X points along world +Y.
+- The XPolicyLab interface carries reference commands. Its aperture field can represent a requested opening. A successful reference check alone cannot establish a grasp. The [RCL driver contract](../../docs/ADAPTER.md) requires measured effects for a motion receipt.
+
+## Local checks
+
+| Check | Evidence |
+| --- | --- |
+| ✅ Pinned checkout and installation | [RoboDojo](https://github.com/RoboDojo-Benchmark/RoboDojo/tree/c178b386181aba4caeed02c4b64d7df7d8401a38), [XPolicyLab](https://github.com/XPolicyLab/XPolicyLab/tree/e17e8b0934d193374a1aa16d90c9f0c64ca46d2e), [public assets](https://huggingface.co/datasets/RoboDojo-Benchmark/RoboDojo/tree/7289160159f99f9a65d3dc56921b053e14676326). 19 install checks passed, one Conda-name check skipped for the policy virtual environment. |
+| ✅ Protocol and inference | XPolicyLab debug client ran encoded and raw batch transport, ten 20-step episodes per encoding. It lacks the official description and exercises hold behavior. [Real independent RGB and physical feedback](../../results/robodojo/bridge.json) tested program generation and masked batches. [96 paired cases](../../results/rua/addressing.csv) test generalization of the interface. |
+| ✅ Schedule generation | [46 dry runs](../../results/robodojo/agent-plan.json), zero scored tasks. The checkout expands Generalization to 24 configurations, plus Precision 8, Long-Horizon 8 and Memory 6. |
+| ⚠️ Native RGB evaluation | WSL2, Ubuntu 24.04, 12 GB RTX 5070. CUDA inference and CPU PhysX worked with Isaac Sim 5.1.0.0. The Vulkan device list had only a software renderer. Kit failed to create the graphics device and the camera returned no valid frame. The isolated simulator stack also has conflicting Starlette pins from Isaac Lab and the upstream setup. See [NVIDIA's WSL note](https://forums.developer.nvidia.com/t/is-it-possible-to-run-isaac-sim-in-wsl2/349609). |
+| ❌ Official submission | No organizer consultation, upstream PR, official verification or upload. The current adapter is an experimental candidate. |
+
+From a Linux checkout with `uv` and Git, install the independent workcell first. The Agent setup adds XPolicyLab and CUDA PyTorch. For CPU-only recorded playback choose `RCL_TORCH_INDEX=https://download.pytorch.org/whl/cpu` before the Agent setup. The geometry-only installation in [the RUA guide](../rua/README.md) is sufficient for the main 240-episode replay.
+
+```bash
+bash scripts/setup-rua.sh
+bash scripts/setup-dojo.sh --agent
+source .venv-rua/bin/activate
+python -m unittest integrations.robodojo.test_policy -v
+python -m integrations.robodojo.bridge --replay
+python -m integrations.rua.addressing --replay
+bash scripts/run-dojo.sh --dry-run
+```
+
+To run the independent workcell with the original model, install the upstream weights and use a new output path. The model loader is local-only. [File hashes](policy/RUA/qwen-files.json) pin all twelve files. For debug client commands, see the [deployment README](policy/RUA/README.md).
+
+```bash
+bash .external/RoboDojo/XPolicyLab/policy/RUA/download_checkpoint.sh
+python -m integrations.robodojo.bridge --out runs/fresh-bridge.json
+```
+
+Use a separately licensed, working [RoboDojo simulator installation](https://github.com/RoboDojo-Benchmark/RoboDojo) on a supported native Linux RTX host for native local evaluation. The scripts never accept a license, register a team or submit results. `RCL_DOJO` selects the checkout with the materialized RUA policy, `RCL_POLICY_ENV` the absolute policy environment, and `RCL_SIM_ENV` the simulator Conda name (default `robodojo`). The current script is pinned to the 46 configurations above. Freeze the system first.
+
+```bash
+bash scripts/run-dojo.sh --probe
+bash scripts/run-dojo.sh --run
+```
+
+`--run` repeats the independent camera probe, verifies the checkpoint and requests native evaluation. The script stops before any benchmark episode if it cannot read a spatially varying RGB image. Inspect the new directory under `runs/`. Retain every outcome. No fallback replaces a missing camera with privileged state.
+
+## Separate imitation control
+
+The original [experiment plan](PROTOCOL.md) and [policy documentation](policy/RCL/README.md) describe the control. It tests how much detail a short RCL program can preserve. The motion predictor uses 96×72 head RGB, causal proprioception and language features. It outputs one endpoint and hierarchical midpoint corrections. An equal-parameter network with a dense output head supplies a comparison. Each had 2,177,920 parameters and trained for 40 epochs on one RTX 5070 with seed 0 and batch size 512. [Training logs](../../results/robodojo/training/) · [Data manifest](policy/RCL/data_manifest.json)
+
+The 3,500 public demonstrations span 35 tasks and 1,856,102 frames. Per task, episodes 00–79 trained the model, 80–89 selected the checkpoint, and 90–99 provided 350 held-out episodes. On each non-overlapping 320 ms window the policy sees the recorded history, then predicts eight commands. [22,974 test windows](../../results/robodojo/offline/summary.csv), both arms, 367,584 arm samples. All errors refer to recorded **commands**.
+
+| Method | Mean mm | Mean ° | Mean opening error, percentage points |
+| --- | ---: | ---: | ---: |
+| Hold last observation | 18.472 | 3.987 | 2.978 |
+| Constant velocity | 12.857 | 2.365 | 2.292 |
+| Dense output | 4.029 | 0.926 | 0.876 |
+| Hierarchical output | 3.996 | 0.928 | 0.881 |
+| One straight segment | 7.035 | 1.441 | 1.503 |
+| Compiled RCL | 4.055 | 0.942 | 0.898 |
+
+The [compressor](policy/RCL/motion.py) minimizes the number of synchronized groups over the predicted 8-tick path. It tests every intermediate sample for both tools. The [result](../../results/robodojo/offline/manifest.json) used 3.415 groups on average, a 57.3% reduction. Text bytes fell by 56.6%. Maximum deviations from the **predicted** samples after compiling the actual source were 1.999 mm, 1.000° and 2.000 percentage points rounded up, with zero threshold violations. This supports compact representation. The comparison with the dense head establishes no accuracy advantage. Teacher-forced predictions do not measure closed-loop success.
+
+### Physical control check
+
+One [midpoint program](../../results/robodojo/offline/midpoints.jsonl.gz) per held-out episode, on an empty X5 rig, zero initial velocity, 10 physics steps per reference. Two measured positions within 15 mm and angles within 0.1 rad are required. Full pass adds a maximum opening error of 8 percentage points on both grippers. Distances below are relative to the issued command.
+
+| Independent physics | Pose passed | Full passed | Final mean mm |
+| --- | ---: | ---: | ---: |
+| [MuJoCo](../../results/robodojo/mujoco/summary.json) | 349/350 | 272/350 | 0.406 |
+| [Isaac Sim](../../results/robodojo/isaac/summary.json) | 349/350 | 259/350 | 0.337 |
+
+Both missed the pose from episode 1894. All gripper misses fell among the 90 windows whose final command exceeded the physical stop by more than 8 percentage points of command range. The command and physical ranges differ. See the separate [calibration and controller experiments](../rua/README.md). The rig is unloaded, without task objects or official layouts. This test cannot demonstrate task completion or real-world safety.
+
+### Reproduce the checks
+
+The first command uses only Python 3.10+. The rest require the geometry-only setup above. The audit recomputes weighted mean errors, verifies checkpoint selection, merges matching input records, recompiles every midpoint and rescores the raw feedback. It cannot recreate all window predictions without the original data and weights.
+
+```bash
+python3 -m integrations.robodojo.audit --offline-only
+.venv-rua/bin/python -m integrations.robodojo.audit --inputs runs/midpoints.jsonl
+.venv-rua/bin/python -m integrations.robodojo.tracking --backend mujoco --inputs runs/midpoints.jsonl --raw .external/rua --dojo .external/rua --out runs/mj
+.venv-rua/bin/python -m integrations.rua.calibration --backend mujoco --raw .external/rua --dojo .external/rua --out runs/sweep.json
+.venv-rua/bin/python -m integrations.rua.pointing --root runs/reach
+.venv-rua/bin/python -m integrations.rua.pointing --settling --root runs/reach
+```
+
+For camera-free Isaac use a configured simulator Python from the repository root. Set `RCL_DOJO` to the absolute full checkout with the matching `Assets` directory and Isaac Lab. Confirm the `RCL_TRACKING_COMPLETE`, `RCL_SWEEP_COMPLETE` or `RCL_POINTING_COMPLETE` marker after each process.
+
+```bash
+python -m integrations.robodojo.tracking --backend isaac --inputs runs/midpoints.jsonl --raw "$RCL_DOJO" --dojo "$RCL_DOJO" --out runs/isaac
+python -m integrations.rua.calibration --backend isaac --raw "$RCL_DOJO" --dojo "$RCL_DOJO" --out runs/sweep-isaac.json
+python -m integrations.rua.pointing --backend isaac --raw "$RCL_DOJO" --dojo "$RCL_DOJO" --settling --root runs/reach
+```
+
+For complete offline inference use a separate environment. The [release](https://github.com/mengwEX/rcl/releases/tag/v0.4.0) contains only our small control checkpoints and configurations, the RCL wheel and recorded study images. Data preparation downloads public demonstration files separately. Use new output directories. The [policy guide](policy/RCL/README.md) also documents training from scratch.
+
+```bash
+bash scripts/setup-dojo.sh --control
+source .venv-dojo/bin/activate
+P=.external/RoboDojo/XPolicyLab/policy/RCL
+bash "$P/download_checkpoint.sh" --with-dense
+bash "$P/process_data.sh" RoboDojo study arx_x5 ee 100
+python -m integrations.robodojo.offline --data "$P/data/RoboDojo-study-arx_x5-ee" --model "$P/checkpoints/RoboDojo-rcl1-arx_x5-ee-0" --baseline "$P/checkpoints/RoboDojo-dense-arx_x5-ee-0" --split test --out runs/offline
+```
+
+The software and measurements have separate [attribution notes](NOTICE). Raw video, simulator software, geometry and third-party model weights are obtained from their respective upstream projects.

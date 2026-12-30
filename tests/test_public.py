@@ -16,6 +16,7 @@ class PublicTests(unittest.TestCase):
     def test_local_references(self):
         docs = list(ROOT.glob("*.md")) + list((ROOT / "docs").glob("*.md"))
         docs.extend((ROOT / "benchmarks").glob("*.md"))
+        docs.extend((ROOT / "integrations").rglob("*.md"))
         for page in docs:
             for ref in re.findall(r"\]\(([^\s()]+)\)", page.read_text(encoding="utf-8")):
                 if ref.startswith(("https://", "http://", "#", "mailto:")):
@@ -27,6 +28,17 @@ class PublicTests(unittest.TestCase):
     def test_guide_code_in_both_languages(self):
         for kind in ("rcl", "json", "bash", "python"):
             self.assertEqual(blocks("docs/ADAPTER.md", kind), blocks("docs/ADAPTER.zh-CN.md", kind))
+        for kind in ("rclc", "ebnf", "bash"):
+            self.assertEqual(blocks("docs/COMPACT.md", kind), blocks("docs/COMPACT.zh-CN.md", kind))
+        self.assertEqual(blocks("docs/COMPACT.md", "rclc"),
+                         [(ROOT/name).read_text().strip() for name in ("examples/sim/gesture.rclc", "examples/arm.rclc")])
+        self.assertEqual(blocks("README.md", "rclc"), blocks("README.zh-CN.md", "rclc"))
+        self.assertEqual(blocks("README.md", "rclc"), [(ROOT/"examples/sim/gesture.rclc").read_text().strip()])
+        for site in ("rua", "robodojo"):
+            prefix = f"integrations/{site}/README"
+            for kind in ("rcl", "rclc", "bash", "python"):
+                with self.subTest(guide=site, kind=kind):
+                    self.assertEqual(blocks(prefix+".md", kind), blocks(prefix+".zh-CN.md", kind))
 
     @unittest.skipUnless(Draft202012Validator, "Optional dependency: jsonschema")
     def test_receipt_envelope(self):

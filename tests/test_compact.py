@@ -152,11 +152,14 @@ class CompactTests(unittest.TestCase):
         except ImportError:
             self.skipTest("Optional simulator dependencies")
         batch = dict(snapshot=self.snap, source=CALLS, syntax=COMPACT)
-        messages = [dict(method="catalog"), dict(method="check", **batch),
+        messages = [dict(method="catalog"), dict(method="check", preview=True, **batch),
+                    dict(method="compare", reference=CANONICAL, reference_syntax="rcl", **batch),
                     dict(method="run", request_id="pair", **batch)]
         out = io.StringIO()
         serve(self.host, io.StringIO("\n".join(map(json.dumps, messages))), out)
-        described, checked, run = map(json.loads, out.getvalue().splitlines())
+        described, checked, comparison, run = map(json.loads, out.getvalue().splitlines())
         self.assertEqual(described["snapshot"], self.snap)
         self.assertEqual(checked["canonical"], CANONICAL)
+        self.assertEqual(checked["preview"][-1]["start_ms"], 800)
+        self.assertEqual(comparison["status"], "match")
         self.assertEqual(run["status"], "succeeded")

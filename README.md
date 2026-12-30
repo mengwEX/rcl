@@ -2,15 +2,44 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-**RCL is a general-purpose robot control language specification for RUA.** RUA reads a robot's capability tree, writes a short program and checks what actually moved. Each robot implements the advertised actions with its own planner, controller or skill.
+**RCL is a general-purpose robot control language for RUA.** An agent reads a capability tree much like a browser accessibility tree. It writes a short program, checks what moved and decides what to do next. Each robot implements trajectory planning, balance and motor control locally. RCL works with different models and planners. The first profile targets humanoids, with additional profiles for single and dual arms.
 
-The first profile targets humanoids, with a second profile for fixed-base arms. This repository includes a reference interpreter, MCP tools, a MuJoCo adapter, 2,900 replayable HumanoidBench episodes and an offline ROS 2 recording. The reference implementations run in simulation only.
+[Compact syntax](docs/COMPACT.md) · [Core specification](SPEC.md) · [Implement a robot](docs/ADAPTER.md) · [Dual arms](docs/DUAL-ARM.md) · [RUA experiments](integrations/rua/README.md) · [RoboDojo](integrations/robodojo/README.md) · [Apache-2.0](LICENSE)
 
-[Language specification](SPEC.md) · [Adapter guide](docs/ADAPTER.md) · [RUA client](examples/rua.py) · [Transfer video](media/transfer.mp4) · [Evaluation](docs/EVALUATION.md) · [Apache-2.0](LICENSE)
+## Stand, raise both hands together and curl the left index finger
 
-[![H1Hand pushing a box. Blue marks the tracked hand site and green marks the target.](media/mcp-805.gif)](media/mcp-805.mp4)
+```rclc
+body.stand(2000ms)
+parallel(left.hand.move_mm(up,100),right.hand.move_mm(up,100))
+left.hand.index.curl_pct(70)
+```
 
-**A complete MCP session.** In this [recorded run](results/manual/push-805.jsonl) on seed 805, the first push overshot. After inspecting the new box position, the operator moved around it and pushed back. Four batches took 4.88 simulated seconds. The box went from 13.06 cm to 4.84 cm from the goal. The episode scored 966.55 against a pass threshold of 700. Entering the goal ended the episode and interrupted the last hand motion.
+Send [these three lines](examples/sim/gesture.rclc) as one batch with `syntax="compact/0.4"`. `move_mm` uses millimetres and `curl_pct` sets a percentage of calibrated travel. Newlines run groups in sequence. `parallel` starts its members together. The host fills in omitted durations from the device's capabilities. H1Hand takes 3.6 seconds. G1 needs longer for its fingers and finishes in 4.8 seconds. A fingerless H1 rejects the whole batch with `NO_TARGET` before moving.
+
+## What happens when a model writes RCL?
+
+[![RUA directing two X5 arms to track the blue inspection point after it moves](media/rua.gif)](media/rua.mp4)
+
+The [30-second replay](media/rua.mp4) shows the model's source, simulated motion and measured errors, including a failure. A frozen Qwen3-VL-4B-Instruct tried three interfaces on the same 80 independent MuJoCo scenes, initial images and instructions. Each episode allowed up to three generations.
+
+| Interface shown to the model | First-turn passes | Final passes | Mean output tokens per episode |
+| --- | ---: | ---: | ---: |
+| Standard RCL with complete examples | 40/80 | 61/80 | 104.68 |
+| Compact | 37/80 | 61/80 | 42.81 |
+| Compact with `offset_mm` signature and example | 55/80 | **78/80** | **30.03** |
+
+Shorter syntax reduced generation cost. A call such as `left.tool.offset_mm(a,5,-20,15)` lets the host compute the target from a named point in the current snapshot. This reduced coordinate errors. Offset tasks improved from 2/20 to 18/20. Overall, 17 scenes gained a pass, none lost one and output tokens fell 71.3%. The interface changes included syntax guidance, signatures and examples. The tasks covered unloaded pointing and gripper closure. Grasping and physical hardware remain untested.
+
+The [operator report](integrations/rua/README.md) shows how we use failures to improve RCL, test on new scenes and retain regressions. RUA selects actions at inference time in our [RoboDojo Agent integration](integrations/robodojo/README.md). All design iterations use independent simulations. Isaac Sim lacked an RTX camera renderer on this WSL host. There is no official RoboDojo score.
+
+From the project root, the first two commands check the records with Python 3.10+ alone. The last two use uv to install a separate environment and replay all 240 episodes on CPU without downloading model weights.
+
+```bash
+python3 -m integrations.rua.report
+python3 -m integrations.rua.regression
+bash scripts/setup-rua.sh
+.venv-rua/bin/python -m integrations.rua.replay
+```
 
 ## How RUA operates a robot
 
@@ -22,7 +51,7 @@ The first profile targets humanoids, with a second profile for fixed-base arms. 
 | Batch operations | Chain calls in sequence, use `parallel` for independent actions and `wait` to continue local control |
 | Inspect the result | `check` preflights the batch. `run` returns goals, measurements, errors, motion status and an optional episode score |
 
-On H1Hand and G1 in Stand, this program stabilizes the robot, raises both hands together and curls the left index finger.
+Standard RCL specifies every duration. With a two-second finger action the same gesture takes 4.8 seconds in Stand on both H1Hand and G1.
 
 ```rcl
 rcl("humanoid/0.2")
@@ -47,6 +76,7 @@ A driver implements three methods. `describe()` advertises capabilities and meas
 For example, [one arm program](examples/arm.rcl) raises the tool center point 5 cm, reaches a named target and closes the gripper to 60%. The two [in-memory drivers](examples/arm.py) use different axis orders and encode positions in millimetres or encoder counts. Try them from the project root with Python 3.10+ and no dependencies.
 
 ```bash
+python3 -m examples.arm check examples/arm.rclc --syntax compact/0.4 --preview
 python3 -m examples.arm run examples/arm.rcl --model mm
 python3 -m examples.arm run examples/arm.rcl --model counts
 ```
@@ -67,11 +97,25 @@ python -m benchmarks.replay --manual results/manual/push-805.jsonl
 python -m examples.mcp_operator --task push --seed 805
 ```
 
-The last command starts an interactive MCP client. Enter one complete program per line and press Ctrl+D to exit. To connect RUA, launch `python -m rcl.sim.mcp_server --task push --seed 805` over stdio. Each process hosts one episode and exposes `rcl_observe`, `rcl_check` and `rcl_run`.
+The last command starts an interactive MCP client. Enter one complete program per line and press Ctrl+D to exit. To connect RUA, launch `python -m rcl.sim.mcp_server --task push --seed 805` over stdio. Each process hosts one episode. `rcl_observe` and `rcl_catalog` return a snapshot and available signatures. `rcl_check` preflights a program, `rcl_compare` checks two plans for differences and `rcl_run` dispatches and returns measurements.
+
+Try the MCP arm client to check position, closure and duplicate requests, then run and replay the opening humanoid example. Choose a new log path for each recording. `--preview` prints the plan before executing. To inspect a plan without moving use `python -m rcl.sim check`.
+
+```bash
+python -m examples.compact --model counts
+python -m examples.mcp_operator --task stand --program examples/sim/gesture.rclc --syntax compact/0.4 --preview --log runs/gesture.jsonl
+python -m benchmarks.replay --manual runs/gesture.jsonl
+```
 
 Run `python -m examples.rua` or `python -m examples.rua --arm` to let the same sample client discover a capable `reach` endpoint on either robot. See the [MCP configuration](docs/ADAPTER.md#3-connect-rua) and [simulation guide](docs/SIMULATION.md).
 
 For a dependency-free introduction, use Python 3.10+ to run `python3 -m rcl tree` and `python3 -m rcl run examples/greet.rcl` from the project root. These use the [0.1 mock](docs/MOCK.md). Run the tests with `python3 -m unittest discover -v`.
+
+## Operating a humanoid via MCP
+
+[![H1Hand pushing a box. Blue marks the tracked hand site and green marks the target.](media/mcp-805.gif)](media/mcp-805.mp4)
+
+**A complete MCP session.** In this [recorded run](results/manual/push-805.jsonl) on seed 805, the first push overshot. After inspecting the new box position, the operator moved around it and pushed back. Four batches took 4.88 simulated seconds. The box went from 13.06 cm to 4.84 cm from the goal. The episode scored 966.55 against a pass threshold of 700. Entering the goal ended the episode and interrupted the last hand motion.
 
 ## Can the same program run on different robots?
 
@@ -85,7 +129,7 @@ The [transfer program](examples/sim/portable.rcl) stabilizes the robot, moves th
 
 The [four-finger program](examples/sim/fingers.rcl) passed 100/100 on both H1Hand and G1. H1 lacks individual fingers and rejects the whole batch with `NO_TARGET` before moving. G1 supports Stand only. See the [translation](results/portable/summary.csv) and [closure](results/fingers/summary.csv) measurements.
 
-## What changed after evaluation?
+## 2,900 scripted humanoid episodes
 
 The first two experiments used H1 with two end-effector configurations. Each row below compares the same 100 seeds within H1Hand.
 
