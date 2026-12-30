@@ -20,6 +20,72 @@ HAS_FETCH = (ROOT/".venv-fetch/bin/python").exists()
 
 @unittest.skipUnless(READY, "Install the simulator and MCP dependencies")
 class ContactMCPTests(unittest.TestCase):
+    def test_two_panel_lever_over_mcp(self):
+        from mcp import Client
+
+        from examples.contact import operate, parameters
+        from integrations.rua.rsi import fingerprint
+        from integrations.rua.switch.guides import sample
+        row = next(r for e in read(ARCHIVES/"panels-development.jsonl.gz") if e["name"] == "sensed_series"
+                   for r in e["rows"] if r["seed"] == 40462 and r["branch"] == 1)
+        turns = iter(row["turns"])
+
+        def replay(role, user, png):
+            t = next(turns, None)
+            self.assertIsNotNone(t)
+            self.assertEqual(t["role"], fingerprint(role))
+            self.assertEqual(t["light_sample"], sample(png))
+            self.assertEqual(t["user_sha256"], hashlib.sha256(user.encode()).hexdigest())
+            return t["generation"]
+
+        async def test():
+            with tempfile.TemporaryDirectory() as tmp:
+                with self.assertRaises(ValueError):
+                    parameters("switch", "h1", row["seed"], tmp, variant=2)
+                server = parameters("switch", row["robot"], row["seed"], tmp, variant=1)
+                async with Client(server) as client:
+                    out = await operate(client, replay, "switch", row["instruction"], execute=True, panel="header")
+                self.assertIsNone(next(turns, None))
+                self.assertTrue(row["outcome"]["strict"])
+                self.assertEqual(out["final_scene"], row["end"]["scene"])
+                self.assertEqual(out["final_scene"]["tick"], 1000)
+                for actual, original in zip(out["turns"], row["turns"]):
+                    self.assertEqual(actual["check"], original["check"])
+                    r = original["receipt"]
+                    self.assertEqual(dict(actual["receipt"], before=r["before"], after=r["after"]), r)
+        asyncio.run(test())
+
+    @unittest.skipUnless(HAS_FETCH, "Install the Fetch stack")
+    def test_named_pattern_and_bound_preview_on_shared_table(self):
+        from mcp import Client
+
+        from examples.contact import operate, parameters
+        from integrations.rua.tabletop.tasks import instruction, layout
+
+        def write(role, user, png):
+            self.assertIn("tool.apply(swap,x,y,temp)", role)
+            self.assertIn("tool.apply(stack,x,y,r)", role)
+            self.assertIn("tool.apply(transfer,x,y,r,s)", role)
+            return dict(raw="tool.apply(swap,a,b,base)\nwait_remaining()")
+
+        async def test():
+            with tempfile.TemporaryDirectory() as tmp:
+                text = instruction("swap", layout("shared", 41600))
+                server = parameters("table-shared", "h1hand", 41600, tmp, menu=True,
+                                    references=True, pickup_column=True)
+                async with Client(server) as client:
+                    args = client, write, "table-shared", text
+                    preview = await operate(*args, menu=True, transfer="named")
+                    self.assertEqual(preview["final_scene"]["tick"], 0)
+                    self.assertEqual(preview["turns"][0]["plan"]["planned_ms"], 8400)
+                    actual = await operate(*args, menu=True, transfer="named", execute=True)
+                self.assertEqual(actual["final_scene"]["tick"], 210)
+                result = actual["turns"][0]["result"]
+                self.assertEqual(result["bound"], preview["turns"][0]["bound"])
+                self.assertEqual(result["status"], "succeeded")
+                self.assertEqual(len(result["legs"]), 7)
+        asyncio.run(test())
+
     def check_record(self, task, seed, row, learned, calibrated, *, reviewed=False):
         from mcp import Client
 

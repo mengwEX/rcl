@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 export OMP_NUM_THREADS="${OMP_NUM_THREADS:-1}" OPENBLAS_NUM_THREADS="${OPENBLAS_NUM_THREADS:-1}"
 export MKL_NUM_THREADS="${MKL_NUM_THREADS:-1}"
 case "${1:-}" in
-    fetch-pick|fetch-push|fetch-slide|table-match|table-stack|table-swap)
+    fetch-pick|fetch-push|fetch-slide|table-match|table-stack|table-swap|table-shared)
         [[ -x .venv-fetch/bin/python ]] || { echo "Run bash scripts/setup-contact.sh first." >&2; exit 1; }
         exec .venv-fetch/bin/python -m examples.contact_host "$@"
         ;;
@@ -14,7 +14,7 @@ if [[ ! -x .venv/bin/python ]]; then
     echo "Run bash scripts/setup-sim.sh in the RCL checkout first." >&2
     exit 1
 fi
-if [[ "${1:-}" == maze || "${1:-}" == junction || "${1:-}" == cue ]]; then
+if [[ "${1:-}" == maze || "${1:-}" == junction || "${1:-}" == cue || "${1:-}" == switch ]]; then
     exec .venv/bin/python -m examples.contact_host "$@"
 fi
 if [[ "${1:-}" == arm ]]; then

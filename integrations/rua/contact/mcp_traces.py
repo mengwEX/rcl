@@ -18,6 +18,9 @@ from ..navigation.trials import registration
 from ..plan import Replay, execute
 from ..report import read, require
 from ..rsi import fingerprint, read_json, save, save_rows
+from ..switch import guides as lamps
+from ..switch import panel
+from ..switch import trials as lever
 from ..tabletop import menus, tasks, transfers, trials
 from . import fetch_trials, hands, push
 from .evidence import ROOT
@@ -69,7 +72,16 @@ DELAYED = {
     f"{k}-{v}": ("cue", 35400, dict(variant=v, memory=k))
     for k in ("attend", "lit", "tagged") for v in range(3)
 }
-CASES = {**ORIGINAL, **PLANS, **GUIDES, **SIGNS, **BRANCHES, **CHOICES, **LESSONS, **DELAYED}
+PATTERNS = {
+    f"shared-{k}-{task}": ("table-shared", 41600, dict(menu=True, transfer=k))
+    for k in ("per_move", "titles", "anonymous", "named", "reordered") for task in tasks.TASKS
+}
+SWITCH = {
+    f"switch-{method}-{seed}-{v}": ("switch", seed, dict(panel=method, variant=v))
+    for method in lamps.CLOCKS for seed in (40448, 40462) for v in (0, 1)
+}
+CASES = {**ORIGINAL, **PLANS, **GUIDES, **SIGNS, **BRANCHES, **CHOICES, **LESSONS, **DELAYED,
+         **PATTERNS, **SWITCH}
 
 
 def request(case, scene):
@@ -82,7 +94,11 @@ def request(case, scene):
         return junction.request(seed)
     if name == "cue":
         return cue.request(seed)
+    if name == "switch":
+        return panel.instruction(seed)
     task = name.split("-")[1]
+    if task == "shared":
+        return tasks.instruction(case.rsplit("-", 1)[1], tasks.layout(task, seed))
     if name.startswith("table-"):
         return tasks.instruction(task, tasks.layout(task, seed))
     points = scene["objects"]
@@ -125,7 +141,9 @@ def inspect(row):
     client_plan = task in ("maze", "junction", "cue") or method is not None
     signs = flags.get("memory", flags.get("sign_guide", "visit"))
     turn_tree, slots = None, trials.LIMIT if method else ROUTE_SLOTS
-    if not client_plan:
+    if task == "switch":
+        feedback, slots, stop_repeat = lever.feedback, lever.LIMIT, True
+    elif not client_plan:
         role, view, feedback, slots, stop_repeat = interface(task, **flags)
     history = []
     for event in events:
@@ -165,7 +183,12 @@ def inspect(row):
             else:
                 require(len(history) < slots and current["scene"]["remaining_ms"] and
                         not (stop_repeat and push.repeated(history)), "Unexpected extra action")
-                user = view(current, catalog(current), summary["instruction"], history)
+                if task == "switch":
+                    sample = event["light_sample"]
+                    require(not lever.stop(history) and sample["rgb"] == rgb, "Unbound switch measurement")
+                    role, user = lever.prompt(current, summary["instruction"], history, flags["panel"], sample)
+                else:
+                    user = view(current, catalog(current), summary["instruction"], history)
                 turn = summary["turns"][len(history)]
                 history.append(feedback(reply["raw"], turn.get("receipt", turn["check"])))
             require((event["system"], event["user"]) == (role, user), "Wrong model input")
@@ -222,6 +245,7 @@ def inspect(row):
     else:
         batches = summary["turns"]
         require(len(history) == slots or not current["scene"]["remaining_ms"] or
+                (task == "switch" and lever.stop(history)) or
                 (stop_repeat and push.repeated(history)), "Unfinished batch session")
         requests = [(t["generation"]["raw"], t["check"]) for t in batches]
     require(requests == sent and received == [t["receipt"] for t in batches if "receipt" in t],
@@ -238,6 +262,8 @@ def load(case, root):
         if e["event"] == "observation":
             data = (path/f'{e["index"]:02}.png').read_bytes()
             require(rgb_digest(data) == e["rgb_sha256"], "PNG differs from recorded observation")
+        elif e["event"] == "generation" and case in SWITCH:
+            require(lamps.sample(data) == e["light_sample"], "Lamp votes differ from PNG")
     return dict(case=case, seed=CASES[case][1], flags=CASES[case][2], operator=checkpoint(),
                 summary=read_json(path/"summary.json"), events=events)
 
@@ -291,6 +317,8 @@ async def main():
     groups.add_argument("--choices", action="store_true", help="Exercise review, access and numbered menus")
     groups.add_argument("--lessons", action="store_true", help="Exercise learned orders and example controls")
     groups.add_argument("--delayed", action="store_true", help="Exercise delayed choices with lit commands")
+    groups.add_argument("--patterns", action="store_true", help="Choose among named patterns on the same table")
+    groups.add_argument("--switch", action="store_true", help="Read changing panels and a measured lever")
     p.add_argument("--model", type=Path)
     p.add_argument("--root", type=Path, default=ROOT)
     p.add_argument("--resume", action="store_true")
@@ -298,7 +326,7 @@ async def main():
     stem, cases = "mcp", ORIGINAL
     for group, examples in (("plans", PLANS), ("guides", GUIDES), ("signs", SIGNS),
                             ("branches", BRANCHES), ("choices", CHOICES), ("lessons", LESSONS),
-                            ("delayed", DELAYED)):
+                            ("delayed", DELAYED), ("patterns", PATTERNS), ("switch", SWITCH)):
         if getattr(args, group):
             stem, cases = "mcp-"+group, examples
     args.folder = args.folder or Path("runs")/("contact-"+stem)

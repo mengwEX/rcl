@@ -17,14 +17,15 @@ from rcl.conformance import check_catalog, check_tree
 
 from .vision import LAUNCH, params, read_image
 
-TASKS = ("push", "maze", "junction", "cue", "fetch-pick", "fetch-push", "fetch-slide", "table-match", "table-stack",
-         "table-swap")
+TASKS = ("push", "maze", "junction", "cue", "switch", "fetch-pick", "fetch-push", "fetch-slide",
+         "table-match", "table-stack", "table-swap", "table-shared")
 
 
 def parameters(task, robot, seed, temp, calibrated=False, *, menu=False, both=False, references=False, variant=None,
                pickup_column=False, heading=False):
-    if variant is not None and (task not in ("junction", "cue") or type(variant) is not int or variant not in (0, 1, 2)):
-        raise ValueError("Only a junction has variants 0, 1 and 2")
+    variants = (0, 1) if task == "switch" else (0, 1, 2) if task in ("junction", "cue") else ()
+    if variant is not None and (type(variant) is not int or variant not in variants):
+        raise ValueError("Unexpected variant for this task")
     if references and not (task.startswith("table-") and menu):
         raise ValueError("Registered references require the tabletop menu")
     if pickup_column and not (task.startswith("table-") and menu):
@@ -59,7 +60,7 @@ def parameters(task, robot, seed, temp, calibrated=False, *, menu=False, both=Fa
         cmd.extend(["--variant", str(variant)])
     if heading:
         cmd.append("--heading")
-    if task in ("maze", "junction", "cue"):
+    if task in ("maze", "junction", "cue", "switch"):
         cmd.extend(["--robot", robot])
         if "RCL_HB_PATH" in os.environ:
             env["RCL_HB_PATH"] = str(Path(os.environ["RCL_HB_PATH"]).resolve())
@@ -68,7 +69,13 @@ def parameters(task, robot, seed, temp, calibrated=False, *, menu=False, both=Fa
 
 async def operate(client, agent, task, text, *, execute=False, learned=False, out=None, route=False,
                   route_hold=False, menu=False, both=False, route_guide=None, transfer=None, reviewed=False,
-                  sign_guide=None, memory=None):
+                  sign_guide=None, memory=None, panel=None):
+    from integrations.rua.switch import guides
+    from integrations.rua.switch import trials as lever
+    if panel is not None and (task != "switch" or panel not in guides.CLOCKS):
+        raise ValueError("Select a valid switch panel guide")
+    if task == "switch" and (learned or both or menu):
+        raise ValueError("Switch has its own panel guide")
     if memory and task != "cue":
         raise ValueError("Tag history requires the cue task")
     if sign_guide and task != "junction":
@@ -112,17 +119,28 @@ async def operate(client, agent, task, text, *, execute=False, learned=False, ou
         return await operate_route(agent, text, execute, learned, call, observe, log,
                                    hold=route_hold, guide=route_guide, junction=task in ("junction", "cue"),
                                    sign_guide=sign_guide, memory=(memory or "journal") if task == "cue" else None)
-    system, view, feedback, limit, stop_repeat = interface(task, learned, menu=menu, both=both, reviewed=reviewed)
+    if task == "switch":
+        feedback, limit, stop_repeat = lever.feedback, lever.LIMIT, True
+    else:
+        system, view, feedback, limit, stop_repeat = interface(task, learned, menu=menu, both=both, reviewed=reviewed)
     tree, png = await observe(0)
     turns, history = [], []
     for i in range(limit):
         if not tree["scene"]["remaining_ms"] or (stop_repeat and push.repeated(history)):
             break
+        if task == "switch" and lever.stop(history):
+            break
         catalog = await call("rcl_catalog")
         check_catalog(tree, catalog)
-        user = view(tree, catalog, text, history)
+        extra = {}
+        if task == "switch":
+            lights = guides.sample(png)
+            extra["light_sample"] = lights
+            system, user = lever.prompt(tree, text, history, panel or "remaining", lights)
+        else:
+            user = view(tree, catalog, text, history)
         reply = await asyncio.to_thread(agent, system, user, png)
-        log("generation", system=system, user=user, generation=reply)
+        log("generation", system=system, user=user, generation=reply, **extra)
         raw = reply["raw"]
         batch = dict(snapshot=tree["snapshot"], source=raw, syntax=COMPACT)
         check = await call("rcl_check", **batch, preview=True)
@@ -152,7 +170,9 @@ async def main():
     p.add_argument("--task", choices=TASKS, required=True)
     p.add_argument("--robot", choices=("h1", "h1hand"))
     p.add_argument("--seed", type=int, default=9004)
-    p.add_argument("--variant", type=int, choices=(0, 1, 2), help="Junction light change or initial cue, default 1")
+    p.add_argument("--variant", type=int, choices=(0, 1, 2), help="Junction or cue (default 1), switch 0 or 1 (default 0)")
+    p.add_argument("--panel", choices=("header", "literal", "remaining"),
+                   help="Switch guide for the explicit final wait (default remaining)")
     p.add_argument("--memory", choices=("current", "recent", "journal", "remember", "attend", "lit", "tagged"),
                    help="Show current tags, the previous scan, past scans or operator-selected notes")
     p.add_argument("--heading", action="store_true", help="Junction controller with heading calibration")
@@ -179,8 +199,12 @@ async def main():
     p.add_argument("--two-hands", action="store_true", help="Let RUA select a hand on the calibrated Push policy")
     p.add_argument("--execute", action="store_true", help="Enable simulation steps. Default is one preflight.")
     args = p.parse_args()
-    if args.variant is not None and args.task not in ("junction", "cue"):
-        p.error("--variant requires --task junction or cue")
+    if args.variant is not None and args.task not in ("junction", "cue", "switch"):
+        p.error("--variant requires --task junction, cue or switch")
+    if args.task == "switch" and (args.variant == 2 or args.learned):
+        p.error("Switch has variants 0 and 1 and its own --panel guide")
+    if args.panel and args.task != "switch":
+        p.error("--panel requires --task switch")
     if args.memory and args.task != "cue":
         p.error("--memory requires --task cue")
     if (args.heading or args.sign_guide) and args.task != "junction":
@@ -224,7 +248,8 @@ async def main():
                 result = await operate(client, agent, args.task, args.instruction, execute=args.execute,
                                        learned=args.learned, out=args.out, route=args.route, route_hold=args.route_hold,
                                        menu=args.menu, both=args.two_hands, transfer=args.transfer,
-                                       reviewed=args.reviewed, sign_guide=args.sign_guide, memory=args.memory)
+                                       reviewed=args.reviewed, sign_guide=args.sign_guide, memory=args.memory,
+                                       panel=args.panel)
     result["operator"] = checkpoint()
     print(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2))
     if args.out:
