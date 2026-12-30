@@ -16,7 +16,7 @@ from .inference import checkpoint, rgb_digest
 ROOT = HERE/"contact"
 
 
-def verify_turn(t, i, user, sim=None, camera=None):
+def verify_turn(t, i, user, sim=None, camera=None, preflight=None):
     tree = t["tree"]
     check_tree(tree)
     require(t["user_sha256"] == hashlib.sha256(user.encode()).hexdigest(), "Model input changed")
@@ -27,6 +27,8 @@ def verify_turn(t, i, user, sim=None, camera=None):
     if sim is None:
         host = Session()
         host._bind(tree)
+        if preflight:
+            host._preflight = lambda program, ms: preflight(tree, program)
     else:
         host = sim
         require(dict(host.observe(), snapshot=tree["snapshot"]) == tree, "Observed state changed")
@@ -49,7 +51,7 @@ def verify_turn(t, i, user, sim=None, camera=None):
     return r["after"], tree["scene"]["tick"] + r["elapsed_ms"]//tree["scene"]["tick_ms"]
 
 
-def audit_turns(row, role, limit, build, feedback, early, sim=None, camera=None):
+def audit_turns(row, role, limit, build, feedback, early, sim=None, camera=None, preflight=None):
     require(row["operator"] == checkpoint() and row["system"] == fingerprint(role), "Operator drift")
     turns, history = row["turns"], []
     require(1 <= len(turns) <= limit, "Wrong batch count")
@@ -60,7 +62,7 @@ def audit_turns(row, role, limit, build, feedback, early, sim=None, camera=None)
         require(tree["snapshot"] == snapshot and tree["scene"]["tick"] == tick and
                 tree["scene"]["remaining_ms"] > 0 and not early(history), "Session gap or extra request")
         user = build(tree, history)
-        snapshot, tick = verify_turn(t, i, user, sim, camera)
+        snapshot, tick = verify_turn(t, i, user, sim, camera, preflight)
         history.append(feedback(t["generation"]["raw"], t.get("receipt", t["check"])))
         after = turns[i+1]["tree"] if i+1 < len(turns) else row["end"]
         if "receipt" not in t:

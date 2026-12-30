@@ -6,8 +6,10 @@ import math
 import numpy as np
 
 from rcl.adapter import Feedback
-from rcl.language import DIRECTIONS, RCLError
+from rcl.language import DIRECTIONS
 from rcl.profiles import ARM_PROFILE, CONTACT_PROFILE
+
+from .fetch_limits import preflight
 
 TICK = 40
 HORIZON = 50
@@ -148,13 +150,7 @@ class Driver:
         return self.objects[a["ref"]] if "ref" in a else np.array(a["position_m"])
 
     def preflight(self, program):
-        pos = self.position
-        for group in program["steps"]:
-            for a in group.get("do", []):
-                if a["op"] not in ("curl", "clamp"):
-                    pos = self.target(a, pos)
-                    if np.any(pos < LOW) or np.any(pos > HIGH):
-                        raise RCLError("LIMIT", "Target outside Fetch workspace", target=a["target"])
+        preflight(self.describe(), program)
 
     def travel(self, end, n, *, linear=False):
         start = self.position

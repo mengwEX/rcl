@@ -20,10 +20,28 @@ def rgb_digest(png):
         return hashlib.sha256(image.tobytes()).hexdigest()
 
 
+def verify_files(path):
+    """Prevent local weights or tokenizers silently receiving the pinned operator label."""
+    root = Path(path)
+    expected = {name: digest for digest, name in
+                (line.split() for line in Path(__file__).with_name("operator.sha256").read_text().splitlines())}
+    if {p.name for p in root.iterdir() if p.suffix in (".json", ".safetensors", ".txt")} != set(expected):
+        raise ValueError(f"Expected the pinned files from {MODEL} at {REVISION}")
+    for name, digest in expected.items():
+        h = hashlib.sha256()
+        with (root/name).open("rb") as stream:
+            for piece in iter(lambda: stream.read(4*1024**2), b""):
+                h.update(piece)
+        if h.hexdigest() != digest:
+            raise ValueError(f"Local model file differs from {REVISION}: {name}")
+
+
 def worker(path):
     from PIL import Image
 
     from ..operator import Operator
+    if path:
+        verify_files(path)
     agent = Operator(path)
     for line in sys.stdin:
         request = json.loads(line)

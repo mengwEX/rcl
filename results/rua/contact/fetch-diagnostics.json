@@ -1,0 +1,40 @@
+{
+  "pick": {
+    "calls": 36,
+    "valid": 0,
+    "errors": {
+      "ARITY": 36
+    },
+    "input_tokens": 26940,
+    "output_tokens": 2570,
+    "absent_gripper": 0,
+    "named_reach": 32,
+    "overload_would_compile": 9
+  },
+  "push": {
+    "calls": 34,
+    "valid": 0,
+    "errors": {
+      "ARITY": 30,
+      "NO_TARGET": 4
+    },
+    "input_tokens": 24087,
+    "output_tokens": 2222,
+    "absent_gripper": 34,
+    "named_reach": 28,
+    "overload_would_compile": 0
+  },
+  "slide": {
+    "calls": 32,
+    "valid": 0,
+    "errors": {
+      "NO_TARGET": 12,
+      "ARITY": 20
+    },
+    "input_tokens": 21676,
+    "output_tokens": 1366,
+    "absent_gripper": 32,
+    "named_reach": 2,
+    "overload_would_compile": 0
+  }
+}

@@ -14,6 +14,7 @@ from rcl.conformance import check_catalog, check_tree
 from ..operator import mm, receipt
 from ..report import require
 from ..rsi import fingerprint, read_json, save
+from . import cards
 from .inference import Inference, checkpoint, rgb_digest
 from .push import repeated
 
@@ -82,10 +83,25 @@ def outcome(task, log, horizon=50):
                 released=released, dropped=dropped, used=log["used"])
 
 
-def episode(env, agent, seed, task, guide, images=None):
+def role(guide, edits=()):
+    return SETUP if guide == "plain" else cards.system(edits)
+
+
+def message(guide, tree, menu, text, history, edits=()):
+    if guide == "plain":
+        return view(tree, menu, text, history)
+    return cards.view(tree, menu, text, history, LIMIT, edits)
+
+
+def feedback(raw, value):
+    return dict(program=raw, **receipt(value))
+
+
+def episode(env, agent, seed, task, guide, images=None, *, profile=None, edits=(), frames=None):
     from .fetch import Driver, Recorder, image
-    record = Recorder(env, seed)
-    driver = Driver(record.start, record.step, gripper=task == "pick")
+    record = Recorder(env, seed, frames)
+    driver = Driver(record.start, record.step, **(profile or dict(gripper=task == "pick")))
+    system = role(guide, edits)
     sim = Adapter(driver)
     tree = sim.observe()
     points = tree["scene"]["objects"]
@@ -102,8 +118,8 @@ def episode(env, agent, seed, task, guide, images=None):
         digest = rgb_digest(png)
         if images and not (images/(digest+".png")).exists():
             (images/(digest+".png")).write_bytes(png)
-        user = view(tree, menu, text, history)
-        reply = agent(GUIDES[guide], user, png)
+        user = message(guide, tree, menu, text, history, edits)
+        reply = agent(system, user, png)
         raw = reply["raw"]
         check = sim.check(tree["snapshot"], raw, syntax=COMPACT, preview=True)
         item = dict(tree=tree, rgb=digest, user_sha256=hashlib.sha256(user.encode()).hexdigest(),
@@ -111,11 +127,11 @@ def episode(env, agent, seed, task, guide, images=None):
         if check["status"] == "valid":
             item["receipt"] = sim.run(f"rua-{i}", tree["snapshot"], raw, syntax=COMPACT)
             require(sim.last_fault is None, "Driver fault")
-        history.append(dict(program=raw, **receipt(item.get("receipt", check))))
+        history.append(feedback(raw, item.get("receipt", check)))
         turns.append(item)
     end = sim.observe()
     trace = record.finish(driver)
-    return dict(seed=seed, task=task, guide=guide, instruction=text, system=fingerprint(GUIDES[guide]),
+    return dict(seed=seed, task=task, guide=guide, instruction=text, system=fingerprint(system),
                 operator=checkpoint(), turns=turns, end=end, trace=trace, outcome=outcome(task, trace))
 
 
