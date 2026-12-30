@@ -1,0 +1,948 @@
+{
+  "scores": {
+    "checked": {
+      "n": 96,
+      "strict": 33,
+      "first": 63,
+      "wrong_first": 0,
+      "no_lift": 33,
+      "order": 63,
+      "stages": 224,
+      "required": 448,
+      "finished": 33,
+      "stable_pair": 33,
+      "clear": 63,
+      "drops": 0,
+      "calls": 129,
+      "batches": 315,
+      "plans": 63,
+      "rejected": 66,
+      "partial": 0,
+      "recovered": 0,
+      "errors": {
+        "ok": 63,
+        "ARITY": 2,
+        "SELF_REFERENCE": 56,
+        "BUDGET": 8
+      },
+      "input_tokens": 85692,
+      "output_tokens": 1757,
+      "multi_load": 0,
+      "multi_load_ticks": 0,
+      "strict_wait": 33,
+      "clean_wait": 33
+    },
+    "examples": {
+      "n": 96,
+      "strict": 31,
+      "first": 63,
+      "wrong_first": 0,
+      "no_lift": 33,
+      "order": 63,
+      "stages": 252,
+      "required": 448,
+      "finished": 31,
+      "stable_pair": 31,
+      "clear": 63,
+      "drops": 0,
+      "calls": 131,
+      "batches": 315,
+      "plans": 63,
+      "rejected": 68,
+      "partial": 0,
+      "recovered": 1,
+      "errors": {
+        "NO_REFERENCE": 48,
+        "ROLE": 16,
+        "ok": 63,
+        "SELF_REFERENCE": 4
+      },
+      "input_tokens": 94437,
+      "output_tokens": 1733,
+      "multi_load": 0,
+      "multi_load_ticks": 0,
+      "strict_wait": 31,
+      "clean_wait": 30
+    },
+    "routine": {
+      "n": 96,
+      "strict": 26,
+      "first": 57,
+      "wrong_first": 0,
+      "no_lift": 39,
+      "order": 57,
+      "stages": 225,
+      "required": 448,
+      "finished": 26,
+      "stable_pair": 26,
+      "clear": 57,
+      "drops": 0,
+      "calls": 138,
+      "batches": 285,
+      "plans": 57,
+      "rejected": 81,
+      "partial": 0,
+      "recovered": 0,
+      "errors": {
+        "ROLE": 33,
+        "ok": 57,
+        "NO_REFERENCE": 12,
+        "ARITY": 10,
+        "SELF_REFERENCE": 26
+      },
+      "input_tokens": 108787,
+      "output_tokens": 2261,
+      "multi_load": 0,
+      "multi_load_ticks": 0,
+      "strict_wait": 26,
+      "clean_wait": 26
+    },
+    "filtered": {
+      "n": 96,
+      "strict": 53,
+      "first": 53,
+      "wrong_first": 0,
+      "no_lift": 43,
+      "order": 53,
+      "stages": 214,
+      "required": 448,
+      "finished": 53,
+      "stable_pair": 53,
+      "clear": 53,
+      "drops": 0,
+      "calls": 139,
+      "batches": 267,
+      "plans": 53,
+      "rejected": 86,
+      "partial": 0,
+      "recovered": 0,
+      "errors": {
+        "ok": 53,
+        "ARITY": 68,
+        "BUDGET": 18
+      },
+      "input_tokens": 98524,
+      "output_tokens": 2209,
+      "multi_load": 0,
+      "multi_load_ticks": 0,
+      "strict_wait": 53,
+      "clean_wait": 53
+    },
+    "filtered_routine": {
+      "n": 96,
+      "strict": 35,
+      "first": 36,
+      "wrong_first": 0,
+      "no_lift": 60,
+      "order": 35,
+      "stages": 167,
+      "required": 448,
+      "finished": 35,
+      "stable_pair": 35,
+      "clear": 36,
+      "drops": 0,
+      "calls": 186,
+      "batches": 206,
+      "plans": 36,
+      "rejected": 150,
+      "partial": 0,
+      "recovered": 8,
+      "errors": {
+        "ARITY": 79,
+        "CONFLICT": 17,
+        "ok": 36,
+        "SYNTAX": 32,
+        "ROLE": 9,
+        "SELF_REFERENCE": 12,
+        "NO_REFERENCE": 1
+      },
+      "input_tokens": 143686,
+      "output_tokens": 3038,
+      "multi_load": 0,
+      "multi_load_ticks": 0,
+      "strict_wait": 35,
+      "clean_wait": 27
+    }
+  },
+  "selected": "filtered",
+  "arms": {
+    "checked": "checked",
+    "examples": "examples",
+    "routine": "routine",
+    "filtered": "filtered",
+    "filtered_routine": "filtered_routine",
+    "gray": "filtered"
+  },
+  "test": [
+    [
+      "match",
+      41280
+    ],
+    [
+      "match",
+      41281
+    ],
+    [
+      "match",
+      41282
+    ],
+    [
+      "match",
+      41283
+    ],
+    [
+      "match",
+      41284
+    ],
+    [
+      "match",
+      41285
+    ],
+    [
+      "match",
+      41286
+    ],
+    [
+      "match",
+      41287
+    ],
+    [
+      "match",
+      41288
+    ],
+    [
+      "match",
+      41289
+    ],
+    [
+      "match",
+      41290
+    ],
+    [
+      "match",
+      41291
+    ],
+    [
+      "match",
+      41292
+    ],
+    [
+      "match",
+      41293
+    ],
+    [
+      "match",
+      41294
+    ],
+    [
+      "match",
+      41295
+    ],
+    [
+      "match",
+      41296
+    ],
+    [
+      "match",
+      41297
+    ],
+    [
+      "match",
+      41298
+    ],
+    [
+      "match",
+      41299
+    ],
+    [
+      "match",
+      41300
+    ],
+    [
+      "match",
+      41301
+    ],
+    [
+      "match",
+      41302
+    ],
+    [
+      "match",
+      41303
+    ],
+    [
+      "match",
+      41304
+    ],
+    [
+      "match",
+      41305
+    ],
+    [
+      "match",
+      41306
+    ],
+    [
+      "match",
+      41307
+    ],
+    [
+      "match",
+      41308
+    ],
+    [
+      "match",
+      41309
+    ],
+    [
+      "match",
+      41310
+    ],
+    [
+      "match",
+      41311
+    ],
+    [
+      "match",
+      41312
+    ],
+    [
+      "match",
+      41313
+    ],
+    [
+      "match",
+      41314
+    ],
+    [
+      "match",
+      41315
+    ],
+    [
+      "match",
+      41316
+    ],
+    [
+      "match",
+      41317
+    ],
+    [
+      "match",
+      41318
+    ],
+    [
+      "match",
+      41319
+    ],
+    [
+      "match",
+      41320
+    ],
+    [
+      "match",
+      41321
+    ],
+    [
+      "match",
+      41322
+    ],
+    [
+      "match",
+      41323
+    ],
+    [
+      "match",
+      41324
+    ],
+    [
+      "match",
+      41325
+    ],
+    [
+      "match",
+      41326
+    ],
+    [
+      "match",
+      41327
+    ],
+    [
+      "match",
+      41328
+    ],
+    [
+      "match",
+      41329
+    ],
+    [
+      "match",
+      41330
+    ],
+    [
+      "match",
+      41331
+    ],
+    [
+      "match",
+      41332
+    ],
+    [
+      "match",
+      41333
+    ],
+    [
+      "match",
+      41334
+    ],
+    [
+      "match",
+      41335
+    ],
+    [
+      "match",
+      41336
+    ],
+    [
+      "match",
+      41337
+    ],
+    [
+      "match",
+      41338
+    ],
+    [
+      "match",
+      41339
+    ],
+    [
+      "match",
+      41340
+    ],
+    [
+      "match",
+      41341
+    ],
+    [
+      "match",
+      41342
+    ],
+    [
+      "match",
+      41343
+    ],
+    [
+      "stack",
+      41344
+    ],
+    [
+      "stack",
+      41345
+    ],
+    [
+      "stack",
+      41346
+    ],
+    [
+      "stack",
+      41347
+    ],
+    [
+      "stack",
+      41348
+    ],
+    [
+      "stack",
+      41349
+    ],
+    [
+      "stack",
+      41350
+    ],
+    [
+      "stack",
+      41351
+    ],
+    [
+      "stack",
+      41352
+    ],
+    [
+      "stack",
+      41353
+    ],
+    [
+      "stack",
+      41354
+    ],
+    [
+      "stack",
+      41355
+    ],
+    [
+      "stack",
+      41356
+    ],
+    [
+      "stack",
+      41357
+    ],
+    [
+      "stack",
+      41358
+    ],
+    [
+      "stack",
+      41359
+    ],
+    [
+      "stack",
+      41360
+    ],
+    [
+      "stack",
+      41361
+    ],
+    [
+      "stack",
+      41362
+    ],
+    [
+      "stack",
+      41363
+    ],
+    [
+      "stack",
+      41364
+    ],
+    [
+      "stack",
+      41365
+    ],
+    [
+      "stack",
+      41366
+    ],
+    [
+      "stack",
+      41367
+    ],
+    [
+      "stack",
+      41368
+    ],
+    [
+      "stack",
+      41369
+    ],
+    [
+      "stack",
+      41370
+    ],
+    [
+      "stack",
+      41371
+    ],
+    [
+      "stack",
+      41372
+    ],
+    [
+      "stack",
+      41373
+    ],
+    [
+      "stack",
+      41374
+    ],
+    [
+      "stack",
+      41375
+    ],
+    [
+      "stack",
+      41376
+    ],
+    [
+      "stack",
+      41377
+    ],
+    [
+      "stack",
+      41378
+    ],
+    [
+      "stack",
+      41379
+    ],
+    [
+      "stack",
+      41380
+    ],
+    [
+      "stack",
+      41381
+    ],
+    [
+      "stack",
+      41382
+    ],
+    [
+      "stack",
+      41383
+    ],
+    [
+      "stack",
+      41384
+    ],
+    [
+      "stack",
+      41385
+    ],
+    [
+      "stack",
+      41386
+    ],
+    [
+      "stack",
+      41387
+    ],
+    [
+      "stack",
+      41388
+    ],
+    [
+      "stack",
+      41389
+    ],
+    [
+      "stack",
+      41390
+    ],
+    [
+      "stack",
+      41391
+    ],
+    [
+      "stack",
+      41392
+    ],
+    [
+      "stack",
+      41393
+    ],
+    [
+      "stack",
+      41394
+    ],
+    [
+      "stack",
+      41395
+    ],
+    [
+      "stack",
+      41396
+    ],
+    [
+      "stack",
+      41397
+    ],
+    [
+      "stack",
+      41398
+    ],
+    [
+      "stack",
+      41399
+    ],
+    [
+      "stack",
+      41400
+    ],
+    [
+      "stack",
+      41401
+    ],
+    [
+      "stack",
+      41402
+    ],
+    [
+      "stack",
+      41403
+    ],
+    [
+      "stack",
+      41404
+    ],
+    [
+      "stack",
+      41405
+    ],
+    [
+      "stack",
+      41406
+    ],
+    [
+      "stack",
+      41407
+    ],
+    [
+      "swap",
+      41408
+    ],
+    [
+      "swap",
+      41409
+    ],
+    [
+      "swap",
+      41410
+    ],
+    [
+      "swap",
+      41411
+    ],
+    [
+      "swap",
+      41412
+    ],
+    [
+      "swap",
+      41413
+    ],
+    [
+      "swap",
+      41414
+    ],
+    [
+      "swap",
+      41415
+    ],
+    [
+      "swap",
+      41416
+    ],
+    [
+      "swap",
+      41417
+    ],
+    [
+      "swap",
+      41418
+    ],
+    [
+      "swap",
+      41419
+    ],
+    [
+      "swap",
+      41420
+    ],
+    [
+      "swap",
+      41421
+    ],
+    [
+      "swap",
+      41422
+    ],
+    [
+      "swap",
+      41423
+    ],
+    [
+      "swap",
+      41424
+    ],
+    [
+      "swap",
+      41425
+    ],
+    [
+      "swap",
+      41426
+    ],
+    [
+      "swap",
+      41427
+    ],
+    [
+      "swap",
+      41428
+    ],
+    [
+      "swap",
+      41429
+    ],
+    [
+      "swap",
+      41430
+    ],
+    [
+      "swap",
+      41431
+    ],
+    [
+      "swap",
+      41432
+    ],
+    [
+      "swap",
+      41433
+    ],
+    [
+      "swap",
+      41434
+    ],
+    [
+      "swap",
+      41435
+    ],
+    [
+      "swap",
+      41436
+    ],
+    [
+      "swap",
+      41437
+    ],
+    [
+      "swap",
+      41438
+    ],
+    [
+      "swap",
+      41439
+    ],
+    [
+      "swap",
+      41440
+    ],
+    [
+      "swap",
+      41441
+    ],
+    [
+      "swap",
+      41442
+    ],
+    [
+      "swap",
+      41443
+    ],
+    [
+      "swap",
+      41444
+    ],
+    [
+      "swap",
+      41445
+    ],
+    [
+      "swap",
+      41446
+    ],
+    [
+      "swap",
+      41447
+    ],
+    [
+      "swap",
+      41448
+    ],
+    [
+      "swap",
+      41449
+    ],
+    [
+      "swap",
+      41450
+    ],
+    [
+      "swap",
+      41451
+    ],
+    [
+      "swap",
+      41452
+    ],
+    [
+      "swap",
+      41453
+    ],
+    [
+      "swap",
+      41454
+    ],
+    [
+      "swap",
+      41455
+    ],
+    [
+      "swap",
+      41456
+    ],
+    [
+      "swap",
+      41457
+    ],
+    [
+      "swap",
+      41458
+    ],
+    [
+      "swap",
+      41459
+    ],
+    [
+      "swap",
+      41460
+    ],
+    [
+      "swap",
+      41461
+    ],
+    [
+      "swap",
+      41462
+    ],
+    [
+      "swap",
+      41463
+    ],
+    [
+      "swap",
+      41464
+    ],
+    [
+      "swap",
+      41465
+    ],
+    [
+      "swap",
+      41466
+    ],
+    [
+      "swap",
+      41467
+    ],
+    [
+      "swap",
+      41468
+    ],
+    [
+      "swap",
+      41469
+    ],
+    [
+      "swap",
+      41470
+    ],
+    [
+      "swap",
+      41471
+    ]
+  ],
+  "records": "a95872085dc67562abc51c4886957c98a27ca244b087572b52edf90f1246860d",
+  "control": "0d437398e77ac1672ee8c1cc252ea5d5d07a6458cd47369342cf0cc65431974d"
+}
