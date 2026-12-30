@@ -1,0 +1,97 @@
+[
+  {
+    "base": "examples",
+    "candidate": "offset",
+    "episodes": 80,
+    "both_pass": 61,
+    "both_fail": 2,
+    "gained": 17,
+    "lost": 0,
+    "paired_exact_two_sided": 1.52587890625e-05,
+    "relative_reduction": {
+      "output_tokens": 0.71316,
+      "input_tokens": 0.29997,
+      "turns": 0.243056,
+      "generate_s": 0.676123,
+      "physics_ms": 0.174497
+    },
+    "changed_seeds": [
+      102,
+      106,
+      107,
+      110,
+      114,
+      118,
+      122,
+      130,
+      134,
+      138,
+      142,
+      146,
+      154,
+      158,
+      162,
+      166,
+      170
+    ]
+  },
+  {
+    "base": "examples",
+    "candidate": "short",
+    "episodes": 80,
+    "both_pass": 59,
+    "both_fail": 17,
+    "gained": 2,
+    "lost": 2,
+    "paired_exact_two_sided": 1,
+    "relative_reduction": {
+      "output_tokens": 0.590996,
+      "input_tokens": 0.077829,
+      "turns": -0.013889,
+      "generate_s": 0.542714,
+      "physics_ms": 0.02349
+    },
+    "changed_seeds": [
+      107,
+      114,
+      126,
+      175
+    ]
+  },
+  {
+    "base": "short",
+    "candidate": "offset",
+    "episodes": 80,
+    "both_pass": 61,
+    "both_fail": 2,
+    "gained": 17,
+    "lost": 0,
+    "paired_exact_two_sided": 1.52587890625e-05,
+    "relative_reduction": {
+      "output_tokens": 0.298686,
+      "input_tokens": 0.240889,
+      "turns": 0.253425,
+      "generate_s": 0.29174,
+      "physics_ms": 0.154639
+    },
+    "changed_seeds": [
+      102,
+      106,
+      110,
+      118,
+      122,
+      126,
+      130,
+      134,
+      138,
+      142,
+      146,
+      154,
+      158,
+      162,
+      166,
+      170,
+      175
+    ]
+  }
+]
