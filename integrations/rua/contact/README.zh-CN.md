@@ -4,6 +4,12 @@
 
 操作者读取相机画面和观测树，编写 RCL，查看实测反馈，再决定下一步。实验用 [Qwen3-VL-4B-Instruct](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct/tree/ebb281ec70b05090aa6165b016eac8ec08e71b17)，固定权重，贪心解码，每轮最多输出 144 个 token。这里测量的是仿真中的 Agent 接口能力，全部成绩独立于 RoboDojo。
 
+## 同一张桌面，三条指令
+
+[并排观看三次仿真](../../../media/shared-table.mp4)。三次的初始 RGB 画面、观测树、系统提示和候选调用相同。用户都要求先搬红块，目标分别是同色配对、在白垫上叠放和交换位置。RUA 选择了三个不同的程序，并分别发出了最后的等待指令。交换时，红块先停在白垫，蓝块搬到红块原位，再重新抓取红块。夹爪完成了六次单独核验的动作，最后等待 1,560 毫秒。
+
+视频选自[开发记录](../../../results/rua/tabletop/spelling-development.jsonl.gz)中的 `opposite` 条件，种子 41600。候选包含已学到的动作程序，这里测的是程序选择与参数绑定。整组开发实验中，[32 个起点有 16 个](../../../results/rua/tabletop/spelling-policy.json)能在没有拒绝的情况下完成全部三个任务。[渲染程序](../tabletop/triple_video.py)核对初始画面的每个字节，逐项重放动作。白字是 RUA 的输出，绿字是设备正在执行的调用，彩色数值是对应方块相对初始位置的高度变化。片头和结尾各停留三秒。
+
 ## 一段 RUA 实际写出的程序
 
 [交换方块](../../../media/cube-swap.mp4) · [叠放方块](../../../media/cube-stack.mp4) · [同色归位](../../../media/cube-match.mp4) · [推箱](../../../media/push-contact.mp4) · [走迷宫](../../../media/maze.mp4)

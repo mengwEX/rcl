@@ -4,6 +4,12 @@
 
 The operator reads a camera frame and an observation tree, writes RCL, receives measured results and decides again. We use [Qwen3-VL-4B-Instruct](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct/tree/ebb281ec70b05090aa6165b016eac8ec08e71b17) with fixed weights, greedy decoding and up to 144 output tokens per turn. These experiments test an agent interface in simulation. All scoring here is independent of RoboDojo.
 
+## One table, three requests
+
+[Watch the three trials together](../../../media/shared-table.mp4). All three started with the same RGB frame, observations, system instructions and available calls. The user asked to start with red and either match the pads, stack on white or exchange positions. RUA chose a different program each time and issued its own final wait. The exchange placed the red cube on white, moved blue to red’s original position, then picked up red again. The gripper made six separately checked moves and waited for 1,560 ms.
+
+This is a selected [development example](../../../results/rua/tabletop/spelling-development.jsonl.gz), `opposite` at 41600. The choices contain learned programs. It tests selection and binding. In the full development block RUA completed all three requests without a rejection on [16 of 32 resets](../../../results/rua/tabletop/spelling-policy.json). The [renderer](../tabletop/triple_video.py) verifies the initial image bytes and replays every task. White text is RUA output. Green text follows the active device call. Colored numbers show each cube’s height change. The introductory and final frames pause for three seconds each.
+
 ## A program RUA actually wrote
 
 [Exchange two cubes](../../../media/cube-swap.mp4) · [Stack them](../../../media/cube-stack.mp4) · [Match colors](../../../media/cube-match.mp4) · [Push a box](../../../media/push-contact.mp4) · [Walk a maze](../../../media/maze.mp4)
