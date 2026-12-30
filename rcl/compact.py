@@ -32,6 +32,8 @@ SIGNATURES = {
     "sweep": ("path", "object,target"),
     "approach": ("path", "id"),
     "clamp": ("clamp", ""),
+    "go": ("go", "id"),
+    "go_mm": ("go", "x,y"),
 }
 
 
@@ -169,6 +171,8 @@ class _Compact(_Parser):
                 args = [v+"mm" for v in args]+["world"]
             if "track" not in cap["modes"]:
                 args.append("linear")
+        elif verb == "go_mm":
+            args = [v+"mm" for v in args]+["world"]
         elif op in ("move", "step", "rotate"):
             args = [args[0], args[1]+("deg" if op == "rotate" else "mm"), cap["frame"]]
         elif op == "curl":

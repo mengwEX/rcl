@@ -24,6 +24,11 @@ def _effect(action):
         out["effect"] = "close_and_measure_gap"
     elif op == "rotate":
         out.update(axis=action["axis"], degrees=round(math.degrees(action["angle_rad"]), 6))
+    elif op == "go":
+        if "ref" in action:
+            out["xy_at_group_start"] = action["ref"]
+        else:
+            out["xy_mm"] = _mm(action["xy_m"])
     elif op in ("reach", "pose"):
         if "ref" in action:
             out["at_group_start"] = action["ref"]

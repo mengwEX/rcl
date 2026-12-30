@@ -28,7 +28,9 @@ def _values(verb, node, cap, scene):
         for name in sorted(k for k in objects if objects[k]["role"] == "object"):
             for dest in targets:
                 yield [name, dest]
-    elif verb in ("reach", "approach", "offset_mm"):
+    elif verb == "go_mm":
+        yield [_number(500*(lo+hi)) for lo, hi in zip(cap["low_xy_m"], cap["high_xy_m"])]
+    elif verb in ("go", "reach", "approach", "offset_mm"):
         for key in sorted(scene.get("objects", {})):
             if verb != "offset_mm":
                 yield [key]

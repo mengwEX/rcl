@@ -13,7 +13,7 @@
     "tick_ms": {"$ref": "#/$defs/ms"},
     "calls": {
       "type": "object",
-      "propertyNames": {"pattern": "^([a-z][a-z0-9_]*[.])+(stand|move_mm|step_mm|rotate_deg|curl_pct|reach|reach_mm|offset_mm|pose_mm|sweep|approach|clamp)$"},
+      "propertyNames": {"pattern": "^([a-z][a-z0-9_]*[.])+(stand|move_mm|step_mm|rotate_deg|curl_pct|reach|reach_mm|offset_mm|pose_mm|sweep|approach|clamp|go|go_mm)$"},
       "additionalProperties": {"$ref": "#/$defs/call"}
     }
   },
@@ -24,12 +24,12 @@
       "additionalProperties": false,
       "required": ["op", "args", "signature", "ms", "locks"],
       "properties": {
-        "op": {"enum": ["stand", "move", "step", "rotate", "curl", "reach", "pose", "path", "clamp"]},
+        "op": {"enum": ["stand", "move", "step", "rotate", "curl", "reach", "pose", "path", "clamp", "go"]},
         "batch": {"const": "alone"},
         "timing": {"const": "fixed"},
         "args": {
           "enum": [
-            [], ["direction", "distance"], ["axis", "angle"], ["percent"], ["id"], ["object", "target"],
+            [], ["direction", "distance"], ["axis", "angle"], ["percent"], ["id"], ["object", "target"], ["x", "y"],
             ["x", "y", "z"], ["id", "dx", "dy", "dz"], ["x", "y", "z", "qx", "qy", "qz", "qw"]
           ]
         },

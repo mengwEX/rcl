@@ -6,6 +6,7 @@ PROFILE = "humanoid/0.1"  # Original mock and benchmark baseline.
 SCENE_PROFILE = "humanoid/0.2"
 ARM_PROFILE = "arm/0.2"
 CONTACT_PROFILE = "contact_arm/0.2"  # Opt-in gripper measurements.
+MOBILE_PROFILE = "mobile/0.2"  # Measured base translation in the world XY plane.
 DUAL_PROFILE = "dual_arm/0.3"
 CORE_OPS = frozenset({"move", "rotate", "curl", "reach", "path"})
 HUMANOID_OPS = CORE_OPS | {"stand", "step"}
@@ -21,6 +22,8 @@ def operations(profile):
         return CORE_OPS | {"pose"}
     if profile == CONTACT_PROFILE:
         return CORE_OPS | {"clamp"}
+    if profile == MOBILE_PROFILE:
+        return CORE_OPS | {"go"}
     if profile == SCENE_PROFILE:
         return HUMANOID_OPS
     if isinstance(profile, str) and PROFILE_NAME.fullmatch(profile):

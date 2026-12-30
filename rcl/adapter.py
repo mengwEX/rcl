@@ -64,6 +64,9 @@ def _report(step, action, cap, scene, value):
             passed = all(error[k] <= tolerance[k] for k in ("m", "rad"))
         return dict(step=step, action=action, goal=goal, actual=actual, unit="pose", error=error,
                     tolerance=tolerance, status="succeeded" if passed else "failed")
+    elif op == "go":
+        goal = scene["objects"][action["ref"]]["position_m"][:2] if "ref" in action else action["xy_m"]
+        unit, tolerance = "m", cap["tolerance_m"]
     elif op == "reach":
         unit, tolerance = "m", cap["tolerance_m"]
         goal = (scene["objects"][action["ref"]]["position_m"] if "ref" in action
@@ -101,7 +104,7 @@ def _report(step, action, cap, scene, value):
                 samples.append(dict(index=i, actual_m=actual, error_m=dist, elapsed_ms=ms))
             extra["measurements"] = samples
         if unit == "m":
-            actual = _vector(actual, 3)
+            actual = _vector(actual, 2 if op == "go" else 3)
             error = math.dist(goal, actual)
         elif unit == "rad":
             actual = _vector(value, 4)
@@ -204,6 +207,9 @@ class Adapter(Session):
                 if samples[0] != self._nodes[target]["state"]["gap_m"]:
                     raise ValueError("Clamp onset does not match the measured aperture")
             self._refresh(new_token=False)
+            for report in reports:
+                if report["action"]["op"] == "go" and report["actual"] != self._tree["scene"]["body_origin_m"][:2]:
+                    raise ValueError("Base feedback differs from the measured body origin")
             for target, samples in gaps:
                 if samples[-1] != self._nodes[target]["state"]["gap_m"]:
                     raise ValueError("Clamp result does not match the measured aperture")

@@ -189,6 +189,18 @@ class _Parser:
             self.take(",")
             action["mode"] = "linear"
 
+    def go(self, action):
+        action["frame"] = "world"
+        if NAME.fullmatch(self.token):
+            action["ref"] = self.name()
+            return
+        xy = []
+        for _ in range(2):
+            xy.append(self.quantity(LENGTH, signed=True))
+            self.take(",")
+        self.take("world")
+        action["xy_m"] = xy
+
     def action(self):
         path = [self.name()]
         while self.token == ".":
@@ -221,6 +233,8 @@ class _Parser:
             return self.path(action)
         elif op == "reach":
             self.reach(action)
+        elif op == "go":
+            self.go(action)
         elif op not in ("stand", "clamp"):
             self.fail(f"Unknown operation {op!r}", "OP")
         if op not in ("reach", "stand", "clamp"):

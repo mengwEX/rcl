@@ -27,8 +27,8 @@ def _positive(value):
     return type(value) in (float, int) and math.isfinite(value) and value > 0
 
 
-def _xyz(values):
-    return (isinstance(values, list) and len(values) == 3 and
+def _xyz(values, length=3):
+    return (isinstance(values, list) and len(values) == length and
             all(type(v) in (int, float) and math.isfinite(v) for v in values))
 
 
@@ -53,7 +53,7 @@ def _capability(path, op, cap, paths, tick):
         _require(cap["directions"] and set(cap["directions"]) <= DIRECTIONS.keys() and
                  cap["frame"] in ("body", "hand") and _positive(cap["max_m"]),
                  f"{key}: invalid translation")
-    if op in ("move", "step", "reach", "path", "pose"):
+    if op in ("move", "step", "reach", "path", "pose", "go"):
         _require(_positive(cap["tolerance_m"]), f"{key}: invalid position tolerance")
     if op == "rotate":
         _require(cap["axes"] and set(cap["axes"]) <= {"x", "y", "z"} and cap["frame"] == "body"
@@ -64,6 +64,11 @@ def _capability(path, op, cap, paths, tick):
                  _positive(cap["tolerance_fraction"]), f"{key}: invalid closure")
     if op == "pose":
         _require(_positive(cap["tolerance_rad"]), f"{key}: invalid angle tolerance")
+    if op == "go":
+        _require(path == "body" and cap["frame"] == "world" and _xyz(cap["low_xy_m"], 2)
+                 and _xyz(cap["high_xy_m"], 2)
+                 and all(l <= h for l, h in zip(cap["low_xy_m"], cap["high_xy_m"])),
+                 f"{key}: invalid planar workspace")
     if op in ("reach", "path", "pose"):
         _require(cap["frame"] == "world" and _xyz(cap["low_m"]) and _xyz(cap["high_m"])
                  and all(l <= h for l, h in zip(cap["low_m"], cap["high_m"])),
@@ -132,6 +137,9 @@ def check_tree(tree):
             _capability(path, op, cap, paths, tick)
             if op == "clamp":
                 check_clamp(node, cap, tick)
+            if op == "go":
+                _require(path in scene["sites"] and scene["sites"][path]["position_m"] == scene["body_origin_m"],
+                         f"{path}: go requires a measured body origin")
             if op == "path" and "approach" in cap:
                 check_approach(cap["approach"], cap, tick)
             if op == "path" and "sweep" in cap:

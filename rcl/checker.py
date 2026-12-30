@@ -49,6 +49,17 @@ def check_group(actions, nodes, step, scene=None):
                 if not all(lo <= x <= hi for lo, x, hi in zip(
                         cap["low_m"], point["position_m"], cap["high_m"])):
                     raise RCLError("LIMIT", "Point outside workspace", point=index, **where)
+        elif op == "go":
+            point = action.get("xy_m")
+            if "ref" in action:
+                obj = (scene or {}).get("objects", {}).get(action["ref"])
+                if obj is None:
+                    raise RCLError("NO_REFERENCE", "Unknown navigation point", **where)
+                if obj["role"] != "target":
+                    raise RCLError("ROLE", "Expected a target for base travel", **where)
+                point = obj["position_m"][:2]
+            if not all(lo <= x <= hi for lo, x, hi in zip(cap["low_xy_m"], point, cap["high_xy_m"])):
+                raise RCLError("LIMIT", "Base destination outside world workspace", **where)
         elif op in ("pose", "reach"):
             if op == "reach" and action["mode"] not in cap["modes"]:
                 raise RCLError("UNSUPPORTED", "Unavailable trajectory mode", **where)

@@ -53,6 +53,19 @@ def _stand_defaults(robot, task):
 def create(robot, task):
     if not supported(robot, task):
         raise ValueError(f"Unsupported robot/task pair {robot}/{task}")
+    with _create(robot, task) as env:
+        yield env
+
+
+def maze_environment(robot):
+    """Stock single-hand wrapper, with a separate planar adapter for this task."""
+    if robot not in ("h1", "h1hand"):
+        raise ValueError("Expected h1 or h1hand")
+    return _create(robot, "maze")
+
+
+@contextlib.contextmanager
+def _create(robot, task):
     checkout = Path(os.environ.get("RCL_HB_PATH", ROOT / ".external/humanoid-bench")).resolve()
     if not (checkout / "humanoid_bench/env.py").is_file():
         raise FileNotFoundError("Run bash scripts/setup-sim.sh or set RCL_HB_PATH")

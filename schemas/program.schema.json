@@ -79,6 +79,17 @@
         {"properties": {"op": {"const": "stand"}}},
         {"properties": {"op": {"const": "clamp"}}},
         {
+          "required": ["frame"],
+          "properties": {
+            "op": {"const": "go"},
+            "target": {"const": "body"},
+            "frame": {"const": "world"},
+            "ref": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+            "xy_m": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}}
+          },
+          "oneOf": [{"required": ["ref"]}, {"required": ["xy_m"]}]
+        },
+        {
           "required": ["frame", "mode"],
           "properties": {
             "op": {"const": "reach"},
@@ -110,6 +121,12 @@
   },
   "allOf": [
     {
+      "if": {"properties": {"profile": {"not": {"const": "mobile/0.2"}}}},
+      "then": {
+        "properties": {"steps": {"items": {"properties": {"do": {"items": {"properties": {"op": {"not": {"const": "go"}}}}}}}}}
+      }
+    },
+    {
       "if": {"properties": {"profile": {"not": {"const": "contact_arm/0.2"}}}},
       "then": {
         "properties": {"steps": {"items": {"properties": {"do": {"items": {"properties": {"op": {"not": {"const": "clamp"}}}}}}}}}
@@ -128,7 +145,7 @@
       "if": {"properties": {"profile": {"not": {"enum": ["humanoid/0.1", "humanoid/0.2", "dual_arm/0.3"]}}}},
       "then": {
         "properties": {
-          "steps": {"items": {"properties": {"do": {"items": {"properties": {"op": {"enum": ["move", "rotate", "curl", "clamp", "reach", "path"]}}}}}}}
+          "steps": {"items": {"properties": {"do": {"items": {"properties": {"op": {"enum": ["move", "rotate", "curl", "clamp", "go", "reach", "path"]}}}}}}}
         }
       }
     }

@@ -52,6 +52,7 @@
             "rotate": {"$ref": "#/$defs/rotation"},
             "curl": {"$ref": "#/$defs/closure"},
             "clamp": {"$ref": "#/$defs/clampCap"},
+            "go": {"$ref": "#/$defs/goCap"},
             "stand": {"$ref": "#/$defs/standCap"},
             "pose": {"$ref": "#/$defs/poseCap"},
             "reach": {"$ref": "#/$defs/reachCap"},
@@ -159,6 +160,18 @@
         }
       }
     },
+    "xy": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}},
+    "goCap": {
+      "$ref": "#/$defs/capability",
+      "required": ["frame", "low_xy_m", "high_xy_m", "tolerance_m"],
+      "properties": {
+        "frame": {"const": "world"},
+        "low_xy_m": {"$ref": "#/$defs/xy"},
+        "high_xy_m": {"$ref": "#/$defs/xy"},
+        "tolerance_m": {"$ref": "#/$defs/positive"}
+      },
+      "unevaluatedProperties": false
+    },
     "clampCap": {
       "$ref": "#/$defs/capability",
       "required": ["min_gap_m", "max_gap_m", "max_drift_m", "settle_ms"],
@@ -246,6 +259,10 @@
   },
   "allOf": [
     {
+      "if": {"properties": {"profile": {"not": {"const": "mobile/0.2"}}}},
+      "then": {"properties": {"nodes": {"items": {"properties": {"actions": {"not": {"required": ["go"]}}}}}}}
+    },
+    {
       "if": {"properties": {"profile": {"not": {"const": "contact_arm/0.2"}}}},
       "then": {"properties": {"nodes": {"items": {"properties": {"actions": {"not": {"required": ["clamp"]}}}}}}}
     },
@@ -263,7 +280,7 @@
       },
       "else": {
         "properties": {
-          "nodes": {"items": {"properties": {"actions": {"propertyNames": {"enum": ["move", "rotate", "curl", "clamp", "reach", "path", "pose"]}}}}}
+          "nodes": {"items": {"properties": {"actions": {"propertyNames": {"enum": ["move", "rotate", "curl", "clamp", "go", "reach", "path", "pose"]}}}}}
         }
       }
     }
