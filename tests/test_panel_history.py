@@ -37,12 +37,23 @@ class PanelHistory(unittest.TestCase):
                     self.assertEqual(echo.lights(seed, i, 340, "hide_past"), second)
             self.assertEqual(set(factors), set(product((0, 1), repeat=4)))
 
-    @patch.object(echo, "catalog", return_value={"calls": {"left.hand.press_ms": {"holds_ms": [400, 1000]}}})
+    def test_cartesian_menu_has_both_orders_and_equal_holds(self):
+        cap = dict(refs=["lever"], holds_ms=[400, 1000], max_presses=2)
+        programs = echo.choices(cap)
+        self.assertEqual(programs, ["left.hand.press_ms(lever,400,400)", "left.hand.press_ms(lever,400,1000)",
+                                    "left.hand.press_ms(lever,1000,400)", "left.hand.press_ms(lever,1000,1000)"])
+        self.assertEqual(echo.choices(cap, True), programs[::-1])
+        with self.assertRaises(ValueError):
+            echo.choices(dict(cap, max_presses=1))
+
+    @patch.object(echo, "catalog", return_value={"calls": {"left.hand.press_ms": {
+        "holds_ms": [400, 1000], "max_presses": 2, "refs": ["lever"]}}})
     def test_no_task_information_enters_recalled_readings(self, _):
         tree = Adapter(Tagged()).observe()
         step = tree["scene"]["tick_ms"]
         later = dict(tree, snapshot="next", scene=dict(tree["scene"], tick=6800//step))
-        for method in echo.METHODS:
+        for method in echo.ALL:
+            memory = echo.COPIES.get(method, method)
             for vision in echo.VISIONS:
                 seed = echo.DEV[0]
                 prompts, prior = [], []
@@ -56,12 +67,15 @@ class PanelHistory(unittest.TestCase):
                     self.assertNotIn("seed", fields)
                     self.assertNotIn("branch", fields)
                     self.assertNotIn("snapshot", user)
-                    self.assertEqual("past_panels" in fields, method != "forget")
-                    if method == "channels":
+                    self.assertEqual("past_panels" in fields, memory != "forget")
+                    if method in echo.COPIES:
+                        self.assertEqual(len(fields["available_calls"]), 4)
+                        self.assertEqual(fields["available_calls"], json.loads(prior[-1][1])["available_calls"])
+                    if memory == "channels":
                         self.assertEqual(fields["past_panels"][0]["age_ms"], 6800)
                         if vision == "hide_past":
                             self.assertIsNone(fields["past_panels"][0]["left"])
                     prompts.append(user)
                 self.assertEqual(len(set(prior)), 1 if vision == "hide_past" else 2)
-                expected = (1 if method == "forget" or vision == "hide_past" else 2)
+                expected = (1 if memory == "forget" or vision == "hide_past" else 2)
                 self.assertEqual(len(set(prompts)), expected*(1 if vision == "hide_present" else 2))

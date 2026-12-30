@@ -65,7 +65,7 @@ def camera_view(render, tree, seed, branch, vision, task=panel):
 
 
 def request(tree, text, history, method, sample, prior):
-    if method in echo.METHODS:
+    if method in echo.ALL:
         return echo.prompt(tree, text, history, method, sample, prior)
     return prompt(tree, text, history, method, sample)
 
@@ -74,14 +74,14 @@ def setup(env, robot, settings, seed, method, frames=None):
     from .device import Station
     cfg = settings[robot]
     return Station(env, robot, seed, cfg["pose"], lead=cfg["lead"], monitored=True, frames=frames,
-                   series=method in guides.ALL+echo.METHODS, clock=method in guides.CLOCKS+echo.METHODS)
+                   series=method in guides.ALL+echo.ALL, clock=method in guides.CLOCKS+echo.ALL)
 
 
 def episode(env, render, robot, settings, agent, method, vision, seed, branch, images=None):
     driver = setup(env, robot, settings, seed, method)
     host = Adapter(driver)
     history, turns = [], []
-    task = echo if method in echo.METHODS else panel
+    task = echo if method in echo.ALL else panel
     text = task.instruction(seed)
     for i in range(LIMIT):
         tree = host.observe()
@@ -92,7 +92,7 @@ def episode(env, render, robot, settings, agent, method, vision, seed, branch, i
         rgb = rgb_digest(png)
         if images and not (images/(rgb+".png")).exists():
             (images/(rgb+".png")).write_bytes(png)
-        lights = guides.sample(png) if method in guides.SENSED+echo.METHODS else None
+        lights = guides.sample(png) if method in guides.SENSED+echo.ALL else None
         role, user = request(tree, text, history, method, lights, turns)
         gen = agent(role, user, png)
         raw = gen["raw"]
@@ -156,7 +156,7 @@ def measured(turn, trace, samples):
 
 
 def audit(row, robot, settings, method, vision, seed, branch, *, env=None, render=None, frames=None):
-    task = echo if method in echo.METHODS else panel
+    task = echo if method in echo.ALL else panel
     text = task.instruction(seed)
     require((row["robot"], row["method"], row["vision"], row["seed"], row["branch"], row["instruction"],
              row["operator"]) == (robot, method, vision, seed, branch, text, checkpoint()), "Changed scenario")
@@ -174,8 +174,8 @@ def audit(row, robot, settings, method, vision, seed, branch, *, env=None, rende
         require(not stop(history) and tree["scene"]["remaining_ms"] and tree["snapshot"] == snap
                 and tree["scene"]["tick"] == tick, "Unexpected observation")
         observation = turn.get("light_sample")
-        require(("light_sample" in turn) == (method in guides.SENSED+echo.METHODS), "Unexpected lamp sample")
-        if method in guides.SENSED+echo.METHODS:
+        require(("light_sample" in turn) == (method in guides.SENSED+echo.ALL), "Unexpected lamp sample")
+        if method in guides.SENSED+echo.ALL:
             require(observation["rgb"] == turn["rgb"], "Unbound lamp sample")
             if task.hidden(tick, vision):
                 require(guides.readings(observation) == ["unknown"]*2, "Color in masked panel")

@@ -43,7 +43,7 @@ def check_set(group, method, vision):
     current = [t["rgb"] for t in seconds]
     require(current[0] == current[2] and current[1] == current[3] and
             (current[0] == current[1]) == (vision == "hide_present"), "Current panel leakage")
-    old_visible = method != "forget" and vision != "hide_past"
+    old_visible = echo.COPIES.get(method, method) != "forget" and vision != "hide_past"
     now_visible = vision != "hide_present"
     texts = [t["user_sha256"] for t in seconds]
     require(len({t["role"] for t in seconds}) == 1 and
@@ -78,12 +78,16 @@ def examine(entries, robots, arms, seeds, active):
             seed, branch = row["seed"], row["branch"]
             trials.audit(row, robot, active, method, vision, seed, branch)
             start = row["turns"][0]
-            original = reference.setdefault((robot, seed, branch), start)
+            key = "reversed" if method == "reverse_channels" else "ordered" if method in echo.COPIES else "free"
+            original = reference.setdefault((robot, seed, branch, key), start)
+            shared = reference.setdefault((robot, seed, branch), start)
             initial = study.first(start)
             base = study.first(original)
             require(initial[:2] == base[:2] and (initial[2:] == base[2:]) == (vision != "hide_past"),
                     "Unpaired starting observations")
-            first_drift += start["generation"]["raw"] != original["generation"]["raw"]
+            require(initial[0] == study.first(shared)[0] and
+                    (start["rgb"] == shared["rgb"]) == (vision != "hide_past"), "Different physical start")
+            first_drift += start["generation"]["raw"] != shared["generation"]["raw"]
         analysis = [check_set(g, method, vision) for g in sets(rows)]
         outcomes = [r["outcome"] for r in rows]
         scores = dict(n=len(rows), resets=len(seeds), complete_sets=sum(g["outcome"]["complete_set"]
@@ -106,7 +110,7 @@ def development(root, folder, stem, methods, dev, test):
     def rank(name):
         s = scores[name]
         return s["unstable"], -s["complete_sets"], -s["strict"], s["calls"], s["output_tokens"], name
-    selected = min((k for k in scores if k != "forget"), key=rank)
+    selected = min((k for k in scores if echo.COPIES.get(k, k) != "forget"), key=rank)
     policy = dict(active=active, records=fingerprint(entries), scores=scores, selected=selected, test=list(test),
                   arms=dict(arms, hide_past=[selected, "hide_past"], hide_present=[selected, "hide_present"]))
     if folder is not None:
@@ -125,6 +129,10 @@ def report(entries, policy):
         data = {e["name"]: groups(e["rows"]) for e in entries if e["robot"] == robot}
         changes[robot] = []
         pairs = [("forget", "timeline"), ("forget", "channels"), ("timeline", "channels")]
+        if "copy_current" in policy["scores"]:
+            pairs = [("channels", "copy_channels"), ("copy_current", "copy_timeline"),
+                     ("copy_current", "copy_channels"), ("copy_timeline", "copy_channels"),
+                     ("copy_channels", "reverse_channels")]
         pairs.extend((k, policy["selected"]) for k in ("hide_past", "hide_present"))
         for old, new in pairs:
             effect = paired(data, old, new, lambda o: o["complete_set"])

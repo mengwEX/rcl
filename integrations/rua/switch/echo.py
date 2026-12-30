@@ -15,6 +15,9 @@ DEV = tuple(range(43520, 43536))
 TEST = tuple(range(43648, 43664))
 CHOICES = tuple(range(4))
 METHODS = ("forget", "timeline", "channels")
+COPIES = dict(copy_current="forget", copy_timeline="timeline", copy_channels="channels",
+              reverse_channels="channels")
+ALL = METHODS+tuple(COPIES)
 SIDES = ("left", "right")
 VISIONS = ("live", "hide_past", "hide_present")
 START = """Operate a humanoid in compact RCL. This is the first panel.
@@ -25,6 +28,9 @@ COMBINE = """Operate a humanoid in compact RCL. This is the second panel.
 Issue ONLY the two remaining presses together in one call.
 Use the user's color mapping and the requested side of each panel. Read each pair left to right.
 Replace the two placeholders with bare millisecond integers. No wait, title or other text."""
+PICK = """Operate a humanoid. Copy exactly ONE complete command from available_calls.
+Start with left.hand.press_ms and return only that one line. Both arguments are durations in milliseconds.
+Check their order. Do not return a row number or an explanation."""
 
 
 def assignment(seed, branch):
@@ -90,7 +96,8 @@ def prompt(tree, text, history, method, sample, previous):
     elapsed = scene["tick"]*scene["tick_ms"]
     if elapsed >= panel.OFF:
         return guides.COPY, "wait_remaining()"
-    require(method in METHODS, "Unexpected guide")
+    require(method in ALL, "Unexpected guide")
+    context = COPIES.get(method, method)
     current = register(tree, sample)
     now = current.public()["channels"]
     inputs = dict(request=text, elapsed_ms=elapsed, previous=history)
@@ -101,14 +108,30 @@ def prompt(tree, text, history, method, sample, previous):
         role = COMBINE
         scans = [register(t["tree"], t["light_sample"]) for t in previous]
         readings = memory.recall(scans, tree)
-        if method == "channels":
+        if context == "channels":
             inputs.update(past_panels=[dict(age_ms=s["age_ms"], **s["channels"]) for s in readings],
                           current_panel=now)
         else:
-            if method == "timeline":
+            if context == "timeline":
                 inputs.update(past_panels=[dict(age_ms=s["age_ms"], lights_left_to_right=list(s["channels"].values()))
                                            for s in readings])
             inputs.update(lights_left_to_right=list(now.values()))
-    inputs.update(signature="left.hand.press_ms(lever,first,second)",
-                  duration_options_ms=catalog(tree)["calls"]["left.hand.press_ms"]["holds_ms"])
+    cap = catalog(tree)["calls"]["left.hand.press_ms"]
+    if method in COPIES:
+        role = PICK+"\n"+("First panel. Choose the first two fixed presses in the user's request. "
+                         "The lights are for later." if elapsed < panel.CHANGE else
+                         "Second panel. The fixed presses are complete. Use the earlier side requested "
+                         "for press three and the current side requested for press four. "
+                         "Read each pair left to right. Follow the color mapping.")
+        inputs["available_calls"] = choices(cap, method == "reverse_channels")
+    else:
+        inputs.update(signature="left.hand.press_ms(lever,first,second)", duration_options_ms=cap["holds_ms"])
     return role, json.dumps(inputs, ensure_ascii=False, separators=(",", ":"))
+
+
+def choices(cap, reverse=False):
+    """Enumerate device-supported pairs in Cartesian order. No user or frame input."""
+    require(cap.get("max_presses", 1) >= 2, "Two-press capacity required")
+    calls = [f"left.hand.press_ms({point},{a},{b})"
+             for point in cap["refs"] for a, b in product(cap["holds_ms"], repeat=2)]
+    return calls[::-1] if reverse else calls
