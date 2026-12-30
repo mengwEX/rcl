@@ -9,6 +9,7 @@ import numpy as np
 from rcl import dual
 from rcl.adapter import Feedback
 from rcl.language import DIRECTIONS, RCLError
+from rcl.pose import interpolate
 
 from ..robodojo.policy.RCL.motion import as_rows, state_dict
 from ..robodojo.simulators import MuJoCo, mjcf
@@ -115,10 +116,13 @@ class Bench:
 class Driver:
     """Feedback driver. The compiler checks every group, then we check local geometry."""
 
-    def __init__(self, rig, robot, *, point_weight=0.12):
+    def __init__(self, rig, robot, *, point_weight=0.12, settle_ticks=0):
         self.rig = rig
         self.robot = robot
         self.point_weight = point_weight
+        if type(settle_ticks) is not int or settle_ticks < 0:
+            raise ValueError("Invalid settling budget")
+        self.settle_ticks = settle_ticks
         self.tick = 0
         self.points = {}
         self.trace = [self.rig.joints().tolist()]
@@ -182,6 +186,23 @@ class Driver:
                 if action["op"] == "pose":
                     state[side]["position_m"] = action["position_m"]
 
+    def references(self, start, resolved):
+        """For track only, reserve time inside the existing deadline to settle."""
+        active = {}
+        if self.settle_ticks:
+            for a in resolved.get("do", []):
+                if a.get("mode") != "track":
+                    continue
+                side = a["target"].split(".")[0]
+                distance = math.dist(start[side]["position_m"], a["position_m"])
+                minimum = math.ceil(distance / (0.60*TICK/1000))
+                ticks = max(1, minimum, a["ms"]//TICK-self.settle_ticks)
+                active[side] = (a, ticks)
+        for i, goal in enumerate(dual.sample_group(start, resolved, TICK), 1):
+            for side, (action, travel) in active.items():
+                goal[side].update(interpolate(start[side], action, min(1, i/travel)))
+            yield goal
+
     def execute(self, group):
         start = self.state()
         resolved = self._resolve(start, group)
@@ -192,7 +213,7 @@ class Driver:
             if a["op"] == "reach":
                 weights[SIDES.index(a["target"].split(".")[0])] = self.point_weight
         ticks = 0
-        for goal in dual.sample_group(start, resolved, TICK):
+        for goal in self.references(start, resolved):
             command = self.robot.controls(self.rig.joints(), np.asarray(as_rows(goal)), weights=weights)
             self.rig.advance(command)
             self.trace.append(self.rig.joints().tolist())

@@ -87,7 +87,7 @@ class PoseTests(unittest.TestCase):
         limits = dict(enabled=True, min_ms=40, max_ms=2000, locks=["left.tool"])
         node["actions"].update(
             reach=dict(limits, frame="world", low_m=[-1, -1, 0], high_m=[1, 1, 2],
-                       modes=["track"], tolerance_m=0.01),
+                       modes=["track", "linear"], tolerance_m=0.01),
             rotate=dict(limits, frame="body", axes=["x"], max_rad=math.pi, tolerance_rad=0.05),
             move=dict(limits, frame="body", directions=["forward"], max_m=0.2, tolerance_m=0.01))
         source = ('rcl("dual_arm/0.3").left.tool.reach(dot,80ms).left.tool.move(forward,60mm,body,80ms)'
@@ -96,6 +96,9 @@ class PoseTests(unittest.TestCase):
         plan = dual.plan(source, self.tree)
         self.assertEqual(self.tree, before)
         self.assertEqual(len(plan), 7)
+        self.assertEqual(plan[0]["left"]["position_m"], [-0.2, 0, 0.8])
+        linear = dual.plan(source.replace("dot,80ms", "dot,linear,80ms"), self.tree)
+        self.assertEqual(linear[0]["left"]["position_m"], [-0.25, 0, 0.8])
         self.assertEqual(plan[1]["left"]["position_m"], [-0.2, 0, 0.8])
         self.assertAlmostEqual(plan[-1]["left"]["position_m"][1], .06)
         self.assertAlmostEqual(plan[-1]["left"]["position_m"][0], -.2)

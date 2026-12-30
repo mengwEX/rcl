@@ -113,6 +113,10 @@ def cartesian_group(start, group, scene):
         q = start[side]["orientation_xyzw"]
         if a["op"] == "reach":
             p = scene["objects"][a["ref"]]["position_m"] if "ref" in a else a["position_m"]
+            if a["mode"] == "track":
+                # Nominal setpoints are immediate. Local feedback control may
+                # still rate-limit motion toward this point.
+                a["_track_point"] = True
         elif a["op"] == "move" and a["frame"] == "body":
             vec = world(DIRECTIONS[a["direction"]])
             p = [x+u*a["distance_m"] for x, u in zip(p, vec)]
@@ -135,7 +139,7 @@ def sample_group(start, group, tick_ms):
             side = action["target"].split(".", 1)[0]
             t = min(1.0, elapsed / action["ms"])
             if action["op"] == "pose":
-                target[side].update(interpolate(start[side], action, t))
+                target[side].update(interpolate(start[side], action, 1.0 if action.get("_track_point") else t))
             elif action["op"] == "curl":
                 f = start[side]["fraction"]
                 target[side]["fraction"] = f + t*(action["fraction"]-f)
