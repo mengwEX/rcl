@@ -6,8 +6,8 @@ import json
 import unittest
 from collections import Counter
 
-from integrations.rua import targeting
-from integrations.rua.vision import messages
+from integrations.rua import call_examples, targeting
+from integrations.rua.vision import messages, retry_with_examples
 from rcl.compact import COMPACT
 from rcl.conformance import check_catalog, check_tree
 from rcl.session import Session
@@ -117,3 +117,26 @@ class VisionTests(unittest.TestCase):
     def test_bilingual_commands(self):
         for kind in ("bash", "rclc"):
             self.assertEqual(blocks("docs/VISION.md", kind), blocks("docs/VISION.zh-CN.md", kind))
+
+    def test_examples_are_blind_and_retries_depend_only_on_source_errors(self):
+        sample = events("plain")
+        tree, menu = sample[0]["result"], sample[2]["result"]
+        prompt = messages(tree, menu, "move somewhere", None, guide="examples")
+        role = prompt[0]["content"][0]["text"]
+        self.assertIn("left.hand.reach(goal,800ms)", role)
+        self.assertNotIn("right.hand.", role)
+        self.assertEqual(role, messages(tree, menu, "unrelated", None, guide="examples")[0]["content"][0]["text"])
+        self.assertFalse(retry_with_examples({"status": "valid"}))
+        self.assertFalse(retry_with_examples({"status": "different"}))
+        for code in ("STALE", "BUDGET", "EPISODE_ENDED", "CONFLICT", "LIMIT", "TIME_GRID", "UNREACHABLE"):
+            self.assertFalse(retry_with_examples(dict(status="rejected", error={"code": code})))
+        for code in ("UNIT", "ARITY", "NO_REFERENCE", "SYNTAX", "OP", "NO_TARGET"):
+            error = dict(status="rejected", error={"code": code})
+            self.assertTrue(retry_with_examples(error))
+            self.assertFalse(retry_with_examples(dict(error, side="reference")))
+        self.assertTrue(set(targeting.SEEDS).isdisjoint(call_examples.SEEDS))
+        tasks = [call_examples.case(s) for s in call_examples.SEEDS]
+        counts = Counter((t["kind"], t["language"], t["scene"]) for t in tasks)
+        self.assertEqual(len(counts), 24)
+        self.assertEqual(set(counts.values()), {6})
+        self.assertTrue(all(a["reference"] == b["reference"] for a, b in zip(tasks[::2], tasks[1::2])))

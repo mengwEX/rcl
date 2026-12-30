@@ -313,3 +313,56 @@ class PhysicsTests(unittest.TestCase):
                 self.assertIn("Test gesture", prompt)
                 self.assertNotIn("hidden marker", prompt)
             self.assertEqual(replay(from_mcp(path))["ticks"], 180)
+
+    @unittest.skipUnless(importlib.util.find_spec("mcp") and ctypes.util.find_library("EGL")
+                         and (ROOT / ".venv/bin/python").is_file(), "Run setup-sim.sh with EGL and MCP")
+    def test_retry_is_bounded_and_cannot_dispatch_two_programs(self):
+        from unittest.mock import Mock
+
+        from mcp import Client
+
+        from benchmarks.replay import from_mcp, replay
+        from examples.vision import operate, params
+        from integrations.rua.operator import Generation
+
+        reference = "left.hand.reach(goal,2000ms)"
+        wrong = Generation("left.hand.move_mm(up,39)", 10, 5, 0.1)
+        invalid = Generation("left.hand.reach(missing,2000ms)", 11, 8, 0.1)
+        valid = Generation(reference, 13, 9, 0.1)
+
+        async def trial(path):
+            async with Client(params("h1hand", "reach", 106, compensate=True)) as client:
+                async def attempt(outputs, log=None):
+                    model = Mock()
+                    model.generate.side_effect = outputs
+                    result = await operate(client, model, "Reach the target", execute=True, reference=reference,
+                                           retry_examples=True, log=log, compensate=True)
+                    self.assertEqual(model.generate.call_count, len(outputs))
+                    if len(outputs) == 2:
+                        second = model.generate.call_args_list[1].args[0]
+                        self.assertNotIn("missing", str(second))
+                        self.assertNotIn(reference, str(second))
+                        self.assertIn("left.hand.reach(goal,800ms)", str(second))
+                    return result
+
+                self.assertEqual((await attempt([wrong]))["status"], "different")
+                self.assertEqual((await attempt([invalid, invalid]))["status"], "rejected")
+                self.assertEqual((await client.call_tool("rcl_observe", {})).structured_content["scene"]["tick"], 0)
+                result = await attempt([invalid, valid], path)
+                self.assertEqual((result["input_tokens"], result["output_tokens"]), (24, 17))
+                self.assertTrue(result["dispatched"])
+                self.assertEqual(len(result["attempts"]), 2)
+                self.assertEqual(result["source"], reference)
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)/"attempts.jsonl"
+            asyncio.run(asyncio.wait_for(trial(path), timeout=90))
+            rows = [json.loads(line) for line in path.read_text().splitlines()]
+            self.assertEqual([r["tool"] for r in rows].count("rcl_run"), 1)
+            record = from_mcp(path)
+            self.assertEqual(len(record["batches"]), 1)
+            self.assertEqual(replay(record)["ticks"], 100)
+            next(r for r in rows if r["tool"] == "rcl_run")["args"]["source"] = invalid.raw
+            path.write_text("".join(json.dumps(r)+"\n" for r in rows))
+            with self.assertRaisesRegex(ValueError, "model output"):
+                from_mcp(path)

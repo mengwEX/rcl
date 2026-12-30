@@ -15,7 +15,7 @@ from mcp import Client, StdioServerParameters
 from PIL import Image
 
 from integrations.rua.operator import MODEL, REVISION, Operator
-from integrations.rua.vision import messages
+from integrations.rua.vision import messages, retry_with_examples
 from rcl.compact import COMPACT
 from rcl.conformance import check_catalog, check_tree
 
@@ -36,7 +36,7 @@ async def read_image(client, token):
 
 
 async def operate(client, operator, instruction, *, execute=False, reference=None, log=None, frames=None,
-                  compensate=False, checkpoint="local", batches=1, guide="plain"):
+                  compensate=False, checkpoint="local", batches=1, guide="plain", retry_examples=False):
     if batches not in (1, 2) or batches > 1 and not execute:
         raise ValueError("A second batch requires execution")
     if log:
@@ -71,20 +71,31 @@ async def operate(client, operator, instruction, *, execute=False, reference=Non
 
     tree = await call("rcl_observe")
     check_tree(tree)
-    if batches > 1 and not tree["scene"]["objects"]:
-        raise ValueError("Use one batch for a gesture")
+    if (batches > 1 or guide != "plain" or retry_examples) and not tree["scene"]["objects"]:
+        raise ValueError("Use one plain generation for a gesture")
+    if retry_examples and guide == "examples":
+        raise ValueError("Examples are already in the first request")
     image, digest = await capture(tree, "before")
     turns, previous = [], None
     for batch in range(1, batches+1):
         menu = await call("rcl_catalog")
         check_catalog(tree, menu)
-        chat = messages(tree, menu, instruction, image, previous, guide)
-        response = await asyncio.to_thread(operator.generate, chat)
-        record("generate", dict(instruction=instruction, model=checkpoint, guide=guide), asdict(response))
-        request = dict(snapshot=tree["snapshot"], syntax=COMPACT, source=response.raw)
-        check = await call("rcl_check", **request, preview=True)
+        attempts = []
+        for mode in ((guide, "examples") if retry_examples else (guide,)):
+            chat = messages(tree, menu, instruction, image, previous, mode)
+            response = await asyncio.to_thread(operator.generate, chat)
+            record("generate", dict(instruction=instruction, model=checkpoint, guide=mode), asdict(response))
+            request = dict(snapshot=tree["snapshot"], syntax=COMPACT, source=response.raw)
+            check = await call("rcl_check", **request, preview=True)
+            attempts.append(dict(guide=mode, source=response.raw, input_tokens=response.input_tokens,
+                                 output_tokens=response.output_tokens, check=check))
+            if not retry_with_examples(check):
+                break
         result = dict(status=check["status"], robot=tree["robot"], rgb_sha256=digest, source=response.raw,
-                      output_tokens=response.output_tokens, check=check, dispatched=False)
+                      input_tokens=sum(a["input_tokens"] for a in attempts),
+                      output_tokens=sum(a["output_tokens"] for a in attempts), check=check, dispatched=False)
+        if len(attempts) > 1:
+            result["attempts"] = attempts
         turns.append(result)
         if check["status"] != "valid":
             break
@@ -130,8 +141,10 @@ async def main():
     p.add_argument("--robot", choices=["h1", "h1hand", "g1"], default="h1hand")
     p.add_argument("--seed", type=int, default=805)
     p.add_argument("--compensate", action="store_true")
-    p.add_argument("--guide", choices=["plain", "targeting"], default="plain",
-                   help="Optional contrast between reaching a point and adding an offset on Reach/Push")
+    p.add_argument("--guide", choices=["plain", "targeting", "examples"], default="plain",
+                   help="Reach/Push guide. Examples are generated from the current capability tree.")
+    p.add_argument("--retry-examples", action="store_true",
+                   help="After a syntax or naming error, ask once more with checked examples before any motion.")
     p.add_argument("--model", type=Path, help="Local Qwen3-VL checkpoint. Otherwise use the pinned upstream model.")
     p.add_argument("--reference", type=Path, help="Require an exact planning match to this compact RCL file")
     p.add_argument("--execute", action="store_true", help="Execute in MuJoCo. Default is preflight only.")
@@ -144,8 +157,10 @@ async def main():
         p.error("G1 supports only Stand")
     if args.batches > 1 and (not args.execute or args.task == "stand"):
         p.error("Two batches require --execute and --task reach or push")
-    if args.guide == "targeting" and args.task == "stand":
-        p.error("Targeting requires --task reach or push")
+    if (args.guide != "plain" or args.retry_examples) and args.task == "stand":
+        p.error("Additional guides require --task reach or push")
+    if args.retry_examples and args.guide == "examples":
+        p.error("Choose either --guide examples or --retry-examples")
     if not args.instruction.strip() or not 0 <= args.seed < 2**32:
         p.error("Provide an instruction and a seed in 0..4294967295")
     if any(path and path.exists() for path in (args.log, args.frames)):
@@ -156,7 +171,7 @@ async def main():
     async with Client(params(args.robot, args.task, args.seed, args.compensate)) as client:
         result = await operate(client, operator, args.instruction, execute=args.execute, reference=reference,
                                log=args.log, frames=args.frames, compensate=args.compensate, checkpoint=checkpoint,
-                               batches=args.batches, guide=args.guide)
+                               batches=args.batches, guide=args.guide, retry_examples=args.retry_examples)
     print(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2))
     return {"rejected": 2, "failed": 3, "interrupted": 4, "different": 5}.get(result["status"], 0)
 

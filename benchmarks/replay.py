@@ -126,14 +126,18 @@ def from_mcp(path):
     if first["scene"]["tick"]:
         raise ValueError("Replay requires the original reset")
     batches = []
-    generated = []
+    generated = any(row["tool"] == "generate" for row in rows)
+    pending = None
     snapshot = first["snapshot"]
     for row in rows:
         if row["tool"] == "generate":
-            generated.append(row["result"]["raw"])
+            pending = row["result"]["raw"]
         if row["tool"] != "rcl_run":
             continue
         args, reply = row["args"], row["result"]
+        if generated and pending != args["source"]:
+            raise ValueError("The executed source differs from the last model output")
+        pending = None
         if not (args["snapshot"] == reply["before"] == snapshot and
                 args["request_id"] == reply["request_id"]):
             raise ValueError("MCP log contains a session gap")
@@ -141,10 +145,7 @@ def from_mcp(path):
         snapshot = reply["after"]
     if not batches:
         raise ValueError("No rcl_run in log")
-    if generated and generated[:len(batches)] != [b["source"] for b in batches]:
-        raise ValueError("The executed source differs from the model output")
-    return dict(robot=first["robot"].split("-")[0], variant="manual", profile=first["profile"],
-                generated=bool(generated),
+    return dict(robot=first["robot"].split("-")[0], variant="manual", profile=first["profile"], generated=generated,
                 initial=first["scene"], batches=batches, stats=batches[-1]["result"]["episode"],
                 compensate=rows[0].get("compensate", False))
 
