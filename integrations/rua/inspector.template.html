@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'">
+<title>RCL · Simulation evidence</title>
+<style>
+:root{color-scheme:light dark;--bg:#f7f9fa;--panel:#fff;--fg:#162731;--sub:#475d6a;--line:#d2dce1;--series:#1d5799;--good:#09634a;--bad:#a52f31;--grid:#e8eef1;--sel:#112d3c;--ink:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0d161d;--panel:#15242f;--fg:#edf6fa;--sub:#acc3ce;--line:#39515f;--series:#90c6ff;--good:#7ce3b5;--bad:#ff9f9a;--grid:#243642;--sel:#e2f1f8;--ink:#0e1b22}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.48 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,main,footer{width:min(1100px,93%);margin:auto}
+header,footer,.bar,.row,.stat,.legend{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+header{padding:20px 0;border-bottom:1px solid var(--line)}
+footer{padding:26px 0}
+header b{letter-spacing:.08em;font-size:18px}
+header small{margin-left:14px}
+small,footer,p,.muted,.stat span,.row span{color:var(--sub);font-size:13px}
+h1,h2,h3,p{margin:0}
+h1{font-weight:630;font-size:clamp(22px,3vw,30px);letter-spacing:-.025em}
+h2{font-weight:620;font-size:19px}
+h3{font-weight:590;font-size:16px}
+select,button{font:inherit;font-size:14px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 11px;cursor:pointer;max-width:100%;min-height:38px}
+select{width:100%;padding-right:4px}
+label{display:grid;gap:6px;min-width:0;font-weight:520}
+label span{font-size:13px;color:var(--sub)}
+.bar{margin:24px 0 18px}
+.bar label{min-width:min(300px,100%);max-width:100%}
+section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px;margin-top:16px}
+.twin{display:grid;grid-template-columns:1fr 1fr;gap:30px}
+.twin>*{min-width:0}
+.stat{margin:16px 0 9px;align-items:baseline}
+.stat strong{font-size:26px;line-height:1.2;font-weight:600}
+.stat b{font-size:17px;font-weight:540}
+.track{height:10px;border-radius:3px;background:var(--grid);overflow:hidden}
+.fill{height:100%;background:var(--sub)}
+#bFill{background:var(--series)}
+.summary{display:flex;gap:12px;align-items:baseline;justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:18px;padding-top:14px}
+.legend{gap:9px 17px;justify-content:start;font-size:13px}
+.legend span{display:flex;align-items:center;gap:6px}
+#points{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:5px;margin:15px 0}
+#points button{font:500 13px ui-monospace,monospace;padding:5px 3px;border:0}
+#points button[aria-pressed=true]{background:var(--sel);color:var(--ink);font-weight:750;text-decoration:underline;text-underline-offset:4px}
+#points button:hover{box-shadow:0 0 0 1px currentColor inset}
+.gain,.loss,.both,.none,.excluded{background:var(--grid);color:var(--sub)}
+.gain{background:color-mix(in srgb,var(--good) 14%,var(--panel));color:var(--good)}
+.loss{background:color-mix(in srgb,var(--bad) 13%,var(--panel));color:var(--bad)}
+.both{background:color-mix(in srgb,var(--series) 14%,var(--panel));color:var(--series)}
+.excluded{background:var(--panel);color:var(--sub);text-decoration:line-through}
+.good{color:var(--good)}
+.bad{color:var(--bad)}
+.legend i{width:23px;height:22px;border-radius:4px;text-align:center;font-style:normal;font-size:14px;font-weight:600}
+#request{margin:10px 0 22px;font-size:15px;line-height:1.55}
+#trace .twin{gap:22px}
+.facts{display:flex;gap:6px 14px;flex-wrap:wrap;background:var(--bg);padding:9px 12px;border-radius:6px;margin:12px 0;color:var(--sub);font-size:13px}
+.facts b{color:var(--fg);font-weight:550}
+pre,code{font:13px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+pre{margin:6px 0}
+article{padding:10px 0;border-top:1px solid var(--line)}
+article .row{font-size:13px;gap:6px}
+article code{font-size:12px;color:var(--sub)}
+#delta{font-weight:620}
+#criteria{line-height:1.6}
+#source{overflow-wrap:anywhere}
+@media(max-width:660px){.twin{grid-template-columns:minmax(0,1fr);gap:22px}section{padding:15px}.bar label{flex:1}header small{display:none}.stat strong{font-size:23px}.bar{margin:16px 0}.legend{gap:8px 12px}select,button{min-height:44px;font-size:16px}#points{grid-template-columns:repeat(auto-fit,minmax(62px,1fr))}}
+</style>
+</head>
+<body>
+<header><div><b>RCL</b><small>Robot Control Language</small></div><button type="button" id="language"></button></header>
+<main>
+<div class="bar">
+<div><h1 id="heading"></h1><p id="scope"></p></div>
+<label><span id="contextLabel"></span><select id="context"></select></label>
+</div>
+<section aria-label="Paired measurements">
+<div class="twin">
+<div><label><span id="aLabel"></span><select id="a"></select></label>
+<div class="stat" id="aStat"></div><div class="track"><div class="fill" id="aFill"></div></div></div>
+<div><label><span id="bLabel"></span><select id="b"></select></label>
+<div class="stat" id="bStat"></div><div class="track"><div class="fill" id="bFill"></div></div></div>
+</div>
+<div class="summary"><strong id="delta" aria-live="polite"></strong><div id="legend" class="legend"></div></div>
+<div id="points"></div><p id="criteria"></p>
+</section>
+<section id="trace" aria-live="polite">
+<div class="row"><h2 id="selected"></h2><span id="classification"></span></div>
+<div id="request"></div>
+<div class="twin"><div id="first"></div><div id="second"></div></div>
+</section>
+</main>
+<footer><span id="source"></span><span id="footnote"></span></footer>
+<script type="application/json" id="evidence"><!--EVIDENCE--></script>
+<script>
+"use strict";
+const $=name=>document.getElementById(name);
+const {groups,text,episodes}=JSON.parse($("evidence").textContent);
+let zh=navigator.language.toLowerCase().startsWith("zh");
+const tr=(en,cn)=>zh?cn:en;
+const methods={
+ plain:["Original calls","原始调用"],typed:["Typed examples","参数示例"],nominal:["Default sweep","默认推扫"],
+ learned:["Selected guide","开发集筛选的提示"],calibrated:["Calibrated sweep","分机型标定的推扫"],
+ single:["Left only","仅左手"],follow:["Idle hand follows pelvis","空闲手随骨盆移动"],
+ parked:["Idle hand parked","空闲手固定待机"],reverse:["Reversed hand choices","互换左右手选项顺序"],
+ axis:["Body-frame displacement","机身坐标系位移"],hand:["Reach by hand","手部伸向路标"],
+ travel:["Base travel","机身行走"],gray:["Neutral colors","去色对照"],step:["One destination","单段行走"],
+ route:["Named route","多段路线"],exact:["Single-line reminder","单行提醒"],
+ refresh:["Refresh active guide","按可用时长更新指引"],focus:["One multi-leg option","只展示一种多段形式"],
+ terminal:["Simpler final turn","简化最后一轮"],hold:["Explicit final hold","显式到达并保持"],
+ card:["Device guide","设备提示"],timed:["Calibrated timing","标定时长"],contact:["Contact calls","接触动作"],
+ quote:["Quoted names allowed","允许带引号名称"],sequence:["Pick and place","抓放简写"],
+ menu:["Concrete choices","具体动作菜单"],reviewed:["After RUA review","RUA 复盘后"],base:["Original vocabulary","原始动作"]
+};
+const titles={
+ push:["Push · Sweep","推箱 · 推扫"], hands:["Push · Hand choice","推箱 · 选手"],
+ maze:["Maze · Base travel","迷宫 · 机身行走"],route:["Maze · Route","迷宫 · 路线"],hold:["Maze · Arrival","迷宫 · 到达保持"],
+ finish:["Maze · Active guide","迷宫 · 更新指引"],fetch:["Fetch · Contact","Fetch · 接触"],interaction:["Fetch · Paired language","Fetch · 双语配对"],
+ table:["Tabletop · Two cubes","桌面 · 双物体"]
+};
+const contexts={h1:"H1",h1hand:"H1Hand",pick:["Pick and Place","抓取放置"],push:["Push","推送"],
+ slide:["Slide","滑动"],match:["Match colors","同色配对"],stack:["Stack","堆叠"],swap:["Swap","换位"]};
+const defaults={push:["typed","nominal"],hands:["follow","parked"],maze:["hand","travel"],route:["step","route"],
+ hold:["exact","hold"],finish:["terminal","refresh"],fetch:["timed","contact"],interaction:["quote","menu"],table:["base","menu"]};
+const kindNames={gain:["Gained","新增成功"],loss:["Lost","退步"],both:["Both passed","均成功"],none:["Both failed","均失败"],excluded:["Already at goal","起点达标"]};
+const signs={gain:"+",loss:"−",both:"✓",none:"·",excluded:"×"};
+const status={rejected:["Rejected","预检拒绝"],succeeded:["Executed","执行成功"],failed:["Motion stopped","动作失败"],interrupted:["Interrupted","执行中断"]};
+const key=x=>Array.isArray(x)?tr(...x):x;
+const label=k=>key(methods[k]||k);
+const make=(tag,content,cls)=>{const e=document.createElement(tag);e.textContent=content;if(cls)e.className=cls;return e};
+const context=g=>[key(titles[g.study]),key(contexts[g.context]||g.context),g.language.toUpperCase()].filter(Boolean).join("  /  ");
+const group=()=>groups[Number($("context").value)];
+let focusSeed;
+function fill(select,options,value) {
+ select.replaceChildren(...options.map(([k,v])=>new Option(v,k)));
+ select.value=String(value);
+}
+function configure(i,a,b) {
+ const g=groups[i];
+ const keys=Object.keys(g.arms);
+ const arms=keys.map(k=>[k,label(k)]);
+ const d=defaults[g.study];
+ fill($("a"),arms,a||(keys.includes(d[0])?d[0]:keys[0]));
+ fill($("b"),arms,b||(keys.includes(d[1])?d[1]:keys[keys.length-1]));
+ compare();
+}
+function category(x,y){
+ return !x[0]?"excluded":x[1]?(y[1]?"both":"loss"):(y[1]?"gain":"none");
+}
+function score(id,rows){
+ const eligible=Object.values(rows).filter(r=>r[0][0]);
+ const n=eligible.length, win=eligible.filter(r=>r[0][1]).length;
+ const pct=n?100*win/n:0;
+ const turns=eligible.flatMap(r=>r[1]);
+ const tok=turns.reduce((s,t)=>s+t[4],0);
+ $(id+"Stat").replaceChildren(make("strong",win+" / "+n),make("b",pct.toFixed(1)+"%"),
+   make("span",tr("Per case","每回合")+"  "+(turns.length/n).toFixed(1)+tr(" calls"," 次调用")+" · "+(tok/n).toFixed(1)+" tokens"));
+ $(id+"Fill").style.width=pct+"%";
+ return pct;
+}
+function criteria(study){
+ if(["push","hands"].includes(study))return tr("Strict pass requires an upstream pass, measured contact and no drop. Starts within 50 mm are excluded. Contact in the two-hand study can come from either side.",
+  "严格成功要求环境通过、测得接触且箱子未掉落。起点距离目标不足 50 毫米的回合不计入分母。双手实验的接触可来自任一侧。");
+ if(["maze","route","hold","finish"].includes(study))return tr("One fixed maze. Visit the markers in order, complete 1,000 ticks, earn at least 1,200 return, avoid walls and falls, and remain within 400 mm of the finish for the last second.",
+  "同一张迷宫地图。依次经过路标，完成 1,000 步，回报至少 1,200，未碰墙或跌倒，最后一秒保持在终点 400 毫米内。");
+ if(study==="table")return tr("Custom MuJoCo tasks. Lift and release in order, with both cubes stable and the open gripper clear for the final 400 ms. A drop disqualifies the run.",
+  "自建 MuJoCo 任务。按顺序夹起和放下，最后 400 毫秒两块稳定、夹爪张开并退离，全程无掉落。");
+ return tr("Stock Fetch. Require final success, movement, contact and no drop. Pick also requires lifting and either holding aloft or releasing on the table. Exclude starts within 50 mm.",
+  "原版 Fetch。要求最终达标、发生动作和接触、未掉落。抓取还须抬升，并按目标高度保持夹持或在桌面松开。起点距离目标不足 50 毫米的回合不计入分母。");
+}
+</script>
+<script>
+"use strict";
+function compare(){
+ const g=group(), l=$("a").value,r=$("b").value;
+ const a=g.arms[l], b=g.arms[r];
+ const delta=score("b",b)-score("a",a);
+ $("delta").className=delta<0?"bad":delta>0?"good":"";
+ $("delta").textContent=(delta>0?"+":"")+delta.toFixed(1)+tr(" percentage points"," 个百分点");
+ const counts={gain:0,loss:0,both:0,none:0,excluded:0};
+ const ids=Object.keys(g.seeds);
+ const points=$("points");
+ points.replaceChildren();
+ const preferred={};
+ for(const s of ids){
+  const kind=category(a[s][0],b[s][0]);counts[kind]++;
+  if(!preferred[kind])preferred[kind]=s;
+  const button=make("button",s,kind);
+  button.type="button";button.dataset.seed=s;
+  button.setAttribute("aria-label",tr("Seed ","种子 ")+s+" · "+key(kindNames[kind]));
+  button.onclick=()=>select(s);
+  points.append(button);
+ }
+ $("legend").replaceChildren();
+ for(const [k,n] of Object.entries(counts)){
+  if(!n&&k==="excluded")continue;
+  const item=make("span","");
+  item.append(make("i",signs[k],k),key(kindNames[k])+" "+n);
+  $("legend").append(item);
+ }
+ $("criteria").textContent=criteria(g.study);
+ $("source").textContent="results/rua/"+(g.study==="table"?"tabletop/":"contact/")+g.study+".jsonl.gz";
+ select(ids.includes(focusSeed)?focusSeed:(preferred.gain||preferred.loss||preferred.both||ids[0]));
+}
+function facts(study,o){
+ const yn=x=>x?tr("Yes","是"):tr("No","否");
+ if(["push","hands"].includes(study)){
+  const data=[[tr("Contact ticks","接触步数"),o[2]],[tr("Closest","最近距离"),o[3]+" mm"],[tr("Drop","掉落"),yn(o[4])]];
+  if(o[5]!=null)data.push([tr("Left / right ticks","左 / 右接触步数"),o[5]+" / "+o[6]]);
+  return data;
+ }
+ if(["maze","route","hold","finish"].includes(study))return [[tr("Markers","路标"),o[2]+" / 3"],[tr("Ticks","步数"),o[3]],
+  [tr("Wall ticks","碰墙步数"),o[4]],[tr("At finish","终点保持"),o[5]+" ms"],[tr("Return","回报"),o[6]],[tr("Fall","跌倒"),yn(o[7])]];
+ if(study==="table")return [[tr("Stages","步骤"),o[2]+" / "+o[3]],[tr("Stable","稳定物块"),o[4]+" / 2"],
+  [tr("Clear","夹爪退离"),yn(o[5])],[tr("Drop","掉落"),yn(o[6])],[tr("Lift order","抬升顺序"),o[7].join(" → ")||"—"]];
+ const data=[[tr("Final error","终点误差"),o[2]+" mm"],[tr("Touched","接触"),yn(o[3])],
+  [tr("Drop","掉落"),yn(o[7])],[tr("Environment success","环境达标"),yn(o[8])]];
+ if(group().context==="pick")data.push([tr("Lifted","抬升"),yn(o[4])],[tr("Held","夹持"),yn(o[5])],[tr("Released","松开"),yn(o[6])]);
+ return data;
+}
+function draw(node,g,method,s){
+ const [o,turns]=g.arms[method][s];
+ const head=make("div","","row");
+ head.append(make("h3",label(method)),make("b",!o[0]?key(kindNames.excluded):o[1]?tr("Pass","成功"):tr("Fail","失败"),!o[0]?"muted":o[1]?"good":"bad"));
+ const data=make("div","","facts");
+ for(const [name,value] of facts(g.study,o)){
+  const part=make("span",name+"  ");part.append(make("b",String(value)));data.append(part);
+ }
+ node.replaceChildren(head,data);
+ for(const [i,t] of turns.entries()){
+  const [raw,state,error,ms,tokens,legs]=t;
+  const article=make("article","");
+  const meta=make("div","","row");
+  meta.append(make("span","#"+(i+1)+"  ·  "+(ms/1000).toFixed(2)+" s  ·  "+tokens+" tokens"),
+   make("b",error||(key(status[state]||state)),state==="succeeded"?"good":"bad"));
+  article.append(meta,make("pre",text[raw]));
+  if(legs.length)article.append(make("code",legs.map(k=>text[k]).join(" → ")));
+  node.append(article);
+ }
+}
+function select(s){
+ const g=group();focusSeed=s;
+ const a=$("a").value,b=$("b").value;
+ for(const button of $("points").children)button.setAttribute("aria-pressed",String(button.dataset.seed===s));
+ $("selected").textContent=tr("Seed ","种子 ")+s;
+ $("classification").textContent=key(kindNames[category(g.arms[a][s][0],g.arms[b][s][0])]);
+ $("request").textContent=text[g.seeds[s]];
+ draw($("first"),g,a,s);draw($("second"),g,b,s);
+}
+function localize(){
+ document.documentElement.lang=tr("en","zh-CN");
+ document.title=tr("RCL · Simulation evidence","RCL · 仿真实验记录");
+ $("language").textContent=tr("简体中文","English");
+ $("heading").textContent=tr("Strict passes on paired resets","同场景严格成功率对比");
+ $("scope").textContent="Qwen3-VL-4B  ·  "+episodes.toLocaleString(document.documentElement.lang)+tr(" live simulation episodes"," 次模型闭环仿真");
+ $("contextLabel").textContent=tr("Study and robot or task","实验与机器人或任务");
+ $("aLabel").textContent=tr("Reference","对照条件");$("bLabel").textContent=tr("Comparison","比较条件");
+ $("footnote").textContent=tr("Independent simulations · No RoboDojo scores","独立仿真 · 无 RoboDojo 官方分数");
+ const i=Number($("context").value),a=$("a").value,b=$("b").value;
+ fill($("context"),groups.map((g,n)=>[n,context(g)]),i);
+ configure(i,a,b);
+}
+$("language").onclick=()=>{zh=!zh;localize()};
+$("context").onchange=()=>{focusSeed=null;configure(Number($("context").value))};
+$("a").onchange=$("b").onchange=compare;
+localize();
+</script>
+</body>
+</html>
