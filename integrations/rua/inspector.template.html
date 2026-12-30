@@ -121,6 +121,8 @@ const methods={
  visit:["Resolve each visit","逐段查找路标"],steer:["Visit with calibrated steering","逐段查找并补偿转向"],
  tokens:["List tag arguments","列出标签参数"],scoped:["Only tag arguments","仅列标签参数"],
  advice:["RUA's instruction","RUA 编写的说明"],combined:["Arguments and instruction","参数列表与说明"],
+ current:["Current frame","当前观测"],recent:["Previous scan","上一次观测"],journal:["Observation history","观测历史"],
+ remember:["Explicit notes","主动记录"],masked:["Cue hidden","隐藏初始提示"],
  terminal:["Simpler final turn","简化最后一轮"],hold:["Explicit final hold","显式到达并保持"],
  card:["Device guide","设备提示"],timed:["Calibrated timing","标定时长"],contact:["Contact calls","接触动作"],
  quote:["Quoted names allowed","允许带引号名称"],sequence:["Pick and place","抓放简写"],
@@ -129,6 +131,7 @@ const methods={
 const titles={
  push:["Push · Sweep","推箱 · 推扫"], hands:["Push · Hand choice","推箱 · 选择用手"],
  junction:["Junction · Changing signs","岔路 · 路标变色"],selectors:["Junction · Arguments","岔路 · 标签参数"],
+ cue:["Junction · Memory","岔路 · 记忆"],
  maze:["Maze · Base travel","迷宫 · 机身行走"],route:["Maze · Route","迷宫 · 路线"],hold:["Maze · Arrival","迷宫 · 到达保持"],
  finish:["Maze · Active guide","迷宫 · 更新指引"],fetch:["Fetch · Contact","Fetch · 接触"],interaction:["Fetch · Paired language","Fetch · 双语配对"],
  layout:["Push · Order sensitivity","推箱 · 选项顺序"],refined:["Fetch · Review","Fetch · 复盘"],
@@ -143,12 +146,12 @@ const defaults={push:["typed","nominal"],hands:["follow","parked"],maze:["hand",
  hold:["exact","hold"],finish:["terminal","refresh"],fetch:["timed","contact"],interaction:["quote","menu"],table:["base","menu"],
  layout:["parked","reverse"],refined:["menu","reviewed"],workbench:["menu","shortlist"],transfer:["separate","plan"],
  script:["separate","moves"],references:["plan","attributes"],junction:["raw","visit"],drafts:["reread","project"],
- access:["stages","preflight"],selectors:["visit","scoped"],selection:["literal","indexed"]};
+ access:["stages","preflight"],selectors:["visit","scoped"],selection:["literal","indexed"],cue:["current","journal"]};
 const isTable=k=>["table","workbench","transfer","script","references","drafts","access","selection"].includes(k);
-const isSigns=k=>["junction","selectors"].includes(k);
+const isSigns=k=>["junction","selectors","cue"].includes(k);
 const kindNames={gain:["Gained","新增成功"],loss:["Lost","退步"],both:["Both passed","均成功"],none:["Both failed","均失败"],excluded:["Already at goal","起点达标"]};
 const signs={gain:"+",loss:"−",both:"✓",none:"·",excluded:"×"};
-const status={previewed:["Draft only","草稿未执行"],rejected:["Rejected","预检拒绝"],succeeded:["Executed","执行成功"],failed:["Motion stopped","动作失败"],interrupted:["Interrupted","执行中断"]};
+const status={remembered:["Recorded","已记录"],previewed:["Draft only","草稿未执行"],rejected:["Rejected","预检拒绝"],succeeded:["Executed","执行成功"],failed:["Motion stopped","动作失败"],interrupted:["Interrupted","执行中断"]};
 const key=x=>Array.isArray(x)?tr(...x):x;
 const label=k=>{
  if(k==="lines"&&group()?.study==="script")return tr("Accept scripts","允许脚本");
@@ -198,6 +201,8 @@ function score(id,rows){
  return pct;
 }
 function criteria(study){
+ if(study==="cue")return tr("Three starting colors per reset, with identical lamps at the fork. Match the initial cue at 18 s, reach both earlier stations on time, avoid walls and falls and hold at the exit for the last second.",
+  "同一起点轮换三种提示色，岔路灯光相同。前两站按时到达，第 18 秒抵达与起始提示同色的出口，最后一秒保持在终点，全程无碰墙或跌倒。");
  if(isSigns(study))return tr("One reset per triple. The suffix /0 keeps signs fixed. /1 and /2 redirect the last leg at 12 s. Reach the correct stations at 6, 12 and 18 s, finish 1,000 ticks without wall contact or falls and hold for the last second.",
   "每个起点对应三局。/0 保持原色，/1 和 /2 在第 12 秒切换末段目标。要求在第 6、12、18 秒到达指定路标，走满 1,000 步，无碰墙或跌倒，最后一秒保持在终点。");
  if(["push","hands","layout"].includes(study))return tr("Strict pass requires an upstream pass, measured contact and no drop. Starts within 50 mm are excluded. Contact in the two-hand study can come from either side.",
@@ -248,7 +253,8 @@ function facts(study,o){
  const yn=x=>x?tr("Yes","是"):tr("No","否");
  if(isSigns(study)){
   const point=i=>[tr("Start leg","第一站"),tr("Junction","岔路"),tr("West","西"),tr("North","北"),tr("East","东")][i]||tr("Missed","未到站");
-  return [[tr("Requested exit","目标出口"),point(o[2])],[tr("At 18 s","18 秒位置"),point(o[3])],
+  const first=study==="cue"?[[tr("Initial cue","初始提示"),o[9].join(", ")||tr("Hidden","已遮挡")]]:[];
+  return [...first,[tr("Requested exit","目标出口"),point(o[2])],[tr("At 18 s","18 秒位置"),point(o[3])],
    [tr("First two stations","前两站达标"),yn(o[4])],[tr("Held 1 s","保持 1 秒"),yn(o[5])],
    [tr("Wall ticks","碰墙步数"),o[6]],[tr("Ticks","步数"),o[7]],[tr("Fall","跌倒"),yn(o[8])]];
  }
@@ -282,9 +288,9 @@ function draw(node,g,method,s){
   const article=make("article","");
   const meta=make("div","","row");
   meta.append(make("span","#"+(i+1)+"  ·  "+(ms/1000).toFixed(2)+" s  ·  "+tokens+" tokens"),
-   make("b",error||(key(status[state]||state)),state==="succeeded"?"good":"bad"));
+   make("b",error||(key(status[state]||state)),state==="succeeded"?"good":state==="remembered"||state==="previewed"?"muted":"bad"));
   article.append(meta,make("pre",text[raw]));
-  if(bound!==undefined)article.append(make("code",tr("Resolved","绑定后")+"  "+text[bound]));
+  if(bound!==undefined)article.append(make("code",(state==="remembered"?tr("Note","记录"):tr("Resolved","绑定后"))+"  "+text[bound]));
   if(legs.length)article.append(make("code",legs.map(k=>text[k]).join(" → ")));
   node.append(article);
  }

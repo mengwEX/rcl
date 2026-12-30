@@ -12,7 +12,7 @@ from .report import HERE, read, require
 from .tabletop.completion import completion, loads
 
 TABLETOP = ("table", "workbench", "transfer", "script", "references", "drafts", "access", "selection")
-SIGNS = ("junction", "selectors")
+SIGNS = ("junction", "selectors", "cue")
 STUDIES = ("push", "hands", "layout", "maze", "route", "hold", "finish", *SIGNS,
            "fetch", "interaction", "refined", *TABLETOP)
 DEFAULT = HERE/"inspector.html"
@@ -29,8 +29,12 @@ def result(study, row):
                 o["held_ticks"]*20, round(o["episode_return"], 2), int(o["terminated"])]
     if study in SIGNS:
         s = row["score"]
-        return [1, int(s["strict"]), exit_index(row["seed"], row["variant"]), s["stations"][2],
-                int(s["prefix"]), int(s["held"]), o["wall_ticks"], o["ticks"], int(o["terminated"])]
+        result = [1, int(s["strict"]), exit_index(row["seed"], row["variant"]), s["stations"][2],
+                  int(s["prefix"]), int(s["held"]), o["wall_ticks"], o["ticks"], int(o["terminated"])]
+        if study == "cue":
+            initial = row["turns"][0]["tree"]["scene"]["objects"]
+            result.append([k+" → @"+tag for k, v in initial.items() for tag in v.get("tags", [])])
+        return result
     if study in TABLETOP:
         detail = completion(row)
         return [1, int(o["strict"]), o["stages"], o["required"], o["stable"], int(o["clear"]),
@@ -54,6 +58,9 @@ def summarize(study, row, code):
                  gen["output_tokens"], [code(v) for v in details]]
         if decision.get("bound") and decision["bound"] != gen["raw"].strip():
             entry.append(code(decision["bound"]))
+        if decision["status"] == "remembered":
+            point, = decision["note"]["points"]
+            entry.append(code(point["id"]+" → "+", ".join("@"+tag for tag in point["tags"])))
         turns.append(entry)
     return [result(study, row), turns]
 
@@ -101,6 +108,7 @@ def dataset(studies=STUDIES, root=HERE):
                 if study in SIGNS:
                     facts["exit"] = sum(x[0][2] == x[0][3] for x in records.values())
                     facts["resets"] = len({k.split("/")[0] for k in records})
+                    facts["notes"] = sum(t[1] == "remembered" for x in records.values() for t in x[1])
                 if study in TABLETOP:
                     facts.update(clean_wait=sum(x[0][9] for x in records.values()),
                                  multi_load=sum(bool(x[0][10]) for x in records.values()),
