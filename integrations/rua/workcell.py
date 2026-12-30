@@ -70,8 +70,9 @@ def scene(robot):
 class Bench:
     """Overhead RGB with registered, opaque marker IDs. No scored target in the tree."""
 
-    def __init__(self, raw, dojo):
+    def __init__(self, raw, dojo, *, point_only=False):
         self.robot = CalibratedX5(raw, dojo)
+        self.point_only = point_only
         self.rig = MuJoCo(self.robot, scene=scene(self.robot))
         self.renderer = None
 
@@ -86,7 +87,8 @@ class Bench:
 
     def reset(self, points, colors):
         self.rig.initialize(home())
-        self.driver = Driver(self.rig, self.robot)
+        self.driver = (Driver(self.rig, self.robot, point_weight=0.005, settle_ticks=2)
+                       if self.point_only else Driver(self.rig, self.robot))
         self.place(points, colors)
         return self.driver
 
