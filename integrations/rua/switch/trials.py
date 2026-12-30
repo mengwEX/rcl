@@ -41,8 +41,10 @@ def prompt(tree, text, history, method, light_sample=None):
     data = dict(instruction=text, clock=clock, previous=history)
     wait = f'wait_ms({min(clock["remaining_ms"], 10000)})'
     if clock["elapsed_ms"] >= panel.OFF:
+        if method in ("literal", "remaining"):
+            return guides.COPY, "wait_remaining()" if method == "remaining" else wait
         return END, wait
-    if method in guides.METHODS:
+    if method in guides.ALL:
         return guides.prompt(tree, text, clock, method, history, light_sample)
     require(method in METHODS, "Unknown panel guide")
     role = BASE if method == "plain" else BASE+"\n"+LINES
@@ -66,7 +68,7 @@ def setup(env, robot, settings, seed, method, frames=None):
     from .device import Station
     cfg = settings[robot]
     return Station(env, robot, seed, cfg["pose"], lead=cfg["lead"], monitored=True, frames=frames,
-                   series=method in guides.METHODS)
+                   series=method in guides.ALL, clock=method in guides.CLOCKS)
 
 
 def episode(env, render, robot, settings, agent, method, vision, seed, branch, images=None):

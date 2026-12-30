@@ -91,11 +91,26 @@ def examine(entries, robots, arms, seeds, active):
                      unstable=sum(not o["stable"] for o in episodes),
                      **{key: sum(o[key] for o in episodes) for key in
                         ("strict", "first", "second", "in_window", "timing", "complete")}, **usage(rows))
-        if method in guides.METHODS:
+        if method in guides.ALL:
             executed = [t for r in rows for t in r["turns"] if "receipt" in t]
             stats.update(one_line_pairs=sum(len(t["generation"]["raw"].strip().splitlines()) == 1
                          and len(t["receipt"]["reports"]) == 2 for t in executed),
                          press_batches=sum(bool(t["receipt"]["reports"]) for t in executed))
+        if method in guides.CLOCKS:
+            def prefix(r):
+                return [(t["generation"]["raw"], t["rgb"], t["role"], t["user_sha256"])
+                        for t in r["turns"] if t["tree"]["scene"]["tick"]*panel.TICK < panel.OFF]
+            if vision == "live":
+                for r in rows:
+                    sequence = prefix(r)
+                    ref = reference.setdefault(("press", robot, r["seed"], r["branch"]), sequence)
+                    require(ref[0][1:] == sequence[0][1:], "Different first pressure input")
+                stats["prefix_changes"] = sum(prefix(r) != reference["press", robot, r["seed"], r["branch"]]
+                                              for r in rows)
+            else:
+                stats["prefix_changes"] = None
+            stats["timer_rejections"] = sum("receipt" not in t for r in rows for t in r["turns"]
+                                            if t["tree"]["scene"]["tick"]*panel.TICK >= panel.OFF)
         result.setdefault(robot, {})[name] = stats
     return result
 
@@ -133,6 +148,8 @@ def report(entries, policy):
         pairs = [(base, k) for k in policy["scores"] if k != base]+[(k, selected) for k in ("gray", "stale")]
         if set(policy["scores"]) == set(guides.METHODS):
             pairs.extend([("series", "sensed_series"), ("sensed", "sensed_series")])
+        if set(policy["scores"]) == set(guides.CLOCKS):
+            pairs.append(("literal", "remaining"))
         for a, b in pairs:
             effect = paired(data, a, b, lambda o: o["both"])
             hazard = paired(data, a, b, lambda o: o["unstable"])

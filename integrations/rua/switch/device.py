@@ -38,12 +38,14 @@ def descendants(model, name):
 
 
 class Station:
-    def __init__(self, env, robot, seed, calibration, *, lead=None, frames=None, monitored=False, series=False):
+    def __init__(self, env, robot, seed, calibration, *, lead=None, frames=None, monitored=False,
+                 series=False, clock=False):
         backend.reset(env, seed)
         self.env, self.robot, self.u = env, robot, env.unwrapped
         self.frames = frames
         self.monitored = monitored
         self.series = series
+        self.clock = clock
         self.ticks = 0
         self.terminated = self.truncated = False
         self.lever = self.u.model.body("door_hatch").id
@@ -119,7 +121,10 @@ class Station:
                      head_height_m=float(self.u.robot.head_height()),
                      sites={"left.hand": dict(site="left_hand", position_m=pos)},
                      objects={"lever": dict(role="target", position_m=point)})
-        return dict(profile=SCENE_PROFILE, robot=self.robot+"-door", nodes=nodes, scene=scene)
+        tree = dict(profile=SCENE_PROFILE, robot=self.robot+"-door", nodes=nodes, scene=scene)
+        if self.clock:
+            tree["wait_remaining"] = True
+        return tree
 
     def preflight(self, program):
         """The instance is calibrated only for a single lever and the two offered holds."""

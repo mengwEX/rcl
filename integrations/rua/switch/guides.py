@@ -9,8 +9,11 @@ from ..contact.inference import rgb_digest
 from ..report import require
 
 METHODS = ("fields", "series", "sensed", "sensed_series")
-SENSED = ("sensed", "sensed_series")
-SERIES = ("series", "sensed_series")
+CLOCKS = ("header", "literal", "remaining")
+ALL = METHODS+CLOCKS
+SENSED = ("sensed", "sensed_series")+CLOCKS
+SERIES = ("series", "sensed_series")+CLOCKS
+COPY = "Copy the one available timer call exactly. Start your response with wait_. No other text."
 
 
 def sample(png):
