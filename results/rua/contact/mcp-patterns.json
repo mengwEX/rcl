@@ -1,0 +1,265 @@
+[
+  {
+    "case": "shared-per_move-match",
+    "turns": 1,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.transfer(b,p)\ntool.transfer(a,q)\nwait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(p)",
+      "tool.pick(a)",
+      "tool.place(q)",
+      "wait_ms(3840)"
+    ],
+    "digest": "d05cd2a40428878b9ac158d260160e9054c17e524a6a30d22df8ae1c3f2eae2c"
+  },
+  {
+    "case": "shared-per_move-stack",
+    "turns": 2,
+    "checks": 0,
+    "executed": 0,
+    "ticks": 0,
+    "programs": [
+      "tool.transfer(b,base)\ntool.transfer(a,base)\nwait_remaining()",
+      "tool.transfer(b,base)\ntool.transfer(a,base)\nwait_remaining()"
+    ],
+    "actions": [],
+    "digest": "d76fd29139c257d889bfd61e9ec41b96406c6cb9ee7e7a23e93a1cbd0ddc024a"
+  },
+  {
+    "case": "shared-per_move-swap",
+    "turns": 1,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.transfer(b,base)\ntool.transfer(a,home_b)\nwait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(base)",
+      "tool.pick(a)",
+      "tool.place(home_b)",
+      "wait_ms(3840)"
+    ],
+    "digest": "959d8f8bd0e9b3d492a4befe5a064f717f4872ad14aa0250686fa53cad52d30a"
+  },
+  {
+    "case": "shared-titles-match",
+    "turns": 1,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.transfer(b,p)\ntool.transfer(a,q)\nwait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(p)",
+      "tool.pick(a)",
+      "tool.place(q)",
+      "wait_ms(3840)"
+    ],
+    "digest": "0afd5518925cdb1a3e04a3284a58cf8efa167bc430de22c916fa70fd3b7e1f42"
+  },
+  {
+    "case": "shared-titles-stack",
+    "turns": 1,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.transfer(b,base)\ntool.transfer(a,on(b))\nwait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(base)",
+      "tool.pick(a)",
+      "tool.place(top_b)",
+      "wait_ms(3840)"
+    ],
+    "digest": "3781dd7ea05842179e8bc82a6e5679bd564dcd78fe7f6c423d944bde14824caf"
+  },
+  {
+    "case": "shared-titles-swap",
+    "turns": 1,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.transfer(b,base)\ntool.transfer(a,home_b)\nwait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(base)",
+      "tool.pick(a)",
+      "tool.place(home_b)",
+      "wait_ms(3840)"
+    ],
+    "digest": "276c7ee5e7ea80f28ed1c6f584bf24b62507d45d5d73bd0b937ab0093872d9f8"
+  },
+  {
+    "case": "shared-anonymous-match",
+    "turns": 1,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.apply(pattern2,b,a,p,q)\nwait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(p)",
+      "tool.pick(a)",
+      "tool.place(q)",
+      "wait_ms(3840)"
+    ],
+    "digest": "ba763590ff4ed6d1e61f55cba36db3fac2fe2348bf7a7409c59da65b560a0359"
+  },
+  {
+    "case": "shared-anonymous-stack",
+    "turns": 3,
+    "checks": 4,
+    "executed": 4,
+    "ticks": 114,
+    "programs": [
+      "tool.apply(pattern2,b,a,base,p)",
+      "tool.apply(pattern2,b,a,base,p)",
+      "tool.apply(pattern2,b,a,base,p)"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(base)",
+      "tool.pick(a)",
+      "tool.place(p)"
+    ],
+    "digest": "b54a4c3559f9819fd91dfa40867c51c79f8e9295303c8508d3a24d4ed0744ee4"
+  },
+  {
+    "case": "shared-anonymous-swap",
+    "turns": 1,
+    "checks": 7,
+    "executed": 7,
+    "ticks": 210,
+    "programs": [
+      "tool.apply(pattern3,b,a,base)\nwait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(base)",
+      "tool.pick(a)",
+      "tool.place(home_b)",
+      "tool.pick(b)",
+      "tool.place(home_a)",
+      "wait_ms(1560)"
+    ],
+    "digest": "ae9fd37f71da3bbc8a0666ad506fbf63b1e637f4ccbd70e48443c85a4511cb5b"
+  },
+  {
+    "case": "shared-named-match",
+    "turns": 1,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.apply(transfer,b,a,p,q)\nwait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(p)",
+      "tool.pick(a)",
+      "tool.place(q)",
+      "wait_ms(3840)"
+    ],
+    "digest": "74ff79527b68beb8a96c384c12de192b9e7911c26a68d0c05f2b758af684197f"
+  },
+  {
+    "case": "shared-named-stack",
+    "turns": 3,
+    "checks": 0,
+    "executed": 0,
+    "ticks": 0,
+    "programs": [
+      "tool.apply(stack,a,b,base,p)",
+      "tool.apply(stack,b,a,base,q)",
+      "tool.apply(stack,b,a,base,q)"
+    ],
+    "actions": [],
+    "digest": "c432e9e5225fd3a434dbc1a1397f47a00bab716cc532aa0c2ba4b6d05af0e351"
+  },
+  {
+    "case": "shared-named-swap",
+    "turns": 2,
+    "checks": 0,
+    "executed": 0,
+    "ticks": 0,
+    "programs": [
+      "tool.apply(swap,a,b,temp)\nwait_remaining()",
+      "tool.apply(swap,a,b,temp)\nwait_remaining()"
+    ],
+    "actions": [],
+    "digest": "60a07edb8c95935287e25b0ef1426c70fef9e8131f86c7e4da7eaeb144423747"
+  },
+  {
+    "case": "shared-reordered-match",
+    "turns": 1,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.apply(transfer,b,a,p,q)\nwait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(p)",
+      "tool.pick(a)",
+      "tool.place(q)",
+      "wait_ms(3840)"
+    ],
+    "digest": "b48dd673687f1ed1d1d5469560e807648b87ef671af16484b4443827c07c8919"
+  },
+  {
+    "case": "shared-reordered-stack",
+    "turns": 3,
+    "checks": 4,
+    "executed": 4,
+    "ticks": 114,
+    "programs": [
+      "tool.apply(stack,b,a,base)",
+      "tool.apply(stack,b,a,base)",
+      "tool.apply(stack,b,a,base)"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(base)",
+      "tool.pick(a)",
+      "tool.place(top_b)"
+    ],
+    "digest": "2d3f763746df6d09c44b303f11837093ae038ba7413d38068220ce1e1884fa66"
+  },
+  {
+    "case": "shared-reordered-swap",
+    "turns": 2,
+    "checks": 7,
+    "executed": 7,
+    "ticks": 210,
+    "programs": [
+      "tool.apply(swap,b,a,base)",
+      "wait_ms(1560)"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(base)",
+      "tool.pick(a)",
+      "tool.place(home_b)",
+      "tool.pick(b)",
+      "tool.place(home_a)",
+      "wait_ms(1560)"
+    ],
+    "digest": "e4c8a68a5181fdeb6f655ed89b7a769cacb79f8769001389cd020d7f2e873909"
+  }
+]
