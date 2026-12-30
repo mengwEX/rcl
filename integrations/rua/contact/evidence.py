@@ -16,7 +16,7 @@ from .inference import checkpoint, rgb_digest
 ROOT = HERE/"contact"
 
 
-def verify_turn(t, i, user, sim=None, camera=None, preflight=None):
+def verify_turn(t, i, user, sim=None, camera=None, preflight=None, *, bind=None):
     tree = t["tree"]
     check_tree(tree)
     require(t["user_sha256"] == hashlib.sha256(user.encode()).hexdigest(), "Model input changed")
@@ -35,7 +35,11 @@ def verify_turn(t, i, user, sim=None, camera=None, preflight=None):
         if camera:
             require(rgb_digest(camera()) == t["rgb"], "Camera drift")
     snap, raw = host.observe()["snapshot"], generation["raw"]
-    check = host.check(snap, raw, syntax=COMPACT, preview=True)
+    rejection = None
+    if bind:
+        raw, rejection, binding = bind(tree, raw)
+        require({k: t[k] for k in ("bound", "form") if k in t} == binding, "Form binding changed")
+    check = rejection or host.check(snap, raw, syntax=COMPACT, preview=True)
     require(check == t["check"], "Source or preflight drift")
     require(("receipt" in t) == (check["status"] == "valid"), "Wrong dispatch")
     if "receipt" not in t:

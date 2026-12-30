@@ -3,7 +3,7 @@
 import unittest
 from copy import deepcopy
 
-from rcl import compile_rcl
+from rcl import RCLError, compile_rcl, holds
 from rcl.adapter import Adapter, Feedback
 from rcl.compact import COMPACT, expand
 from rcl.conformance import check_catalog, check_schema, check_tree
@@ -55,6 +55,42 @@ class PressTests(unittest.TestCase):
 
     def send(self, source=SHORT, *, key="try"):
         return self.host.run(key, self.tree["snapshot"], source, syntax=COMPACT)
+
+    def test_numbered_fields_only_in_the_scoped_form(self):
+        with self.assertRaises(RCLError):
+            holds.offer(self.tree, "tool.press_ms", "goal", 2)
+        self.driver.series = 2
+        self.host = Adapter(self.driver)
+        self.tree = self.host.observe()
+        form = holds.offer(self.tree, "tool.press_ms", "goal", 2)
+        self.assertEqual(form.public(), dict(call="tool.press_ms", switch="goal", positions=[1, 2],
+                                            durations_ms=[400, 1200]))
+        for valid in ("1 400\n2 1200", "1 400 2 1200", "1 400\r\n2\t1200"):
+            self.assertEqual(form.bind(valid, self.tree), "tool.press_ms(goal,400,1200)")
+        for bad in ("", "1 400", "1 400 1 400", "2 400 1 1200", "1 400ms 2 400", "1 0400 2 1200",
+                    "1 401 2 1200", "1 400 2 1200\nwait_remaining()", "1 400\u200b 2 400"):
+            with self.assertRaises(RCLError):
+                form.bind(bad, self.tree)
+        self.assertEqual(self.send("1 400 2 1200")["status"], "rejected")
+        self.assertEqual(self.driver.calls, 0)
+        self.assertEqual(self.send(form.bind("1 400 2 1200", self.tree), key="press")["status"], "succeeded")
+        with self.assertRaises(RCLError) as blocked:
+            form.bind("1 400 2 1200", self.host.observe())
+        self.assertEqual(blocked.exception.detail["code"], "STALE")
+
+    def test_form_checks_target_switch_state_and_clock(self):
+        changed = deepcopy(self.tree)
+        changed["scene"]["remaining_ms"] = 1400
+        form = holds.offer(changed, "tool.press_ms", "goal", 1)
+        with self.assertRaises(RCLError):
+            form.bind("1 1200", changed)
+        for path, point, count in [("tool.move_mm", "goal", 1), ("tool.press_ms", "block", 1),
+                                   ("tool.press_ms", "goal", True)]:
+            with self.assertRaises(RCLError):
+                holds.offer(self.tree, path, point, count)
+        changed["nodes"][1]["state"]["switches"]["goal"] = True
+        with self.assertRaises(RCLError):
+            holds.offer(changed, "tool.press_ms", "goal", 1)
 
     def test_compact_translation_and_reobserved_holds(self):
         menu = self.host.catalog()

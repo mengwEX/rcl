@@ -12,13 +12,13 @@ from mcp import Client, StdioServerParameters
 from integrations.rua.contact import push
 from integrations.rua.contact.inference import Inference, checkpoint, rgb_digest
 from integrations.rua.contact.interfaces import interface
-from integrations.rua.switch import echo, guides
+from integrations.rua.switch import echo, guides, numbered
 from rcl.compact import COMPACT
 from rcl.conformance import check_catalog, check_tree
 
 from .vision import LAUNCH, params, read_image
 
-PANELS = {"switch": guides.CLOCKS, "echo": echo.ALL}
+PANELS = {"switch": guides.CLOCKS, "echo": echo.ALL+numbered.METHODS}
 TASKS = ("push", "maze", "junction", "cue", *PANELS, "fetch-pick", "fetch-push", "fetch-slide",
          "table-match", "table-stack", "table-swap", "table-shared")
 
@@ -146,9 +146,10 @@ async def operate(client, agent, task, text, *, execute=False, learned=False, ou
         reply = await asyncio.to_thread(agent, system, user, png)
         log("generation", system=system, user=user, generation=reply, **extra)
         raw = reply["raw"]
-        batch = dict(snapshot=tree["snapshot"], source=raw, syntax=COMPACT)
-        check = await call("rcl_check", **batch, preview=True)
-        item = dict(generation=reply, check=check)
+        source, rejection, binding = numbered.bind(tree, panel, raw)
+        batch = dict(snapshot=tree["snapshot"], source=source, syntax=COMPACT)
+        check = rejection or await call("rcl_check", **batch, preview=True)
+        item = dict(generation=reply, check=check, **binding)
         turns.append(item)
         if not execute:
             break
@@ -175,7 +176,7 @@ async def main():
     p.add_argument("--robot", choices=("h1", "h1hand"))
     p.add_argument("--seed", type=int, default=9004)
     p.add_argument("--variant", type=int, choices=(0, 1, 2, 3), help="Junction or cue 0–2, switch 0–1, echo 0–3")
-    p.add_argument("--panel", choices=(*guides.CLOCKS, *echo.ALL),
+    p.add_argument("--panel", choices=(*guides.CLOCKS, *PANELS["echo"]),
                    help="Switch timer guide or echo history guide")
     p.add_argument("--memory", choices=("current", "recent", "journal", "remember", "attend", "lit", "tagged"),
                    help="Show current tags, the previous scan, past scans or operator-selected notes")

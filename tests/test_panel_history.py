@@ -5,7 +5,8 @@ import unittest
 from itertools import product
 from unittest.mock import patch
 
-from integrations.rua.switch import echo, panel
+from integrations.rua.switch import echo, numbered, numbered_study, panel
+from integrations.rua.switch.study import ROOT
 from rcl.adapter import Adapter
 
 from .test_visit import Tagged
@@ -17,6 +18,21 @@ def image(tree, values):
 
 
 class PanelHistory(unittest.TestCase):
+    def test_changed_prefix_is_balanced_and_evaluated(self):
+        for split in (echo.DEV, numbered.TEST):
+            counts = {}
+            for seed in split:
+                first = numbered.prefix(seed)
+                counts[first] = counts.get(first, 0)+1
+                self.assertEqual(numbered.instruction(seed), echo.instruction(seed, prefix=first))
+                for i in echo.CHOICES:
+                    self.assertEqual(numbered.goals(seed, i), [*first, *echo.goals(seed, i)[2:]])
+            self.assertEqual(counts, {(400, 1000): 8, (1000, 400): 8})
+        self.assertFalse(set(numbered.TEST) & set(echo.TEST+echo.DEV))
+
+    def test_numbered_reinterpretation_has_no_live_score(self):
+        self.assertEqual(numbered_study.previous(ROOT), {"valid": 62, "ARITY": 2})
+
     def test_balanced_crosses_and_timing(self):
         self.assertTrue(set(echo.DEV).isdisjoint(echo.TEST))
         for split in (echo.DEV, echo.TEST):

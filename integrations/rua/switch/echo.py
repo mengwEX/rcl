@@ -63,14 +63,15 @@ def lights(seed, branch, tick, vision):
     return first if tick*TICK < panel.CHANGE else now
 
 
-def instruction(seed):
+def instruction(seed, *, prefix=HOLDS):
     _, _, a, b, mapping, zh = assignment(seed, 0)
     red, blue = mapping[panel.RED], mapping[panel.BLUE]
+    p, q = prefix
     if zh:
-        return ("记住第一屏的灯色。先按 lever 两次，固定为 400 毫秒、1000 毫秒。"
+        return (f"记住第一屏的灯色。先按 lever 两次，固定为 {p} 毫秒、{q} 毫秒。"
                 f"6000 毫秒后换屏。第三次用第一屏的{'左右'[a]}灯，第四次用第二屏的{'左右'[b]}灯。"
                 f"后两次红灯按 {red} 毫秒，蓝灯按 {blue} 毫秒。最后松开，等到 20000 毫秒。")
-    return ("Remember the first panel. Press lever twice for fixed durations of 400 ms and 1000 ms in order. "
+    return (f"Remember the first panel. Press lever twice for fixed durations of {p} ms and {q} ms in order. "
             f"The display changes at 6000 ms. For the third press use the {SIDES[a]} lamp from the first panel. "
             f"For the fourth use the {SIDES[b]} lamp from the second panel. For these last two presses "
             f"hold {red} ms for red and {blue} ms for blue. Release and wait until 20000 ms.")

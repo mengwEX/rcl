@@ -5,7 +5,7 @@ from itertools import product
 from ..contact.evidence import paired, usage
 from ..report import read, require, table
 from ..rsi import fingerprint, read_json, save, save_rows
-from . import echo, study, trials
+from . import echo, numbered, study, trials
 from .calibration import POSES
 from .signals import TICK, TOLERANCE
 
@@ -43,7 +43,7 @@ def check_set(group, method, vision):
     current = [t["rgb"] for t in seconds]
     require(current[0] == current[2] and current[1] == current[3] and
             (current[0] == current[1]) == (vision == "hide_present"), "Current panel leakage")
-    old_visible = echo.COPIES.get(method, method) != "forget" and vision != "hide_past"
+    old_visible = numbered.CONTEXT.get(method, echo.COPIES.get(method, method)) != "forget" and vision != "hide_past"
     now_visible = vision != "hide_present"
     texts = [t["user_sha256"] for t in seconds]
     require(len({t["role"] for t in seconds}) == 1 and
@@ -61,7 +61,7 @@ def groups(rows):
 
 def correct(row, n):
     actual = row["outcome"]["measured_ms"]
-    expected = echo.goals(row["seed"], row["branch"])
+    expected = trials.scenario(row["method"]).goals(row["seed"], row["branch"])
     return len(actual) > n and abs(actual[n]-expected[n]) <= TOLERANCE
 
 
@@ -79,6 +79,8 @@ def examine(entries, robots, arms, seeds, active):
             trials.audit(row, robot, active, method, vision, seed, branch)
             start = row["turns"][0]
             key = "reversed" if method == "reverse_channels" else "ordered" if method in echo.COPIES else "free"
+            if method in numbered.METHODS:
+                key = "fields" if method in numbered.FORM else method
             original = reference.setdefault((robot, seed, branch, key), start)
             shared = reference.setdefault((robot, seed, branch), start)
             initial = study.first(start)
@@ -110,7 +112,7 @@ def development(root, folder, stem, methods, dev, test):
     def rank(name):
         s = scores[name]
         return s["unstable"], -s["complete_sets"], -s["strict"], s["calls"], s["output_tokens"], name
-    selected = min((k for k in scores if echo.COPIES.get(k, k) != "forget"), key=rank)
+    selected = min((k for k in scores if numbered.CONTEXT.get(k, echo.COPIES.get(k, k)) != "forget"), key=rank)
     policy = dict(active=active, records=fingerprint(entries), scores=scores, selected=selected, test=list(test),
                   arms=dict(arms, hide_past=[selected, "hide_past"], hide_present=[selected, "hide_present"]))
     if folder is not None:
@@ -133,6 +135,9 @@ def report(entries, policy):
             pairs = [("channels", "copy_channels"), ("copy_current", "copy_timeline"),
                      ("copy_current", "copy_channels"), ("copy_timeline", "copy_channels"),
                      ("copy_channels", "reverse_channels")]
+        if "slots_memory" in policy["scores"]:
+            pairs = [("listed", "signature"), ("signature", "slots_memory"),
+                     ("listed", "slots_memory"), ("slots_current", "slots_memory")]
         pairs.extend((k, policy["selected"]) for k in ("hide_past", "hide_present"))
         for old, new in pairs:
             effect = paired(data, old, new, lambda o: o["complete_set"])

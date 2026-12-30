@@ -13,7 +13,7 @@ from ..contact.inference import checkpoint, rgb_digest
 from ..contact.push import repeated
 from ..report import require
 from ..rsi import fingerprint
-from . import echo, guides, panel
+from . import echo, guides, numbered, panel
 from .signals import HIGH, LOW, TICK
 
 LIMIT = 7
@@ -26,6 +26,13 @@ LINES = """For a new panel issue the two presses in order. Copy one call per lig
 If both lights have the same color, write that same call twice. Wait only after completing all four presses."""
 END = """Operate the RCL timer. When done, copy the wait_ms command. Return exactly one line of RCL."""
 METHODS = ("plain", "lines")
+MEMORY = echo.ALL+numbered.METHODS
+
+
+def scenario(method):
+    if method in numbered.METHODS:
+        return numbered
+    return echo if method in echo.ALL else panel
 
 
 def prompt(tree, text, history, method, light_sample=None):
@@ -65,8 +72,8 @@ def camera_view(render, tree, seed, branch, vision, task=panel):
 
 
 def request(tree, text, history, method, sample, prior):
-    if method in echo.ALL:
-        return echo.prompt(tree, text, history, method, sample, prior)
+    if method in MEMORY:
+        return scenario(method).prompt(tree, text, history, method, sample, prior)
     return prompt(tree, text, history, method, sample)
 
 
@@ -74,14 +81,14 @@ def setup(env, robot, settings, seed, method, frames=None):
     from .device import Station
     cfg = settings[robot]
     return Station(env, robot, seed, cfg["pose"], lead=cfg["lead"], monitored=True, frames=frames,
-                   series=method in guides.ALL+echo.ALL, clock=method in guides.CLOCKS+echo.ALL)
+                   series=method in guides.ALL+MEMORY, clock=method in guides.CLOCKS+MEMORY)
 
 
 def episode(env, render, robot, settings, agent, method, vision, seed, branch, images=None):
     driver = setup(env, robot, settings, seed, method)
     host = Adapter(driver)
     history, turns = [], []
-    task = echo if method in echo.ALL else panel
+    task = scenario(method)
     text = task.instruction(seed)
     for i in range(LIMIT):
         tree = host.observe()
@@ -92,17 +99,18 @@ def episode(env, render, robot, settings, agent, method, vision, seed, branch, i
         rgb = rgb_digest(png)
         if images and not (images/(rgb+".png")).exists():
             (images/(rgb+".png")).write_bytes(png)
-        lights = guides.sample(png) if method in guides.SENSED+echo.ALL else None
+        lights = guides.sample(png) if method in guides.SENSED+MEMORY else None
         role, user = request(tree, text, history, method, lights, turns)
         gen = agent(role, user, png)
         raw = gen["raw"]
-        check = host.check(tree["snapshot"], raw, syntax=COMPACT, preview=True)
+        source, rejection, binding = numbered.bind(tree, method, raw)
+        check = rejection or host.check(tree["snapshot"], source, syntax=COMPACT, preview=True)
         turn = dict(rgb=rgb, tree=tree, generation=gen, check=check, user_sha256=hashlib.sha256(user.encode()).hexdigest(),
-                    role=fingerprint(role))
+                    role=fingerprint(role), **binding)
         if lights is not None:
             turn["light_sample"] = lights
         if check["status"] == "valid":
-            turn["receipt"] = host.run(f"rua-{i}", tree["snapshot"], raw, syntax=COMPACT)
+            turn["receipt"] = host.run(f"rua-{i}", tree["snapshot"], source, syntax=COMPACT)
             require(not host.last_fault, "Station failure")
         turns.append(turn)
         history.append(feedback(raw, turn.get("receipt", check)))
@@ -156,7 +164,7 @@ def measured(turn, trace, samples):
 
 
 def audit(row, robot, settings, method, vision, seed, branch, *, env=None, render=None, frames=None):
-    task = echo if method in echo.ALL else panel
+    task = scenario(method)
     text = task.instruction(seed)
     require((row["robot"], row["method"], row["vision"], row["seed"], row["branch"], row["instruction"],
              row["operator"]) == (robot, method, vision, seed, branch, text, checkpoint()), "Changed scenario")
@@ -174,8 +182,8 @@ def audit(row, robot, settings, method, vision, seed, branch, *, env=None, rende
         require(not stop(history) and tree["scene"]["remaining_ms"] and tree["snapshot"] == snap
                 and tree["scene"]["tick"] == tick, "Unexpected observation")
         observation = turn.get("light_sample")
-        require(("light_sample" in turn) == (method in guides.SENSED+echo.ALL), "Unexpected lamp sample")
-        if method in guides.SENSED+echo.ALL:
+        require(("light_sample" in turn) == (method in guides.SENSED+MEMORY), "Unexpected lamp sample")
+        if method in guides.SENSED+MEMORY:
             require(observation["rgb"] == turn["rgb"], "Unbound lamp sample")
             if task.hidden(tick, vision):
                 require(guides.readings(observation) == ["unknown"]*2, "Color in masked panel")
@@ -186,7 +194,9 @@ def audit(row, robot, settings, method, vision, seed, branch, *, env=None, rende
         require(turn["role"] == fingerprint(role), "Changed instructions")
         def photo():
             return camera_view(render, tree, seed, branch, vision, task)
-        snap, tick = verify_turn(turn, i, user, host, photo if render else None)
+        def bind(current, raw):
+            return numbered.bind(current, method, raw)
+        snap, tick = verify_turn(turn, i, user, host, photo if render else None, bind=bind)
         measured(turn, trace, samples)
         history.append(feedback(turn["generation"]["raw"], turn.get("receipt", turn["check"])))
         if "receipt" not in turn:
