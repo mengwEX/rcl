@@ -2,6 +2,19 @@
 
 This work is independent of RoboDojo. No evaluation layout, feedback, demonstration or score from that benchmark enters these experiments. No official submission is made. The simulator and model use separate Python environments. The model worker receives a system message, one user message and a PNG. These are the only inputs on each turn. The worker has no access through the protocol to a reference plan, reward, seed, evaluator or task checker.
 
+## Reproduction and counting
+
+The [experiment list](../experiments.csv) identifies the source revision used for each confirmation run. It includes the expected number of episodes from the study design, the module name and any extra CLI flag. A revision can precede the generated policy and data commits. Use the evidence files in the current checkout. The source commits identify the implementation in use when the operator was queried. Each study's own verifier checks the derived policy, prompts, actions and outcomes against that evidence.
+
+The [inventory](../inventory.py) verifies reserved reset IDs, archived episode counts, the operator checkpoint and nonempty decision histories. It checks that numeric confirmation seeds are disjoint across comparisons and separate from the archived live development seeds. Check only the desired studies during an incomplete run. In a full Git checkout, add `--git` to verify the source modules exist in their named ancestor commits.
+
+```bash
+python3 -m integrations.rua.inventory --studies push finish refined
+python3 -m integrations.rua.scorecard --studies push finish refined
+```
+
+One episode counts a single live condition on one device, request and reset. Repeated instructions, vision controls, languages and devices may share a physical scenario. Replays, reviewer calls, diagnostic reinterpretations, mechanical calibrations and unscored MCP examples never enter these counts. The counts measure workload. Neither distinct numeric seeds nor the episode total establish independent draws from a common task population. Report outcomes per comparison and use the grouping rules below. The scorecard includes selected paired contrasts. The original study decisions and their regression checks remain authoritative.
+
 ## HumanoidBench Push
 
 - Use the pinned upstream MuJoCo environments on H1Hand and H1. Start in the original reset state, use the stock whole-body policy, 20 ms controls and 500-step episode. No compensation, added forces, state edits, post-hoc action repair or completion scripts. Read registered object positions and hand site from the capability tree. Render the existing 480 × 480 camera.
