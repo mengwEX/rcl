@@ -1,0 +1,243 @@
+{
+  "changes": {
+    "h1hand": {
+      "typed-nominal": {
+        "start": "typed",
+        "candidate": "nominal",
+        "gained": [
+          9204,
+          9206,
+          9212,
+          9213,
+          9215,
+          9218,
+          9220,
+          9221,
+          9227,
+          9231,
+          9237,
+          9238,
+          9240,
+          9242,
+          9249,
+          9252,
+          9255,
+          9260,
+          9261,
+          9263
+        ],
+        "lost": [
+          9241
+        ],
+        "sign_test": 2.09808349609375e-05,
+        "eligible": true
+      },
+      "nominal-learned": {
+        "start": "nominal",
+        "candidate": "learned",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "eligible": true
+      },
+      "learned-calibrated": {
+        "start": "learned",
+        "candidate": "calibrated",
+        "gained": [
+          9200,
+          9201,
+          9205,
+          9207,
+          9208,
+          9210,
+          9219,
+          9223,
+          9224,
+          9225,
+          9226,
+          9228,
+          9232,
+          9233,
+          9234,
+          9236,
+          9239,
+          9241,
+          9244,
+          9251,
+          9259
+        ],
+        "lost": [
+          9206,
+          9212,
+          9215,
+          9231,
+          9242,
+          9252,
+          9261,
+          9262
+        ],
+        "sign_test": 0.0241195447742939,
+        "eligible": false
+      },
+      "typed-calibrated": {
+        "start": "typed",
+        "candidate": "calibrated",
+        "gained": [
+          9200,
+          9201,
+          9204,
+          9205,
+          9207,
+          9208,
+          9210,
+          9213,
+          9218,
+          9219,
+          9220,
+          9221,
+          9223,
+          9224,
+          9225,
+          9226,
+          9227,
+          9228,
+          9232,
+          9233,
+          9234,
+          9236,
+          9237,
+          9238,
+          9239,
+          9240,
+          9244,
+          9249,
+          9251,
+          9255,
+          9259,
+          9260,
+          9263
+        ],
+        "lost": [
+          9262
+        ],
+        "sign_test": 4.0745362639427185e-09,
+        "eligible": true
+      }
+    },
+    "h1": {
+      "typed-nominal": {
+        "start": "typed",
+        "candidate": "nominal",
+        "gained": [
+          9206,
+          9213,
+          9216,
+          9217,
+          9225,
+          9226,
+          9227,
+          9228,
+          9236,
+          9239,
+          9249,
+          9255,
+          9260,
+          9262,
+          9263
+        ],
+        "lost": [
+          9200,
+          9233,
+          9241,
+          9259
+        ],
+        "sign_test": 0.0192108154296875,
+        "eligible": true
+      },
+      "nominal-learned": {
+        "start": "nominal",
+        "candidate": "learned",
+        "gained": [],
+        "lost": [
+          9212
+        ],
+        "sign_test": 1.0,
+        "eligible": false
+      },
+      "learned-calibrated": {
+        "start": "learned",
+        "candidate": "calibrated",
+        "gained": [
+          9200,
+          9201,
+          9202,
+          9205,
+          9207,
+          9208,
+          9211,
+          9212,
+          9220,
+          9223,
+          9224,
+          9233,
+          9240,
+          9242,
+          9256,
+          9261
+        ],
+        "lost": [
+          9204,
+          9206,
+          9216,
+          9217,
+          9225,
+          9226,
+          9227,
+          9236,
+          9239,
+          9249,
+          9255,
+          9260,
+          9262,
+          9263
+        ],
+        "sign_test": 0.855535551905632,
+        "eligible": false
+      },
+      "typed-calibrated": {
+        "start": "typed",
+        "candidate": "calibrated",
+        "gained": [
+          9201,
+          9202,
+          9205,
+          9207,
+          9208,
+          9211,
+          9213,
+          9220,
+          9223,
+          9224,
+          9228,
+          9240,
+          9242,
+          9256,
+          9261
+        ],
+        "lost": [
+          9204,
+          9241,
+          9259
+        ],
+        "sign_test": 0.007537841796875,
+        "eligible": true
+      }
+    }
+  },
+  "supported": {
+    "typed-nominal": true,
+    "nominal-learned": false,
+    "learned-calibrated": false,
+    "typed-calibrated": true
+  }
+}
