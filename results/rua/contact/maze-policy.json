@@ -1,0 +1,207 @@
+{
+  "rules": {
+    "initial": {
+      "wins": [],
+      "wall": [],
+      "falls": [],
+      "calls": 24,
+      "valid": 0,
+      "errors": {
+        "BUDGET": 24
+      },
+      "input_tokens": 15662,
+      "output_tokens": 888
+    },
+    "rounds": [
+      {
+        "edits": [
+          "single"
+        ],
+        "counts": {
+          "single": 24
+        },
+        "stats": {
+          "wins": [],
+          "wall": [],
+          "falls": [],
+          "calls": 24,
+          "valid": 6,
+          "errors": {
+            "BUDGET": 18
+          },
+          "input_tokens": 16034,
+          "output_tokens": 744
+        },
+        "accept": true,
+        "gained": [],
+        "lost": [],
+        "new_incidents": false,
+        "cost_pass": true
+      },
+      {
+        "edits": [
+          "single",
+          "memory"
+        ],
+        "counts": {
+          "memory": 3,
+          "single": 18
+        },
+        "stats": {
+          "wins": [],
+          "wall": [],
+          "falls": [],
+          "calls": 24,
+          "valid": 2,
+          "errors": {
+            "BUDGET": 22
+          },
+          "input_tokens": 16650,
+          "output_tokens": 792
+        },
+        "accept": false,
+        "gained": [],
+        "lost": [],
+        "new_incidents": false,
+        "cost_pass": true
+      }
+    ],
+    "selected": [
+      "single"
+    ],
+    "final": {
+      "wins": [],
+      "wall": [],
+      "falls": [],
+      "calls": 24,
+      "valid": 6,
+      "errors": {
+        "BUDGET": 18
+      },
+      "input_tokens": 16034,
+      "output_tokens": 744
+    }
+  },
+  "calibration": {
+    "profiles": {
+      "h1": {
+        "params": {
+          "lookahead_m": 1.0,
+          "arm_gain": 0.5,
+          "forward_m": 0.02,
+          "lateral_m": 0.08,
+          "damping_s": 0.12,
+          "height_m": 1.2
+        },
+        "score": {
+          "strict": 7,
+          "passed": 8,
+          "falls": 0,
+          "contacts": 1,
+          "errors": 0,
+          "max_final_mm": 186.92
+        }
+      },
+      "h1hand": {
+        "params": {
+          "lookahead_m": 1.0,
+          "arm_gain": 0.6,
+          "forward_m": 0.02,
+          "lateral_m": 0.08,
+          "damping_s": 0.18,
+          "height_m": 1.2
+        },
+        "score": {
+          "strict": 8,
+          "passed": 8,
+          "falls": 0,
+          "contacts": 0,
+          "errors": 0,
+          "max_final_mm": 177.31
+        }
+      }
+    },
+    "ledger": "7afaac3fb1e893984ff387e75f1cbc998866d001b4ac7c18cf4046ff06e5c3fa",
+    "route": [
+      "body.go(j)",
+      "body.go(k)",
+      "body.go(r)",
+      "wait_ms(2000)"
+    ]
+  },
+  "dev": "b7a76d514ee674d604efb4c6e1f8712f30ee79b31c5c4c4d8a58419630fad24e",
+  "test": [
+    11232,
+    11233,
+    11234,
+    11235,
+    11236,
+    11237,
+    11238,
+    11239,
+    11240,
+    11241,
+    11242,
+    11243,
+    11244,
+    11245,
+    11246,
+    11247,
+    11248,
+    11249,
+    11250,
+    11251,
+    11252,
+    11253,
+    11254,
+    11255,
+    11256,
+    11257,
+    11258,
+    11259,
+    11260,
+    11261,
+    11262,
+    11263,
+    11264,
+    11265,
+    11266,
+    11267,
+    11268,
+    11269,
+    11270,
+    11271,
+    11272,
+    11273,
+    11274,
+    11275,
+    11276,
+    11277,
+    11278,
+    11279,
+    11280,
+    11281,
+    11282,
+    11283,
+    11284,
+    11285,
+    11286,
+    11287,
+    11288,
+    11289,
+    11290,
+    11291,
+    11292,
+    11293,
+    11294,
+    11295,
+    11296,
+    11297,
+    11298,
+    11299,
+    11300,
+    11301,
+    11302,
+    11303
+  ]
+}
