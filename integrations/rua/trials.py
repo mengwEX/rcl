@@ -9,8 +9,9 @@ from dataclasses import asdict
 from pathlib import Path
 
 from rcl.adapter import Adapter
+from rcl.compact import COMPACT
 
-from .operator import GRAMMAR, MODEL, REVISION, Operator, messages, receipt, snapshot
+from .operator import CARDS, MODEL, REVISION, Operator, messages, receipt, snapshot
 from .scenes import Trial
 from .workcell import Bench
 
@@ -23,14 +24,17 @@ def attempt(operator, bench, agent, instruction, memory, variant, images=None):
     image = bench.rgb()
     if images:
         image.save(images / f"{len(memory)}.png")
-    if variant != "explicit":
-        raise ValueError(variant)
-    response = operator.generate(messages(instruction, image, tree, memory, GRAMMAR))
+    response = operator.generate(messages(instruction, image, tree, memory, CARDS[variant]))
     source = response.raw
-    result = agent.run(f"turn-{len(memory)}", tree["snapshot"], source)
+    syntax = COMPACT if variant in ("short", "offset") else "rcl"
+    check = agent.check(tree["snapshot"], source, syntax=syntax)
+    result = agent.run(f"turn-{len(memory)}", tree["snapshot"], source, syntax=syntax)
+    if (check["status"] == "rejected") != (result["status"] == "rejected"):
+        raise RuntimeError("Inconsistent preflight")
+
     memory.append(dict(source=response.raw, result=receipt(result)))
-    return dict(observation=snapshot(tree), rgb_sha256=hashlib.sha256(image.tobytes()).hexdigest(),
-                generation=asdict(response), source=source, receipt=result)
+    return dict(observation=snapshot(tree, CARDS[variant]), rgb_sha256=hashlib.sha256(image.tobytes()).hexdigest(),
+                generation=asdict(response), source=source, check=check, receipt=result)
 
 
 def episode(operator, bench, seed, variant, images=None):
@@ -97,7 +101,7 @@ if __name__ == "__main__":
     p.add_argument("--model", type=Path, help="Verified local copy of "+REVISION)
     p.add_argument("--device", default="cuda")
     p.add_argument("--split", choices=SPLITS, default="development")
-    p.add_argument("--variant", nargs="+", choices=["explicit"], default=["explicit"])
+    p.add_argument("--variant", nargs="+", choices=CARDS, default=["explicit"])
     p.add_argument("--images", action="store_true", help="Keep every model input PNG locally")
     p.add_argument("--resume", action="store_true", help="Skip completed episodes after interruption")
     run(p.parse_args())

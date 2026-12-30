@@ -252,7 +252,7 @@ class _Parser:
         return {"profile": self.profile, "steps": steps}
 
 
-def compile_rcl(source):
+def check_source(source):
     if not isinstance(source, str):
         raise RCLError("INPUT", "Expected UTF-8 source text")
     try:
@@ -261,4 +261,8 @@ def compile_rcl(source):
         raise RCLError("INPUT", "Invalid UTF-8 text") from exc
     if size > MAX_BYTES:
         raise RCLError("BUDGET", "Source exceeds 16384 bytes")
+
+
+def compile_rcl(source):
+    check_source(source)
     return _Parser(source).program()

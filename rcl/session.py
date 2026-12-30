@@ -5,6 +5,7 @@ from copy import deepcopy
 from uuid import uuid4
 
 from .checker import check_group, validate
+from .compact import COMPACT, catalog, expand
 from .language import RCLError, compile_rcl
 
 
@@ -26,22 +27,32 @@ class Session:
     def _annotate(self, result):
         """Optionally add an episode outcome independent of motion status."""
 
-    def _prepare(self, snapshot, source):
+    def catalog(self):
+        return catalog(self.observe())
+
+    def _prepare(self, snapshot, source, syntax):
         if snapshot != self._tree["snapshot"]:
             raise RCLError("STALE", "Observe again before submitting a new batch")
+        if syntax == COMPACT:
+            source = expand(source, self._tree)
+        elif syntax != "rcl":
+            raise RCLError("SYNTAX_VERSION", "Choose rcl or "+COMPACT)
         program = compile_rcl(source)
         ms = validate(program, self._tree)
         self._preflight(program, ms)
-        return program, ms
+        return program, ms, source
 
-    def check(self, snapshot, source):
+    def check(self, snapshot, source, *, syntax="rcl"):
         try:
-            _, ms = self._prepare(snapshot, source)
-            return dict(status="valid", planned_ms=ms)
+            _, ms, expanded = self._prepare(snapshot, source, syntax)
+            reply = dict(status="valid", planned_ms=ms)
+            if syntax == COMPACT:
+                reply["canonical"] = expanded
+            return reply
         except RCLError as exc:
             return dict(status="rejected", error=exc.detail)
 
-    def run(self, request_id, snapshot, source):
+    def run(self, request_id, snapshot, source, *, syntax="rcl"):
         result = dict(
             request_id=request_id, before=snapshot, after=self._tree["snapshot"],
             status="rejected", elapsed_ms=0, reports=[],
@@ -51,12 +62,12 @@ class Session:
             return result
         if request_id in self._history:
             original, previous = self._history[request_id]
-            if original == (snapshot, source):
+            if original == (snapshot, syntax, source):
                 return deepcopy(previous)
             result["error"] = dict(code="ID_CONFLICT", message="ID already used")
             return result
         try:
-            program, _ = self._prepare(snapshot, source)
+            program, _, _ = self._prepare(snapshot, source, syntax)
             self._tree["snapshot"] = result["after"] = uuid4().hex
             result["status"] = "failed"
             for i, group in enumerate(program["steps"]):
@@ -69,5 +80,5 @@ class Session:
             result["error"] = exc.detail
         result["after"] = self._tree["snapshot"]
         self._annotate(result)
-        self._history[request_id] = (snapshot, source), deepcopy(result)
+        self._history[request_id] = (snapshot, syntax, source), deepcopy(result)
         return result

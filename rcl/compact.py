@@ -1,0 +1,187 @@
+"""Opt-in, snapshot-bound RCL source for agents. Expand into the existing profiles."""
+
+import re
+from decimal import ROUND_HALF_EVEN, Decimal
+
+from .checker import validate
+from .language import (
+    MAX_ITEMS,
+    MAX_WIDTH,
+    NAME,
+    RCLError,
+    _Parser,
+    check_source,
+    compile_rcl,
+)
+
+COMPACT = "compact/0.4"
+NUMBER = re.compile(r"-?[0-9]{1,6}(?:\.[0-9]{1,6})?")
+TIME = re.compile(r"([0-9]{1,6})ms")
+# A name carries its units. Every argument is a literal, never an expression.
+SIGNATURES = {
+    "reach": ("reach", "id"),
+    "reach_mm": ("reach", "x,y,z"),
+    "offset_mm": ("reach", "id,dx,dy,dz"),
+    "move_mm": ("move", "direction,distance"),
+    "step_mm": ("step", "direction,distance"),
+    "rotate_deg": ("rotate", "axis,angle"),
+    "curl_pct": ("curl", "percent"),
+    "stand": ("stand", ""),
+    "pose_mm": ("pose", "x,y,z,qx,qy,qz,qw"),
+}
+
+
+def default_duration(cap, tick):
+    """Prefer 800 ms. Respect the time grid and the action's advertised range."""
+    last = cap["max_ms"] // tick * tick
+    preferred = max(800, cap["min_ms"])
+    result = min(last, (preferred+tick-1)//tick*tick)
+    if result < cap["min_ms"]:
+        raise RCLError("TIME_GRID", "No usable duration for this action")
+    return result
+
+
+def catalog(tree):
+    """Get signatures, units and resolved default times for this exact observation."""
+    tick = tree.get("scene", {}).get("tick_ms", 1)
+    calls = {}
+    for node in tree["nodes"]:
+        for verb, (op, fields) in SIGNATURES.items():
+            cap = node["actions"].get(op)
+            if not cap or not cap["enabled"]:
+                continue
+            path = node["path"]+"."+verb
+            calls[path] = dict(op=op, args=fields.split(",") if fields else [],
+                               ms=default_duration(cap, tick), locks=cap["locks"][:])
+            if "frame" in cap:
+                calls[path]["frame"] = cap["frame"]
+    return dict(syntax=COMPACT, snapshot=tree["snapshot"], profile=tree["profile"],
+                tick_ms=tick, calls=calls)
+
+
+def _offset(point, delta):
+    coords = []
+    for base, change in zip(point, delta):
+        value = Decimal(str(base))*1000 + Decimal(change)
+        if not value.is_finite() or abs(value) >= 1_000_000:
+            raise RCLError("RANGE", "Resolved millimetre coordinate outside source range")
+        value = value.quantize(Decimal("0.000001"), rounding=ROUND_HALF_EVEN)
+        coords.append((format(value, "f").rstrip("0").rstrip(".") if value else "0")+"mm")
+    return coords
+
+
+class _Compact(_Parser):
+    def __init__(self, source, tree):
+        super().__init__(source)
+        self.tree = tree
+        self.nodes = {node["path"]: node for node in tree["nodes"]}
+        self.scene = tree.get("scene", {})
+        self.count = 0
+
+    def arguments(self):
+        args = []
+        self.take("(")
+        if self.token != ")":
+            while True:
+                if not self.token or self.token in (",", "(", ")", "."):
+                    self.fail("Expected an argument")
+                args.append(self.take())
+                if self.token != ",":
+                    break
+                self.take(",")
+        self.take(")")
+        return args
+
+    def command(self):
+        parts = [self.name()]
+        while self.token == ".":
+            self.take(".")
+            parts.append(self.name())
+        if len(parts) < 2:
+            self.fail("Use a dotted path from the action catalog")
+        verb = parts.pop()
+        target = ".".join(parts)
+        node = self.nodes.get(target)
+        if node is None:
+            raise RCLError("NO_TARGET", f"No node {target}", target=target)
+        if verb not in SIGNATURES:
+            choices = [v for v, (name, _) in SIGNATURES.items() if name in node["actions"]]
+            raise RCLError("OP", f"Use one of {', '.join(choices)} on {target}", target=target)
+        op, fields = SIGNATURES[verb]
+        cap = node["actions"].get(op)
+        if not cap:
+            raise RCLError("UNSUPPORTED", f"{target} lacks {op}", target=target, op=op)
+        if not cap["enabled"]:
+            raise RCLError("DISABLED", cap["reason"], target=target, op=op)
+        args = self.arguments()
+        tick = self.scene.get("tick_ms", 1)
+        ms = args.pop() if args and TIME.fullmatch(args[-1]) else f"{default_duration(cap, tick)}ms"
+        keys = fields.split(",") if fields else []
+        if len(args) != len(keys):
+            raise RCLError("ARITY", f"Expected {target}.{verb}({fields}) with optional duration in ms")
+        for value, key in zip(args, keys):
+            if key in ("id", "direction", "axis"):
+                if not NAME.fullmatch(value):
+                    raise RCLError("SYNTAX", f"Use an unquoted {key} in {verb}")
+            elif not NUMBER.fullmatch(value):
+                raise RCLError("UNIT", f"{verb} takes bare decimal {key}. Units are in the verb.")
+        if op == "reach":
+            if verb == "offset_mm":
+                obj = self.scene.get("objects", {}).get(args[0])
+                if obj is None:
+                    raise RCLError("NO_REFERENCE", f"Unknown scene object {args[0]}")
+                args = _offset(obj["position_m"], args[1:])+["world"]
+            elif verb == "reach_mm":
+                args = [v+"mm" for v in args]+["world"]
+            if "track" not in cap["modes"]:
+                args.append("linear")
+        elif op in ("move", "step", "rotate"):
+            args = [args[0], args[1]+("deg" if op == "rotate" else "mm"), cap["frame"]]
+        elif op == "curl":
+            args = [args[0]+"%"]
+        elif op == "pose":
+            args = [x+"mm" for x in args[:3]] + ["xyzw("+",".join(args[3:])+")", "world"]
+        return f"{target}.{op}(" + ",".join([*args, ms]) + ")"
+
+    def group(self):
+        if self.token == "wait_ms":
+            self.take()
+            args = self.arguments()
+            if len(args) != 1 or not re.fullmatch(r"[0-9]{1,6}", args[0]):
+                self.fail("wait_ms expects one integer", "UNIT")
+            self.count += 1
+            return f"wait({args[0]}ms)"
+        if self.token != "parallel":
+            self.count += 1
+            return self.command()
+        self.take("parallel")
+        self.take("(")
+        members = [self.command()]
+        self.take(",")
+        members.append(self.command())
+        while self.token == ",":
+            if len(members) == MAX_WIDTH:
+                self.fail("Too many parallel actions", "BUDGET")
+            self.take(",")
+            members.append(self.command())
+        self.take(")")
+        self.count += len(members)
+        return "parallel("+",".join(members)+")"
+
+    def program(self):
+        output = [f'rcl("{self.tree["profile"]}")']
+        while True:
+            output.append("."+self.group())
+            if self.count > MAX_ITEMS:
+                self.fail("Too many actions", "BUDGET")
+            if not self.token:
+                return "".join(output)
+            self.take(".")
+
+
+def expand(source, tree):
+    """Return checked canonical source. This never steps a robot or runs driver preflight."""
+    check_source(source)
+    canonical = _Compact(source, tree).program()
+    validate(compile_rcl(canonical), tree)
+    return canonical

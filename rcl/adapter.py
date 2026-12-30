@@ -158,11 +158,11 @@ class Adapter(Session):
         self._refresh(new_token=True)
         return super().observe()
 
-    def _prepare(self, snapshot, source):
+    def _prepare(self, snapshot, source, syntax):
         self._refresh(new_token=True)
         if self.last_fault is not None:
             raise RCLError("FEEDBACK_LOST", "Resolve driver fault and start a new session")
-        return super()._prepare(snapshot, source)
+        return super()._prepare(snapshot, source, syntax)
 
     def _preflight(self, program, planned_ms):
         try:
