@@ -48,8 +48,11 @@ def check_trace(row, spec):
                 "Inconsistent clock")
         state = ticks[t-1] if t else start
         expected = state["objects"] | targets(task, spec, state["objects"])
-        require(scene["objects"] == {k: dict(position_m=p, role="object" if k in CUBES else "target")
-                                     for k, p in expected.items()}, "Incorrect references")
+        points = {k: dict(position_m=p, role="object" if k in CUBES else "target") for k, p in expected.items()}
+        if "registration" in row:
+            from .registration import annotate, labels
+            annotate(points, labels(row["registration"]))
+        require(scene["objects"] == points, "Incorrect references")
         require(scene["sites"]["tool"]["position_m"] == state["hand"], "Tool drift")
         gripper = next(n["state"] for n in tree["nodes"] if n["role"] == "gripper")
         require(gripper["gap_m"] == min(.1, max(0., state["gap"])) and

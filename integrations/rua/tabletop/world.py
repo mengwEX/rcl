@@ -119,6 +119,10 @@ class Recorder:
 
 
 class Driver(FetchDriver):
+    def __init__(self, *args, registration=None, **kwargs):
+        self.registration = registration
+        super().__init__(*args, **kwargs)
+
     def update(self, obs):
         self.position = np.array(obs["hand"])
         self.objects = {k: np.array(p) for k, p in (obs["objects"] | obs["points"]).items()}
@@ -132,4 +136,7 @@ class Driver(FetchDriver):
         scene["remaining_ms"] = (HORIZON-self.tick)*TICK
         for k in CUBES:
             scene["objects"][k]["role"] = "object"
+        if self.registration is not None:
+            from .registration import annotate, labels
+            annotate(scene["objects"], labels(self.registration))
         return tree

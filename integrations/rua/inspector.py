@@ -9,7 +9,7 @@ from .contact.calibration import strict as push_pass
 from .navigation.calibration import strict as maze_pass
 from .report import HERE, read, require
 
-TABLETOP = ("table", "workbench", "transfer", "script")
+TABLETOP = ("table", "workbench", "transfer", "script", "references")
 STUDIES = ("push", "hands", "layout", "maze", "route", "hold", "finish", "fetch", "interaction", "refined", *TABLETOP)
 DEFAULT = HERE/"inspector.html"
 

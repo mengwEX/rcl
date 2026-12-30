@@ -184,3 +184,24 @@ Use `rcl.script.prepare` for a static preview, and `rcl.script.dispatch` to exec
 A world-space target may include `"anchor":{"object":"a","offset_m":[0,0,0.05]}`. Its `position_m` must equal the referenced object's measured center plus that offset in world axes, to within one micrometre. Only targets may have anchors. Parents must exist and have role `object`. Reject dangling references, chains and inconsistent geometry. The driver recomputes the target on every observation. Fixed positions such as the original location of a cube have no anchor.
 
 RUA can request `tool.transfer(a,base,b,top_a)` when `top_a` is anchored above a. A plan to put b on `top_b` when that target follows b fails with `SELF_REFERENCE` before any dispatch, even if the invalid pair appears last. A single `place` checks the same rule on its measured load. Names never establish a dependency by themselves. A host without this metadata keeps the existing drift and postcondition checks.
+
+## Select an observed object or the top of a stack
+
+For the optional [reference client](../rcl/references.py), a scene entry can carry `tags`, an array of 1–16 distinct identifiers of at most 48 characters each. Publish only measured or registered attributes. Omit uncertain tags. A tag is descriptive and never grants a capability. Preserve the stable ID when a load moves. Reobserve on a changed registration.
+
+- In a transfer line, `on(a)` denotes the unique registered target anchored directly above a, with zero X/Y offset and positive Z offset. This lookup only resolves a point. Whether a surface will support the object is a separate question.
+- With tag selection enabled, `@red` in an object position selects the unique red object. In a target position it selects the unique red target. `on(@red)` first resolves the object. Zero matches fail with `NO_REFERENCE` and multiple matches with `AMBIGUOUS`. Invalid roles and self-reference fail before motion. The operator must supply every pair and the order.
+- Use `rcl.references.bind(source, tree, tags=True)` to inspect the literal IDs. `dispatch` binds on the current snapshot and delegates the resulting handling script. Record the original source, bound script, checks and receipts. A change to any registered tag set or anchor during the plan stops it. Never retarget to a new match during a move.
+
+For example, if red is a unique object, blue is a different one, and the driver publishes a point on red and a fixed `base`, the following plan puts blue on red.
+
+```text
+tool.transfer(@red,base,@blue,on(@red))
+wait_remaining()
+```
+
+The [simulation adapter](../integrations/rua/tabletop/registration.py) measures a 21 × 21 patch of the same reset image seen by RUA around each registered ID. It gives a primary color tag only when a strict majority of the pixels favor the channel by at least 80/255 over both others. This example assumes persistent ID tracking and fixed surface colors throughout the episode. The `linked` guide offers `on`. `attributes` also displays the tags. `aliases` lets RUA use selectors.
+
+```bash
+.venv/bin/python -m examples.contact --task table-stack --seed 12832 --transfer aliases "Stack both cubes on the white base, red first. Finish open and clear."
+```

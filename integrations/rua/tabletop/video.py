@@ -169,8 +169,10 @@ def render(row, out, still=None):
     idx, tick, observation = -1, 0, None
     try:
         with camera(world) as view, presentation(world) as side:
-            def observe(*, color):
+            def observe(*, color, projections=None):
                 nonlocal idx, observation
+                if projections is not None:
+                    return view(color=color, projections=projections)
                 idx += 1
                 data = view(color=color)
                 require(rgb_digest(data) == row["turns"][idx]["rgb"], "Changed camera input")

@@ -38,7 +38,8 @@ def _device(tree, tool, pairs):
             raise RCLError("SELF_REFERENCE", "Cannot move a load to its own attached target", target=pair[1])
     identity = [tree["robot"], tree["profile"], scene["frame"], scene["tick_ms"],
                 scene["sites"][tool]["site"], node["actions"], node["handling"], grip["actions"],
-                {k: obj["anchor"] for k, obj in scene["objects"].items() if "anchor" in obj}]
+                {k: obj["anchor"] for k, obj in scene["objects"].items() if "anchor" in obj},
+                {k: sorted(obj["tags"]) for k, obj in scene["objects"].items() if "tags" in obj}]
     return _encode(identity), node, grip
 
 

@@ -184,3 +184,24 @@ wait_remaining()
 世界坐标目标点可声明 `"anchor":{"object":"a","offset_m":[0,0,0.05]}`。其 `position_m` 必须等于所引物体的实测中心加上沿世界坐标轴的偏移，误差不超过一微米。只有目标点能带锚点，所引对象必须存在且角色为 `object`。引用缺失、连续嵌套或几何不符都会被拒绝。驱动在每次观察时重新计算目标点。方块的初始位置等固定点无需声明锚点。
 
 若 `top_a` 跟随 a，RUA 可以请求 `tool.transfer(a,base,b,top_a)`。若 `top_b` 跟随 b，而计划要求把 b 放在 `top_b` 上，即使这个错误在最后一对参数里，也会在开始动作前返回 `SELF_REFERENCE`。单独调用 `place` 时也会根据观测到的负载检查这条规则。名称本身不代表依赖关系。没有这些元数据的设备仍要检查目标漂移和执行后的实测结果。
+
+## 按观测属性或堆叠关系选择目标
+
+可选的[引用客户端](../rcl/references.py)允许场景条目带有 `tags`，即由 1 至 16 个互异标识符组成的数组，每个最长 48 个字符。驱动只发布测得或已注册的属性。无法确定时省略标签。标签仅用于描述，不授予动作能力。物体移动时保留稳定 ID，注册关系改变时重新观察。
+
+- 搬运行中的 `on(a)` 表示锚定在 a 正上方的唯一目标点，要求 X、Y 偏移均为零且 Z 偏移为正。这个查询只解析位置，物体能否得到支撑需要另外检查。
+- 启用标签选择时，物体参数中的 `@red` 选择唯一带红色标签的物体，目标参数中的同名标签选择唯一的红色目标。`on(@red)` 先解析物体。匹配不到返回 `NO_REFERENCE`，匹配多个返回 `AMBIGUOUS`。角色错误或自引用都会在运动前被拒绝。每对参数及其顺序仍由 RUA 给出。
+- 用 `rcl.references.bind(source, tree, tags=True)` 查看具体 ID。`dispatch` 按当前快照绑定，再将结果交给搬运脚本执行。保留原文、绑定结果、预检和回执。计划执行中任一已注册的标签集合或锚点发生改变都会停止，不能在运动过程中切换到新匹配的对象。
+
+例如，若红色、蓝色各对应一个物体，设备还发布了红块上方的目标点和固定的 `base`，下面这段程序会将蓝块叠在红块上。
+
+```text
+tool.transfer(@red,base,@blue,on(@red))
+wait_remaining()
+```
+
+[仿真适配器](../integrations/rua/tabletop/registration.py)从 RUA 看到的初始画面中，在注册点附近取 21 × 21 像素。当一个通道比另外两个通道分别至少高 80 个灰度级的像素超过半数时，才标对应原色。这个例子假设整局物体 ID 一直可追踪且表面颜色不变。`linked` 提供 `on`，`attributes` 额外显示标签，`aliases` 还允许 RUA 使用标签选择器。
+
+```bash
+.venv/bin/python -m examples.contact --task table-stack --seed 12832 --transfer aliases "Stack both cubes on the white base, red first. Finish open and clear."
+```

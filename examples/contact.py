@@ -22,7 +22,9 @@ from .vision import LAUNCH, params, read_image
 TASKS = ("push", "maze", "fetch-pick", "fetch-push", "fetch-slide", "table-match", "table-stack", "table-swap")
 
 
-def parameters(task, robot, seed, temp, calibrated=False, *, menu=False, both=False):
+def parameters(task, robot, seed, temp, calibrated=False, *, menu=False, both=False, references=False):
+    if references and not (task.startswith("table-") and menu):
+        raise ValueError("Registered references require the tabletop menu")
     if menu and not task.startswith(("table-", "fetch-")):
         raise ValueError("The arm menu requires a Fetch or tabletop task")
     if both and (task != "push" or calibrated):
@@ -42,6 +44,8 @@ def parameters(task, robot, seed, temp, calibrated=False, *, menu=False, both=Fa
     cmd = [task, "--seed", str(seed)]
     if menu:
         cmd.append("--menu")
+    if references:
+        cmd.append("--references")
     env = {"MUJOCO_GL": os.getenv("MUJOCO_GL", "egl")}
     if task == "maze":
         cmd.extend(["--robot", robot])
@@ -170,8 +174,8 @@ async def main():
     p.add_argument("--route-hold", action="store_true", help="Offer explicit arrival and hold plans in Maze")
     p.add_argument("--route-guide", choices=("refresh", "focus"), help="Try a revised Maze interface")
     p.add_argument("--menu", action="store_true", help="Offer preflighted arm calls in Fetch and tabletop scenes")
-    from integrations.rua.tabletop.transfers import METHODS, SCRIPTS
-    p.add_argument("--transfer", choices=(*METHODS, *SCRIPTS),
+    from integrations.rua.tabletop.transfers import METHODS, REFERENCES, SCRIPTS
+    p.add_argument("--transfer", choices=(*METHODS, *SCRIPTS, *REFERENCES),
                    help="Offer separate handling, transfers or a checked handling script on the tabletop")
     p.add_argument("--calibrated", action="store_true", help="Use the device-specific Push candidate")
     p.add_argument("--two-hands", action="store_true", help="Let RUA select a hand on the calibrated Push policy")
@@ -203,7 +207,7 @@ async def main():
         p.error("--out must be a new directory")
     with tempfile.TemporaryDirectory() as temp:
         server = parameters(args.task, args.robot or "h1hand", args.seed, temp, args.calibrated, menu=args.menu,
-                            both=args.two_hands)
+                            both=args.two_hands, references=args.transfer in REFERENCES)
         with Inference(args.model) as agent:
             async with Client(server) as client:
                 result = await operate(client, agent, args.task, args.instruction, execute=args.execute,

@@ -118,6 +118,11 @@ def check_tree(tree):
         for name, obj in scene["objects"].items():
             _require(NAME.fullmatch(name) and obj["role"] in ("object", "target")
                      and _xyz(obj["position_m"]), f"Invalid scene reference {name}")
+            if "tags" in obj:
+                tags = obj["tags"]
+                _require(isinstance(tags, list) and 1 <= len(tags) <= 16 and
+                         all(isinstance(s, str) and NAME.fullmatch(s) and len(s) <= 48 for s in tags) and
+                         len(set(tags)) == len(tags), f"Invalid scene tags for {name}")
             if "anchor" in obj:
                 anchor = obj["anchor"]
                 _require(obj["role"] == "target" and isinstance(anchor, dict)

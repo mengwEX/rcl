@@ -13,9 +13,17 @@ FETCH = all(importlib.util.find_spec(m) for m in ("gymnasium_robotics", "numpy",
 
 class LayoutTests(unittest.TestCase):
     def test_balanced_and_disjoint(self):
-        sets = [set(calibration.SEEDS), {s for _, s in trials.DEVELOP}, {s for _, s in trials.CONFIRM}]
+        from integrations.rua.contact.refinement import TABLE
+        from integrations.rua.tabletop import (
+            reference_study,
+            script_study,
+            transfer_study,
+        )
+        splits = [trials.DEVELOP, trials.CONFIRM, TABLE, transfer_study.CONFIRM,
+                  script_study.CONFIRM, reference_study.CONFIRM]
+        sets = [set(calibration.SEEDS), *({s for _, s in split} for split in splits)]
         self.assertEqual(len(set.union(*sets)), sum(map(len, sets)))
-        for split in (trials.DEVELOP, trials.CONFIRM):
+        for split in splits:
             for name in tasks.TASKS:
                 data = [tasks.layout(name, seed) for task, seed in split if task == name]
                 counts = Counter((r["color"], r["palette"]["a"], r["zh"], r["initial"]["a"][0] > 1.3,
@@ -64,6 +72,46 @@ class SimulationTests(unittest.TestCase):
             self.assertEqual(self.render(color=False), gray)
             color = self.render()
         self.assertNotEqual(color, gray)
+
+    def test_tags_come_from_visible_pixels(self):
+        from integrations.rua.tabletop import registration
+        w = self.world
+        w.reset("match", 12802)
+        tags = registration.labels(registration.observe(self.render, True))
+        self.assertEqual(tags, dict(a=["blue"], b=["red"], p=["blue"], q=["red"]))
+        self.assertEqual(registration.labels(registration.observe(self.render, False)), {})
+        # Change the pixels without changing any task label.
+        left, right = w.model.geom("object0"), w.model.geom("object1")
+        left.rgba[:], right.rgba[:] = right.rgba.copy(), left.rgba.copy()
+        actual = registration.labels(registration.observe(self.render, True))
+        self.assertEqual(actual, dict(tags, a=["red"], b=["blue"]))
+        self.assertEqual(w.spec["palette"]["a"], "blue")
+
+    def test_only_the_attribute_guide_exposes_measured_tags(self):
+        from integrations.rua.tabletop import transfer_study, transfers
+        rows = {}
+        for method in ("plan", *transfers.REFERENCES):
+            actions = iter(["tool.transfer(a,base,b,top_a)", "wait_ms(3840)"])
+            def choose(role, user, png):
+                self.assertEqual("observed_tags" in user, method in ("attributes", "aliases"))
+                self.assertNotIn("palette", user)
+                src = next(actions)
+                if method == "aliases":
+                    src = "tool.transfer(@red,base,@blue,on(@red))\nwait_remaining()"
+                elif method != "plan":
+                    src = "tool.transfer(a,base,b,on(a))\nwait_remaining()"
+                return dict(raw=src, input_tokens=9, output_tokens=5, seconds=.01)
+            args = "stack", 12832, method, True
+            r = transfers.episode(self.world, self.render, choose, *args)
+            transfers.audit(r, *args, world=self.world, render=self.render)
+            self.assertTrue(r["outcome"]["strict"])
+            rows[method] = [r]
+        transfer_study.verify_views(rows)
+        r["registration"]["samples"]["a"]["votes"][0] -= 1
+        with self.assertRaisesRegex(ValueError, "registration drift"):
+            transfers.audit(r, *args, world=self.world, render=self.render)
+        with self.assertRaisesRegex(ValueError, "Different measured"):
+            transfer_study.verify_views(rows)
 
     def test_exact_repeat_full_physics_and_scores(self):
         for name in tasks.TASKS:

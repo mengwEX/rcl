@@ -57,3 +57,35 @@ class AnchorTests(unittest.TestCase):
         self.top["role"] = "object"
         with self.assertRaises(ValueError):
             check_schema(self.tree, "tree")
+
+    def test_selectors_have_no_fallback_and_require_a_unique_role(self):
+        from rcl.references import bind
+        for key in ("block", "goal"):
+            self.points[key]["tags"] = ["red"]
+        self.points["second"]["tags"] = ["blue"]
+        raw = "tool.transfer(@red,@red,@blue,on(@red))\nwait_remaining()"
+        with self.assertRaises(RCLError):
+            bind(raw, self.tree)
+        self.assertEqual(bind(raw, self.tree, tags=True),
+                         "tool.transfer(block,goal,second,z)\nwait_remaining()")
+        for src in ("tool.pick(@red)", "tool.transfer(on(block),goal)", 'tool.transfer("@red",goal)',
+                    "tool.transfer(@red,on(on(block)))", "tool.transfer(@blue,@green)",
+                    "tool.transfer(@red,goal).tool.place(goal)"):
+            with self.assertRaises(RCLError):
+                bind(src, self.tree, tags=True)
+        self.points["second"]["tags"] = ["blue", "red"]
+        with self.assertRaisesRegex(RCLError, "Several"):
+            bind(raw, self.tree, tags=True)
+        self.points["z2"] = deepcopy(self.top)
+        with self.assertRaisesRegex(RCLError, "Several"):
+            bind("tool.transfer(second,on(block))", self.tree)
+        self.points["z2"]["anchor"]["offset_m"] = [.05, 0., .05]
+        self.points["z2"]["position_m"][0] += .05
+        self.assertEqual(bind("tool.transfer(second,on(block))", self.tree), "tool.transfer(second,z)")
+
+    def test_invalid_labels(self):
+        for value in ([], ["a", "a"], ["red\n"], ["123"], ["red()"], "red", [None], ["a"*49],
+                      ["a"+str(i) for i in range(17)]):
+            self.points["goal"]["tags"] = value
+            with self.assertRaises(ValueError):
+                check_tree(self.tree)

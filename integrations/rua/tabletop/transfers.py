@@ -5,7 +5,7 @@ import json
 import math
 from collections import Counter
 
-from rcl import script
+from rcl import references, script
 from rcl.adapter import Adapter
 from rcl.compact import catalog
 from rcl.conformance import check_catalog, check_tree
@@ -21,10 +21,11 @@ from ..operator import mm
 from ..plan import Replay, execute
 from ..report import require
 from ..rsi import fingerprint
-from . import evidence, tasks, trials
+from . import evidence, registration, tasks, trials
 
 METHODS = ("separate", "pair", "plan")
 SCRIPTS = ("lines", "stages", "moves")
+REFERENCES = ("linked", "attributes", "aliases")
 BASE = """Operate the simulated gripper with RCL. Read the requested order and colors from the instruction.
 Inspect the camera image. The labels beside cubes and pads are their IDs. Keep the same IDs when they move.
 Return just one complete executable line. Do not include prose, quotes or code fences.
@@ -50,10 +51,22 @@ MOVES = """Write one tool.transfer line per move. The first argument is the cube
 This example moves one fictional cube x to a fictional target r.
 tool.transfer(x,r)
 wait_remaining()"""
+LINKED = """You operate a tabletop gripper. Follow the user's requested colors and order.
+Give the complete chronological RCL program, no explanation or code block.
+Write ONE tool.transfer call with alternating cube,target pairs in order. Do not include extra parentheses.
+Each pair lifts, carries, releases and retreats. You may move the same cube more than once.
+Include the final moves from any temporary locations. Use only the IDs in the current observation.
+on(x) is the target on top of cube x after x moves. Never move x to on(x).
+Finish with wait_remaining() on its own line. If the task is already done, write only that wait.
+Fictional example for moving x to r and y to s
+tool.transfer(x,r,y,s)
+wait_remaining()"""
+TAGS = """You may also use @ followed by a unique color in place of a cube or target ID.
+In a cube position it selects a cube. In a target position it selects a pad. Use only listed color tags."""
 
 
 def limit(method):
-    return MAX_PAIRS if method == "plan" or method in SCRIPTS else 1
+    return MAX_PAIRS if method == "plan" or method in SCRIPTS+REFERENCES else 1
 
 
 def offers(tree, slots, method):
@@ -80,6 +93,8 @@ def offers(tree, slots, method):
 
 
 def prompt(tree, text, history, slots, method):
+    if method in REFERENCES:
+        return linked_prompt(tree, text, history, slots, method)
     if method == "lines":
         return prompt(tree, text, history, slots, "separate")
     if method in ("stages", "moves"):
@@ -119,12 +134,34 @@ def script_prompt(tree, text, history, slots, method):
         data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
 
+def linked_prompt(tree, text, history, slots, method):
+    _, capacity, ms = offers(tree, slots, "plan")
+    if not capacity:
+        return prompt(tree, text, history, slots, "plan")
+    scene = tree["scene"]
+    data = dict(instruction=text, cubes={}, targets={}, max_pairs=capacity, ms_per_pair=ms,
+                remaining_ms=scene["remaining_ms"], slots_left=slots, attempts=history)
+    for key, point in sorted(scene["objects"].items()):
+        parent = references.vertical(point)
+        dest = data["cubes" if point["role"] == "object" else "targets"]
+        item = dict(xyz_mm=mm(point["position_m"]))
+        if parent:
+            item["follows"] = parent
+        if method != "linked" and "tags" in point:
+            item["observed_tags"] = point["tags"]
+        dest[f"on({parent})" if parent else key] = item
+    role = LINKED+("\n"+TAGS if method == "aliases" else "")
+    return role, json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+
+
 def feedback(raw, result):
     return dict(program=raw, status=result["status"], error=(result.get("error") or {}).get("code"),
                 attempts=[[l["source"], l["receipt"]["status"]] for l in result["legs"] if "receipt" in l])
 
 
 def flow(raw, tree, slots, method, index):
+    if method in REFERENCES:
+        return references.dispatch(raw, tree, slots, f"rua-{index}", tags=method == "aliases")
     if method in SCRIPTS:
         return script.dispatch(raw, tree, slots, f"rua-{index}")
     # The separate control reserves no client-level pair syntax.
@@ -134,7 +171,8 @@ def flow(raw, tree, slots, method, index):
 def episode(world, render, agent, task, seed, method, color, images=None):
     from .world import Driver, Recorder
     log = Recorder(world, task, seed)
-    driver = Driver(log.start, log.step, **trials.profile(["menu"]))
+    observed = registration.observe(render, color) if method in REFERENCES else None
+    driver = Driver(log.start, log.step, registration=observed, **trials.profile(["menu"]))
     host = Adapter(driver)
     text = tasks.instruction(task, world.spec)
     history, turns, slots = [], [], trials.LIMIT
@@ -160,8 +198,11 @@ def episode(world, render, agent, task, seed, method, color, images=None):
         slots -= max(1, len(result["legs"]))
     end = host.observe()
     trace = log.finish(driver)
-    return dict(task=task, seed=seed, instruction=text, guide=method, color=color, turns=turns, end=end, trace=trace,
-                operator=checkpoint(), outcome=tasks.score(task, world.spec, trace))
+    row = dict(task=task, seed=seed, instruction=text, guide=method, color=color, turns=turns, end=end, trace=trace,
+               operator=checkpoint(), outcome=tasks.score(task, world.spec, trace))
+    if observed is not None:
+        row["registration"] = observed
+    return row
 
 
 def audit(row, task, seed, method, color, *, world=None, render=None, frames=None):
@@ -170,11 +211,21 @@ def audit(row, task, seed, method, color, *, world=None, render=None, frames=Non
     require((row["task"], row["seed"], row["instruction"], row["guide"], row["color"], row["operator"]) ==
             (task, seed, text, method, color, checkpoint()), "Unexpected transfer trial")
     profile = trials.profile(["menu"])
+    require(("registration" in row) == (method in REFERENCES), "Wrong observation mode")
+    observed = row.get("registration")
+    if method in REFERENCES:
+        require(observed["rgb"] == row["turns"][0]["rgb"] and
+                set(observed["samples"]) == set(tasks.CUBES) | (set(spec["targets"]) & {"base", "p", "q", "spare"}),
+                "Unbound image samples")
+        if not color:
+            require(not registration.labels(observed), "Unexpected tags in the neutral control")
     host = None
     if world is not None:
         from .world import Driver, Recorder
         log = Recorder(world, task, seed, frames=frames)
-        driver = Driver(log.start, log.step, **profile)
+        if observed is not None and render:
+            require(registration.observe(render, color) == observed, "Image registration drift")
+        driver = Driver(log.start, log.step, registration=observed, **profile)
         host = Adapter(driver)
     history, states, slots = [], [], trials.LIMIT
     tree = row["turns"][0]["tree"]

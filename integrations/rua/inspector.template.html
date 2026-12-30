@@ -106,6 +106,7 @@ const methods={
  paths:["Approach distances","接近距离"],paths_reverse:["Distances reversed","接近距离反序"],
  shortlist:["Short menu","精简菜单"],separate:["Pick then place","分步抓放"],pair:["One transfer","单次搬运"],plan:["Transfer plan","连续搬运计划"],
  stages:["Pick/place script","分步抓放脚本"],moves:["Transfer script","搬运脚本"],
+ linked:["Anchored references","锚点引用"],attributes:["Measured color tags","实测颜色标签"],aliases:["Tag selectors","标签选择器"],
  axis:["Body-frame displacement","机身坐标系位移"],hand:["Reach by hand","手部伸向路标"],
  travel:["Base travel","机身行走"],gray:["Neutral colors","去色对照"],step:["One destination","单段行走"],
  route:["Named route","多段路线"],exact:["Single-line reminder","单行提醒"],
@@ -121,15 +122,16 @@ const titles={
  finish:["Maze · Active guide","迷宫 · 更新指引"],fetch:["Fetch · Contact","Fetch · 接触"],interaction:["Fetch · Paired language","Fetch · 双语配对"],
  layout:["Push · Order sensitivity","推箱 · 选项顺序"],refined:["Fetch · Review","Fetch · 复盘"],
  table:["Tabletop · Two cubes","桌面 · 双物体"],workbench:["Tabletop · Review","桌面 · 复盘"],
- transfer:["Tabletop · Transfer","桌面 · 搬运计划"],script:["Tabletop · Scripts","桌面 · 多行脚本"]
+ transfer:["Tabletop · Transfer","桌面 · 搬运计划"],script:["Tabletop · Scripts","桌面 · 多行脚本"],
+ references:["Tabletop · References","桌面 · 场景引用"]
 };
 const contexts={h1:"H1",h1hand:"H1Hand",pick:["Pick and Place","抓取放置"],push:["Push","推送"],
  slide:["Slide","滑动"],match:["Match colors","同色配对"],stack:["Stack","堆叠"],swap:["Swap","换位"]};
 const defaults={push:["typed","nominal"],hands:["follow","parked"],maze:["hand","travel"],route:["step","route"],
  hold:["exact","hold"],finish:["terminal","refresh"],fetch:["timed","contact"],interaction:["quote","menu"],table:["base","menu"],
  layout:["parked","reverse"],refined:["menu","reviewed"],workbench:["menu","shortlist"],transfer:["separate","plan"],
- script:["separate","moves"]};
-const isTable=k=>["table","workbench","transfer","script"].includes(k);
+ script:["separate","moves"],references:["plan","attributes"]};
+const isTable=k=>["table","workbench","transfer","script","references"].includes(k);
 const kindNames={gain:["Gained","新增成功"],loss:["Lost","退步"],both:["Both passed","均成功"],none:["Both failed","均失败"],excluded:["Already at goal","起点达标"]};
 const signs={gain:"+",loss:"−",both:"✓",none:"·",excluded:"×"};
 const status={rejected:["Rejected","预检拒绝"],succeeded:["Executed","执行成功"],failed:["Motion stopped","动作失败"],interrupted:["Interrupted","执行中断"]};

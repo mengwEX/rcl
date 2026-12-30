@@ -25,7 +25,7 @@ def camera(world, width=480, *, angle=180, elevation=-48, distance=0.85):
         cube_ids = set(world.cubes.values())
         pad_ids = {m.site(k).id for k in ("p", "q")}
         with mj.Renderer(m, width, width) as renderer:
-            def capture(*, color=True, labels=True):
+            def capture(*, color=True, labels=True, projections=None):
                 renderer.update_scene(world.data, camera=view)
                 if not color:
                     for geom in renderer.scene.geoms[:renderer.scene.ngeom]:
@@ -46,6 +46,8 @@ def camera(world, width=480, *, angle=180, elevation=-48, distance=0.85):
                     # Project the ID onto the camera and place its neutral caption nearby.
                     if not (0 <= x < width and 0 <= y < width):
                         continue
+                    if projections is not None:
+                        projections[k] = [x, y]
                     pad = round(width*0.041)
                     half = max(pad, round(font.getlength(k)/2)+10)
                     sx, sy = (1 if x >= width/2 else -1), (1 if y >= width/2 else -1)

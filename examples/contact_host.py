@@ -56,18 +56,20 @@ def fetch(task, seed, menu=False):
             render.submit(env.close).result()
 
 
-def tabletop(task, seed, menu=False):
+def tabletop(task, seed, menu=False, references=False):
+    from integrations.rua.tabletop import registration
     from integrations.rua.tabletop.camera import camera
     from integrations.rua.tabletop.trials import profile
     from integrations.rua.tabletop.world import Driver, Recorder, World
 
     world = World()
     log = Recorder(world, task, seed)
-    host = Adapter(Driver(log.start, log.step, **profile(["menu"] if menu else [])))
     with ThreadPoolExecutor(max_workers=1) as render:
         session = camera(world)
         capture = render.submit(session.__enter__).result()
         try:
+            initial = render.submit(registration.observe, capture, True).result() if references else None
+            host = Adapter(Driver(log.start, log.step, registration=initial, **profile(["menu"] if menu else [])))
             def image():
                 return render.submit(capture).result()
             server_for(host, name="RCL Tabletop", camera=image, instructions=(
@@ -82,9 +84,12 @@ if __name__ == "__main__":
     p.add_argument("task", choices=("maze", "fetch-pick", "fetch-push", "fetch-slide",
                                     "table-match", "table-stack", "table-swap"))
     p.add_argument("--menu", action="store_true", help="Enable quoted IDs and available handling sequences")
+    p.add_argument("--references", action="store_true", help="Register initial color samples and target anchors")
     p.add_argument("--robot", choices=("h1", "h1hand"), default="h1hand")
     p.add_argument("--seed", type=int, required=True)
     args = p.parse_args()
+    if args.references and not (args.menu and args.task.startswith("table-")):
+        p.error("--references requires the tabletop menu")
     if not 0 <= args.seed < 2**32:
         p.error("Seed must be in 0..4294967295")
     os.environ.setdefault("MUJOCO_GL", "egl")
@@ -93,6 +98,6 @@ if __name__ == "__main__":
             p.error("--menu requires a Fetch or tabletop task")
         maze(args.robot, args.seed)
     elif args.task.startswith("table-"):
-        tabletop(args.task.split("-")[1], args.seed, args.menu)
+        tabletop(args.task.split("-")[1], args.seed, args.menu, args.references)
     else:
         fetch(args.task.split("-")[1], args.seed, args.menu)

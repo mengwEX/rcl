@@ -46,7 +46,25 @@ def check(group, methods, split):
         require([(r["task"], r["seed"]) for r in rows] == list(split), "Wrong transfer split")
         for r in rows:
             transfers.audit(r, r["task"], r["seed"], methods[name], name != "gray")
-    review.verify_views(group)
+    verify_views(group)
+
+
+def verify_views(group):
+    """Registration enriches the tree. Require identical pixels, coordinates, roles and all other state."""
+    if not any(r.get("registration") for rows in group.values() for r in rows):
+        return review.verify_views(group)
+
+    def physical(r):
+        t = r["turns"][0]
+        s = t["tree"]["scene"]
+        points = {k: {key: value for key, value in v.items() if key not in ("anchor", "tags")}
+                  for k, v in s["objects"].items()}
+        turn = dict(rgb=t["rgb"], tree=dict(scene=dict(s, objects=points)))
+        return dict(seed=r["seed"], instruction=r["instruction"], turns=[turn])
+    review.verify_views({k: [physical(r) for r in rows] for k, rows in group.items()})
+    evidence = [[r["registration"] for r in rows] for name, rows in group.items()
+                if name != "gray" and "registration" in rows[0]]
+    require(all(items == evidence[0] for items in evidence), "Different measured tags on identical images")
 
 
 def selection(group):
@@ -67,7 +85,7 @@ def development(root, folder=None, *, stem="transfer", methods=METHODS, test=CON
     check(group, methods, DEVELOP)
     full = {**(reference or {}), **group}
     require(len(full) == len(group)+len(reference or {}), "Duplicate development control")
-    review.verify_views(full)
+    verify_views(full)
     best, scores = selection(full)
     variants = {k: k for k in reference or {}}
     variants.update(methods)

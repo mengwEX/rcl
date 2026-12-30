@@ -170,6 +170,33 @@ class ContactMCPTests(unittest.TestCase):
                     self.assertEqual(b["final_scene"]["tick"], 210)
         asyncio.run(test())
 
+    @unittest.skipUnless(HAS_FETCH, "Install the Fetch stack")
+    def test_tagged_stack_over_mcp(self):
+        from mcp import Client
+
+        from examples.contact import operate, parameters
+        from integrations.rua.tabletop.tasks import instruction, layout
+
+        def agent(role, user, png):
+            self.assertIn('"observed_tags"', user)
+            self.assertIn("on(a)", user)
+            return dict(raw="tool.transfer(@red,base,@blue,on(@red))\nwait_remaining()")
+
+        async def test():
+            with tempfile.TemporaryDirectory() as tmp:
+                text = instruction("stack", layout("stack", 12832))
+                server = parameters("table-stack", "h1hand", 12832, tmp, menu=True, references=True)
+                async with Client(server) as client:
+                    args = client, agent, "table-stack", text
+                    a = await operate(*args, menu=True, transfer="aliases")
+                    self.assertIn("tool.transfer(a,base,b,top_a)", a["turns"][0]["bound"])
+                    self.assertEqual(a["final_scene"]["tick"], 0)
+                    b = await operate(*args, menu=True, transfer="aliases", execute=True)
+                    self.assertEqual(b["final_scene"]["tick"], 210)
+                    self.assertEqual(len(b["turns"]), 1)
+                    self.assertEqual(b["turns"][0]["result"]["status"], "succeeded")
+        asyncio.run(test())
+
     def test_route_and_hold_is_four_dispatches(self):
         from mcp import Client
 

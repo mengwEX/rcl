@@ -4,7 +4,7 @@ import asyncio
 
 from integrations.rua.contact.push import repeated
 from integrations.rua.tabletop import transfers, trials
-from rcl import script
+from rcl import references, script
 from rcl.conformance import check_catalog
 
 from .route_client import run_steps
@@ -37,10 +37,14 @@ async def operate_transfer(agent, task, text, execute, call, observe, log, metho
         if not execute:
             item["check"] = await preview(flow, call)
             if item["check"]["status"] == "valid":
-                if method in transfers.SCRIPTS and ("\n" in raw.strip() or raw.strip() == script.REST):
-                    item["plan"] = script.prepare(raw, tree, slots=slots).preview()
-                elif ".transfer" in raw:
-                    item["plan"] = prepare(raw, tree, slots=slots, max_pairs=transfers.limit(method)).preview()
+                source = raw
+                if method in transfers.REFERENCES:
+                    source = item["bound"] = references.bind(raw, tree, tags=method == "aliases")
+                if method in transfers.SCRIPTS+transfers.REFERENCES and (
+                        "\n" in source.strip() or source.strip() == script.REST):
+                    item["plan"] = script.prepare(source, tree, slots=slots).preview()
+                elif ".transfer" in source:
+                    item["plan"] = prepare(source, tree, slots=slots, max_pairs=transfers.limit(method)).preview()
             turns.append(item)
             break
         result, index, tree, png = await run_steps(flow, call, observe, index, tree, png)
