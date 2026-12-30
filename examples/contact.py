@@ -170,8 +170,9 @@ async def main():
     p.add_argument("--route-hold", action="store_true", help="Offer explicit arrival and hold plans in Maze")
     p.add_argument("--route-guide", choices=("refresh", "focus"), help="Try a revised Maze interface")
     p.add_argument("--menu", action="store_true", help="Offer preflighted arm calls in Fetch and tabletop scenes")
-    p.add_argument("--transfer", choices=("separate", "pair", "plan"),
-                   help="Offer separate handling, a single transfer or a multi-pair plan on the tabletop")
+    from integrations.rua.tabletop.transfers import METHODS, SCRIPTS
+    p.add_argument("--transfer", choices=(*METHODS, *SCRIPTS),
+                   help="Offer separate handling, transfers or a checked handling script on the tabletop")
     p.add_argument("--calibrated", action="store_true", help="Use the device-specific Push candidate")
     p.add_argument("--two-hands", action="store_true", help="Let RUA select a hand on the calibrated Push policy")
     p.add_argument("--execute", action="store_true", help="Enable simulation steps. Default is one preflight.")

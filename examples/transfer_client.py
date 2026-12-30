@@ -4,13 +4,14 @@ import asyncio
 
 from integrations.rua.contact.push import repeated
 from integrations.rua.tabletop import transfers, trials
+from rcl import script
 from rcl.conformance import check_catalog
 
 from .route_client import run_steps
 
 
 async def preview(flow, call):
-    """Return the whole static plan and preflight only the immediately available stage."""
+    """Preflight only the immediately available stage of a static plan."""
     try:
         name, args = next(flow)
     except StopIteration as end:
@@ -35,8 +36,11 @@ async def operate_transfer(agent, task, text, execute, call, observe, log, metho
         item = dict(generation=reply)
         if not execute:
             item["check"] = await preview(flow, call)
-            if ".transfer" in raw and item["check"]["status"] == "valid":
-                item["plan"] = prepare(raw, tree, slots=slots, max_pairs=transfers.limit(method)).preview()
+            if item["check"]["status"] == "valid":
+                if method in transfers.SCRIPTS and ("\n" in raw.strip() or raw.strip() == script.REST):
+                    item["plan"] = script.prepare(raw, tree, slots=slots).preview()
+                elif ".transfer" in raw:
+                    item["plan"] = prepare(raw, tree, slots=slots, max_pairs=transfers.limit(method)).preview()
             turns.append(item)
             break
         result, index, tree, png = await run_steps(flow, call, observe, index, tree, png)

@@ -162,3 +162,19 @@ The [two-cube experiments](../integrations/rua/tabletop/PROTOCOL.md) use the sam
 ```bash
 .venv/bin/python -m examples.contact --task table-swap --seed 12864 --transfer plan "Swap the two cubes. Start with the blue cube. Release it on spare before moving the other cube. Finish open and clear."
 ```
+
+## Write multiple guarded lines
+
+The opt-in [handling script](../rcl/script.py) is a RUA client format. It submits only ordinary single-stage compact batches to the robot. The following example uses the latest `top_a` position after placing a on the base.
+
+```text
+tool.pick(a)
+tool.place(a,base)
+wait_ms(400)
+tool.transfer(b,top_a)
+wait_remaining()
+```
+
+Write up to three ordered pairs on one tool. A pair is either `pick(object)` immediately followed by `place(target)` or `place(object,target)` on the same tool, or an explicit `transfer` pair. An explicit object in `place` must match the preceding pick. The object is checked again after pickup. The two-argument spelling belongs to the client script only. A single `transfer` line can contain multiple pairs. Use at most one wait after each completed pair. Write `wait_remaining()` only at the end, or alone, to request the exact remaining duration, which must be positive and fit one ordinary wait. Count every pick, place and wait against the dispatch budget. A literal `wait_ms` is never shortened.
+
+Use `rcl.script.prepare` for a static preview, and `rcl.script.dispatch` to execute via check, run and reobserve. Reject the entire source if any line, bound, pairing, clock grid or current geometric expansion is invalid. The driver still preflights each subsequent step separately on fresh data. A failure stops all further dispatches, including any final wait. Standalone compact source retains its normal behavior. The extra syntax is enabled only by the experiment's `--transfer lines`, `--transfer stages` and `--transfer moves` clients. Only the last two explain it to the operator.

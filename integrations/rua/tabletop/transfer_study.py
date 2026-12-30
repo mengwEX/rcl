@@ -58,16 +58,23 @@ def selection(group):
     return min(scores, key=rank), scores
 
 
-def development(root, folder=None, *, stem="transfer", methods=METHODS, test=CONFIRM):
+def development(root, folder=None, *, stem="transfer", methods=METHODS, test=CONFIRM, reference=None):
     archive, policy = root/f"{stem}-development.jsonl.gz", root/f"{stem}-policy.json"
     if folder is None:
         group = review.collect(read(archive))
     else:
         group = study.load(folder, methods, DEVELOP)
     check(group, methods, DEVELOP)
-    best, scores = selection(group)
-    frozen = dict(scores=scores, selected=best, arms=dict(methods, gray=methods[best]),
+    full = {**(reference or {}), **group}
+    require(len(full) == len(group)+len(reference or {}), "Duplicate development control")
+    review.verify_views(full)
+    best, scores = selection(full)
+    variants = {k: k for k in reference or {}}
+    variants.update(methods)
+    frozen = dict(scores=scores, selected=best, arms=dict(variants, gray=variants[best]),
                   test=[list(s) for s in test], records=review.digest(group))
+    if reference:
+        frozen["control"] = review.digest(reference)
     if folder is None:
         require(frozen == read_json(policy), "Changed development runs, selection or split")
     else:
@@ -113,7 +120,7 @@ def replay(job):
     return len(rows)
 
 
-def run(args, stem="transfer", methods=METHODS, split=CONFIRM, pairs=None):
+def run(args, stem="transfer", methods=METHODS, split=CONFIRM, pairs=None, reference=None):
     os.environ.setdefault("MUJOCO_GL", "egl")
     root = args.root
     if args.mode == "fit":
@@ -123,7 +130,7 @@ def run(args, stem="transfer", methods=METHODS, split=CONFIRM, pairs=None):
                 generate(agent, args.folder, name, method, DEVELOP)
         return
     policy, dev = development(root, args.folder if args.mode == "seal" else None,
-                              stem=stem, methods=methods, test=split)
+                              stem=stem, methods=methods, test=split, reference=reference)
     if args.mode == "seal":
         return
     if args.mode == "confirm":

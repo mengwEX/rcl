@@ -162,3 +162,19 @@ scripts/rcl-mcp --task push --robot h1hand --seed 9000 --two-hands examples/sim/
 ```bash
 .venv/bin/python -m examples.contact --task table-swap --seed 12864 --transfer plan "Swap the two cubes. Start with the blue cube. Release it on spare before moving the other cube. Finish open and clear."
 ```
+
+## 编写逐步检查的多行脚本
+
+可选的[搬运脚本](../rcl/script.py)运行在 RUA 客户端。机器人收到的仍是一次一段的普通 compact 请求。下面的例子先把 a 放到基座上，再使用重新观测到的 `top_a` 位置。
+
+```text
+tool.pick(a)
+tool.place(a,base)
+wait_ms(400)
+tool.transfer(b,top_a)
+wait_remaining()
+```
+
+同一工具最多连续搬运三次。每次可以写成紧邻的 `pick(object)` 与 `place(target)` 或 `place(object,target)` 两行，也可以直接写为 `transfer`。`place` 显式指定的物体须与前一行一致，夹起后还要用实测数据核对。双参数 `place` 仅用于客户端脚本。单行 `transfer` 可包含多对参数。每次完整搬运后最多追加一条等待。`wait_remaining()` 只能写在末尾或单独使用，请求等待恰好剩余的时间，时长须为正并能装入一次普通等待。每次夹起、放置、等待都占派发名额。`wait_ms` 的字面时长绝不自动缩短。
+
+用 `rcl.script.prepare` 做静态预览，通过 `rcl.script.dispatch` 逐步检查、运行并重新观察。任何一行语法、范围、配对、时间网格或当前几何展开不合法，整段源码都会被拒绝。后续每段仍要由驱动按最新观测单独预检。失败即停止后续派发，包括结尾的等待。普通单行 compact 源码保持原有行为。实验中只有 `--transfer lines`、`--transfer stages` 和 `--transfer moves` 启用这些额外语法，后两种会把写法解释给操作模型。

@@ -155,6 +155,13 @@ class ContactMCPTests(unittest.TestCase):
                     self.assertEqual(a["final_scene"]["tick"], 0)
                     self.assertEqual(a["turns"][0]["check"]["planned_ms"], 1240)
                     self.assertEqual(a["turns"][0]["plan"]["planned_ms"], 6840)
+                    def write_script(role, user, png):
+                        return dict(raw="tool.transfer(a,spare)\ntool.transfer(b,home_a)\n"
+                                        "tool.transfer(a,home_b)\nwait_remaining()")
+                    check = await operate(client, write_script, "table-swap", text, menu=True, transfer="moves")
+                    self.assertEqual(check["final_scene"]["tick"], 0)
+                    self.assertEqual(check["turns"][0]["plan"]["planned_ms"], 8400)
+                    self.assertEqual(check["turns"][0]["plan"]["legs"][-1], "wait_ms(1560)")
                     b = await operate(*args, menu=True, transfer="plan", execute=True)
                     self.assertEqual(len(b["turns"]), 2)
                     result = b["turns"][0]["result"]

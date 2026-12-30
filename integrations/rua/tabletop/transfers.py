@@ -5,6 +5,7 @@ import json
 import math
 from collections import Counter
 
+from rcl import script
 from rcl.adapter import Adapter
 from rcl.compact import catalog
 from rcl.conformance import check_catalog, check_tree
@@ -23,6 +24,7 @@ from ..rsi import fingerprint
 from . import evidence, tasks, trials
 
 METHODS = ("separate", "pair", "plan")
+SCRIPTS = ("lines", "stages", "moves")
 BASE = """Operate the simulated gripper with RCL. Read the requested order and colors from the instruction.
 Inspect the camera image. The labels beside cubes and pads are their IDs. Keep the same IDs when they move.
 Return just one complete executable line. Do not include prose, quotes or code fences.
@@ -34,10 +36,24 @@ Arguments alternate between a cube ID and a target ID, separated by commas. Use 
 Each pair picks up its cube and places it on that target. Use at most max_pairs pairs in one call.
 For example, tool.transfer(x,r,y,s) moves x to r then y to s. Those four IDs are fictional."""
 IDLE = """Copy the one available wait_ms call exactly. Include its number and parentheses. No other text."""
+WRITE = """Write an executable RCL program to operate a simulated robot. Use the original request and camera image.
+Each letter names one cube or target. Read the color next to each ID. IDs stay with the objects.
+Use bare lowercase IDs. One call per line. No comments or Markdown. Do not repeat the options.
+After the requested moves finish the program with wait_remaining() on its own line.
+Each transfer includes picking up the cube, lifting it, carrying it, releasing it and retreating 100 mm."""
+STAGES = """Write two lines per transfer. Pick takes the cube ID. Place takes the target ID.
+This example moves one fictional cube x to a fictional target r.
+tool.pick(x)
+tool.place(r)
+wait_remaining()"""
+MOVES = """Write one tool.transfer line per move. The first argument is the cube, the second its target.
+This example moves one fictional cube x to a fictional target r.
+tool.transfer(x,r)
+wait_remaining()"""
 
 
 def limit(method):
-    return MAX_PAIRS if method == "plan" else 1
+    return MAX_PAIRS if method == "plan" or method in SCRIPTS else 1
 
 
 def offers(tree, slots, method):
@@ -64,6 +80,10 @@ def offers(tree, slots, method):
 
 
 def prompt(tree, text, history, slots, method):
+    if method == "lines":
+        return prompt(tree, text, history, slots, "separate")
+    if method in ("stages", "moves"):
+        return script_prompt(tree, text, history, slots, method)
     require(method in METHODS, "Unknown transfer guide")
     calls, capacity, ms = offers(tree, slots, method)
     if len(calls) == 1 and calls[0].startswith("wait_ms("):
@@ -85,12 +105,28 @@ def prompt(tree, text, history, slots, method):
     return BASE+"\n"+guide, json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)+suffix
 
 
+def script_prompt(tree, text, history, slots, method):
+    _, capacity, ms = offers(tree, slots, "plan")
+    if not capacity:
+        return prompt(tree, text, history, slots, "plan")
+    scene = tree["scene"]
+    def points(role):
+        return {k: mm(v["position_m"]) for k, v in sorted(scene["objects"].items()) if v["role"] == role}
+    data = dict(instruction=text, cubes_mm=points("object"), targets_mm=points("target"),
+                remaining_ms=scene["remaining_ms"], slots_left=slots, ms_per_transfer=ms,
+                max_transfers=capacity, attempts=history)
+    return WRITE+"\n"+(STAGES if method == "stages" else MOVES), json.dumps(
+        data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+
+
 def feedback(raw, result):
     return dict(program=raw, status=result["status"], error=(result.get("error") or {}).get("code"),
                 attempts=[[l["source"], l["receipt"]["status"]] for l in result["legs"] if "receipt" in l])
 
 
 def flow(raw, tree, slots, method, index):
+    if method in SCRIPTS:
+        return script.dispatch(raw, tree, slots, f"rua-{index}")
     # The separate control reserves no client-level pair syntax.
     return dispatch(raw, tree, slots, f"rua-{index}", max_pairs=0 if method == "separate" else limit(method))
 

@@ -138,13 +138,7 @@ class Transfer:
         return replace(self, index=self.index+1, observation=_encode(after), seen=(*self.seen, after["snapshot"]))
 
 
-def prepare(source, tree, *, slots=2*MAX_PAIRS, max_pairs=MAX_PAIRS):
-    """Check all names, roles, current geometry and the total budget before the first pick."""
-    check_source(source)
-    match = CALL.fullmatch(source.strip())
-    if not match:
-        raise RCLError("SYNTAX", "Write a single tool.transfer call with object,target pairs")
-    tool, args = match.groups()
+def _ids(args, tree):
     ids = []
     for token in args.split(","):
         ref = token.strip()
@@ -152,6 +146,17 @@ def prepare(source, tree, *, slots=2*MAX_PAIRS, max_pairs=MAX_PAIRS):
         if not NAME.fullmatch(ref) and not quoted:
             raise RCLError("ARITY", "Transfer requires literal scene IDs")
         ids.append(quoted[1] if quoted else ref)
+    return ids
+
+
+def prepare(source, tree, *, slots=2*MAX_PAIRS, max_pairs=MAX_PAIRS):
+    """Check all names, roles, current geometry and the total budget before the first pick."""
+    check_source(source)
+    match = CALL.fullmatch(source.strip())
+    if not match:
+        raise RCLError("SYNTAX", "Write a single tool.transfer call with object,target pairs")
+    tool, args = match.groups()
+    ids = _ids(args, tree)
     if (type(max_pairs) is not int or not 1 <= max_pairs <= MAX_PAIRS or
             len(ids) % 2 or not 2 <= len(ids) <= 2*max_pairs):
         raise RCLError("ARITY", "Expected one or more supported object,target pairs")
@@ -173,7 +178,7 @@ def prepare(source, tree, *, slots=2*MAX_PAIRS, max_pairs=MAX_PAIRS):
     return plan
 
 
-def dispatch(source, tree, slots, request, *, max_pairs=MAX_PAIRS):
+def dispatch(source, tree, slots, request, *, max_pairs=MAX_PAIRS, prior_snapshots=()):
     """Yield ordinary check/run/observe requests. A transport exception terminates the plan."""
     legs, preview, plan = [], None, None
     try:
@@ -182,6 +187,8 @@ def dispatch(source, tree, slots, request, *, max_pairs=MAX_PAIRS):
         check_source(source)
         if ".transfer" in source:
             plan = prepare(source, tree, slots=slots, max_pairs=max_pairs)
+            if prior_snapshots:
+                plan = replace(plan, seen=(*prior_snapshots, *plan.seen))
             preview = plan.preview()
         while True:
             call = source if plan is None else plan.next_call(tree)
