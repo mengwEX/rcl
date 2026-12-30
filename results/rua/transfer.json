@@ -1,0 +1,28 @@
+{
+  "base": "original",
+  "candidate": "point_only",
+  "episodes": 96,
+  "both_pass": 88,
+  "both_fail": 0,
+  "gained": 8,
+  "lost": 0,
+  "paired_exact_two_sided": 0.0078125,
+  "relative_reduction": {
+    "output_tokens": 0.226696,
+    "input_tokens": 0.244321,
+    "turns": 0.225806,
+    "generate_s": 0.203026,
+    "physics_ms": 0.09434
+  },
+  "changed_seeds": [
+    4018,
+    4026,
+    4082,
+    4130,
+    4170,
+    4198,
+    4250,
+    4278
+  ],
+  "identical_first_responses": 96
+}
