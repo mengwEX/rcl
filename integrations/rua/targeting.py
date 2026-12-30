@@ -94,15 +94,21 @@ def prompt_id(chat):
     return fingerprint([chat[0]["content"][0]["text"], chat[1]["content"][1]["text"]])
 
 
+def environment(task):
+    return task["scene"], task.get("robot", "h1hand")
+
+
 def prepare(folder, study=ORIGINAL):
     from PIL import Image
 
     from rcl.sim import Humanoid
     from rcl.sim.camera import capture
     folder.mkdir(parents=True, exist_ok=False)
-    for scene in ("reach", "push"):
-        seeds = [s for s in study.seeds if study.case(s)["scene"] == scene]
-        with Humanoid(scene, "h1hand", seeds[0], compensate=True) as sim:
+    groups = {}
+    for seed in study.seeds:
+        groups.setdefault(environment(study.case(seed)), []).append(seed)
+    for (scene, robot), seeds in groups.items():
+        with Humanoid(scene, robot, seeds[0], compensate=True) as sim:
             for seed in seeds:
                 task = study.case(seed)
                 sim.reset(seed)
@@ -170,7 +176,8 @@ def compare(host, text, ref):
 def measure(arg):
     study, chunk = arg
     from rcl.sim import Humanoid
-    with Humanoid(study.case(chunk[0]["seed"])["scene"], "h1hand", chunk[0]["seed"], compensate=True) as sim:
+    scene, robot = environment(study.case(chunk[0]["seed"]))
+    with Humanoid(scene, robot, chunk[0]["seed"], compensate=True) as sim:
         for row in chunk:
             seed, view = row["seed"], row["view"]
             row["runs"] = {}
@@ -210,7 +217,8 @@ def audit_row(row, study=ORIGINAL):
     validate(row["generation"], view, study)
     tree = view["tree"]
     check_tree(tree)
-    require(tree["robot"] == "h1hand-"+task["scene"]+"-v0" and tree["scene"]["tick"] == 0
+    scene, robot = environment(task)
+    require(tree["robot"] == f"{robot}-{scene}-v0" and tree["scene"]["tick"] == 0
             and task["text"] == view["instruction"], "Unexpected environment or prompt")
     require(len(bytes.fromhex(view["rgb"])) == 32 and row["runs"].keys() == set(study.guides), "Incomplete pair")
     host = Session()
