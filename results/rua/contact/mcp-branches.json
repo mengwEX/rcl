@@ -1,0 +1,239 @@
+[
+  {
+    "case": "live-0",
+    "turns": 2,
+    "checks": 4,
+    "executed": 4,
+    "ticks": 1000,
+    "programs": [
+      "body.visit(@pink,@yellow,@blue)",
+      "wait_ms(2000)"
+    ],
+    "actions": [
+      "body.go(b)",
+      "body.go(c)",
+      "body.go(a)",
+      "wait_ms(2000)"
+    ],
+    "digest": "1c3d09bcce05132431a8ecf17c809aebb0829eca7b0ea03b5c950d1507f59420"
+  },
+  {
+    "case": "live-1",
+    "turns": 2,
+    "checks": 4,
+    "executed": 4,
+    "ticks": 1000,
+    "programs": [
+      "body.visit(@pink,@yellow,@blue)",
+      "wait_ms(2000)"
+    ],
+    "actions": [
+      "body.go(b)",
+      "body.go(c)",
+      "body.go(e)",
+      "wait_ms(2000)"
+    ],
+    "digest": "07b8c94a2de83b2867e853d66cf15606f97474ba96ff28a787fd251f28432dcb"
+  },
+  {
+    "case": "live-2",
+    "turns": 2,
+    "checks": 4,
+    "executed": 4,
+    "ticks": 1000,
+    "programs": [
+      "body.visit(@pink,@yellow,@blue)",
+      "wait_ms(2000)"
+    ],
+    "actions": [
+      "body.go(b)",
+      "body.go(c)",
+      "body.go(d)",
+      "wait_ms(2000)"
+    ],
+    "digest": "29623127ec17c60b5b9b7ed2cd016c51616cc55fb0708d3edef1cfa5d6afddaa"
+  },
+  {
+    "case": "current-0",
+    "turns": 4,
+    "checks": 4,
+    "executed": 4,
+    "ticks": 1000,
+    "programs": [
+      "body.go(e)",
+      "body.go(a)",
+      "body.go(e)",
+      "wait_ms(2000)"
+    ],
+    "actions": [
+      "body.go(e)",
+      "body.go(a)",
+      "body.go(e)",
+      "wait_ms(2000)"
+    ],
+    "digest": "3409a008b6c23b3f68366cc915e83fbb47c23062827bdcb6e3f47a04504cea6a"
+  },
+  {
+    "case": "current-1",
+    "turns": 4,
+    "checks": 4,
+    "executed": 4,
+    "ticks": 1000,
+    "programs": [
+      "body.go(e)",
+      "body.go(a)",
+      "body.go(e)",
+      "wait_ms(2000)"
+    ],
+    "actions": [
+      "body.go(e)",
+      "body.go(a)",
+      "body.go(e)",
+      "wait_ms(2000)"
+    ],
+    "digest": "b5c6d73bcd1bc1ac4bc1c2ba3e784e84ad56e578f96797bdaba1c077071173af"
+  },
+  {
+    "case": "current-2",
+    "turns": 4,
+    "checks": 4,
+    "executed": 4,
+    "ticks": 1000,
+    "programs": [
+      "body.go(e)",
+      "body.go(a)",
+      "body.go(e)",
+      "wait_ms(2000)"
+    ],
+    "actions": [
+      "body.go(e)",
+      "body.go(a)",
+      "body.go(e)",
+      "wait_ms(2000)"
+    ],
+    "digest": "6efabb3c38888e5ff8dfe8978ffd2ad3918aad3644b4ab50429794be2c21bf1d"
+  },
+  {
+    "case": "journal-0",
+    "turns": 4,
+    "checks": 4,
+    "executed": 4,
+    "ticks": 1000,
+    "programs": [
+      "body.go(e)",
+      "body.go(a)",
+      "body.go(e)",
+      "wait_ms(2000)"
+    ],
+    "actions": [
+      "body.go(e)",
+      "body.go(a)",
+      "body.go(e)",
+      "wait_ms(2000)"
+    ],
+    "digest": "b228833266dd3ed74f3d51ca1dec6fef20a74ada98a4358ad56b6ef3c37c2fe7"
+  },
+  {
+    "case": "journal-1",
+    "turns": 4,
+    "checks": 4,
+    "executed": 4,
+    "ticks": 1000,
+    "programs": [
+      "body.go(e)",
+      "body.go(a)",
+      "body.go(e)",
+      "wait_ms(2000)"
+    ],
+    "actions": [
+      "body.go(e)",
+      "body.go(a)",
+      "body.go(e)",
+      "wait_ms(2000)"
+    ],
+    "digest": "6902f4fbcc11fc71f44534b7ea636014225f906f71c9d147007418568e21a860"
+  },
+  {
+    "case": "journal-2",
+    "turns": 4,
+    "checks": 4,
+    "executed": 4,
+    "ticks": 1000,
+    "programs": [
+      "body.go(e)",
+      "body.go(a)",
+      "body.go(e)",
+      "wait_ms(2000)"
+    ],
+    "actions": [
+      "body.go(e)",
+      "body.go(a)",
+      "body.go(e)",
+      "wait_ms(2000)"
+    ],
+    "digest": "966c59f95129daa153af3f076438db3cf7de1b7199423f49c1d3c42576349305"
+  },
+  {
+    "case": "remember-0",
+    "turns": 5,
+    "checks": 4,
+    "executed": 4,
+    "ticks": 1000,
+    "programs": [
+      "body.go(e)",
+      "remember(e)",
+      "body.go(e)",
+      "body.go(e)",
+      "wait_ms(2000)"
+    ],
+    "actions": [
+      "body.go(e)",
+      "body.go(e)",
+      "body.go(e)",
+      "wait_ms(2000)"
+    ],
+    "digest": "2106ec19de9cb40175c98a039b3cb91ab665b66fabb5bd9b90b190b1ddd990c0"
+  },
+  {
+    "case": "remember-1",
+    "turns": 5,
+    "checks": 4,
+    "executed": 4,
+    "ticks": 1000,
+    "programs": [
+      "body.go(e)",
+      "remember(e)",
+      "body.go(e)",
+      "body.go(e)",
+      "wait_ms(2000)"
+    ],
+    "actions": [
+      "body.go(e)",
+      "body.go(e)",
+      "body.go(e)",
+      "wait_ms(2000)"
+    ],
+    "digest": "fc052e4dbffd70beb564a09ea9fa9691969bf4709e7dbb5bf2bd11731b63b1ab"
+  },
+  {
+    "case": "remember-2",
+    "turns": 5,
+    "checks": 4,
+    "executed": 4,
+    "ticks": 1000,
+    "programs": [
+      "body.go(e)",
+      "remember(e)",
+      "body.go(e)",
+      "body.go(e)",
+      "wait_ms(2000)"
+    ],
+    "actions": [
+      "body.go(e)",
+      "body.go(e)",
+      "body.go(e)",
+      "wait_ms(2000)"
+    ],
+    "digest": "1c39d1d38d694f6da7119cbfe81db66baf13c89a4b52dd8f4b7c3aa47de7463e"
+  }
+]
