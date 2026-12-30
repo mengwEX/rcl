@@ -12,9 +12,20 @@ from rcl.language import RCLError
 from rcl.route import prepare
 
 
-async def preview(call, tree, raw, slots, *, allow_hold=False):
+async def preview(call, tree, raw, slots, *, allow_hold=False, junction=False):
     async def check(source):
         return await call("rcl_check", source=source, snapshot=tree["snapshot"], syntax=COMPACT, preview=True)
+    if junction and "body.visit" in raw:
+        from rcl.visit import prepare as prepare_visit
+        try:
+            plan = prepare_visit(raw, tree, slots=slots)
+        except RCLError as exc:
+            return dict(status="rejected", error=exc.detail)
+        item = plan.preview()
+        item["first_check"] = await check(plan.current(tree)[0])
+        if item["first_check"]["status"] != "valid":
+            item["status"] = "rejected"
+        return item
     if "body.route" not in raw:
         return await check(raw)
     try:
@@ -54,7 +65,12 @@ async def run_steps(flow, call, observe, observation, tree, png):
     return result, observation, tree, png
 
 
-async def operate_route(agent, text, execute, learned, call, observe, log, *, hold=False, guide=None):
+async def operate_route(agent, text, execute, learned, call, observe, log, *, hold=False, guide=None,
+                        junction=False):
+    if junction:
+        from integrations.rua.navigation import junction_trials
+        if learned or hold or guide:
+            raise ValueError("Junction has its own guide")
     edits = read_json(ROOT/"route-policy.json")["rules"]["selected"] if learned else []
     if hold:
         edits = ["exact", "deadline"]
@@ -67,17 +83,23 @@ async def operate_route(agent, text, execute, learned, call, observe, log, *, ho
     tree, png = await observe(observation)
     while slots and tree["scene"]["remaining_ms"] and not repeated(history):
         check_catalog(tree, await call("rcl_catalog"))
-        system = routes.current_role(tree, True, edits)
-        user = routes.message(tree, text, history, slots, True, edits)
+        if junction:
+            system, user = junction_trials.prompt("visit", tree, text, history, slots)
+        else:
+            system = routes.current_role(tree, True, edits)
+            user = routes.message(tree, text, history, slots, True, edits)
         reply = await asyncio.to_thread(agent, system, user, png)
         log("generation", system=system, user=user, generation=reply)
         item = dict(generation=reply)
         raw = reply["raw"]
         if not execute:
-            item["check"] = await preview(call, tree, raw, slots, allow_hold=hold)
+            item["check"] = await preview(call, tree, raw, slots, allow_hold=hold, junction=junction)
             turns.append(item)
             break
-        flow = routes.dispatch(raw, tree, slots, True, f"rua-{len(turns)}", allow_hold=hold)
+        if junction:
+            flow = junction_trials.flow("visit", raw, tree, slots, len(turns))
+        else:
+            flow = routes.dispatch(raw, tree, slots, True, f"rua-{len(turns)}", allow_hold=hold)
         result, observation, tree, png = await run_steps(flow, call, observe, observation, tree, png)
         item["result"] = result
         log("route_decision", result=result)
@@ -90,4 +112,5 @@ async def operate_route(agent, text, execute, learned, call, observe, log, *, ho
             next_tree, png = await observe(observation)
             if next_tree != tree:
                 raise RuntimeError("State changed after rejection")
-    return dict(task="maze", instruction=text, execute=execute, turns=turns, final_scene=tree["scene"])
+    return dict(task="junction" if junction else "maze", instruction=text, execute=execute,
+                turns=turns, final_scene=tree["scene"])

@@ -1,0 +1,85 @@
+{
+  "settings": {
+    "h1": {
+      "controller": {
+        "lookahead_m": 1.0,
+        "arm_gain": 0.5,
+        "forward_m": 0.02,
+        "lateral_m": 0.08,
+        "damping_s": 0.12,
+        "height_m": 1.2
+      },
+      "offset_mm": [
+        0,
+        0
+      ],
+      "candidate_mm": [
+        0,
+        80
+      ],
+      "added_hazards": 15,
+      "accept": false,
+      "original": {
+        "episodes": 48,
+        "strict": 22,
+        "west": 0,
+        "north": 11,
+        "east": 11,
+        "wall_ticks": 337,
+        "falls": 0,
+        "error_mm": 12357.368
+      },
+      "candidate": {
+        "episodes": 48,
+        "strict": 9,
+        "west": 0,
+        "north": 6,
+        "east": 3,
+        "wall_ticks": 435,
+        "falls": 0,
+        "error_mm": 10004.349
+      }
+    },
+    "h1hand": {
+      "controller": {
+        "lookahead_m": 1.0,
+        "arm_gain": 0.6,
+        "forward_m": 0.02,
+        "lateral_m": 0.08,
+        "damping_s": 0.18,
+        "height_m": 1.2
+      },
+      "offset_mm": [
+        0,
+        0
+      ],
+      "candidate_mm": [
+        80,
+        0
+      ],
+      "added_hazards": 5,
+      "accept": false,
+      "original": {
+        "episodes": 48,
+        "strict": 25,
+        "west": 0,
+        "north": 12,
+        "east": 13,
+        "wall_ticks": 281,
+        "falls": 0,
+        "error_mm": 10952.254
+      },
+      "candidate": {
+        "episodes": 48,
+        "strict": 26,
+        "west": 0,
+        "north": 14,
+        "east": 12,
+        "wall_ticks": 294,
+        "falls": 0,
+        "error_mm": 9015.472
+      }
+    }
+  },
+  "records": "d557cf62bee84d2aa8d9f353aa2b40e1caf33e5c1b61ad4a3babef686e4cb4e5"
+}

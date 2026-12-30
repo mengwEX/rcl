@@ -17,10 +17,13 @@ from rcl.conformance import check_catalog, check_tree
 
 from .vision import LAUNCH, params, read_image
 
-TASKS = ("push", "maze", "fetch-pick", "fetch-push", "fetch-slide", "table-match", "table-stack", "table-swap")
+TASKS = ("push", "maze", "junction", "fetch-pick", "fetch-push", "fetch-slide", "table-match", "table-stack",
+         "table-swap")
 
 
-def parameters(task, robot, seed, temp, calibrated=False, *, menu=False, both=False, references=False):
+def parameters(task, robot, seed, temp, calibrated=False, *, menu=False, both=False, references=False, variant=None):
+    if variant is not None and (task != "junction" or type(variant) is not int or variant not in (0, 1, 2)):
+        raise ValueError("Only a junction has variants 0, 1 and 2")
     if references and not (task.startswith("table-") and menu):
         raise ValueError("Registered references require the tabletop menu")
     if menu and not task.startswith(("table-", "fetch-")):
@@ -45,7 +48,9 @@ def parameters(task, robot, seed, temp, calibrated=False, *, menu=False, both=Fa
     if references:
         cmd.append("--references")
     env = {"MUJOCO_GL": os.getenv("MUJOCO_GL", "egl")}
-    if task == "maze":
+    if variant is not None:
+        cmd.extend(["--variant", str(variant)])
+    if task in ("maze", "junction"):
         cmd.extend(["--robot", robot])
         if "RCL_HB_PATH" in os.environ:
             env["RCL_HB_PATH"] = str(Path(os.environ["RCL_HB_PATH"]).resolve())
@@ -88,10 +93,10 @@ async def operate(client, agent, task, text, *, execute=False, learned=False, ou
     if transfer:
         from .transfer_client import operate_transfer
         return await operate_transfer(agent, task, text, execute, call, observe, log, transfer)
-    if route or route_hold or route_guide:
+    if route or route_hold or route_guide or task == "junction":
         from .route_client import operate_route
         return await operate_route(agent, text, execute, learned, call, observe, log,
-                                   hold=route_hold, guide=route_guide)
+                                   hold=route_hold, guide=route_guide, junction=task == "junction")
     system, view, feedback, limit, stop_repeat = interface(task, learned, menu=menu, both=both, reviewed=reviewed)
     tree, png = await observe(0)
     turns, history = [], []
@@ -132,6 +137,7 @@ async def main():
     p.add_argument("--task", choices=TASKS, required=True)
     p.add_argument("--robot", choices=("h1", "h1hand"))
     p.add_argument("--seed", type=int, default=9004)
+    p.add_argument("--variant", type=int, choices=(0, 1, 2), help="Junction light change at 12 s, default 1")
     p.add_argument("--model", type=Path, help="Local pinned Qwen3-VL-4B-Instruct directory")
     p.add_argument("--out", type=Path, help="New directory for PNG frames and exact protocol events")
     p.add_argument("--learned", action="store_true", help="Use the study's selected interface changes")
@@ -147,6 +153,10 @@ async def main():
     p.add_argument("--two-hands", action="store_true", help="Let RUA select a hand on the calibrated Push policy")
     p.add_argument("--execute", action="store_true", help="Enable simulation steps. Default is one preflight.")
     args = p.parse_args()
+    if args.variant is not None and args.task != "junction":
+        p.error("--variant requires --task junction")
+    if args.task == "junction" and args.learned:
+        p.error("Junction already has a travel guide")
     if args.reviewed:
         if not args.task.startswith("fetch-") or args.learned:
             p.error("--reviewed has its own Fetch guide")
@@ -177,7 +187,7 @@ async def main():
         p.error("--out must be a new directory")
     with tempfile.TemporaryDirectory() as temp:
         server = parameters(args.task, args.robot or "h1hand", args.seed, temp, args.calibrated, menu=args.menu,
-                            both=args.two_hands, references=args.transfer in REFERENCES)
+                            both=args.two_hands, references=args.transfer in REFERENCES, variant=args.variant)
         with Inference(args.model) as agent:
             async with Client(server) as client:
                 result = await operate(client, agent, args.task, args.instruction, execute=args.execute,

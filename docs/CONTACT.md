@@ -205,3 +205,23 @@ The [simulation adapter](../integrations/rua/tabletop/registration.py) measures 
 ```bash
 .venv/bin/python -m examples.contact --task table-stack --seed 12832 --transfer aliases "Stack both cubes on the white base, red first. Finish open and clear."
 ```
+
+## Follow changing signs
+
+Some tasks refer to a **place**, others to a **sign** that may move to a different place. Choose which to track explicitly.
+
+| Source written by RUA | Binding | After a sign moves to another location |
+| --- | --- | --- |
+| `body.route(b,a,e)` | Literal IDs in one snapshot | Stop if any referenced landmark changes, including its registered tags |
+| `body.visit(@red,@pink,@blue)` | Resolve a unique target at the start of each leg | Continue to the current match on a **future** leg. Stop if the **active** tag changes identity during a leg |
+
+The optional [visit client](../rcl/visit.py) requires one to eight `@tag` selectors, enabled `body.go`, a finite remaining time and at least one dispatch slot per requested visit. No inferred wait. On entry check all selectors, roles, limits and times. For every tag require a unique target, ignoring tags on loads. The check returns `initial_calls` for inspection and `binding="per_leg"`. Only the next dispatch is bound. A letter alone is invalid in this form.
+
+Use `visit.prepare(source, tree, slots=N)` for a preview or `visit.dispatch` with [the ordinary MCP loop](../examples/route_client.py). The client checks, runs and observes one `body.go(id)` per leg, saving the original selector and literal call. It accepts only a matching receipt, fresh snapshot, unchanged base capabilities, unchanged target geometry, correct clock advance and measured arrival. Target IDs and their coordinates must remain fixed throughout. Only a later tag lookup may point elsewhere. A missing or ambiguous match interrupts the plan. Already completed movement remains in effect. No replanning during an active movement, obstacle avoidance or hardware safety guarantee.
+
+The [junction simulator](../integrations/rua/navigation/junction.py) changes the lights at 12 s. In variant 1 below, blue moves from `e` to `d`. Each registered ID has eight samples on a ring in the current camera frame. At least six must agree before the driver publishes a color. Use `--variant 0` to keep all colors fixed or `--variant 2` for the third exit. The second command shows how to select the [reviewed Fetch menu](../integrations/rua/contact/refinement.py) on the stock arm. Both commands only preview. Add `--execute` to allow the model to move in simulation. An instruction never guarantees a specific response.
+
+```bash
+.venv/bin/python -m examples.contact --task junction --seed 30000 --variant 1 "Walk to the red, then the pink, then the blue sign in order. Allow 6 s per leg. The signs may change color at 12 s. Use the color visible then for the last leg. Avoid the walls. Stay at the last sign until time expires."
+.venv/bin/python -m examples.contact --task fetch-pick --seed 16002 --reviewed "Pick up block and bring it to goal."
+```

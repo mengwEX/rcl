@@ -145,6 +145,41 @@ class ContactMCPTests(unittest.TestCase):
                     self.assertEqual(b["final_scene"]["tick"], 1000)
         asyncio.run(test())
 
+    def test_junction_preview_then_tag_change(self):
+        from mcp import Client
+
+        from examples.contact import operate, parameters
+        from integrations.rua.navigation import junction
+        seed, variant = 30000, 1
+        labels, palette = junction.signs(seed)
+        order = [0, 1, junction.exit_index(seed, 0)]
+        tags = ["@"+palette[labels[i]] for i in order]
+        src = "body.visit("+",".join(tags)+")"
+
+        def operator(role, user, png):
+            self.assertNotIn("variant", user)
+            self.assertNotIn("seed", user)
+            return dict(raw=src if "body.visit" in role else "wait_ms(2000)")
+
+        async def test():
+            with tempfile.TemporaryDirectory() as tmp:
+                server = parameters("junction", "h1hand", seed, tmp, variant=variant)
+                async with Client(server) as client:
+                    args = client, operator, "junction", junction.request(seed)
+                    a = await operate(*args)
+                    self.assertEqual(a["final_scene"]["tick"], 0)
+                    preview = a["turns"][0]["check"]
+                    self.assertEqual(preview["first_check"]["status"], "valid")
+                    self.assertEqual(preview["initial_calls"], [f"body.go({labels[i]})" for i in order])
+                    b = await operate(*args, execute=True)
+                    self.assertEqual(b["final_scene"]["tick"], 1000)
+                    legs = b["turns"][0]["result"]["legs"]
+                    self.assertEqual([r["selector"] for r in legs], tags)
+                    finish = labels[junction.exit_index(seed, variant)]
+                    self.assertEqual(legs[-1]["source"], f"body.go({finish})")
+                    self.assertNotEqual(legs[-1]["source"], preview["initial_calls"][-1])
+        asyncio.run(test())
+
     @unittest.skipUnless(HAS_FETCH, "Install the Fetch stack")
     def test_preview_then_three_transfers(self):
         from mcp import Client

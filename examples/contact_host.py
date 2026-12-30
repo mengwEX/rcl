@@ -1,4 +1,4 @@
-"""Expose one local Maze, Fetch or two-cube episode through the standard RCL tools."""
+"""Expose one local Maze, changing junction, Fetch or two-cube episode through RCL tools."""
 
 import argparse
 import os
@@ -31,6 +31,31 @@ def maze(robot, seed):
             "Observe, inspect the compact catalog, then check and run on the same snapshot. "
             "Read rcl://camera/{snapshot} for colored labels. body.go(id) moves toward one marker. "
             "Inspect the measured base before choosing the next destination.")).run(transport="stdio")
+
+
+def junction(robot, seed, variant):
+    from integrations.rua.navigation.camera import overhead
+    from integrations.rua.navigation.junction import lights
+    from integrations.rua.navigation.junction_sim import Recorder, Signs
+    from integrations.rua.navigation.junction_trials import device
+    from integrations.rua.rsi import read_json
+    from rcl.sim.backend import maze_environment
+
+    params = read_json(ROOT/"junction-calibration.json")["settings"][robot]
+    with maze_environment(robot) as env:
+        record = Recorder(env, seed)
+
+        def frame(points, palette, **opts):
+            # Create and close the GL context on the calling thread. Cache each tick in Signs.
+            with overhead(record.u) as camera:
+                return camera(points, palette, **opts)
+
+        sensor = Signs(frame, lambda tick: lights(seed, variant, tick))
+        host = Adapter(device(record, robot, seed, params, "visit", sensor))
+        server_for(host, name="RCL Junction", camera=lambda: sensor.png, instructions=(
+            "Observe before each body.go(id). Tags in scene.objects come from the current camera. "
+            "Use rcl_check, rcl_run and a new rcl_observe for every leg. A visit plan runs on the client."
+        )).run(transport="stdio")
 
 
 def fetch(task, seed, menu=False):
@@ -81,22 +106,28 @@ def tabletop(task, seed, menu=False, references=False):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("task", choices=("maze", "fetch-pick", "fetch-push", "fetch-slide",
+    p.add_argument("task", choices=("maze", "junction", "fetch-pick", "fetch-push", "fetch-slide",
                                     "table-match", "table-stack", "table-swap"))
     p.add_argument("--menu", action="store_true", help="Enable quoted IDs and available handling sequences")
     p.add_argument("--references", action="store_true", help="Register initial color samples and target anchors")
     p.add_argument("--robot", choices=("h1", "h1hand"), default="h1hand")
     p.add_argument("--seed", type=int, required=True)
+    p.add_argument("--variant", type=int, choices=(0, 1, 2), help="Choose the junction light change")
     args = p.parse_args()
     if args.references and not (args.menu and args.task.startswith("table-")):
         p.error("--references requires the tabletop menu")
     if not 0 <= args.seed < 2**32:
         p.error("Seed must be in 0..4294967295")
     os.environ.setdefault("MUJOCO_GL", "egl")
-    if args.task == "maze":
+    if args.variant is not None and args.task != "junction":
+        p.error("--variant requires a changing junction")
+    if args.task in ("maze", "junction"):
         if args.menu:
             p.error("--menu requires a Fetch or tabletop task")
-        maze(args.robot, args.seed)
+        if args.task == "junction":
+            junction(args.robot, args.seed, 1 if args.variant is None else args.variant)
+        else:
+            maze(args.robot, args.seed)
     elif args.task.startswith("table-"):
         tabletop(args.task.split("-")[1], args.seed, args.menu, args.references)
     else:

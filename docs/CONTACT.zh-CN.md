@@ -205,3 +205,23 @@ wait_remaining()
 ```bash
 .venv/bin/python -m examples.contact --task table-stack --seed 12832 --transfer aliases "Stack both cubes on the white base, red first. Finish open and clear."
 ```
+
+## 追踪会变化的路标
+
+有的任务要求到达指定**位置**，有的任务要求追踪可能移到别处的**标志**。RUA 要明确选择跟随的对象。
+
+| RUA 写出的程序 | 何时确定目标 | 标志换到另一个位置后 |
+| --- | --- | --- |
+| `body.route(b,a,e)` | 在初始快照中固定字母 ID | 任何引用的路标发生变化，包括已登记的标签变化，都停止计划 |
+| `body.visit(@red,@pink,@blue)` | 在每一段开始时查找唯一目标 | **后续路段**按当时的标志走。若**当前路段**的标志在途中换了位置，停在本段结束处 |
+
+可选的 [visit 客户端](../rcl/visit.py)接受一到八个 `@标签`，要求启用 `body.go`、剩余时间有限，每段至少保留一个下发名额。结束后若需等待，要另行下令。开始前检查所有选择器、角色、范围和时长。每个标签必须对应唯一目标，负载上的同名标签不参与匹配。预览返回 `initial_calls` 和 `binding="per_leg"`，只固定下一段的实际调用。该用法不接受裸字母。
+
+用 `visit.prepare(source, tree, slots=N)` 预览，或把 `visit.dispatch` 接到[普通 MCP 调用循环](../examples/route_client.py)。每段都单独检查并执行一次 `body.go(id)`，随后重新观测，留下原选择器和实际调用。回执、快照、底盘能力、目标几何、实际用时和实测到达位置都要一致。目标 ID 和各自的坐标必须保持不变，只有后续的标签查询可以指向另一个目标。标签消失或匹配多个目标时中断，已走过的路保留。该机制无法在单段动作中途重规划，也不提供避障或真机安全保证。
+
+[岔路仿真](../integrations/rua/navigation/junction.py)在 12 秒时切换路标颜色。下例的情形 1 中，蓝灯从 `e` 转到 `d`。驱动对相机当前帧中每个注册 ID 的圆环取八个样本，至少六个一致才给出颜色。改为 `--variant 0` 保持原色，`--variant 2` 则指向第三个出口。第二条命令用原版机械臂试验[经过复核的 Fetch 菜单](../integrations/rua/contact/refinement.py)。两条命令默认只预览，加 `--execute` 才允许模型在仿真里运动。模型实际生成的程序可能与示例不同。
+
+```bash
+.venv/bin/python -m examples.contact --task junction --seed 30000 --variant 1 "Walk to the red, then the pink, then the blue sign in order. Allow 6 s per leg. The signs may change color at 12 s. Use the color visible then for the last leg. Avoid the walls. Stay at the last sign until time expires."
+.venv/bin/python -m examples.contact --task fetch-pick --seed 16002 --reviewed "Pick up block and bring it to goal."
+```
