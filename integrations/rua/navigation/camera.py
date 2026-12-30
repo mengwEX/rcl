@@ -9,6 +9,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 COLORS = {"red": "#ee3d3c", "yellow": "#ffda25", "blue": "#398aff", "pink": "#f957d0", "green": "#25cc64"}
 SHADE = "#d1d6dc"
+COLORS["off"] = SHADE
 
 
 def project(camera, xyz, width, height):
@@ -38,7 +39,7 @@ def overhead(u, width=480):
         # Keep the camera independent of that state, including colors from prior resets.
         markers = {model.geom("intersection_"+k).id for k in "abcd"}
         with mujoco.Renderer(model, width, width) as renderer:
-            def capture(points, palette, *, color=True, projections=None):
+            def capture(points, palette, *, color=True, projections=None, trail=None):
                 renderer.update_scene(u.data, camera=camera)
                 for geom in renderer.scene.geoms[:renderer.scene.ngeom]:
                     if geom.objtype == mujoco.mjtObj.mjOBJ_GEOM and geom.objid in markers:
@@ -46,6 +47,14 @@ def overhead(u, width=480):
                 rgb = Image.fromarray(renderer.render())
                 draw = ImageDraw.Draw(rgb)
                 view = mujoco.mjv_averageCamera(*renderer.scene.camera)
+                if trail:
+                    # Display-only paths. The sign sensor never passes this argument.
+                    path = [project(view, [*xy, .08], width, width) for xy in trail]
+                    if len(path) > 1:
+                        draw.line(path, fill="#142f33", width=6)
+                        draw.line(path, fill="#64ecc1", width=3)
+                    x, y = path[-1]
+                    draw.ellipse((x-9, y-9, x+9, y+9), outline="#64ecc1", width=3)
                 for name, point in sorted(points.items()):
                     x, y = project(view, point, width, width)
                     dot = max(4, radius//4)
