@@ -204,11 +204,13 @@ def inspect(row):
                     sample = event["light_sample"]
                     require(not lever.stop(history) and sample["rgb"] == rgb, "Unbound switch measurement")
                     role, user = lever.request(current, summary["instruction"], history, flags["panel"], sample, scans)
-                    scans.append(dict(tree=current, light_sample=sample))
                 else:
                     user = view(current, catalog(current), summary["instruction"], history)
                 turn = summary["turns"][len(history)]
-                source, rejection, binding = numbered.bind(current, flags.get("panel"), reply["raw"])
+                source, rejection, binding = numbered.bind(current, flags.get("panel"), reply["raw"],
+                                                            event.get("light_sample"), scans)
+                if task in ("switch", "echo"):
+                    scans.append(dict(tree=current, light_sample=sample))
                 require({k: turn[k] for k in ("form", "bound") if k in turn} == binding, "Changed form")
                 if rejection:
                     require(turn["check"] == rejection and "receipt" not in turn, "Dispatched an invalid form")

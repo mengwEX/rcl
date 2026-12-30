@@ -79,8 +79,8 @@ def examine(entries, robots, arms, seeds, active):
             trials.audit(row, robot, active, method, vision, seed, branch)
             start = row["turns"][0]
             key = "reversed" if method == "reverse_channels" else "ordered" if method in echo.COPIES else "free"
-            if method in numbered.METHODS:
-                key = "fields" if method in numbered.FORM else method
+            if method in numbered.ALL:
+                key = "fields" if method in numbered.FORM+("slot_map",) else method
             original = reference.setdefault((robot, seed, branch, key), start)
             shared = reference.setdefault((robot, seed, branch), start)
             initial = study.first(start)
@@ -123,8 +123,11 @@ def development(root, folder, stem, methods, dev, test):
     return policy, entries
 
 
-def report(entries, policy):
+def report(entries, policy, *, contrasts=None, diagnostic=None):
     scores = examine(entries, POSES, policy["arms"], policy["test"], policy["active"])
+    if diagnostic:
+        for e in entries:
+            scores[e["robot"]][e["name"]].update(diagnostic(e["rows"]))
     sheet = table([dict(robot=r, method=k, **s) for r, arms in scores.items() for k, s in arms.items()])
     changes = {}
     for robot in POSES:
@@ -138,6 +141,8 @@ def report(entries, policy):
         if "slots_memory" in policy["scores"]:
             pairs = [("listed", "signature"), ("signature", "slots_memory"),
                      ("listed", "slots_memory"), ("slots_current", "slots_memory")]
+        if contrasts is not None:
+            pairs = list(contrasts)
         pairs.extend((k, policy["selected"]) for k in ("hide_past", "hide_present"))
         for old, new in pairs:
             effect = paired(data, old, new, lambda o: o["complete_set"])

@@ -18,7 +18,7 @@ from rcl.conformance import check_catalog, check_tree
 
 from .vision import LAUNCH, params, read_image
 
-PANELS = {"switch": guides.CLOCKS, "echo": echo.ALL+numbered.METHODS}
+PANELS = {"switch": guides.CLOCKS, "echo": echo.ALL+numbered.ALL}
 TASKS = ("push", "maze", "junction", "cue", *PANELS, "fetch-pick", "fetch-push", "fetch-slide",
          "table-match", "table-stack", "table-swap", "table-shared")
 
@@ -140,13 +140,14 @@ async def operate(client, agent, task, text, *, execute=False, learned=False, ou
             extra["light_sample"] = lights
             guide = panel or ("channels" if task == "echo" else "remaining")
             system, user = lever.request(tree, text, history, guide, lights, scans)
-            scans.append(dict(tree=tree, light_sample=lights))
         else:
             user = view(tree, catalog, text, history)
         reply = await asyncio.to_thread(agent, system, user, png)
         log("generation", system=system, user=user, generation=reply, **extra)
         raw = reply["raw"]
-        source, rejection, binding = numbered.bind(tree, panel, raw)
+        source, rejection, binding = numbered.bind(tree, panel, raw, extra.get("light_sample"), scans)
+        if task in PANELS:
+            scans.append(dict(tree=tree, light_sample=lights))
         batch = dict(snapshot=tree["snapshot"], source=source, syntax=COMPACT)
         check = rejection or await call("rcl_check", **batch, preview=True)
         item = dict(generation=reply, check=check, **binding)

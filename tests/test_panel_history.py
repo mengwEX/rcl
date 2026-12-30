@@ -5,7 +5,8 @@ import unittest
 from itertools import product
 from unittest.mock import patch
 
-from integrations.rua.switch import echo, numbered, numbered_study, panel
+from integrations.rua.report import read
+from integrations.rua.switch import echo, lookup_study, numbered, numbered_study, panel
 from integrations.rua.switch.study import ROOT
 from rcl.adapter import Adapter
 
@@ -18,6 +19,33 @@ def image(tree, values):
 
 
 class PanelHistory(unittest.TestCase):
+    def test_one_map_resolves_four_continuations_from_the_observed_images(self):
+        rows, = [e["rows"] for e in read(ROOT/"numbered-development.jsonl.gz") if e["name"] == "slots_memory"]
+        controls = lookup_study.diagnostic(rows)
+        self.assertEqual([controls[k] for k in ("same_reply_sets", "four_bound_sets", "repeated_start")],
+                         [16, 0, 56])
+        self.assertFalse(set(lookup_study.TEST) & set(numbered.TEST+echo.DEV+echo.TEST))
+        commands = set()
+        raw = "1 first.right 2 second.left red 1000 blue 400"
+        for r in rows[:4]:
+            t = r["turns"][1]
+            tree, sample = t["tree"], t["light_sample"]
+            # The client must not read the requested mapping from the evaluator.
+            with patch.object(echo, "assignment", side_effect=AssertionError("read answer key")):
+                _, message = numbered.prompt(tree, r["instruction"], [], "slot_map", sample, r["turns"][:1])
+                source, rejection, bound = numbered.bind(tree, "slot_map", raw, sample, r["turns"][:1])
+            form = json.loads(message)["switch_form"]
+            self.assertEqual(list(form["selectors"]), ["first.left", "first.right", "second.left", "second.right"])
+            self.assertNotIn("sources", form)
+            self.assertIsNone(rejection)
+            self.assertEqual(bound["form"]["sources"]["first"]["rgb"], r["turns"][0]["rgb"])
+            self.assertEqual(bound["form"]["sources"]["second"]["rgb"], t["rgb"])
+            self.assertEqual(bound["bound"], source)
+            goals = numbered.goals(r["seed"], r["branch"])
+            self.assertEqual(source, f"left.hand.press_ms(lever,{goals[2]},{goals[3]})")
+            commands.add(source)
+        self.assertEqual(len(commands), 4)
+
     def test_changed_prefix_is_balanced_and_evaluated(self):
         for split in (echo.DEV, numbered.TEST):
             counts = {}

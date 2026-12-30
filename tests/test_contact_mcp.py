@@ -21,6 +21,33 @@ HAS_FETCH = (ROOT/".venv-fetch/bin/python").exists()
 
 @unittest.skipUnless(READY, "Install the simulator and MCP dependencies")
 class ContactMCPTests(unittest.TestCase):
+    def test_one_selector_program_binds_four_measured_continuations_over_mcp(self):
+        from mcp import Client
+
+        from examples.contact import operate, parameters
+        from integrations.rua.switch import echo, numbered
+
+        async def test():
+            seed = 43520
+            programs = set()
+            for variant in echo.CHOICES:
+                replies = iter(("1 1000 2 400", "1 first.right 2 second.left red 1000 blue 400", "wait_remaining()"))
+                with tempfile.TemporaryDirectory() as tmp:
+                    server = parameters("echo", "h1hand", seed, tmp, variant=variant)
+                    async with Client(server) as client:
+                        result = await operate(client, lambda *_: dict(raw=next(replies)), "echo",
+                                               numbered.instruction(seed), execute=True, panel="slot_map")
+                first, second, last = result["turns"]
+                self.assertEqual((first["receipt"]["elapsed_ms"], last["receipt"]["status"]), (6800, "succeeded"))
+                self.assertEqual(second["form"]["sources"]["first"]["snapshot"], first["receipt"]["before"])
+                self.assertEqual(second["form"]["sources"]["second"]["snapshot"], first["receipt"]["after"])
+                self.assertEqual(result["final_scene"]["tick"], 1000)
+                expected = numbered.goals(seed, variant)[2:]
+                self.assertEqual([r["action"]["hold_ms"] for r in second["receipt"]["reports"]], expected)
+                programs.add(second["bound"])
+            self.assertEqual(len(programs), 4)
+        asyncio.run(test())
+
     def test_press_form_is_explicit_and_rejects_extra_commands(self):
         from mcp import Client
 

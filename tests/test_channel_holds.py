@@ -1,0 +1,83 @@
+"""An absent, invalid or stale measurement cannot be interpreted as a device command."""
+
+import unittest
+from copy import deepcopy
+from dataclasses import replace
+
+from rcl import RCLError, channel_holds, memory
+from rcl.adapter import Adapter
+from rcl.compact import COMPACT
+
+from .test_press import Station
+
+FIELDS = "1 first.right\n2 second.left\nred 1200\nblue 400"
+
+
+class ChannelHoldsTests(unittest.TestCase):
+    def setUp(self):
+        self.driver = Station()
+        self.driver.series = 2
+        self.host = Adapter(self.driver)
+        first = self.host.observe()
+        self.past = memory.channels(first, dict(left="blue", right="red"), rgb="0"*64)
+        self.host.run("move", first["snapshot"], "tool.press_ms(goal,400)", syntax=COMPACT)
+        self.tree = self.host.observe()
+        self.now = memory.channels(self.tree, dict(left="blue", right="red"), rgb="1"*64)
+        self.frames = dict(first=self.past, second=self.now)
+
+    def scope(self, frames=None, labels=("red", "blue"), tree=None):
+        return channel_holds.offer(tree or self.tree, "tool.press_ms", "goal", 2,
+                                   self.frames if frames is None else frames, labels)
+
+    def test_user_map_and_both_selected_sources_determine_the_command(self):
+        form = self.scope()
+        self.assertEqual(form.public()["selectors"]["first.right"], "red")
+        self.assertEqual(form.sources()["second"]["rgb"], "1"*64)
+        self.assertEqual(form.bind(FIELDS, self.tree), "tool.press_ms(goal,1200,400)")
+        for answer in ("1 first.left 2 second.right red 1200 blue 400",
+                       "1 first.right 2 second.left blue 1200 red 400"):
+            self.assertEqual(form.bind(answer, self.tree), "tool.press_ms(goal,400,1200)")
+        # Names, labels and frames are scoped to the client, not a new device grammar.
+        invalid = self.host.check(self.tree["snapshot"], FIELDS, syntax=COMPACT)
+        self.assertEqual(invalid["status"], "rejected")
+        self.assertEqual(self.driver.calls, 1)
+        receipt = self.host.run("pair", self.tree["snapshot"], form.bind(FIELDS, self.tree), syntax=COMPACT)
+        self.assertEqual([r["actual"] for r in receipt["reports"]], [1200, 400])
+        with self.assertRaises(RCLError):
+            form.bind(FIELDS, self.host.observe())
+
+    def test_every_row_checked_before_binding(self):
+        for bad in (FIELDS+" wait_remaining()", FIELDS.replace("first.", "last."), FIELDS.replace("1 ", "3 "),
+                    FIELDS.replace("red", "blue"), FIELDS.replace("400", "800"), FIELDS.replace("400", "0400"),
+                    "1 first.left 2 first.left blue 400 red 123", "1 first.left 2 second.left blue 400",
+                    "1 1200 2 400 red 400 blue 1200"):
+            with self.subTest(bad), self.assertRaises(RCLError):
+                self.scope().bind(bad, self.tree)
+        self.assertEqual(self.driver.calls, 1)
+
+    def test_unknown_only_blocks_the_selected_channel(self):
+        current = memory.channels(self.tree, dict(left=None, right="red"), rgb="2"*64)
+        form = self.scope(dict(self.frames, second=current))
+        with self.assertRaises(RCLError) as error:
+            form.bind(FIELDS, self.tree)
+        self.assertEqual(error.exception.detail["code"], "NO_READING")
+        self.assertEqual(form.bind(FIELDS.replace("second.left", "second.right"), self.tree),
+                         "tool.press_ms(goal,1200,1200)")
+        self.assertEqual(self.driver.calls, 1)
+
+    def test_uses_distinct_bound_frames_and_a_complete_alphabet(self):
+        for frames in ({}, {"bad.name": self.now}, {"a": self.past}, {"a": self.past, "b": self.past},
+                       {"a": self.now, "b": self.past}, {"a": self.now, "b": self.now},
+                       {"a": replace(self.now, snapshot="another")}, {"a": replace(self.now, rgb="x")},
+                       {"a": replace(self.now, observations=self.now.observations*2)},
+                       {"a": replace(self.past, context=()), "b": self.now}, {"a": self.now.public()}):
+            with self.subTest(frames), self.assertRaises(RCLError):
+                self.scope(frames)
+        for bad in ([], ["not valid"], ["red"], ["red", "blue", "blue"], [False], ["red", []]):
+            with self.assertRaises(RCLError):
+                self.scope(labels=bad)
+        changed = deepcopy(self.tree)
+        changed["scene"]["remaining_ms"] = 2400
+        with self.assertRaises(RCLError):
+            self.scope(tree=changed).bind(FIELDS, changed)
+        self.assertEqual(self.driver.calls, 1)

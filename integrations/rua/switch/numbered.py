@@ -2,7 +2,7 @@
 
 import json
 
-from rcl import holds
+from rcl import channel_holds, holds
 from rcl.language import RCLError
 
 from . import echo, panel
@@ -10,6 +10,7 @@ from .signals import HOLDS, TICK
 
 FORM = ("slots_current", "slots_memory")
 METHODS = ("listed", "signature", *FORM)
+ALL = METHODS+("slot_map",)
 CONTEXT = dict(listed="channels", signature="channels", slots_current="forget", slots_memory="channels")
 TEST = tuple(range(45120, 45136))
 lights, hidden = echo.lights, echo.hidden
@@ -24,6 +25,14 @@ LINES = """Fill the switch form. Return two lines of numbers only. Each line con
 one space, then the hold duration. Start with 1 on the first line, then 2 on the second."""
 CALL = """Return one line of RCL beginning with left.hand.press_ms(lever,
 Replace first and second in the signature with bare hold durations and close the parenthesis."""
+LOOKUP = """The first pair is complete. Program the remaining two presses with four lines.
+Line 1: write 1 and the first panel selector requested for press three.
+Line 2: write 2 and the second panel selector requested for press four.
+Line 3: write red and the user's hold duration for red.
+Line 4: write blue and the user's hold duration for blue.
+Separate the two fields on each line by one space. Copy selector names exactly, including the dot.
+Write durations as bare integer milliseconds. The client will look up each selected reading.
+Output only the four lines, with no Markdown or explanations."""
 
 
 def prefix(seed):
@@ -48,10 +57,22 @@ def form(tree):
     return holds.offer(tree, PATH, "lever", 2)
 
 
+def mapping(tree, sample, previous):
+    first = previous[0]
+    scans = dict(first=echo.register(first["tree"], first["light_sample"]), second=echo.register(tree, sample))
+    return channel_holds.offer(tree, PATH, "lever", 2, scans, (panel.RED, panel.BLUE))
+
+
 def prompt(tree, text, history, method, sample, previous):
     elapsed = tree["scene"]["tick"]*TICK
     if method == "listed" or elapsed >= panel.OFF:
         return echo.prompt(tree, text, history, "copy_channels", sample, previous)
+    if method == "slot_map":
+        if elapsed >= panel.CHANGE:
+            fields = dict(request=text, elapsed_ms=elapsed, previous=history,
+                          switch_form=mapping(tree, sample, previous).public())
+            return LOOKUP, json.dumps(fields, ensure_ascii=False, separators=(",", ":"))
+        method = "slots_memory"
     _, user = echo.prompt(tree, text, history, CONTEXT[method], sample, previous)
     fields = json.loads(user)
     if method in FORM:
@@ -61,13 +82,18 @@ def prompt(tree, text, history, method, sample, previous):
     return role, json.dumps(fields, ensure_ascii=False, separators=(",", ":"))
 
 
-def bind(tree, method, raw):
+def bind(tree, method, raw, sample=None, previous=()):
     """Unscoped input stays unchanged. Inside a form, never fall back to a different grammar."""
-    if method not in FORM or tree["scene"]["tick"]*TICK >= panel.OFF:
+    elapsed = tree["scene"]["tick"]*TICK if method in FORM+("slot_map",) else None
+    if elapsed is None or elapsed >= panel.OFF:
         return raw, None, {}
-    scope = form(tree)
+    linked = method == "slot_map" and elapsed >= panel.CHANGE
+    scope = mapping(tree, sample, previous) if linked else form(tree)
+    offered = scope.public()
+    if linked:
+        offered["sources"] = scope.sources()
     try:
         source = scope.bind(raw, tree)
     except RCLError as exc:
-        return None, dict(status="rejected", error=exc.detail), dict(form=scope.public(), bound=None)
-    return source, None, dict(form=scope.public(), bound=source)
+        return None, dict(status="rejected", error=exc.detail), dict(form=offered, bound=None)
+    return source, None, dict(form=offered, bound=source)

@@ -438,3 +438,40 @@ assert source == "left.hand.press_ms(lever,400,1000)"
 ```bash
 .venv/bin/python -m examples.contact --task echo --panel slots_memory --seed 43520 --variant 0 "Press lever for 1000 ms then 400 ms. For press three use the earlier left lamp and for four the new right lamp. Red means 400 ms and blue means 1000 ms. Release and wait until 20000 ms."
 ```
+
+### 按观测标签选择按压时长
+
+可选的[通道表单](../rcl/channel_holds.py)让 RUA 指定读哪次观测、哪个通道，以及如何将测得的标签换算为时长。下例先取早先画面的右灯，再取当前画面的左灯。两行位置编号仅在本次调用中有效。
+
+```text
+1 first.right
+2 second.left
+red 1000
+blue 400
+```
+
+若选中的灯都是红色，结果是 `left.hand.press_ms(lever,1000,1000)`。若先红后蓝，结果是 `left.hand.press_ms(lever,1000,400)`。同一段代码可以按观测得到不同动作。改变映射必须由操作方明确写出。
+
+```python
+from rcl import channel_holds, memory
+
+frames = {
+    "first": memory.channels(previous, earlier_readings, rgb=earlier_frame_digest),
+    "second": memory.channels(tree, current_readings, rgb=current_frame_digest),
+}
+form = channel_holds.offer(tree, "left.hand.press_ms", "lever", 2, frames, ["red", "blue"])
+print(form.public())
+source = form.bind(answer, tree)
+```
+
+客户端负责保管观测历史。读数必须从实际展示的 RGB 画面中登记，未知值用 `None`。只保留**同一回合**内最多八个命名画面，按严格递增的仿真步排列，最后一帧必须属于当前快照。重置时清空。图像摘要用于核对记录与画面的对应关系，本身无法证明传感器准确性或区分不同回合。
+
+- 独立于用户要求提供标签词表。每个标签必须恰好出现一次，且对应设备支持的时长。未被使用的映射也要校验。
+- 发送动作前先解析全部编号和选择器。名称不存在、所选通道读数缺失（`NO_READING`）或快照过期时整表拒绝，禁止拿旧值补缺。记录原始文本、`form.sources()` 和绑定后的调用。
+- 把普通紧凑调用送到当前主机预检与执行。设备驱动只需实现已声明的按压能力。此写法限定在客户端表单中，不给设备增加评分逻辑、持久变量或通用表达式解析器。
+
+在[两屏任务](../integrations/rua/switch/PROTOCOL.md#binding-a-rule-to-measurements)中，操作方先填写两次固定时长，第二屏亮起后才提供通道表单。以下命令会在本地仿真中执行。
+
+```bash
+.venv/bin/python -m examples.contact --task echo --panel slot_map --seed 43520 --variant 1 --execute "Press lever for 1000 ms then 400 ms. For press three use the earlier right lamp and for four the new left lamp. Red means 1000 ms and blue means 400 ms. Release and wait until 20000 ms."
+```

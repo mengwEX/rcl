@@ -26,11 +26,11 @@ LINES = """For a new panel issue the two presses in order. Copy one call per lig
 If both lights have the same color, write that same call twice. Wait only after completing all four presses."""
 END = """Operate the RCL timer. When done, copy the wait_ms command. Return exactly one line of RCL."""
 METHODS = ("plain", "lines")
-MEMORY = echo.ALL+numbered.METHODS
+MEMORY = echo.ALL+numbered.ALL
 
 
 def scenario(method):
-    if method in numbered.METHODS:
+    if method in numbered.ALL:
         return numbered
     return echo if method in echo.ALL else panel
 
@@ -103,7 +103,7 @@ def episode(env, render, robot, settings, agent, method, vision, seed, branch, i
         role, user = request(tree, text, history, method, lights, turns)
         gen = agent(role, user, png)
         raw = gen["raw"]
-        source, rejection, binding = numbered.bind(tree, method, raw)
+        source, rejection, binding = numbered.bind(tree, method, raw, lights, turns)
         check = rejection or host.check(tree["snapshot"], source, syntax=COMPACT, preview=True)
         turn = dict(rgb=rgb, tree=tree, generation=gen, check=check, user_sha256=hashlib.sha256(user.encode()).hexdigest(),
                     role=fingerprint(role), **binding)
@@ -195,7 +195,7 @@ def audit(row, robot, settings, method, vision, seed, branch, *, env=None, rende
         def photo():
             return camera_view(render, tree, seed, branch, vision, task)
         def bind(current, raw):
-            return numbered.bind(current, method, raw)
+            return numbered.bind(current, method, raw, observation, row["turns"][:i])
         snap, tick = verify_turn(turn, i, user, host, photo if render else None, bind=bind)
         measured(turn, trace, samples)
         history.append(feedback(turn["generation"]["raw"], turn.get("receipt", turn["check"])))

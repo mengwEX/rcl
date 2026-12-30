@@ -438,3 +438,40 @@ Accept exactly one index and one allowed duration per position, separated by ASC
 ```bash
 .venv/bin/python -m examples.contact --task echo --panel slots_memory --seed 43520 --variant 0 "Press lever for 1000 ms then 400 ms. For press three use the earlier left lamp and for four the new right lamp. Red means 400 ms and blue means 1000 ms. Release and wait until 20000 ms."
 ```
+
+### Bind a hold to a measured label
+
+An optional [channel form](../rcl/channel_holds.py) lets RUA specify which observation to use and how a measured label determines the duration. Here the operator requests the right lamp from the earlier frame, then the left lamp from the current frame. The two hold positions are local to this call.
+
+```text
+1 first.right
+2 second.left
+red 1000
+blue 400
+```
+
+With red on both selected channels the result is `left.hand.press_ms(lever,1000,1000)`. With red then blue it is `left.hand.press_ms(lever,1000,400)`. Each interpretation uses the same submitted code. A different mapping must be written explicitly by the operator.
+
+```python
+from rcl import channel_holds, memory
+
+frames = {
+    "first": memory.channels(previous, earlier_readings, rgb=earlier_frame_digest),
+    "second": memory.channels(tree, current_readings, rgb=current_frame_digest),
+}
+form = channel_holds.offer(tree, "left.hand.press_ms", "lever", 2, frames, ["red", "blue"])
+print(form.public())
+source = form.bind(answer, tree)
+```
+
+The client owns the observation log. Register each reading from the displayed RGB frame. Use `None` for an unknown value. Keep up to eight named frames from **one episode**, in strictly increasing tick order, ending at the current snapshot. Clear them on reset. A digest links evidence to an image but cannot establish sensor accuracy or identify an episode by itself.
+
+- Offer the label vocabulary independently of the requested rule. Require every label once, each with a supported duration. Validate unused entries too.
+- Parse all numbered selectors before issuing any command. An unknown name, missing measurement on a selected channel (`NO_READING`), or stale observation rejects the form. Never substitute an older reading. Record the submitted text, `form.sources()` and the bound call.
+- Submit the resulting ordinary compact call to the current host for preview and execution. The driver needs only the declared press capability. This syntax is scoped to the client form. It adds no evaluator, persistent variable or general expression parser to the robot.
+
+In the [two-panel task](../integrations/rua/switch/PROTOCOL.md#binding-a-rule-to-measurements), the operator first supplies literal durations. The client offers the channel form after the second panel appears. This command runs the local simulator.
+
+```bash
+.venv/bin/python -m examples.contact --task echo --panel slot_map --seed 43520 --variant 1 --execute "Press lever for 1000 ms then 400 ms. For press three use the earlier right lamp and for four the new left lamp. Red means 1000 ms and blue means 400 ms. Release and wait until 20000 ms."
+```
