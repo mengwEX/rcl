@@ -1,0 +1,1227 @@
+{
+  "development": "1b458f1bf223b4585d182b94c257dab78c6ee98732039eaf838a68874aa1b3b0",
+  "evidence": {
+    "ARITY": {
+      "calls": 17,
+      "valid": 13,
+      "match": 12,
+      "motion": 7,
+      "input_tokens": 12817,
+      "output_tokens": 360
+    },
+    "NO_REFERENCE": {
+      "calls": 2,
+      "valid": 2,
+      "match": 2,
+      "motion": 2,
+      "input_tokens": 1449,
+      "output_tokens": 31
+    },
+    "NO_TARGET": {
+      "calls": 0,
+      "valid": 0,
+      "match": 0,
+      "motion": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    "OP": {
+      "calls": 0,
+      "valid": 0,
+      "match": 0,
+      "motion": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    "SYNTAX": {
+      "calls": 21,
+      "valid": 21,
+      "match": 19,
+      "motion": 18,
+      "input_tokens": 15584,
+      "output_tokens": 576
+    },
+    "UNIT": {
+      "calls": 2,
+      "valid": 1,
+      "match": 0,
+      "motion": 0,
+      "input_tokens": 1476,
+      "output_tokens": 288
+    }
+  },
+  "trials": [
+    {
+      "codes": [],
+      "stats": {
+        "n": 144,
+        "calls": 144,
+        "valid": 97,
+        "match": 80,
+        "motion": 58,
+        "input_tokens": 100417,
+        "output_tokens": 3365
+      },
+      "supported": true,
+      "budget": true
+    },
+    {
+      "codes": [
+        "ARITY"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 161,
+        "valid": 110,
+        "match": 92,
+        "motion": 65,
+        "input_tokens": 113234,
+        "output_tokens": 3725
+      },
+      "supported": true,
+      "budget": true
+    },
+    {
+      "codes": [
+        "NO_REFERENCE"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 146,
+        "valid": 99,
+        "match": 82,
+        "motion": 60,
+        "input_tokens": 101866,
+        "output_tokens": 3396
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "NO_TARGET"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 144,
+        "valid": 97,
+        "match": 80,
+        "motion": 58,
+        "input_tokens": 100417,
+        "output_tokens": 3365
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "OP"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 144,
+        "valid": 97,
+        "match": 80,
+        "motion": 58,
+        "input_tokens": 100417,
+        "output_tokens": 3365
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "SYNTAX"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 165,
+        "valid": 118,
+        "match": 99,
+        "motion": 76,
+        "input_tokens": 116001,
+        "output_tokens": 3941
+      },
+      "supported": true,
+      "budget": true
+    },
+    {
+      "codes": [
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 146,
+        "valid": 98,
+        "match": 80,
+        "motion": 58,
+        "input_tokens": 101893,
+        "output_tokens": 3653
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "ARITY",
+        "NO_REFERENCE"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 163,
+        "valid": 112,
+        "match": 94,
+        "motion": 67,
+        "input_tokens": 114683,
+        "output_tokens": 3756
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "ARITY",
+        "NO_TARGET"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 161,
+        "valid": 110,
+        "match": 92,
+        "motion": 65,
+        "input_tokens": 113234,
+        "output_tokens": 3725
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "ARITY",
+        "OP"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 161,
+        "valid": 110,
+        "match": 92,
+        "motion": 65,
+        "input_tokens": 113234,
+        "output_tokens": 3725
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "ARITY",
+        "SYNTAX"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 182,
+        "valid": 131,
+        "match": 111,
+        "motion": 83,
+        "input_tokens": 128818,
+        "output_tokens": 4301
+      },
+      "supported": true,
+      "budget": false
+    },
+    {
+      "codes": [
+        "ARITY",
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 163,
+        "valid": 111,
+        "match": 92,
+        "motion": 65,
+        "input_tokens": 114710,
+        "output_tokens": 4013
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "NO_REFERENCE",
+        "NO_TARGET"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 146,
+        "valid": 99,
+        "match": 82,
+        "motion": 60,
+        "input_tokens": 101866,
+        "output_tokens": 3396
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "NO_REFERENCE",
+        "OP"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 146,
+        "valid": 99,
+        "match": 82,
+        "motion": 60,
+        "input_tokens": 101866,
+        "output_tokens": 3396
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "NO_REFERENCE",
+        "SYNTAX"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 167,
+        "valid": 120,
+        "match": 101,
+        "motion": 78,
+        "input_tokens": 117450,
+        "output_tokens": 3972
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "NO_REFERENCE",
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 148,
+        "valid": 100,
+        "match": 82,
+        "motion": 60,
+        "input_tokens": 103342,
+        "output_tokens": 3684
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "NO_TARGET",
+        "OP"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 144,
+        "valid": 97,
+        "match": 80,
+        "motion": 58,
+        "input_tokens": 100417,
+        "output_tokens": 3365
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "NO_TARGET",
+        "SYNTAX"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 165,
+        "valid": 118,
+        "match": 99,
+        "motion": 76,
+        "input_tokens": 116001,
+        "output_tokens": 3941
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "NO_TARGET",
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 146,
+        "valid": 98,
+        "match": 80,
+        "motion": 58,
+        "input_tokens": 101893,
+        "output_tokens": 3653
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "OP",
+        "SYNTAX"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 165,
+        "valid": 118,
+        "match": 99,
+        "motion": 76,
+        "input_tokens": 116001,
+        "output_tokens": 3941
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "OP",
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 146,
+        "valid": 98,
+        "match": 80,
+        "motion": 58,
+        "input_tokens": 101893,
+        "output_tokens": 3653
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "SYNTAX",
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 167,
+        "valid": 119,
+        "match": 99,
+        "motion": 76,
+        "input_tokens": 117477,
+        "output_tokens": 4229
+      },
+      "supported": false,
+      "budget": false
+    },
+    {
+      "codes": [
+        "ARITY",
+        "NO_REFERENCE",
+        "NO_TARGET"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 163,
+        "valid": 112,
+        "match": 94,
+        "motion": 67,
+        "input_tokens": 114683,
+        "output_tokens": 3756
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "ARITY",
+        "NO_REFERENCE",
+        "OP"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 163,
+        "valid": 112,
+        "match": 94,
+        "motion": 67,
+        "input_tokens": 114683,
+        "output_tokens": 3756
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "ARITY",
+        "NO_REFERENCE",
+        "SYNTAX"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 184,
+        "valid": 133,
+        "match": 113,
+        "motion": 85,
+        "input_tokens": 130267,
+        "output_tokens": 4332
+      },
+      "supported": false,
+      "budget": false
+    },
+    {
+      "codes": [
+        "ARITY",
+        "NO_REFERENCE",
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 165,
+        "valid": 113,
+        "match": 94,
+        "motion": 67,
+        "input_tokens": 116159,
+        "output_tokens": 4044
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "ARITY",
+        "NO_TARGET",
+        "OP"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 161,
+        "valid": 110,
+        "match": 92,
+        "motion": 65,
+        "input_tokens": 113234,
+        "output_tokens": 3725
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "ARITY",
+        "NO_TARGET",
+        "SYNTAX"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 182,
+        "valid": 131,
+        "match": 111,
+        "motion": 83,
+        "input_tokens": 128818,
+        "output_tokens": 4301
+      },
+      "supported": false,
+      "budget": false
+    },
+    {
+      "codes": [
+        "ARITY",
+        "NO_TARGET",
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 163,
+        "valid": 111,
+        "match": 92,
+        "motion": 65,
+        "input_tokens": 114710,
+        "output_tokens": 4013
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "ARITY",
+        "OP",
+        "SYNTAX"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 182,
+        "valid": 131,
+        "match": 111,
+        "motion": 83,
+        "input_tokens": 128818,
+        "output_tokens": 4301
+      },
+      "supported": false,
+      "budget": false
+    },
+    {
+      "codes": [
+        "ARITY",
+        "OP",
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 163,
+        "valid": 111,
+        "match": 92,
+        "motion": 65,
+        "input_tokens": 114710,
+        "output_tokens": 4013
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "ARITY",
+        "SYNTAX",
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 184,
+        "valid": 132,
+        "match": 111,
+        "motion": 83,
+        "input_tokens": 130294,
+        "output_tokens": 4589
+      },
+      "supported": false,
+      "budget": false
+    },
+    {
+      "codes": [
+        "NO_REFERENCE",
+        "NO_TARGET",
+        "OP"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 146,
+        "valid": 99,
+        "match": 82,
+        "motion": 60,
+        "input_tokens": 101866,
+        "output_tokens": 3396
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "NO_REFERENCE",
+        "NO_TARGET",
+        "SYNTAX"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 167,
+        "valid": 120,
+        "match": 101,
+        "motion": 78,
+        "input_tokens": 117450,
+        "output_tokens": 3972
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "NO_REFERENCE",
+        "NO_TARGET",
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 148,
+        "valid": 100,
+        "match": 82,
+        "motion": 60,
+        "input_tokens": 103342,
+        "output_tokens": 3684
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "NO_REFERENCE",
+        "OP",
+        "SYNTAX"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 167,
+        "valid": 120,
+        "match": 101,
+        "motion": 78,
+        "input_tokens": 117450,
+        "output_tokens": 3972
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "NO_REFERENCE",
+        "OP",
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 148,
+        "valid": 100,
+        "match": 82,
+        "motion": 60,
+        "input_tokens": 103342,
+        "output_tokens": 3684
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "NO_REFERENCE",
+        "SYNTAX",
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 169,
+        "valid": 121,
+        "match": 101,
+        "motion": 78,
+        "input_tokens": 118926,
+        "output_tokens": 4260
+      },
+      "supported": false,
+      "budget": false
+    },
+    {
+      "codes": [
+        "NO_TARGET",
+        "OP",
+        "SYNTAX"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 165,
+        "valid": 118,
+        "match": 99,
+        "motion": 76,
+        "input_tokens": 116001,
+        "output_tokens": 3941
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "NO_TARGET",
+        "OP",
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 146,
+        "valid": 98,
+        "match": 80,
+        "motion": 58,
+        "input_tokens": 101893,
+        "output_tokens": 3653
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "NO_TARGET",
+        "SYNTAX",
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 167,
+        "valid": 119,
+        "match": 99,
+        "motion": 76,
+        "input_tokens": 117477,
+        "output_tokens": 4229
+      },
+      "supported": false,
+      "budget": false
+    },
+    {
+      "codes": [
+        "OP",
+        "SYNTAX",
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 167,
+        "valid": 119,
+        "match": 99,
+        "motion": 76,
+        "input_tokens": 117477,
+        "output_tokens": 4229
+      },
+      "supported": false,
+      "budget": false
+    },
+    {
+      "codes": [
+        "ARITY",
+        "NO_REFERENCE",
+        "NO_TARGET",
+        "OP"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 163,
+        "valid": 112,
+        "match": 94,
+        "motion": 67,
+        "input_tokens": 114683,
+        "output_tokens": 3756
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "ARITY",
+        "NO_REFERENCE",
+        "NO_TARGET",
+        "SYNTAX"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 184,
+        "valid": 133,
+        "match": 113,
+        "motion": 85,
+        "input_tokens": 130267,
+        "output_tokens": 4332
+      },
+      "supported": false,
+      "budget": false
+    },
+    {
+      "codes": [
+        "ARITY",
+        "NO_REFERENCE",
+        "NO_TARGET",
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 165,
+        "valid": 113,
+        "match": 94,
+        "motion": 67,
+        "input_tokens": 116159,
+        "output_tokens": 4044
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "ARITY",
+        "NO_REFERENCE",
+        "OP",
+        "SYNTAX"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 184,
+        "valid": 133,
+        "match": 113,
+        "motion": 85,
+        "input_tokens": 130267,
+        "output_tokens": 4332
+      },
+      "supported": false,
+      "budget": false
+    },
+    {
+      "codes": [
+        "ARITY",
+        "NO_REFERENCE",
+        "OP",
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 165,
+        "valid": 113,
+        "match": 94,
+        "motion": 67,
+        "input_tokens": 116159,
+        "output_tokens": 4044
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "ARITY",
+        "NO_REFERENCE",
+        "SYNTAX",
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 186,
+        "valid": 134,
+        "match": 113,
+        "motion": 85,
+        "input_tokens": 131743,
+        "output_tokens": 4620
+      },
+      "supported": false,
+      "budget": false
+    },
+    {
+      "codes": [
+        "ARITY",
+        "NO_TARGET",
+        "OP",
+        "SYNTAX"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 182,
+        "valid": 131,
+        "match": 111,
+        "motion": 83,
+        "input_tokens": 128818,
+        "output_tokens": 4301
+      },
+      "supported": false,
+      "budget": false
+    },
+    {
+      "codes": [
+        "ARITY",
+        "NO_TARGET",
+        "OP",
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 163,
+        "valid": 111,
+        "match": 92,
+        "motion": 65,
+        "input_tokens": 114710,
+        "output_tokens": 4013
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "ARITY",
+        "NO_TARGET",
+        "SYNTAX",
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 184,
+        "valid": 132,
+        "match": 111,
+        "motion": 83,
+        "input_tokens": 130294,
+        "output_tokens": 4589
+      },
+      "supported": false,
+      "budget": false
+    },
+    {
+      "codes": [
+        "ARITY",
+        "OP",
+        "SYNTAX",
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 184,
+        "valid": 132,
+        "match": 111,
+        "motion": 83,
+        "input_tokens": 130294,
+        "output_tokens": 4589
+      },
+      "supported": false,
+      "budget": false
+    },
+    {
+      "codes": [
+        "NO_REFERENCE",
+        "NO_TARGET",
+        "OP",
+        "SYNTAX"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 167,
+        "valid": 120,
+        "match": 101,
+        "motion": 78,
+        "input_tokens": 117450,
+        "output_tokens": 3972
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "NO_REFERENCE",
+        "NO_TARGET",
+        "OP",
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 148,
+        "valid": 100,
+        "match": 82,
+        "motion": 60,
+        "input_tokens": 103342,
+        "output_tokens": 3684
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "NO_REFERENCE",
+        "NO_TARGET",
+        "SYNTAX",
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 169,
+        "valid": 121,
+        "match": 101,
+        "motion": 78,
+        "input_tokens": 118926,
+        "output_tokens": 4260
+      },
+      "supported": false,
+      "budget": false
+    },
+    {
+      "codes": [
+        "NO_REFERENCE",
+        "OP",
+        "SYNTAX",
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 169,
+        "valid": 121,
+        "match": 101,
+        "motion": 78,
+        "input_tokens": 118926,
+        "output_tokens": 4260
+      },
+      "supported": false,
+      "budget": false
+    },
+    {
+      "codes": [
+        "NO_TARGET",
+        "OP",
+        "SYNTAX",
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 167,
+        "valid": 119,
+        "match": 99,
+        "motion": 76,
+        "input_tokens": 117477,
+        "output_tokens": 4229
+      },
+      "supported": false,
+      "budget": false
+    },
+    {
+      "codes": [
+        "ARITY",
+        "NO_REFERENCE",
+        "NO_TARGET",
+        "OP",
+        "SYNTAX"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 184,
+        "valid": 133,
+        "match": 113,
+        "motion": 85,
+        "input_tokens": 130267,
+        "output_tokens": 4332
+      },
+      "supported": false,
+      "budget": false
+    },
+    {
+      "codes": [
+        "ARITY",
+        "NO_REFERENCE",
+        "NO_TARGET",
+        "OP",
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 165,
+        "valid": 113,
+        "match": 94,
+        "motion": 67,
+        "input_tokens": 116159,
+        "output_tokens": 4044
+      },
+      "supported": false,
+      "budget": true
+    },
+    {
+      "codes": [
+        "ARITY",
+        "NO_REFERENCE",
+        "NO_TARGET",
+        "SYNTAX",
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 186,
+        "valid": 134,
+        "match": 113,
+        "motion": 85,
+        "input_tokens": 131743,
+        "output_tokens": 4620
+      },
+      "supported": false,
+      "budget": false
+    },
+    {
+      "codes": [
+        "ARITY",
+        "NO_REFERENCE",
+        "OP",
+        "SYNTAX",
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 186,
+        "valid": 134,
+        "match": 113,
+        "motion": 85,
+        "input_tokens": 131743,
+        "output_tokens": 4620
+      },
+      "supported": false,
+      "budget": false
+    },
+    {
+      "codes": [
+        "ARITY",
+        "NO_TARGET",
+        "OP",
+        "SYNTAX",
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 184,
+        "valid": 132,
+        "match": 111,
+        "motion": 83,
+        "input_tokens": 130294,
+        "output_tokens": 4589
+      },
+      "supported": false,
+      "budget": false
+    },
+    {
+      "codes": [
+        "NO_REFERENCE",
+        "NO_TARGET",
+        "OP",
+        "SYNTAX",
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 169,
+        "valid": 121,
+        "match": 101,
+        "motion": 78,
+        "input_tokens": 118926,
+        "output_tokens": 4260
+      },
+      "supported": false,
+      "budget": false
+    },
+    {
+      "codes": [
+        "ARITY",
+        "NO_REFERENCE",
+        "NO_TARGET",
+        "OP",
+        "SYNTAX",
+        "UNIT"
+      ],
+      "stats": {
+        "n": 144,
+        "calls": 186,
+        "valid": 134,
+        "match": 113,
+        "motion": 85,
+        "input_tokens": 131743,
+        "output_tokens": 4620
+      },
+      "supported": false,
+      "budget": false
+    }
+  ],
+  "selected": [
+    "SYNTAX"
+  ],
+  "stats": {
+    "n": 144,
+    "calls": 165,
+    "valid": 118,
+    "match": 99,
+    "motion": 76,
+    "input_tokens": 116001,
+    "output_tokens": 3941
+  },
+  "baseline": {
+    "n": 144,
+    "calls": 144,
+    "valid": 97,
+    "match": 80,
+    "motion": 58,
+    "input_tokens": 100417,
+    "output_tokens": 3365
+  }
+}
