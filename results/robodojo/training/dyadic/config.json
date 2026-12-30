@@ -1,0 +1,20 @@
+{
+  "architecture": "dyadic",
+  "epochs": 40,
+  "batch": 512,
+  "max_lr": 0.0015,
+  "seed": 0,
+  "horizon": 8,
+  "data_version": "rgb96-ee8-v1",
+  "revision": "7289160159f99f9a65d3dc56921b053e14676326",
+  "manifest_sha256": "b6670e0eaef88bb5b62f1716796e482afec1eba686f3a91287efb987a1f343ec",
+  "parameters": 2177920,
+  "torch": "2.8.0+cu128",
+  "device": "cuda",
+  "smoke": false,
+  "training_windows": 184148,
+  "validation_windows": 23355,
+  "gpu": "NVIDIA GeForce RTX 5070",
+  "best_epoch": 40,
+  "weights_sha256": "2f085fe393c1ab3548b5cd0948c3df5dedad8e76e6e8f1aa0a53b1d1a2605f79"
+}

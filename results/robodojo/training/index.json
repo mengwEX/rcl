@@ -1,0 +1,52 @@
+{
+  "version": "rgb96-ee8-v1-b6670e0eaef8",
+  "episodes": 3500,
+  "tasks": [
+    "arrange_largest_number",
+    "build_tower",
+    "classify_objects",
+    "cover_blocks",
+    "deposit_coin",
+    "dlc",
+    "fasten_screws",
+    "fill_egg_holder",
+    "fill_pen_holder",
+    "fold_clothes",
+    "hang_mugs",
+    "imitate_sorting_sequence",
+    "insert_key",
+    "insert_tubes",
+    "make_kong",
+    "make_toast",
+    "match_and_pick_from_conveyor",
+    "organize_table",
+    "pack_objects_into_box",
+    "play_Xylophone",
+    "play_stacking_toy",
+    "play_tic_tac_toe",
+    "plug_in_charger",
+    "pour_balls_into_vase",
+    "pour_liquid_into_cup",
+    "press_by_number",
+    "push_T",
+    "put_bottles_into_dustbin",
+    "sort_nesting_dolls_by_size",
+    "stack_blocks",
+    "stack_bowls",
+    "store_laptop_and_headphones",
+    "swap_T",
+    "swap_blocks",
+    "sweep_blocks"
+  ],
+  "revision": "7289160159f99f9a65d3dc56921b053e14676326",
+  "windows": {
+    "train": 184148,
+    "validation": 23355,
+    "test": 22974
+  },
+  "frames": {
+    "train": 1482977,
+    "validation": 188097,
+    "test": 185028
+  }
+}
