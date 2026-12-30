@@ -87,7 +87,7 @@ python3 -m integrations.rua.retry_live audit
 .venv/bin/python -m integrations.rua.retry replay --workers 4
 ```
 
-To regenerate with the [CUDA client](VISION.md) and simulator installed, download [rua-rgb.tar.gz](https://github.com/mengwEX/rcl/releases/download/v0.4.0/rua-rgb.tar.gz) into the repository root. Use fresh output paths. The archive restores only operator inputs. The last command separately exercises all development triggers over MCP and checks for drift against the original generations.
+To regenerate with the [CUDA client](VISION.md) and simulator installed, download [rua-rgb.tar.gz](https://github.com/mengwEX/rcl/releases/download/v0.2.1-alpha.1/rua-rgb.tar.gz) into the repository root. Use fresh output paths. The archive restores only operator inputs. The last command separately exercises all development triggers over MCP and checks for drift against the original generations.
 
 ```bash
 .venv-rua/bin/python -m integrations.rua.images rua-rgb.tar.gz --restore runs/observations

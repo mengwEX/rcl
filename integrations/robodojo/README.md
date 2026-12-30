@@ -99,7 +99,7 @@ python -m integrations.rua.calibration --backend isaac --raw "$RCL_DOJO" --dojo 
 python -m integrations.rua.pointing --backend isaac --raw "$RCL_DOJO" --dojo "$RCL_DOJO" --settling --root runs/reach
 ```
 
-For complete offline inference use a separate environment. The [release](https://github.com/mengwEX/rcl/releases/tag/v0.4.0) contains only our small control checkpoints and configurations, the RCL wheel and recorded study images. Data preparation downloads public demonstration files separately. Use new output directories. The [policy guide](policy/RCL/README.md) also documents training from scratch.
+For complete offline inference use a separate environment. The [release](https://github.com/mengwEX/rcl/releases/tag/v0.2.1-alpha.1) contains only our small control checkpoints and configurations, the RCL wheel and recorded study images. Data preparation downloads public demonstration files separately. Use new output directories. The [policy guide](policy/RCL/README.md) also documents training from scratch.
 
 ```bash
 bash scripts/setup-dojo.sh --control

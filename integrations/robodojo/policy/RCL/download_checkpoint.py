@@ -1,4 +1,4 @@
-"""Fetch the two immutable, hash-checked v0.4 artifacts, without displacing local training."""
+"""Fetch the two hash-checked control checkpoints without displacing local training."""
 
 import argparse
 import hashlib
@@ -9,7 +9,7 @@ from urllib.request import urlopen
 
 from XPolicyLab.utils.checkpoint_resolver import build_run_dir_name
 
-RELEASE = "https://github.com/mengwEX/rcl/releases/download/v0.4.0/"
+RELEASE = "https://github.com/mengwEX/rcl/releases/download/v0.2.1-alpha.1/"
 DIGESTS = {
     "rcl1": ("579baa12036b115356deee1d1e40a4edaa1c924a138b2a42ed15b96ee5fab4c2",
              "2f085fe393c1ab3548b5cd0948c3df5dedad8e76e6e8f1aa0a53b1d1a2605f79"),

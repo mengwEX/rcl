@@ -99,7 +99,7 @@ python -m integrations.rua.calibration --backend isaac --raw "$RCL_DOJO" --dojo 
 python -m integrations.rua.pointing --backend isaac --raw "$RCL_DOJO" --dojo "$RCL_DOJO" --settling --root runs/reach
 ```
 
-完整离线推理使用单独环境。[发布页](https://github.com/mengwEX/rcl/releases/tag/v0.4.0)提供本项目训练的小型对照模型及配置、RCL wheel 和实验输入图片。公开示范由准备数据命令另行下载。使用新的输出目录。[策略说明](policy/RCL/README.md)还给出了从头训练的步骤。
+完整离线推理使用单独环境。[发布页](https://github.com/mengwEX/rcl/releases/tag/v0.2.1-alpha.1)提供本项目训练的小型对照模型及配置、RCL wheel 和实验输入图片。公开示范由准备数据命令另行下载。使用新的输出目录。[策略说明](policy/RCL/README.md)还给出了从头训练的步骤。
 
 ```bash
 bash scripts/setup-dojo.sh --control

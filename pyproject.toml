@@ -4,13 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "robot-control-language"
-version = "0.4.0"
+version = "0.2.1a1"
 description = "RCL reference compiler, capability checks and driver interface for RUA"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 dependencies = []
+classifiers = ["Development Status :: 3 - Alpha"]
 
 [project.optional-dependencies]
 schema = ["jsonschema>=4.20,<5"]

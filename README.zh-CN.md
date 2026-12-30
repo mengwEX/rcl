@@ -6,6 +6,8 @@
 
 [简写语法](docs/COMPACT.zh-CN.md) · [核心规范](SPEC.zh-CN.md) · [适配新机器人](docs/ADAPTER.zh-CN.md) · [双臂扩展](docs/DUAL-ARM.zh-CN.md) · [RUA 实验](integrations/rua/README.zh-CN.md) · [RoboDojo](integrations/robodojo/README.zh-CN.md) · [Apache-2.0](LICENSE)
 
+**项目处于开发阶段。** 在 [0.2.0](https://github.com/mengwEX/rcl/releases/tag/v0.2.0) 基础上提供 [0.2.1 alpha 1 预览版](https://github.com/mengwEX/rcl/releases/tag/v0.2.1-alpha.1)，Python 包版本写作 `0.2.1a1`。核心协议、机型规格和可选语法各有独立标识，便于不同构建版本重放已有脚本和操作记录。
+
 ## 让机器人站稳、同时抬起双手，再弯曲左手食指
 
 ```rclc

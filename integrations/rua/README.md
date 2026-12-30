@@ -72,7 +72,7 @@ Independent transcription without seeing the draft blocked all five faulty progr
 
 ## Reproduce
 
-For a new generation run on the same inputs, download the [RGB bundle](https://github.com/mengwEX/rcl/releases/download/v0.4.0/rua-rgb.tar.gz) and run `.venv-rua/bin/python -m integrations.rua.images rua-rgb.tar.gz --restore runs/observations` after setup. This restores 432 camera and observation pairs for `targeting`, `call-examples` and `retry` to a new directory without model answers or reference programs.
+For a new generation run on the same inputs, download the [RGB bundle](https://github.com/mengwEX/rcl/releases/download/v0.2.1-alpha.1/rua-rgb.tar.gz) and run `.venv-rua/bin/python -m integrations.rua.images rua-rgb.tar.gz --restore runs/observations` after setup. This restores 432 camera and observation pairs for `targeting`, `call-examples` and `retry` to a new directory without model answers or reference programs.
 
 From the repository root on x86_64 Linux or WSL, the first two commands below use only Python 3.10+. The remaining commands use a Python 3.11 environment with CPU MuJoCo and a hash-checked robot-only download of approximately 8.8 MB. Add `--pixels` only for byte-exact RGB comparison on a matching EGL renderer and font installation.
 
@@ -89,7 +89,7 @@ python -m integrations.rua.pointing --audit --backend mujoco
 python -m integrations.rua.pointing --audit --backend isaac --settling
 ```
 
-The [release](https://github.com/mengwEX/rcl/releases/tag/v0.4.0) includes `rua-rgb.tar.gz`. Use `python -m integrations.rua.images rua-rgb.tar.gz` to verify 1,109 unique PNGs against the recorded pixel hashes. `replay` also accepts `--stage initial`, `examples` or `lines`. Use [the historical parser](https://github.com/mengwEX/rcl/commit/b2d52a5) for the dot-only stage. `report` audits all 384 language episodes and 700 generations without changing results.
+The [release](https://github.com/mengwEX/rcl/releases/tag/v0.2.1-alpha.1) includes `rua-rgb.tar.gz`. Use `python -m integrations.rua.images rua-rgb.tar.gz` to verify 1,109 unique PNGs against the recorded pixel hashes. `replay` also accepts `--stage initial`, `examples` or `lines`. Use [the historical parser](https://github.com/mengwEX/rcl/commit/b2d52a5) for the dot-only stage. `report` audits all 384 language episodes and 700 generations without changing results.
 
 For the humanoid trials use a separate [HumanoidBench environment](../../docs/SIMULATION.md). The grouping and reviewer studies take a few minutes on CPU.
 

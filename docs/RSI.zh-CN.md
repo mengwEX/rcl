@@ -87,7 +87,7 @@ python3 -m integrations.rua.retry_live audit
 .venv/bin/python -m integrations.rua.retry replay --workers 4
 ```
 
-复现模型生成时，先安装 [CUDA 客户端](VISION.zh-CN.md)和模拟器，把 [rua-rgb.tar.gz](https://github.com/mengwEX/rcl/releases/download/v0.4.0/rua-rgb.tar.gz) 下载至仓库根目录。请用新的输出路径。解包只恢复模型可见的输入。最后一条单独通过 MCP 运行开发集所有触发案例，并逐条与原始生成比对。
+复现模型生成时，先安装 [CUDA 客户端](VISION.zh-CN.md)和模拟器，把 [rua-rgb.tar.gz](https://github.com/mengwEX/rcl/releases/download/v0.2.1-alpha.1/rua-rgb.tar.gz) 下载至仓库根目录。请用新的输出路径。解包只恢复模型可见的输入。最后一条单独通过 MCP 运行开发集所有触发案例，并逐条与原始生成比对。
 
 ```bash
 .venv-rua/bin/python -m integrations.rua.images rua-rgb.tar.gz --restore runs/observations
