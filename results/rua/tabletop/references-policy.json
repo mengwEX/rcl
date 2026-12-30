@@ -1,0 +1,899 @@
+{
+  "scores": {
+    "plan": {
+      "n": 96,
+      "strict": 26,
+      "first": 94,
+      "wrong_first": 0,
+      "no_lift": 2,
+      "order": 83,
+      "stages": 308,
+      "required": 448,
+      "finished": 41,
+      "stable_pair": 41,
+      "clear": 67,
+      "drops": 0,
+      "calls": 322,
+      "batches": 367,
+      "plans": 95,
+      "rejected": 211,
+      "partial": 27,
+      "recovered": 1,
+      "errors": {
+        "ok": 84,
+        "ROLE": 10,
+        "BUDGET": 167,
+        "STALE": 27,
+        "PRECONDITION": 18,
+        "BATCH": 12,
+        "ARITY": 4
+      },
+      "input_tokens": 230198,
+      "output_tokens": 3503
+    },
+    "linked": {
+      "n": 96,
+      "strict": 19,
+      "first": 62,
+      "wrong_first": 0,
+      "no_lift": 34,
+      "order": 50,
+      "stages": 186,
+      "required": 448,
+      "finished": 19,
+      "stable_pair": 19,
+      "clear": 62,
+      "drops": 0,
+      "calls": 130,
+      "batches": 310,
+      "plans": 62,
+      "rejected": 68,
+      "partial": 0,
+      "recovered": 0,
+      "errors": {
+        "ok": 62,
+        "ROLE": 2,
+        "SELF_REFERENCE": 56,
+        "BUDGET": 10
+      },
+      "input_tokens": 84462,
+      "output_tokens": 1784
+    },
+    "attributes": {
+      "n": 96,
+      "strict": 33,
+      "first": 63,
+      "wrong_first": 0,
+      "no_lift": 33,
+      "order": 63,
+      "stages": 224,
+      "required": 448,
+      "finished": 33,
+      "stable_pair": 33,
+      "clear": 63,
+      "drops": 0,
+      "calls": 129,
+      "batches": 315,
+      "plans": 63,
+      "rejected": 66,
+      "partial": 0,
+      "recovered": 0,
+      "errors": {
+        "ok": 63,
+        "ARITY": 2,
+        "SELF_REFERENCE": 56,
+        "BUDGET": 8
+      },
+      "input_tokens": 85692,
+      "output_tokens": 1757
+    },
+    "aliases": {
+      "n": 96,
+      "strict": 32,
+      "first": 63,
+      "wrong_first": 0,
+      "no_lift": 33,
+      "order": 63,
+      "stages": 227,
+      "required": 448,
+      "finished": 32,
+      "stable_pair": 32,
+      "clear": 63,
+      "drops": 0,
+      "calls": 129,
+      "batches": 315,
+      "plans": 63,
+      "rejected": 66,
+      "partial": 0,
+      "recovered": 0,
+      "errors": {
+        "ok": 63,
+        "ARITY": 2,
+        "SELF_REFERENCE": 62,
+        "BUDGET": 2
+      },
+      "input_tokens": 91220,
+      "output_tokens": 1697
+    }
+  },
+  "selected": "attributes",
+  "arms": {
+    "plan": "plan",
+    "linked": "linked",
+    "attributes": "attributes",
+    "aliases": "aliases",
+    "gray": "attributes"
+  },
+  "test": [
+    [
+      "match",
+      28032
+    ],
+    [
+      "match",
+      28033
+    ],
+    [
+      "match",
+      28034
+    ],
+    [
+      "match",
+      28035
+    ],
+    [
+      "match",
+      28036
+    ],
+    [
+      "match",
+      28037
+    ],
+    [
+      "match",
+      28038
+    ],
+    [
+      "match",
+      28039
+    ],
+    [
+      "match",
+      28040
+    ],
+    [
+      "match",
+      28041
+    ],
+    [
+      "match",
+      28042
+    ],
+    [
+      "match",
+      28043
+    ],
+    [
+      "match",
+      28044
+    ],
+    [
+      "match",
+      28045
+    ],
+    [
+      "match",
+      28046
+    ],
+    [
+      "match",
+      28047
+    ],
+    [
+      "match",
+      28048
+    ],
+    [
+      "match",
+      28049
+    ],
+    [
+      "match",
+      28050
+    ],
+    [
+      "match",
+      28051
+    ],
+    [
+      "match",
+      28052
+    ],
+    [
+      "match",
+      28053
+    ],
+    [
+      "match",
+      28054
+    ],
+    [
+      "match",
+      28055
+    ],
+    [
+      "match",
+      28056
+    ],
+    [
+      "match",
+      28057
+    ],
+    [
+      "match",
+      28058
+    ],
+    [
+      "match",
+      28059
+    ],
+    [
+      "match",
+      28060
+    ],
+    [
+      "match",
+      28061
+    ],
+    [
+      "match",
+      28062
+    ],
+    [
+      "match",
+      28063
+    ],
+    [
+      "match",
+      28064
+    ],
+    [
+      "match",
+      28065
+    ],
+    [
+      "match",
+      28066
+    ],
+    [
+      "match",
+      28067
+    ],
+    [
+      "match",
+      28068
+    ],
+    [
+      "match",
+      28069
+    ],
+    [
+      "match",
+      28070
+    ],
+    [
+      "match",
+      28071
+    ],
+    [
+      "match",
+      28072
+    ],
+    [
+      "match",
+      28073
+    ],
+    [
+      "match",
+      28074
+    ],
+    [
+      "match",
+      28075
+    ],
+    [
+      "match",
+      28076
+    ],
+    [
+      "match",
+      28077
+    ],
+    [
+      "match",
+      28078
+    ],
+    [
+      "match",
+      28079
+    ],
+    [
+      "match",
+      28080
+    ],
+    [
+      "match",
+      28081
+    ],
+    [
+      "match",
+      28082
+    ],
+    [
+      "match",
+      28083
+    ],
+    [
+      "match",
+      28084
+    ],
+    [
+      "match",
+      28085
+    ],
+    [
+      "match",
+      28086
+    ],
+    [
+      "match",
+      28087
+    ],
+    [
+      "match",
+      28088
+    ],
+    [
+      "match",
+      28089
+    ],
+    [
+      "match",
+      28090
+    ],
+    [
+      "match",
+      28091
+    ],
+    [
+      "match",
+      28092
+    ],
+    [
+      "match",
+      28093
+    ],
+    [
+      "match",
+      28094
+    ],
+    [
+      "match",
+      28095
+    ],
+    [
+      "stack",
+      28096
+    ],
+    [
+      "stack",
+      28097
+    ],
+    [
+      "stack",
+      28098
+    ],
+    [
+      "stack",
+      28099
+    ],
+    [
+      "stack",
+      28100
+    ],
+    [
+      "stack",
+      28101
+    ],
+    [
+      "stack",
+      28102
+    ],
+    [
+      "stack",
+      28103
+    ],
+    [
+      "stack",
+      28104
+    ],
+    [
+      "stack",
+      28105
+    ],
+    [
+      "stack",
+      28106
+    ],
+    [
+      "stack",
+      28107
+    ],
+    [
+      "stack",
+      28108
+    ],
+    [
+      "stack",
+      28109
+    ],
+    [
+      "stack",
+      28110
+    ],
+    [
+      "stack",
+      28111
+    ],
+    [
+      "stack",
+      28112
+    ],
+    [
+      "stack",
+      28113
+    ],
+    [
+      "stack",
+      28114
+    ],
+    [
+      "stack",
+      28115
+    ],
+    [
+      "stack",
+      28116
+    ],
+    [
+      "stack",
+      28117
+    ],
+    [
+      "stack",
+      28118
+    ],
+    [
+      "stack",
+      28119
+    ],
+    [
+      "stack",
+      28120
+    ],
+    [
+      "stack",
+      28121
+    ],
+    [
+      "stack",
+      28122
+    ],
+    [
+      "stack",
+      28123
+    ],
+    [
+      "stack",
+      28124
+    ],
+    [
+      "stack",
+      28125
+    ],
+    [
+      "stack",
+      28126
+    ],
+    [
+      "stack",
+      28127
+    ],
+    [
+      "stack",
+      28128
+    ],
+    [
+      "stack",
+      28129
+    ],
+    [
+      "stack",
+      28130
+    ],
+    [
+      "stack",
+      28131
+    ],
+    [
+      "stack",
+      28132
+    ],
+    [
+      "stack",
+      28133
+    ],
+    [
+      "stack",
+      28134
+    ],
+    [
+      "stack",
+      28135
+    ],
+    [
+      "stack",
+      28136
+    ],
+    [
+      "stack",
+      28137
+    ],
+    [
+      "stack",
+      28138
+    ],
+    [
+      "stack",
+      28139
+    ],
+    [
+      "stack",
+      28140
+    ],
+    [
+      "stack",
+      28141
+    ],
+    [
+      "stack",
+      28142
+    ],
+    [
+      "stack",
+      28143
+    ],
+    [
+      "stack",
+      28144
+    ],
+    [
+      "stack",
+      28145
+    ],
+    [
+      "stack",
+      28146
+    ],
+    [
+      "stack",
+      28147
+    ],
+    [
+      "stack",
+      28148
+    ],
+    [
+      "stack",
+      28149
+    ],
+    [
+      "stack",
+      28150
+    ],
+    [
+      "stack",
+      28151
+    ],
+    [
+      "stack",
+      28152
+    ],
+    [
+      "stack",
+      28153
+    ],
+    [
+      "stack",
+      28154
+    ],
+    [
+      "stack",
+      28155
+    ],
+    [
+      "stack",
+      28156
+    ],
+    [
+      "stack",
+      28157
+    ],
+    [
+      "stack",
+      28158
+    ],
+    [
+      "stack",
+      28159
+    ],
+    [
+      "swap",
+      28160
+    ],
+    [
+      "swap",
+      28161
+    ],
+    [
+      "swap",
+      28162
+    ],
+    [
+      "swap",
+      28163
+    ],
+    [
+      "swap",
+      28164
+    ],
+    [
+      "swap",
+      28165
+    ],
+    [
+      "swap",
+      28166
+    ],
+    [
+      "swap",
+      28167
+    ],
+    [
+      "swap",
+      28168
+    ],
+    [
+      "swap",
+      28169
+    ],
+    [
+      "swap",
+      28170
+    ],
+    [
+      "swap",
+      28171
+    ],
+    [
+      "swap",
+      28172
+    ],
+    [
+      "swap",
+      28173
+    ],
+    [
+      "swap",
+      28174
+    ],
+    [
+      "swap",
+      28175
+    ],
+    [
+      "swap",
+      28176
+    ],
+    [
+      "swap",
+      28177
+    ],
+    [
+      "swap",
+      28178
+    ],
+    [
+      "swap",
+      28179
+    ],
+    [
+      "swap",
+      28180
+    ],
+    [
+      "swap",
+      28181
+    ],
+    [
+      "swap",
+      28182
+    ],
+    [
+      "swap",
+      28183
+    ],
+    [
+      "swap",
+      28184
+    ],
+    [
+      "swap",
+      28185
+    ],
+    [
+      "swap",
+      28186
+    ],
+    [
+      "swap",
+      28187
+    ],
+    [
+      "swap",
+      28188
+    ],
+    [
+      "swap",
+      28189
+    ],
+    [
+      "swap",
+      28190
+    ],
+    [
+      "swap",
+      28191
+    ],
+    [
+      "swap",
+      28192
+    ],
+    [
+      "swap",
+      28193
+    ],
+    [
+      "swap",
+      28194
+    ],
+    [
+      "swap",
+      28195
+    ],
+    [
+      "swap",
+      28196
+    ],
+    [
+      "swap",
+      28197
+    ],
+    [
+      "swap",
+      28198
+    ],
+    [
+      "swap",
+      28199
+    ],
+    [
+      "swap",
+      28200
+    ],
+    [
+      "swap",
+      28201
+    ],
+    [
+      "swap",
+      28202
+    ],
+    [
+      "swap",
+      28203
+    ],
+    [
+      "swap",
+      28204
+    ],
+    [
+      "swap",
+      28205
+    ],
+    [
+      "swap",
+      28206
+    ],
+    [
+      "swap",
+      28207
+    ],
+    [
+      "swap",
+      28208
+    ],
+    [
+      "swap",
+      28209
+    ],
+    [
+      "swap",
+      28210
+    ],
+    [
+      "swap",
+      28211
+    ],
+    [
+      "swap",
+      28212
+    ],
+    [
+      "swap",
+      28213
+    ],
+    [
+      "swap",
+      28214
+    ],
+    [
+      "swap",
+      28215
+    ],
+    [
+      "swap",
+      28216
+    ],
+    [
+      "swap",
+      28217
+    ],
+    [
+      "swap",
+      28218
+    ],
+    [
+      "swap",
+      28219
+    ],
+    [
+      "swap",
+      28220
+    ],
+    [
+      "swap",
+      28221
+    ],
+    [
+      "swap",
+      28222
+    ],
+    [
+      "swap",
+      28223
+    ]
+  ],
+  "records": "0fd142a7fb0b09c96bb5c96f72f7792fc62b6b58502fa9bbddf548885fe2b9ea",
+  "control": "e9381286065e1d633e73fc83905f85e18baa58b84afb349effa1f9cb9b5b2281"
+}
