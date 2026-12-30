@@ -37,6 +37,10 @@ def lights(seed, branch, tick, vision):
     return colors[:2] if tick*TICK < CHANGE or vision == "stale" else colors[2:]
 
 
+def hidden(tick, vision):
+    return vision == "gray" or tick*TICK >= OFF
+
+
 def instruction(seed):
     _, mapping, zh = assignment(seed, 0)
     red, blue = mapping[RED], mapping[BLUE]
@@ -51,7 +55,10 @@ def instruction(seed):
 
 def outcome(seed, branch, trace):
     colors, mapping, _ = assignment(seed, branch)
-    goals = [mapping[c] for c in colors]
+    return grade(trace, [mapping[c] for c in colors])
+
+
+def grade(trace, goals):
     detail = checked(trace, goals)
     intervals = windows(trace["lever_rad"])
     start = [a*TICK for a, _ in intervals]

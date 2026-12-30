@@ -29,7 +29,7 @@ def location(folder, robot, name, seed, branch):
     return folder/robot/name/f"{seed}-{branch}.json"
 
 
-def generate(args, robots, active, arms, seeds):
+def generate(args, robots, active, arms, seeds, choices=panel.CHOICES):
     from rcl.sim.backend import door_environment
 
     from .camera import camera
@@ -39,7 +39,7 @@ def generate(args, robots, active, arms, seeds):
         for robot in robots:
             with door_environment(robot) as env, camera(env.unwrapped) as render:
                 for name, (method, vision) in arms.items():
-                    for seed, branch in product(seeds, panel.CHOICES):
+                    for seed, branch in product(seeds, choices):
                         file = location(args.folder, robot, name, seed, branch)
                         file.parent.mkdir(exist_ok=True, parents=True)
                         if not file.exists():
@@ -54,9 +54,9 @@ def generate(args, robots, active, arms, seeds):
             gc.collect()
 
 
-def collect(folder, robots, arms, seeds):
+def collect(folder, robots, arms, seeds, choices=panel.CHOICES):
     return [dict(robot=r, name=k, rows=[read_json(location(folder, r, k, s, i))
-                 for s, i in product(seeds, panel.CHOICES)]) for r in robots for k in arms]
+                 for s, i in product(seeds, choices)]) for r in robots for k in arms]
 
 
 def group(rows):
@@ -174,7 +174,8 @@ def replay(job):
     return len(rows)
 
 
-def run(stem="pressure", methods=trials.METHODS, dev=panel.DEV, test=panel.TEST):
+def run(stem="pressure", methods=trials.METHODS, dev=panel.DEV, test=panel.TEST, *,
+        choices=panel.CHOICES, prepare=development, evaluate=report):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("mode", choices=("fit", "seal", "confirm", "pack", "audit", "replay"))
     p.add_argument("--folder", type=Path, default=Path("runs")/stem)
@@ -185,24 +186,24 @@ def run(stem="pressure", methods=trials.METHODS, dev=panel.DEV, test=panel.TEST)
     p.add_argument("--pixels", action="store_true")
     args = p.parse_args()
     if args.mode == "fit":
-        generate(args, [DEV_ROBOT], settings(args.root), {m: [m, "live"] for m in methods}, dev)
+        generate(args, [DEV_ROBOT], settings(args.root), {m: [m, "live"] for m in methods}, dev, choices)
         return
-    policy, previous = development(args.root, args.folder if args.mode == "seal" else None, stem, methods, dev, test)
+    policy, previous = prepare(args.root, args.folder if args.mode == "seal" else None, stem, methods, dev, test)
     if args.mode == "seal":
         return
     archive, ledger, sheet = (args.root/f"{stem}.{ext}" for ext in ("jsonl.gz", "json", "csv"))
     if args.mode == "confirm":
-        generate(args, POSES, policy["active"], policy["arms"], test)
+        generate(args, POSES, policy["active"], policy["arms"], test, choices)
     if args.mode in ("confirm", "pack"):
-        entries = collect(args.folder, POSES, policy["arms"], test)
-        csv, data = report(entries, policy)
+        entries = collect(args.folder, POSES, policy["arms"], test, choices)
+        csv, data = evaluate(entries, policy)
         save_rows(archive, entries)
         save(ledger, data)
         with sheet.open("x") as stream:
             stream.write(csv)
     else:
         entries = list(read(archive))
-        csv, data = report(entries, policy)
+        csv, data = evaluate(entries, policy)
     require(read_json(ledger) == data and sheet.read_text() == csv, "Panel evidence drift")
     print(csv)
     if args.mode == "replay":

@@ -1,0 +1,67 @@
+"""The correct two durations require independent past and current sensor evidence."""
+
+import json
+import unittest
+from itertools import product
+from unittest.mock import patch
+
+from integrations.rua.switch import echo, panel
+from rcl.adapter import Adapter
+
+from .test_visit import Tagged
+
+
+def image(tree, values):
+    votes = {"red": [441, 0], "blue": [0, 441], "off": [0, 0]}
+    return dict(tree=tree, light_sample=dict(rgb="0"*64, votes=[votes[c] for c in values]))
+
+
+class PanelHistory(unittest.TestCase):
+    def test_balanced_crosses_and_timing(self):
+        self.assertTrue(set(echo.DEV).isdisjoint(echo.TEST))
+        for split in (echo.DEV, echo.TEST):
+            factors = []
+            for seed in split:
+                _, _, a, b, mapping, zh = echo.assignment(seed, 0)
+                factors.append((a, b, int(mapping["red"] == 1000), zh))
+                paths = [echo.goals(seed, i) for i in echo.CHOICES]
+                self.assertEqual({tuple(x[2:]) for x in paths}, set(product((400, 1000), repeat=2)))
+                for i, goals in enumerate(paths):
+                    first, second = [echo.lights(seed, i, t, "live") for t in (299, 300)]
+                    self.assertEqual(goals, [400, 1000, mapping[first[a]], mapping[second[b]]])
+                    self.assertEqual(echo.lights(seed, i, 599, "live"), second)
+                    self.assertEqual(echo.lights(seed, i, 600, "live"), panel.DARK)
+                    self.assertEqual(echo.lights(seed, i, 0, "hide_past"), panel.DARK)
+                    self.assertEqual(echo.lights(seed, i, 340, "hide_present"), panel.DARK)
+                    self.assertEqual(echo.lights(seed, i, 0, "hide_present"), first)
+                    self.assertEqual(echo.lights(seed, i, 340, "hide_past"), second)
+            self.assertEqual(set(factors), set(product((0, 1), repeat=4)))
+
+    @patch.object(echo, "catalog", return_value={"calls": {"left.hand.press_ms": {"holds_ms": [400, 1000]}}})
+    def test_no_task_information_enters_recalled_readings(self, _):
+        tree = Adapter(Tagged()).observe()
+        step = tree["scene"]["tick_ms"]
+        later = dict(tree, snapshot="next", scene=dict(tree["scene"], tick=6800//step))
+        for method in echo.METHODS:
+            for vision in echo.VISIONS:
+                seed = echo.DEV[0]
+                prompts, prior = [], []
+                for i in echo.CHOICES:
+                    start = image(tree, echo.lights(seed, i, 0, vision))
+                    end = image(later, echo.lights(seed, i, 340, vision))
+                    text = echo.instruction(seed)
+                    prior.append(echo.prompt(tree, text, [], method, start["light_sample"], []))
+                    _, user = echo.prompt(later, text, [], method, end["light_sample"], [start])
+                    fields = json.loads(user)
+                    self.assertNotIn("seed", fields)
+                    self.assertNotIn("branch", fields)
+                    self.assertNotIn("snapshot", user)
+                    self.assertEqual("past_panels" in fields, method != "forget")
+                    if method == "channels":
+                        self.assertEqual(fields["past_panels"][0]["age_ms"], 6800)
+                        if vision == "hide_past":
+                            self.assertIsNone(fields["past_panels"][0]["left"])
+                    prompts.append(user)
+                self.assertEqual(len(set(prior)), 1 if vision == "hide_past" else 2)
+                expected = (1 if method == "forget" or vision == "hide_past" else 2)
+                self.assertEqual(len(set(prompts)), expected*(1 if vision == "hide_present" else 2))

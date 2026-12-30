@@ -31,6 +31,28 @@ class MemoryTests(unittest.TestCase):
         self.assertEqual(entries[0]["points"][-1]["role"], "object")
         self.assertFalse(memory.recall([self.one], self.tree, window=0))
 
+    def test_channel_measurements_do_not_create_action_targets(self):
+        rgb = "a"*64
+        values = {"left": "red", "right": None}
+        light = memory.channels(self.tree, values, rgb=rgb)
+        values["right"] = "blue"
+        later = dict(self.tree, snapshot="new", scene=dict(self.tree["scene"], tick=50))
+        entry = memory.recall([self.one, light], later)[1]
+        self.assertEqual(entry["channels"], {"left": "red", "right": None})
+        self.assertNotIn("points", entry)
+        self.assertNotIn("left", self.tree["scene"]["objects"])
+        self.assertEqual(entry["rgb"], rgb)
+        entry["channels"].clear()
+        self.assertEqual(light.public()["channels"]["left"], "red")
+        for invalid in ({}, {"left": 0}, {"left": []}, {"left": "red()"}, {".bad": None},
+                        {f"id{n}": "red" for n in range(33)}):
+            with self.assertRaises(RCLError):
+                memory.channels(self.tree, invalid, rgb=rgb)
+        with self.assertRaises(RCLError):
+            memory.channels(self.tree, values, rgb="missing")
+        with self.assertRaises(RCLError):
+            memory.recall([memory.channels(later, values, rgb=rgb)], self.tree)
+
     def test_clock_and_device_changes(self):
         scene = self.tree["scene"]
         later = dict(self.tree, snapshot="later", scene=dict(scene, tick=scene["tick"]+10))
