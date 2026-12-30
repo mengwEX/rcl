@@ -1,0 +1,590 @@
+{
+  "table": {
+    "rules": {
+      "reviewer": {
+        "model": "Qwen/Qwen3-VL-4B-Instruct",
+        "revision": "ebb281ec70b05090aa6165b016eac8ec08e71b17",
+        "budget": 144,
+        "sample": false
+      },
+      "role": "You are evaluating user interface designs. Read aggregate measurements from a development set.\nSelect the option most likely to improve task completion while preserving existing successes.\nReply with exactly ONE uppercase letter from the available list, without punctuation or explanation.",
+      "system": "ddfcc725d521c75e33f194ca8607a2ecb246b3c733fa00024a9f7ae1e242ffcf",
+      "initial": {
+        "wins": [],
+        "drops": [
+          "12829-fixed",
+          "12850-fixed",
+          "12863-fixed"
+        ],
+        "eligible": 96,
+        "calls": 1326,
+        "valid": 1320,
+        "errors": {
+          "LIMIT": 6
+        },
+        "input_tokens": 1158676,
+        "output_tokens": 8183
+      },
+      "options": {
+        "effects": "Approach and reach alone never pick up a free cube. Pick includes moving, closing and lifting. Place opens and releases. To keep a load raised, use reach while holding. For a sideways push or a strike use sweep, which includes contact.",
+        "priority": "Check the complete operations at the top of the menu before low-level arm movements.",
+        "shortlist": "Choose a complete operation when one fits. Pick lifts. Place releases. Reach keeps the load.",
+        "source": "Return only one line from the RCL section. Include its complete dotted name.",
+        "load": "Read the nearby object ID and jaw gap before deciding whether to carry, release or try again.",
+        "history": "Use the entire list of attempted commands to avoid repeating a completed step.",
+        "progress": "Inspect the distance from each object to each target. Do not keep moving an object already in place."
+      },
+      "rounds": [
+        {
+          "prompt": "{\"measurements\":{\"approach or reach issued without a lift\":96,\"dropped\":3,\"evaluated\":96,\"failed\":96,\"failed motions\":1149,\"no lift\":96,\"not clear of objects at end\":96,\"rejected batches\":6,\"same command dispatched at least three times\":93,\"unfinished step sequence\":96,\"wrong first lift\":0},\"earlier_decisions\":[]}\nAvailable options\nA. Explain which operations actually change the object state and which only position the arm.\nB. List complete operations before low-level motions. Retain all available options.\nC. Show a shorter menu of complete operations with holding and waiting where applicable.\nD. Separate executable lines from explanatory text and numeric metadata.\nE. Show objects near a partly closed gripper to help identify a potential load.\nF. Show the full ordered history of attempts and statuses to reduce repeated steps.\nG. Show distances of all objects to all target points to reveal remaining progress.\nReply with just one available letter.",
+          "user_sha256": "f38664f463a1cc066425311aee5e959c4be826fb50473c746b92fb742f3e4f83",
+          "generation": {
+            "raw": "C",
+            "input_tokens": 270,
+            "output_tokens": 2,
+            "seconds": 1.2873
+          },
+          "choice": "C",
+          "method": "trial1",
+          "edits": [
+            "shortlist"
+          ],
+          "accept": true,
+          "gains": [],
+          "losses": [],
+          "new_drops": [],
+          "cost": true,
+          "stats": {
+            "wins": [],
+            "drops": [],
+            "eligible": 96,
+            "calls": 1044,
+            "valid": 1040,
+            "errors": {
+              "BUDGET": 1,
+              "PRECONDITION": 3
+            },
+            "input_tokens": 837994,
+            "output_tokens": 6266
+          }
+        },
+        {
+          "prompt": "{\"measurements\":{\"approach or reach issued without a lift\":0,\"dropped\":0,\"evaluated\":96,\"failed\":96,\"failed motions\":82,\"no lift\":0,\"not clear of objects at end\":96,\"rejected batches\":4,\"same command dispatched at least three times\":95,\"unfinished step sequence\":90,\"wrong first lift\":22},\"earlier_decisions\":[{\"choice\":\"C\",\"kept\":true,\"wins\":0,\"regressions\":0,\"extra_drops\":0,\"within_cost\":true,\"valid\":true}]}\nAvailable options\nB. List complete operations before low-level motions. Retain all available options.\nD. Separate executable lines from explanatory text and numeric metadata.\nE. Show objects near a partly closed gripper to help identify a potential load.\nF. Show the full ordered history of attempts and statuses to reduce repeated steps.\nG. Show distances of all objects to all target points to reveal remaining progress.\nA. Explain which operations actually change the object state and which only position the arm.\nReply with just one available letter.",
+          "user_sha256": "ab9cc0eb65653009139fdd9c5991ece3a655ced4c962e79d9897c3c0eaa6b669",
+          "generation": {
+            "raw": "E",
+            "input_tokens": 283,
+            "output_tokens": 2,
+            "seconds": 0.0919
+          },
+          "choice": "E",
+          "method": "trial2",
+          "edits": [
+            "shortlist",
+            "load"
+          ],
+          "accept": false,
+          "gains": [],
+          "losses": [],
+          "new_drops": [],
+          "cost": true,
+          "stats": {
+            "wins": [],
+            "drops": [],
+            "eligible": 96,
+            "calls": 1039,
+            "valid": 1028,
+            "errors": {
+              "BUDGET": 2,
+              "PRECONDITION": 9
+            },
+            "input_tokens": 863672,
+            "output_tokens": 6239
+          }
+        },
+        {
+          "prompt": "{\"measurements\":{\"approach or reach issued without a lift\":0,\"dropped\":0,\"evaluated\":96,\"failed\":96,\"failed motions\":82,\"no lift\":0,\"not clear of objects at end\":96,\"rejected batches\":4,\"same command dispatched at least three times\":95,\"unfinished step sequence\":90,\"wrong first lift\":22},\"earlier_decisions\":[{\"choice\":\"C\",\"kept\":true,\"wins\":0,\"regressions\":0,\"extra_drops\":0,\"within_cost\":true,\"valid\":true},{\"choice\":\"E\",\"kept\":false,\"wins\":0,\"regressions\":0,\"extra_drops\":0,\"within_cost\":true,\"valid\":true}]}\nAvailable options\nD. Separate executable lines from explanatory text and numeric metadata.\nF. Show the full ordered history of attempts and statuses to reduce repeated steps.\nG. Show distances of all objects to all target points to reveal remaining progress.\nA. Explain which operations actually change the object state and which only position the arm.\nB. List complete operations before low-level motions. Retain all available options.\nReply with just one available letter.",
+          "user_sha256": "5267051a0eee638d859481d216ea8814c6c9e10aa7c1053ba5ba96cc226d75dd",
+          "generation": {
+            "raw": "B",
+            "input_tokens": 299,
+            "output_tokens": 2,
+            "seconds": 0.0915
+          },
+          "choice": "B",
+          "method": "trial3",
+          "edits": [
+            "shortlist",
+            "priority"
+          ],
+          "accept": false,
+          "gains": [],
+          "losses": [],
+          "new_drops": [],
+          "cost": true,
+          "stats": {
+            "wins": [],
+            "drops": [],
+            "eligible": 96,
+            "calls": 1113,
+            "valid": 1074,
+            "errors": {
+              "BUDGET": 13,
+              "PRECONDITION": 26
+            },
+            "input_tokens": 913107,
+            "output_tokens": 6751
+          }
+        },
+        {
+          "prompt": "{\"measurements\":{\"approach or reach issued without a lift\":0,\"dropped\":0,\"evaluated\":96,\"failed\":96,\"failed motions\":82,\"no lift\":0,\"not clear of objects at end\":96,\"rejected batches\":4,\"same command dispatched at least three times\":95,\"unfinished step sequence\":90,\"wrong first lift\":22},\"earlier_decisions\":[{\"choice\":\"C\",\"kept\":true,\"wins\":0,\"regressions\":0,\"extra_drops\":0,\"within_cost\":true,\"valid\":true},{\"choice\":\"E\",\"kept\":false,\"wins\":0,\"regressions\":0,\"extra_drops\":0,\"within_cost\":true,\"valid\":true},{\"choice\":\"B\",\"kept\":false,\"wins\":0,\"regressions\":0,\"extra_drops\":0,\"within_cost\":true,\"valid\":true}]}\nAvailable options\nG. Show distances of all objects to all target points to reveal remaining progress.\nA. Explain which operations actually change the object state and which only position the arm.\nD. Separate executable lines from explanatory text and numeric metadata.\nF. Show the full ordered history of attempts and statuses to reduce repeated steps.\nReply with just one available letter.",
+          "user_sha256": "080db164488590d118d19742862f20fd5df00569c29312455362945ede2574ec",
+          "generation": {
+            "raw": "F",
+            "input_tokens": 316,
+            "output_tokens": 2,
+            "seconds": 0.0916
+          },
+          "choice": "F",
+          "method": "trial4",
+          "edits": [
+            "shortlist",
+            "history"
+          ],
+          "accept": false,
+          "gains": [],
+          "losses": [],
+          "new_drops": [],
+          "cost": true,
+          "stats": {
+            "wins": [],
+            "drops": [],
+            "eligible": 96,
+            "calls": 976,
+            "valid": 962,
+            "errors": {
+              "BUDGET": 8,
+              "PRECONDITION": 6
+            },
+            "input_tokens": 833837,
+            "output_tokens": 6095
+          }
+        }
+      ],
+      "selected": [
+        "shortlist"
+      ],
+      "final": {
+        "wins": [],
+        "drops": [],
+        "eligible": 96,
+        "calls": 1044,
+        "valid": 1040,
+        "errors": {
+          "BUDGET": 1,
+          "PRECONDITION": 3
+        },
+        "input_tokens": 837994,
+        "output_tokens": 6266
+      }
+    },
+    "arms": {
+      "menu": [],
+      "shortlist": [
+        "shortlist"
+      ],
+      "gray": [
+        "shortlist"
+      ]
+    },
+    "chosen": "shortlist",
+    "test": [
+      [
+        "match",
+        23680
+      ],
+      [
+        "match",
+        23681
+      ],
+      [
+        "match",
+        23682
+      ],
+      [
+        "match",
+        23683
+      ],
+      [
+        "match",
+        23684
+      ],
+      [
+        "match",
+        23685
+      ],
+      [
+        "match",
+        23686
+      ],
+      [
+        "match",
+        23687
+      ],
+      [
+        "match",
+        23688
+      ],
+      [
+        "match",
+        23689
+      ],
+      [
+        "match",
+        23690
+      ],
+      [
+        "match",
+        23691
+      ],
+      [
+        "match",
+        23692
+      ],
+      [
+        "match",
+        23693
+      ],
+      [
+        "match",
+        23694
+      ],
+      [
+        "match",
+        23695
+      ],
+      [
+        "match",
+        23696
+      ],
+      [
+        "match",
+        23697
+      ],
+      [
+        "match",
+        23698
+      ],
+      [
+        "match",
+        23699
+      ],
+      [
+        "match",
+        23700
+      ],
+      [
+        "match",
+        23701
+      ],
+      [
+        "match",
+        23702
+      ],
+      [
+        "match",
+        23703
+      ],
+      [
+        "match",
+        23704
+      ],
+      [
+        "match",
+        23705
+      ],
+      [
+        "match",
+        23706
+      ],
+      [
+        "match",
+        23707
+      ],
+      [
+        "match",
+        23708
+      ],
+      [
+        "match",
+        23709
+      ],
+      [
+        "match",
+        23710
+      ],
+      [
+        "match",
+        23711
+      ],
+      [
+        "stack",
+        23712
+      ],
+      [
+        "stack",
+        23713
+      ],
+      [
+        "stack",
+        23714
+      ],
+      [
+        "stack",
+        23715
+      ],
+      [
+        "stack",
+        23716
+      ],
+      [
+        "stack",
+        23717
+      ],
+      [
+        "stack",
+        23718
+      ],
+      [
+        "stack",
+        23719
+      ],
+      [
+        "stack",
+        23720
+      ],
+      [
+        "stack",
+        23721
+      ],
+      [
+        "stack",
+        23722
+      ],
+      [
+        "stack",
+        23723
+      ],
+      [
+        "stack",
+        23724
+      ],
+      [
+        "stack",
+        23725
+      ],
+      [
+        "stack",
+        23726
+      ],
+      [
+        "stack",
+        23727
+      ],
+      [
+        "stack",
+        23728
+      ],
+      [
+        "stack",
+        23729
+      ],
+      [
+        "stack",
+        23730
+      ],
+      [
+        "stack",
+        23731
+      ],
+      [
+        "stack",
+        23732
+      ],
+      [
+        "stack",
+        23733
+      ],
+      [
+        "stack",
+        23734
+      ],
+      [
+        "stack",
+        23735
+      ],
+      [
+        "stack",
+        23736
+      ],
+      [
+        "stack",
+        23737
+      ],
+      [
+        "stack",
+        23738
+      ],
+      [
+        "stack",
+        23739
+      ],
+      [
+        "stack",
+        23740
+      ],
+      [
+        "stack",
+        23741
+      ],
+      [
+        "stack",
+        23742
+      ],
+      [
+        "stack",
+        23743
+      ],
+      [
+        "swap",
+        23744
+      ],
+      [
+        "swap",
+        23745
+      ],
+      [
+        "swap",
+        23746
+      ],
+      [
+        "swap",
+        23747
+      ],
+      [
+        "swap",
+        23748
+      ],
+      [
+        "swap",
+        23749
+      ],
+      [
+        "swap",
+        23750
+      ],
+      [
+        "swap",
+        23751
+      ],
+      [
+        "swap",
+        23752
+      ],
+      [
+        "swap",
+        23753
+      ],
+      [
+        "swap",
+        23754
+      ],
+      [
+        "swap",
+        23755
+      ],
+      [
+        "swap",
+        23756
+      ],
+      [
+        "swap",
+        23757
+      ],
+      [
+        "swap",
+        23758
+      ],
+      [
+        "swap",
+        23759
+      ],
+      [
+        "swap",
+        23760
+      ],
+      [
+        "swap",
+        23761
+      ],
+      [
+        "swap",
+        23762
+      ],
+      [
+        "swap",
+        23763
+      ],
+      [
+        "swap",
+        23764
+      ],
+      [
+        "swap",
+        23765
+      ],
+      [
+        "swap",
+        23766
+      ],
+      [
+        "swap",
+        23767
+      ],
+      [
+        "swap",
+        23768
+      ],
+      [
+        "swap",
+        23769
+      ],
+      [
+        "swap",
+        23770
+      ],
+      [
+        "swap",
+        23771
+      ],
+      [
+        "swap",
+        23772
+      ],
+      [
+        "swap",
+        23773
+      ],
+      [
+        "swap",
+        23774
+      ],
+      [
+        "swap",
+        23775
+      ]
+    ],
+    "baseline": "f666d26a6c6a72e8b78c89dbedd7deecff9f422067ada1a72069ebae78199fce",
+    "dev": "67c4a8ec47972564ed90fd0ec2134465b24e1f55a081cc7cd59dea19acb29975"
+  }
+}
