@@ -480,3 +480,24 @@ source = form.bind(answer, tree)
 ```bash
 .venv/bin/python -m examples.contact --task echo --panel slot_map --seed 43520 --variant 1 --execute "Press lever for 1000 ms then 400 ms. For press three use the earlier right lamp and for four the new left lamp. Red means 1000 ms and blue means 400 ms. Release and wait until 20000 ms."
 ```
+
+## 松爪后再问一次
+
+可选的[续执行客户端](../rcl/resume.py)允许 RUA 先完成一次搬运，收到新消息后再选择剩下的动作。例如红块是 `a`，蓝块是 `b`，叠放和换位都需要先把 `a` 搬到 `base`。操作方可以先发 `tool.transfer(@red,base)`，下一轮才在下列选项中决定如何继续。
+
+| 新决定 | 本例剩余动作 |
+| --- | --- |
+| `tool.resume(stack)` | `tool.transfer(b,top_a)` |
+| `tool.resume(swap)` | `tool.transfer(b,home_a,a,home_b)` |
+| `wait_remaining()` | 保持当前状态直到该次限时仿真结束 |
+
+名称来自客户端可检查的本地程序库。驱动只需实现[抓取和放置](#抓取和放置)、预检、执行与观测。下方示例在首次搬运完成前只向 RUA 展示第一条消息。去掉 `--execute` 后只预检第一阶段。
+
+```bash
+.venv/bin/python -m examples.contact --task table-shared --seed 46080 --transfer resume --execute "Move the blue cube to the white base. Release it and retreat." --after-release "Now stack the other cube on top. Finish open and clear until time expires."
+```
+
+- 保存初始的 `shortcuts.offer`、程序库和观测。`resume.starts(menu)` 列出不重复的首步搬运。由操作方选择一次搬运，客户端用唯一请求 ID 调用 `references.dispatch`，记录结果中的 `bound` 原始绑定和两份回执。
+- 松爪后调用 `resume.offer(tree, slots, start=initial, menu=menu, library=library, result=first, previous=first_id)`，扣除所有已用调度次数，包括被拒的尝试。客户端检查初始绑定、抓放回执、时钟、工具、物体身份、固定地标和当前快照。原位置保留最初的 ID，锚定在方块上方的点随方块的实测位置移动。可以逐项查看选项里的 `call`、`program` 和剩余的 `bound` 动作。
+- 首次搬运后，只有能唯一确定剩余程序的名称才可省略参数。存在歧义时需复制显示的完整参数。显式使用 `literal=True` 时只接收列出的剩余搬运原文。调用 `resume.dispatch` 时传入相同上下文和新请求 ID。客户端会重新检查，再逐步调度。即使下一步失败，已完成的首次搬运仍然生效。重置、中断或无关的状态变化都应清空上下文。
+- 客户端只能在已核实的停顿点交还控制权，无法中止正在执行的动作。用户后续指令与硬件急停的时效和可靠性要求不同。详见[配对实验方案](../integrations/rua/tabletop/PROTOCOL.md#a-second-instruction-after-the-first-delivery)。

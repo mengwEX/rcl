@@ -1,0 +1,115 @@
+"""Continue a checked program after one measured transfer and a new operator decision."""
+
+from collections import Counter
+from dataclasses import dataclass
+
+from . import macro, projection, script, shortcuts, transfer
+from .compact import COMPACT
+from .language import RCLError, check_source
+from .session import Session
+
+
+@dataclass(frozen=True)
+class Option:
+    call: str
+    program: str
+    bound: str
+
+
+def starts(menu):
+    """Distinct first moves of an existing offer, with literal object and target IDs."""
+    return tuple(dict.fromkeys(s.split("\n", 1)[0] for s in menu.expansions if s != script.REST))
+
+
+def _prefix(tree, slots, start, menu, library, result, previous):
+    if not isinstance(menu, shortcuts.Choices) or menu != shortcuts.offer(
+            start, menu.tool, menu.programs, slots=menu.slots, library=library, tags=menu.tags):
+        raise RCLError("STALE", "Use the original program menu and initial observation")
+    if type(slots) is not int or not 1 <= slots <= menu.slots-2:
+        raise RCLError("BUDGET", "Deduct at least the two completed dispatches")
+    if (not isinstance(result, dict) or result.get("status") != "succeeded" or
+            result.get("bound") not in starts(menu) or not isinstance(result.get("legs"), list)
+            or len(result["legs"]) != 2 or not isinstance(previous, str) or not previous):
+        raise RCLError("TRANSFER_STOP", "Expected one successful opening transfer")
+    plan = transfer.prepare(result["bound"], start, max_pairs=1)
+    if plan.preview() != result.get("preview"):
+        raise RCLError("STALE", "Opening plan changed")
+    before, local = start, Session()
+    for i, leg in enumerate(result["legs"], 1):
+        if (not isinstance(leg, dict) or not isinstance(leg.get("receipt"), dict)
+                or not isinstance(leg.get("after"), dict) or leg.get("source") != plan.next_call(before)
+                or leg["receipt"].get("request_id") != f"{previous}-{i}"):
+            raise RCLError("STALE", "Missing or mismatched opening receipt")
+        local._bind(before)
+        expected = local.check(before["snapshot"], leg["source"], syntax=COMPACT, preview=True)
+        if leg.get("check") != expected or expected["status"] != "valid":
+            raise RCLError("STALE", "Opening preflight changed")
+        plan = plan.advance(before, leg["receipt"], leg["after"])
+        before = leg["after"]
+    if transfer._encode(before) != transfer._encode(tree) or plan.next_call(tree) is not None:
+        raise RCLError("STALE", "Continue only at the observed release")
+    initial = start["scene"]["objects"]
+    current = tree["scene"]["objects"]
+    if initial.keys() != current.keys() or any(
+            p["role"] != current[k]["role"] or
+            (p["role"] == "target" and "anchor" not in p and current[k]["position_m"] != p["position_m"])
+            for k, p in initial.items()):
+        raise RCLError("STALE", "Landmarks changed since binding")
+
+
+def offer(tree, slots, *, start, menu, library, result, previous):
+    """Keep original bindings. Recheck each suffix using the current pose, budget and obstructions."""
+    try:
+        _prefix(tree, slots, start, menu, library, result, previous)
+    except RCLError:
+        raise
+    except (ValueError, KeyError, TypeError, AttributeError, IndexError) as exc:
+        raise RCLError("INPUT", "Malformed starting context or receipt") from exc
+    candidates = []
+    for program, expansion in zip(menu.programs, menu.expansions):
+        first, *tail = expansion.splitlines()
+        if not tail or first != result["bound"]:
+            continue
+        args = macro.CALL.fullmatch(program)[2]
+        parts = ",".join(transfer.CALL.fullmatch(line)[2] for line in tail)
+        candidates.append((args.split(",")[0], args, program, f"{menu.tool}.transfer({parts})"))
+    counts = Counter(row[0] for row in candidates)
+    rows = []
+    for name, args, program, bound in candidates:
+        # A change in available time or geometry cannot make a previously ambiguous name unique.
+        key = name if counts[name] == 1 else args
+        try:
+            effect = projection.project(bound, tree, slots=slots)
+        except RCLError as exc:
+            if exc.detail["code"] in ("BUDGET", "OCCUPIED", "BLOCKED"):
+                continue
+            raise
+        if effect["projected_m"] is not None:
+            rows.append(Option(f"{menu.tool}.resume({key})", program, bound))
+    if script.REST in menu.calls:
+        script.prepare(script.REST, tree, slots=slots)
+        rows.append(Option(script.REST, script.REST, script.REST))
+    return tuple(rows)
+
+
+def dispatch(answer, tree, slots, request, *, literal=False, **context):
+    """One explicit choice. Reject missing, ambiguous or stale options before any further dispatch."""
+    try:
+        check_source(answer)
+        if (type(literal) is not bool or not isinstance(request, str) or not request
+                or request == context.get("previous")):
+            raise RCLError("INPUT", "Use an explicit spelling mode and a fresh request ID")
+        options = offer(tree, slots, **context)
+        matches = [opt for opt in options if (opt.bound if literal else opt.call) == answer.strip()]
+        if len(matches) != 1:
+            raise RCLError("AMBIGUOUS" if matches else "NO_CHOICE", "Expected one offered continuation")
+        choice, = matches
+    except RCLError as exc:
+        return dict(status="rejected", error=exc.detail, preview=None, legs=[])
+    if choice.bound == script.REST:
+        out = yield from script.dispatch(script.REST, tree, slots, request)
+    else:
+        prior = (context["start"]["snapshot"], context["result"]["legs"][0]["after"]["snapshot"])
+        out = yield from transfer.dispatch(choice.bound, tree, slots, request, prior_snapshots=prior)
+    out.update(bound=choice.bound, program=choice.program)
+    return out

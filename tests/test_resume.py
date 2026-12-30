@@ -1,0 +1,89 @@
+"""Replay measured contacts. A fresh decision can stop or choose a suffix of the observed prefix."""
+
+import unittest
+from copy import deepcopy
+
+from integrations.rua import records
+from integrations.rua.contact.fetch_limits import preflight
+from integrations.rua.plan import Replay, execute
+from integrations.rua.tabletop import patterns, spelling
+from rcl import references, resume, shortcuts
+
+
+class ResumeTests(unittest.TestCase):
+    def setUp(self):
+        row = next(r for m, task, _, key, r in records.cases("prefixes", development=True)
+                   if (m, task, key) == ("semantic", "stack", 41600))
+        t = row["turns"][0]
+        start = t["tree"]
+        self.library = patterns.library("named")
+        programs = spelling.offers(start, 18, "semantic")
+        menu = shortcuts.offer(start, "tool", programs, slots=18, library=self.library, tags=True)
+        self.replay = Replay(start, t["result"], None, preflight)
+        opening = references.dispatch("tool.transfer(@red,base)", start, 18, "rua-0-0", tags=True)
+        first = execute(opening, self.replay)
+        self.tree = self.replay.tree
+        self.context = dict(start=start, menu=menu, library=self.library, result=first, previous="rua-0-0")
+
+    def test_same_measured_release_has_three_distinct_followups(self):
+        self.assertEqual(self.tree["scene"]["tick"], 57)
+        self.assertEqual(len(resume.starts(self.context["menu"])), 4)
+        rows = resume.offer(self.tree, 16, **self.context)
+        self.assertEqual([(r.call, r.bound) for r in rows], [
+            ("tool.resume(stack)", "tool.transfer(a,top_b)"),
+            ("tool.resume(swap)", "tool.transfer(a,home_b,b,home_a)"),
+            ("wait_remaining()", "wait_remaining()")])
+        self.assertEqual([r.call for r in resume.offer(self.tree, 3, **self.context)],
+                         ["tool.resume(stack)", "wait_remaining()"])
+        self.assertEqual([r.call for r in resume.offer(self.tree, 1, **self.context)], ["wait_remaining()"])
+        other = deepcopy(self.replay)
+        for row, agent, literal in ((rows[0].call, self.replay, False), (rows[0].bound, other, True)):
+            result = execute(resume.dispatch(row, self.tree, 16, "rua-0-1", literal=literal, **self.context), agent)
+            self.assertEqual(result["status"], "succeeded")
+            self.assertEqual(result["bound"], "tool.transfer(a,top_b)")
+            self.assertEqual([l["source"] for l in result["legs"]], ["tool.pick(a)", "tool.place(top_b)"])
+            self.assertEqual(agent.tree["scene"]["tick"], 114)
+
+    def reject(self, answer, *, context=None, slots=16, tree=None, request="later", literal=False):
+        def fail(*_):
+            self.fail("Invalid continuation reached the driver")
+        gen = resume.dispatch(answer, tree or self.tree, slots, request, literal=literal, **(context or self.context))
+        out = execute(gen, fail)
+        self.assertEqual((out["status"], out["legs"]), ("rejected", []))
+        return out["error"]["code"]
+
+    def test_no_authorization_from_names_or_partial_success(self):
+        for raw in ("tool.resume(transfer)", "tool.resume(stack)\nwait_remaining()", "tool.apply(stack,b,a,base)",
+                    "tool.transfer(a,top_b)", "tool.resume(swap,b,a,base)", "tool.resume()"):
+            self.assertEqual(self.reject(raw), "NO_CHOICE")
+        self.assertEqual(self.reject("tool.resume(stack)", literal=True), "NO_CHOICE")
+        self.assertEqual(self.reject("tool.resume(swap)", slots=17), "BUDGET")
+        self.assertEqual(self.reject("tool.resume(stack)", request="rua-0-0"), "INPUT")
+        self.assertEqual(self.reject("tool.resume(stack)", tree=dict(self.tree, snapshot="later")), "STALE")
+        for key, val in (("status", "failed"), ("legs", []), ("bound", "tool.transfer(a,base)")):
+            context = deepcopy(self.context)
+            context["result"][key] = val
+            self.reject("tool.resume(stack)", context=context)
+
+    def test_reject_changed_receipt_or_landmark(self):
+        for key, value in (("request_id", "other"), ("reports", []), ("before", "elsewhere"), ("elapsed_ms", 0)):
+            context = deepcopy(self.context)
+            context["result"]["legs"][1]["receipt"][key] = value
+            self.reject("tool.resume(stack)", context=context)
+        context = deepcopy(self.context)
+        current = context["result"]["legs"][1]["after"]
+        current["scene"]["objects"]["home_b"]["position_m"][0] += .005
+        self.assertEqual(self.reject("tool.resume(swap)", context=context, tree=current), "STALE")
+        context = deepcopy(self.context)
+        context["library"]["swap"]["targets"][-1] = "top"
+        self.reject("tool.resume(swap)", context=context)
+
+    def test_ambiguous_names_keep_arguments(self):
+        initial = self.context["start"]
+        programs = ["tool.apply(transfer,b,a,base,p)", "tool.apply(transfer,b,a,base,q)"]
+        menu = shortcuts.offer(initial, "tool", programs, slots=18, library=self.library)
+        context = dict(self.context, menu=menu)
+        rows = resume.offer(self.tree, 16, **context)
+        self.assertEqual([r.call for r in rows], [s.replace(".apply(", ".resume(") for s in programs])
+        self.assertEqual(self.reject("tool.resume(transfer)", context=context), "NO_CHOICE")
+        self.assertEqual(self.reject("wait_remaining()", context=context), "NO_CHOICE")

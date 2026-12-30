@@ -107,8 +107,8 @@ def development(root, folder, stem, methods, dev, test):
     return policy, group
 
 
-def product_list(seeds):
-    return [(task, s) for s, task in product(seeds, TASKS)]
+def product_list(seeds, tasks=TASKS):
+    return [(task, s) for s, task in product(seeds, tasks)]
 
 
 def report(groups, policy, pairs):
@@ -129,7 +129,8 @@ def report(groups, policy, pairs):
             dict(policy=fingerprint(policy), records=review.digest(groups), changes=effects))
 
 
-def run(stem="shared", methods=METHODS, dev=DEVELOP, test=CONFIRM, pairs=PAIRS):
+def run(stem="shared", methods=METHODS, dev=DEVELOP, test=CONFIRM, pairs=PAIRS, *,
+        tasks=TASKS, prepare=development, evaluate=report):
     p = common.parser()
     p.set_defaults(folder=Path("runs")/stem)
     p.description = __doc__
@@ -138,27 +139,27 @@ def run(stem="shared", methods=METHODS, dev=DEVELOP, test=CONFIRM, pairs=PAIRS):
         args.folder.mkdir(parents=True, exist_ok=args.resume)
         with Inference(args.model) as agent:
             for name, method in arms.items():
-                common.generate(agent, args.folder, name, method, product_list(seeds), shared=True)
+                common.generate(agent, args.folder, name, method, product_list(seeds, tasks), shared=True)
     if args.mode == "fit":
         generate({k: k for k in methods}, dev)
         return
     root = args.root
-    policy, previous = development(root, args.folder if args.mode == "seal" else None, stem, methods, dev, test)
+    policy, previous = prepare(root, args.folder if args.mode == "seal" else None, stem, methods, dev, test)
     if args.mode == "seal":
         return
     if args.mode == "confirm":
         generate(policy["arms"], test)
     archive, ledger, sheet = (root/f"{stem}.{ext}" for ext in ("jsonl.gz", "json", "csv"))
     if args.mode in ("confirm", "pack"):
-        groups = study.load(args.folder, policy["arms"], product_list(test))
-        csv, data = report(groups, policy, pairs)
+        groups = study.load(args.folder, policy["arms"], product_list(test, tasks))
+        csv, data = evaluate(groups, policy, pairs)
         save_rows(archive, review.packed(groups))
         save(ledger, data)
         with sheet.open("x") as stream:
             stream.write(csv)
     else:
         groups = review.collect(read(archive))
-        csv, data = report(groups, policy, pairs)
+        csv, data = evaluate(groups, policy, pairs)
     require(sheet.read_text() == csv and read_json(ledger) == data, "Changed evidence")
     print(csv)
     if args.mode == "replay":

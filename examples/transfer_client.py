@@ -12,6 +12,7 @@ from integrations.rua.tabletop import (
     spelling,
     transfers,
     trials,
+    updates,
 )
 from rcl import macro, references, routine, script
 from rcl.conformance import check_catalog
@@ -33,15 +34,15 @@ async def preview(flow, call):
 async def operate_transfer(agent, task, text, execute, call, observe, log, method):
     from rcl.transfer import prepare
     slots, index = trials.LIMIT, 0
-    turns, history = [], []
+    turns, history, prior = [], [], []
     tree, png = await observe(index)
-    while slots and tree["scene"]["remaining_ms"] and not repeated(history):
+    while slots and tree["scene"]["remaining_ms"] and not repeated(history) and not updates.done(method, prior):
         check_catalog(tree, await call("rcl_catalog"))
-        role, user = transfers.prompt(tree, text, history, slots, method)
+        role, user = transfers.prompt(tree, text, history, slots, method, prior)
         reply = await asyncio.to_thread(agent, role, user, png)
         log("generation", system=role, user=user, generation=reply)
         raw = reply["raw"]
-        flow = transfers.flow(raw, tree, slots, method, len(turns))
+        flow = transfers.flow(raw, tree, slots, method, len(turns), prior)
         item = dict(generation=reply)
         if not execute:
             item["check"] = await preview(flow, call)
@@ -72,7 +73,7 @@ async def operate_transfer(agent, task, text, execute, call, observe, log, metho
                 elif method in lessons.ORDERS:
                     source = item["bound"] = routine.bind(raw, tree, allowed=lessons.allowed())
                 elif method in transfers.REGISTERED:
-                    source = item["bound"] = references.bind(raw, tree, tags=method == "aliases")
+                    source = item["bound"] = references.bind(raw, tree, tags=method in ("aliases", *updates.ALL))
                 if method in transfers.SCRIPTS+transfers.REGISTERED+transfers.GUARDED and (
                         "\n" in source.strip() or source.strip() == script.REST):
                     item["plan"] = script.prepare(source, tree, slots=slots).preview()
@@ -80,7 +81,9 @@ async def operate_transfer(agent, task, text, execute, call, observe, log, metho
                     item["plan"] = prepare(source, tree, slots=slots, max_pairs=transfers.limit(method)).preview()
             turns.append(item)
             break
+        before = tree
         result, index, tree, png = await run_steps(flow, call, observe, index, tree, png)
+        prior.append(dict(tree=before, result=result))
         item["result"] = result
         log("transfer_decision", result=result)
         turns.append(item)

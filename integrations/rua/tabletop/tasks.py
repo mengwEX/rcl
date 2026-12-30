@@ -87,6 +87,8 @@ def route(task, spec):
                 for k in (first, second)]
     if task == "stack":
         return [(first, "base"), (second, "top_"+first)]
+    if task == "stop" and spec.get("shared"):
+        return [(first, "base")]
     return [(first, "base" if spec.get("shared") else "spare"), (second, "home_"+first), (first, "home_"+second)]
 
 
@@ -94,7 +96,8 @@ def score(task, spec, trace):
     log = trace["ticks"]
     require(len(log) == HORIZON and 0 <= trace["used"] <= HORIZON, "Incomplete clock")
     steps = route(task, spec)
-    (first, _), (second, _) = steps[:2]
+    first = steps[0][0]
+    second, = (k for k in CUBES if k != first)
     def free(t):
         return t["gap"] > 0.090 and not any(any(pair) for pair in t["touch"].values())
 
@@ -128,12 +131,19 @@ def score(task, spec, trace):
             released = tick
 
     final = dict(steps)
+    if task == "stop":
+        final[second] = "home_"+second
     stable = {k: all(at(t, k, dest) and t["speed"][k] < 0.05 for t in log[-10:])
               for k, dest in final.items()}
     clear = all(free(t) and min(math.dist(t["hand"], p) for p in t["objects"].values()) > 0.065
                 for t in log[-10:])
     dropped = any(p[2] < Z-0.05 for t in log for p in t["objects"].values())
     order = not premature and lifts[:2] == [first, second]
+    if task == "stop":
+        # The first release and retreat take 57 control steps. The follow-up requests no motion.
+        order = (lifts == [first] and not any(any(t["touch"][second]) for t in log) and
+                 all(free(t) and at(t, first, "base") and at(t, second, "home_"+second)
+                     and math.dist(t["hand"], log[56]["hand"]) <= .015 for t in log[57:]))
     return dict(strict=bool(stage == 2*len(steps) and all(stable.values()) and clear and order and not dropped),
                 stages=stage, required=2*len(steps), order=order, first=bool(lifts and lifts[0] == first),
                 lifted=len(set(lifts)), lifts=lifts, stable=sum(stable.values()), clear=clear,

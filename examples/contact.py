@@ -73,6 +73,7 @@ async def operate(client, agent, task, text, *, execute=False, learned=False, ou
                   route_hold=False, menu=False, both=False, route_guide=None, transfer=None, reviewed=False,
                   sign_guide=None, memory=None, panel=None):
     from integrations.rua.switch import trials as lever
+    from integrations.rua.tabletop import updates
     if panel is not None and panel not in PANELS.get(task, ()):
         raise ValueError("Select a valid switch panel guide")
     if task in PANELS and (learned or both or menu):
@@ -85,6 +86,9 @@ async def operate(client, agent, task, text, *, execute=False, learned=False, ou
         raise ValueError("Route plans require the Maze base driver")
     if transfer and (not task.startswith("table-") or not menu or learned):
         raise ValueError("Transfers require a tabletop menu and a dedicated guide")
+    if transfer in updates.ALL and (task != "table-shared" or text.count("\n") != 1 or
+                                    not all(line.strip() for line in text.split("\n"))):
+        raise ValueError("A continuation needs the shared table and two messages separated by a newline")
     if reviewed and not task.startswith("fetch-"):
         raise ValueError("The reviewed menu requires Fetch")
     if out:
@@ -192,6 +196,7 @@ async def main():
     p.add_argument("--route-guide", choices=("refresh", "focus"), help="Try a revised Maze interface")
     p.add_argument("--menu", action="store_true", help="Offer preflighted arm calls in Fetch and tabletop scenes")
     p.add_argument("--reviewed", action="store_true", help="Use the Fetch menu chosen on development failures")
+    from integrations.rua.tabletop import updates
     from integrations.rua.tabletop.transfers import (
         COLUMNS,
         GUARDED,
@@ -199,8 +204,9 @@ async def main():
         REGISTERED,
         SCRIPTS,
     )
-    p.add_argument("--transfer", choices=(*METHODS, *SCRIPTS, *REGISTERED, *GUARDED),
+    p.add_argument("--transfer", choices=[m for m in (*METHODS, *SCRIPTS, *REGISTERED, *GUARDED) if m != "silent"],
                    help="Offer separate handling, transfers or a checked handling script on the tabletop")
+    p.add_argument("--after-release", help="Deliver this second message only after the first verified transfer")
     p.add_argument("--calibrated", action="store_true", help="Use the device-specific Push candidate")
     p.add_argument("--two-hands", action="store_true", help="Let RUA select a hand on the calibrated Push policy")
     p.add_argument("--execute", action="store_true", help="Enable simulation steps. Default is one preflight.")
@@ -229,6 +235,13 @@ async def main():
         if not args.task.startswith("table-") or args.learned:
             p.error("--transfer has its own tabletop guide")
         args.menu = True
+    if args.transfer in updates.METHODS:
+        if (args.task != "table-shared" or not (args.after_release or "").strip() or
+                "\n" in args.instruction or "\n" in args.after_release or not args.instruction.strip()):
+            p.error("Use --task table-shared with an initial message and a single-line --after-release")
+        args.instruction += "\n"+args.after_release
+    elif args.after_release is not None:
+        p.error("--after-release needs tail, tail_back, resume or resume_back")
     if not 0 <= args.seed < 2**32 or not args.instruction.strip():
         p.error("Supply an instruction and a seed in 0..4294967295")
     if args.robot and args.task.startswith(("fetch-", "table-")):

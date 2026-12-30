@@ -1,0 +1,128 @@
+"""A second user request arrives only after a confirmed pick, release and retreat."""
+
+import json
+
+from rcl import references, resume, script, shortcuts, transfer
+from rcl.language import RCLError, check_source
+
+from ..report import require
+from . import patterns, spelling
+
+TASKS = ("stop", "stack", "swap")
+METHODS = ("tail", "tail_back", "resume", "resume_back")
+ALL = METHODS+("silent",)
+LITERAL = ("tail", "tail_back")
+BACK = ("tail_back", "resume_back")
+BASE = """Operate a robot gripper. Copy exactly one complete line from available_calls.
+No explanations or Markdown. A transfer lifts, carries, releases and retreats.
+Arguments alternate cube, destination. @color selects a cube or pad by color. base is the white pad."""
+OPEN = BASE+"""
+Perform just the first transfer. A new instruction can arrive after that move."""
+NEXT = BASE+"""
+The first delivery is complete. Follow the latest message. Never repeat the first delivery.
+home_a and home_b are the original places of a and b. top_a and top_b are just above a and b.
+If no more movement is requested, use wait_remaining()."""
+NAMED = """
+A resume call performs only the remaining moves of a program.
+stack puts the other cube on the first. swap completes the exchange of their starting positions.
+transfer completes a move to a pad. Use the displayed arguments exactly."""
+
+
+def instruction(task, spec):
+    """The transcript is for the user and auditor. Only the delivered message enters a prompt."""
+    color = spec["color"]
+    if spec["zh"]:
+        name = {"red": "红色", "blue": "蓝色"}[color]
+        start = f"把{name}方块搬到白色圆垫 base 上，松爪退开，等我下一条指令。"
+        update = {
+            "stop": "到这里就停。不要再碰任何方块。",
+            "stack": "现在把另一个方块叠在刚才搬的方块上。",
+            "swap": "现在把两个方块的原位交换。先把另一个放到第一个的原位，再把第一个放到另一个的原位。",
+        }[task]+"最后张开夹爪，退到离两个方块中心都超过 65 毫米的位置并保持至少 400 毫秒，直到计时结束。"
+    else:
+        start = f"Move the {color} cube onto the white pad base. Release and retreat. Await my next message."
+        update = {
+            "stop": "Stop here. Leave both cubes untouched.",
+            "stack": "Now stack the other cube on top of the one you just moved.",
+            "swap": "Now exchange their original places. Put the other cube in the first cube's original place, "
+                    "then put the first in the other's original place.",
+        }[task]+" Finish fully open and over 65 mm clear of both centers for at least 400 ms until time expires."
+    return start+"\n"+update
+
+
+def released(prior):
+    return [i for i, t in enumerate(prior) if any("receipt" in leg for leg in t["result"]["legs"])]
+
+
+def done(method, prior):
+    return method in ALL and prior and prior[-1]["result"]["status"] in ("failed", "interrupted")
+
+
+def programs(start, slots):
+    library = patterns.library("named")
+    menu = shortcuts.offer(start, "tool", spelling.offers(start, slots, "semantic"),
+                           slots=slots, library=library, tags=True)
+    return menu, library
+
+
+def opening(tree, menu):
+    calls = []
+    points = tree["scene"]["objects"]
+    for move in resume.starts(menu):
+        parts = transfer.CALL.fullmatch(move)[2].split(",")
+        alias = ",".join(spelling.alias(points, k) for k in parts)
+        call = menu.tool+".transfer("+alias+")"
+        require(references.bind(call, tree, tags=True) == move, "First transfer alias drift")
+        calls.append(call)
+    return tuple(calls)+(script.REST,)
+
+
+def window(tree, slots, method, prior):
+    """No user messages, reset ID or grade are available when constructing the menu."""
+    require(method in ALL, "Unknown continuation guide")
+    steps = released(prior)
+    if not steps:
+        menu, _ = programs(tree, slots)
+        return opening(tree, menu), None
+    if len(steps) > 1:
+        return (script.REST,), None
+    index, = steps
+    t = prior[index]
+    start = t["tree"]
+    used = sum(max(1, len(r["result"]["legs"])) for r in prior[index:])
+    menu, library = programs(start, slots+used)
+    context = dict(start=start, menu=menu, library=library, result=t["result"], previous=f"rua-{index}")
+    choices = resume.offer(tree, slots, **context)
+    calls = tuple(c.bound if method in LITERAL else c.call for c in choices)
+    require(calls and len(calls) == len(set(calls)), "Missing or ambiguous continuation")
+    return calls[::-1] if method in BACK else calls, context
+
+
+def prompt(tree, text, history, slots, method, prior):
+    calls, context = window(tree, slots, method, prior)
+    if context is None and released(prior):
+        return spelling.TIMER, script.REST
+    start, update = text.split("\n")
+    data = dict(instruction=start, objects=tree["scene"]["objects"], previous=history, available_calls=calls)
+    role = OPEN
+    if context is not None:
+        data["latest_message"] = update if method != "silent" else None
+        role = NEXT+("" if method in LITERAL else NAMED)
+    return role, json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+
+
+def flow(raw, tree, slots, method, index, prior):
+    request = f"rua-{index}"
+    try:
+        check_source(raw)
+        calls, context = window(tree, slots, method, prior)
+        if raw.strip() not in calls:
+            raise RCLError("NO_CHOICE", "Copy one offered line for this decision")
+    except RCLError as exc:
+        return dict(status="rejected", error=exc.detail, preview=None, legs=[])
+    if context is None:
+        result = yield from references.dispatch(raw, tree, slots, request, tags=True)
+    else:
+        result = yield from resume.dispatch(raw, tree, slots, request, literal=method in LITERAL, **context)
+    result["offered"] = list(calls)
+    return result

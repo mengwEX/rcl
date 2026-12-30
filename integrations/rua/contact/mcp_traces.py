@@ -21,7 +21,7 @@ from ..rsi import fingerprint, read_json, save, save_rows
 from ..switch import echo, numbered, panel
 from ..switch import guides as lamps
 from ..switch import trials as lever
-from ..tabletop import menus, tasks, transfers, trials
+from ..tabletop import menus, tasks, transfers, trials, updates
 from . import fetch_trials, hands, push
 from .evidence import ROOT
 from .fetch_limits import preflight
@@ -98,8 +98,12 @@ RULES = {
     f"rule-{k}-{seed}-{v}": ("echo", seed, dict(panel=k, variant=v))
     for k in ("slot_map", "map_rows", "map_rows_back") for seed in (43520, 43521) for v in echo.CHOICES
 }
+FOLLOWUPS = {
+    f"update-{k}-{seed}-{task}": ("table-shared", seed, dict(menu=True, transfer=k))
+    for k in ("tail", "resume", "resume_back") for seed in (46080, 46084) for task in updates.TASKS
+}
 CASES = {**ORIGINAL, **PLANS, **GUIDES, **SIGNS, **BRANCHES, **CHOICES, **LESSONS, **DELAYED,
-         **PATTERNS, **SWITCH, **ECHO, **SPELLING, **COMPACT_CHOICES, **RULES}
+         **PATTERNS, **SWITCH, **ECHO, **SPELLING, **COMPACT_CHOICES, **RULES, **FOLLOWUPS}
 
 
 def request(case, scene):
@@ -118,7 +122,8 @@ def request(case, scene):
         return lever.scenario(flags["panel"]).instruction(seed)
     task = name.split("-")[1]
     if task == "shared":
-        return tasks.instruction(case.rsplit("-", 1)[1], tasks.layout(task, seed))
+        prompts = updates if case in FOLLOWUPS else tasks
+        return prompts.instruction(case.rsplit("-", 1)[1], tasks.layout(task, seed))
     if name.startswith("table-"):
         return tasks.instruction(task, tasks.layout(task, seed))
     points = scene["objects"]
@@ -161,7 +166,7 @@ def inspect(row):
     client_plan = task in ("maze", "junction", "cue") or method is not None
     signs = flags.get("memory", flags.get("sign_guide", "visit"))
     turn_tree, slots = None, trials.LIMIT if method else ROUTE_SLOTS
-    scans, direct = [], []
+    scans, direct, prior = [], [], []
     if task in ("switch", "echo"):
         feedback, slots, stop_repeat = lever.feedback, lever.LIMIT, True
     elif not client_plan:
@@ -194,7 +199,8 @@ def inspect(row):
                         "Unexpected extra plan")
                 text = summary["instruction"]
                 if method:
-                    role, user = transfers.prompt(current, text, history, slots, method)
+                    require(not updates.done(method, prior), "Continuation after failed motion")
+                    role, user = transfers.prompt(current, text, history, slots, method, prior)
                 elif task in ("junction", "cue"):
                     role, user = junction_trials.prompt(signs, current, text, history, slots)
                 else:
@@ -248,7 +254,7 @@ def inspect(row):
             require(client_plan and op == ("transfer_decision" if method else "route_decision"), "Unknown event")
             raw = generations[-1][0]["generation"]["raw"]
             if method:
-                flow = transfers.flow(raw, turn_tree, slots, method, len(generations)-1)
+                flow = transfers.flow(raw, turn_tree, slots, method, len(generations)-1, prior)
             elif task in ("junction", "cue"):
                 flow = junction_trials.flow(signs, raw, turn_tree, slots, len(generations)-1)
             else:
@@ -257,6 +263,7 @@ def inspect(row):
             recorded = event["result"]
             exchange = Replay(turn_tree, recorded, None, preflight if method else None)
             require(execute(flow, exchange) == recorded and exchange.tree == current, "Plan protocol drift")
+            prior.append(dict(tree=turn_tree, result=recorded))
             planned.append(recorded)
             if task == "cue":
                 history.append(cue.feedback(signs, turn_tree, raw, recorded))
@@ -269,7 +276,8 @@ def inspect(row):
             "Incomplete protocol log")
     if client_plan:
         require(planned == [t["result"] for t in summary["turns"]] and slots >= 0 and
-                (not slots or not current["scene"]["remaining_ms"] or push.repeated(history)), "Plan mismatch")
+                (not slots or not current["scene"]["remaining_ms"] or push.repeated(history)
+                 or updates.done(method, prior)), "Plan mismatch")
         batches = [leg for r in planned for leg in r["legs"]]
         requests = [(leg["source"], leg["check"]) for leg in batches]
     else:
@@ -292,7 +300,7 @@ def load(case, root):
         if e["event"] == "observation":
             data = (path/f'{e["index"]:02}.png').read_bytes()
             require(rgb_digest(data) == e["rgb_sha256"], "PNG differs from recorded observation")
-        elif e["event"] == "generation" and (case in SWITCH or case in ECHO):
+        elif e["event"] == "generation" and CASES[case][0] in ("switch", "echo"):
             require(lamps.sample(data) == e["light_sample"], "Lamp votes differ from PNG")
     return dict(case=case, seed=CASES[case][1], flags=CASES[case][2], operator=checkpoint(),
                 summary=read_json(path/"summary.json"), events=events)
@@ -353,6 +361,7 @@ async def main():
     groups.add_argument("--spelling", action="store_true", help="Compare numbered and copyable program choices")
     groups.add_argument("--compact", action="store_true", help="Use program prefixes and switch forms")
     groups.add_argument("--rules", action="store_true", help="Offer rule selectors with both option orders")
+    groups.add_argument("--updates", action="store_true", help="Deliver messages after release on the shared table")
     p.add_argument("--model", type=Path)
     p.add_argument("--root", type=Path, default=ROOT)
     p.add_argument("--resume", action="store_true")
@@ -361,7 +370,8 @@ async def main():
     for group, examples in (("plans", PLANS), ("guides", GUIDES), ("signs", SIGNS),
                             ("branches", BRANCHES), ("choices", CHOICES), ("lessons", LESSONS),
                             ("delayed", DELAYED), ("patterns", PATTERNS), ("switch", SWITCH),
-                            ("echo", ECHO), ("spelling", SPELLING), ("compact", COMPACT_CHOICES), ("rules", RULES)):
+                            ("echo", ECHO), ("spelling", SPELLING), ("compact", COMPACT_CHOICES), ("rules", RULES),
+                            ("updates", FOLLOWUPS)):
         if getattr(args, group):
             stem, cases = "mcp-"+group, examples
     args.folder = args.folder or Path("runs")/("contact-"+stem)

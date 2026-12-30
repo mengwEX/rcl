@@ -33,6 +33,7 @@ from . import (
     spelling,
     tasks,
     trials,
+    updates,
 )
 
 METHODS = ("separate", "pair", "plan")
@@ -41,8 +42,8 @@ GUARDED = ("column", "preflight", "access")
 REFERENCES = ("linked", "attributes", "aliases")
 LEARNED = lessons.METHODS+lessons.FILTERED+("per_move",)+patterns.METHODS
 PROGRAMS = menus.METHODS+LEARNED+bindings.METHODS+spelling.METHODS+prefixes.METHODS
-REGISTERED = REFERENCES+drafts.METHODS+PROGRAMS
-COLUMNS = GUARDED+PROGRAMS
+REGISTERED = REFERENCES+drafts.METHODS+PROGRAMS+updates.ALL
+COLUMNS = GUARDED+PROGRAMS+updates.ALL
 BASE = """Operate the simulated gripper with RCL. Read the requested order and colors from the instruction.
 Inspect the camera image. The labels beside cubes and pads are their IDs. Keep the same IDs when they move.
 Return just one complete executable line. Do not include prose, quotes or code fences.
@@ -120,7 +121,9 @@ def offers(tree, slots, method):
     return options+waits, n, ms
 
 
-def prompt(tree, text, history, slots, method):
+def prompt(tree, text, history, slots, method, prior=()):
+    if method in updates.ALL:
+        return updates.prompt(tree, text, history, slots, method, prior)
     if method in prefixes.METHODS:
         return prefixes.prompt(tree, text, history, slots, method)
     if method in spelling.METHODS:
@@ -216,7 +219,9 @@ def feedback(raw, result):
     return item
 
 
-def flow(raw, tree, slots, method, index):
+def flow(raw, tree, slots, method, index, prior=()):
+    if method in updates.ALL:
+        return updates.flow(raw, tree, slots, method, index, prior)
     if method in prefixes.METHODS:
         return prefixes.flow(raw, tree, slots, method, index)
     if method in spelling.METHODS:
@@ -247,9 +252,9 @@ def episode(world, render, agent, task, seed, method, color, images=None, *, sha
     observed = registration.observe(render, color) if method in REGISTERED else None
     driver = Driver(log.start, log.step, registration=observed, **profile(method))
     host = Adapter(driver)
-    text = tasks.instruction(task, world.spec)
+    text = (updates if method in updates.ALL else tasks).instruction(task, world.spec)
     history, turns, slots = [], [], trials.LIMIT
-    while slots and not repeated(history):
+    while slots and not repeated(history) and not updates.done(method, turns):
         tree = host.observe()
         if not tree["scene"]["remaining_ms"]:
             break
@@ -259,10 +264,10 @@ def episode(world, render, agent, task, seed, method, color, images=None, *, sha
         rgb = rgb_digest(png)
         if images and not (images/(rgb+".png")).exists():
             (images/(rgb+".png")).write_bytes(png)
-        role, user = prompt(tree, text, history, slots, method)
+        role, user = prompt(tree, text, history, slots, method, turns)
         generation = agent(role, user, png)
         raw = generation["raw"]
-        result = execute(flow(raw, tree, slots, method, len(turns)),
+        result = execute(flow(raw, tree, slots, method, len(turns), turns),
                          lambda name, args: getattr(host, name)(**args))
         require(host.last_fault is None, "Driver failure")
         turns.append(dict(tree=tree, rgb=rgb, generation=generation, result=result, role_sha256=fingerprint(role),
@@ -284,7 +289,7 @@ def audit(row, task, seed, method, color, *, world=None, render=None, frames=Non
     fixture = "shared" if shared else task
     require(row.get("fixture", task) == fixture, "Wrong tabletop fixture")
     spec = tasks.layout(fixture, seed)
-    text = tasks.instruction(task, spec)
+    text = (updates if method in updates.ALL else tasks).instruction(task, spec)
     require((row["task"], row["seed"], row["instruction"], row["guide"], row["color"], row["operator"]) ==
             (task, seed, text, method, color, checkpoint()), "Unexpected transfer trial")
     params = profile(method)
@@ -311,9 +316,10 @@ def audit(row, task, seed, method, color, *, world=None, render=None, frames=Non
     if host:
         require(dict(host.observe(), snapshot=tree["snapshot"]) == tree, "Different reset")
     for i, t in enumerate(row["turns"]):
+        prior = row["turns"][:i]
         require(tree == t["tree"] and slots > 0 and tree["scene"]["remaining_ms"] > 0
-                and not repeated(history), "Missing observation or extra decision")
-        role, user = prompt(tree, text, history, slots, method)
+                and not repeated(history) and not updates.done(method, prior), "Missing observation or extra decision")
+        role, user = prompt(tree, text, history, slots, method, prior)
         if render:
             require(rgb_digest(render(color=color)) == t["rgb"], "Camera mismatch")
         gen = t["generation"]
@@ -322,7 +328,7 @@ def audit(row, task, seed, method, color, *, world=None, render=None, frames=Non
                 0 < gen["output_tokens"] <= row["operator"]["budget"] and gen["input_tokens"] > 0 and
                 0 <= gen["seconds"] < math.inf, "Changed operator input or budget")
         replay = Replay(tree, t["result"], host, preflight)
-        result = execute(flow(gen["raw"], tree, slots, method, i), replay)
+        result = execute(flow(gen["raw"], tree, slots, method, i, prior), replay)
         require(result == t["result"], "Changed plan, preview or status")
         states.append(dict(tree=tree))
         states.extend(dict(tree=leg["after"]) for leg in result["legs"] if "after" in leg)
@@ -330,7 +336,8 @@ def audit(row, task, seed, method, color, *, world=None, render=None, frames=Non
         slots -= max(1, len(result["legs"]))
         tree = replay.tree
     require(tree == row["end"] and slots >= 0 and
-            (not slots or not tree["scene"]["remaining_ms"] or repeated(history)), "Invalid stop")
+            (not slots or not tree["scene"]["remaining_ms"] or repeated(history)
+             or updates.done(method, row["turns"])), "Invalid stop")
     evidence.check_trace(dict(row, turns=states), spec)
     for t in states:
         check_profile(t["tree"], params, robot="tabletop")

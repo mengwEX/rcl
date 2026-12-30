@@ -21,6 +21,34 @@ HAS_FETCH = (ROOT/".venv-fetch/bin/python").exists()
 
 @unittest.skipUnless(READY, "Install the simulator and MCP dependencies")
 class ContactMCPTests(unittest.TestCase):
+    @unittest.skipUnless(HAS_FETCH, "Install the tabletop dependencies")
+    def test_no_follow_up_until_acknowledged_release(self):
+        from integrations.rua.contact import mcp_traces
+
+        async def test():
+            messages = []
+            answers = iter(("tool.resume(stack)", "tool.transfer(@blue,base)", "tool.resume(swap)",
+                            "wait_remaining()"))
+            def reply(role, user, png):
+                messages.append(user)
+                return dict(raw=next(answers), input_tokens=100, output_tokens=10, seconds=.1)
+
+            with tempfile.TemporaryDirectory() as tmp:
+                row = await mcp_traces.operate("update-resume-46080-swap", Path(tmp), reply)
+                _, info = mcp_traces.inspect(row)
+                self.assertEqual((info["ticks"], info["executed"]), (210, 7))
+                self.assertEqual(info["actions"], ["tool.pick(a)", "tool.place(base)", "tool.pick(b)",
+                                                   "tool.place(home_a)", "tool.pick(a)", "tool.place(home_b)",
+                                                   "wait_ms(1560)"])
+                for raw in messages[:2]:
+                    self.assertNotIn("latest_message", json.loads(raw))
+                    self.assertNotIn("exchange", raw)
+                self.assertIn("exchange", json.loads(messages[2])["latest_message"])
+                self.assertEqual(messages[3], "wait_remaining()")
+                self.assertFalse(row["summary"]["turns"][0]["result"]["legs"])
+                await mcp_traces.replay(row)
+        asyncio.run(test())
+
     def test_one_selector_program_binds_four_measured_continuations_over_mcp(self):
         from mcp import Client
 

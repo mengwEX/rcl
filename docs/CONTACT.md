@@ -480,3 +480,24 @@ In the [two-panel task](../integrations/rua/switch/PROTOCOL.md#binding-a-rule-to
 ```bash
 .venv/bin/python -m examples.contact --task echo --panel slot_map --seed 43520 --variant 1 --execute "Press lever for 1000 ms then 400 ms. For press three use the earlier right lamp and for four the new left lamp. Red means 1000 ms and blue means 400 ms. Release and wait until 20000 ms."
 ```
+
+## Ask again after a release
+
+The optional [continuation client](../rcl/resume.py) lets RUA make one delivery before choosing how to finish a program. For example, when the red cube is `a`, the blue cube is `b`, and both stacking and swapping start with `a` on `base`, the operator can send `tool.transfer(@red,base)`. The next turn can offer all three choices below.
+
+| New decision | Remaining motion in this example |
+| --- | --- |
+| `tool.resume(stack)` | `tool.transfer(b,top_a)` |
+| `tool.resume(swap)` | `tool.transfer(b,home_a,a,home_b)` |
+| `wait_remaining()` | Hold the current state to the end of this finite simulation |
+
+The names belong to the client's local, inspectable program library. They add no language understanding to the driver. A robot needs [measured handling](#pick-and-place) and ordinary checks, execution and observations. The example sends only the first message to RUA until the first transfer completes. Without `--execute` it previews the first stage and stops.
+
+```bash
+.venv/bin/python -m examples.contact --task table-shared --seed 46080 --transfer resume --execute "Move the blue cube to the white base. Release it and retreat." --after-release "Now stack the other cube on top. Finish open and clear until time expires."
+```
+
+- Keep the initial `shortcuts.offer`, library and observation. `resume.starts(menu)` lists unique first transfers. Let the operator choose exactly one. Use `references.dispatch` with a unique request ID for the first transfer. Save the result including its literal `bound` source and both receipts.
+- After release, call `resume.offer(tree, slots, start=initial, menu=menu, library=library, result=first, previous=first_id)`. Deduct all consumed slots, including rejected attempts. The client checks the original program bindings, pickup and release, clock, tool, object identities, fixed landmarks and current snapshot. The original home points keep their IDs. A point anchored above a moving cube follows the observed cube. Inspect each option's `call`, `program` and remaining `bound` motion.
+- A name alone must identify one remaining program after that first move. Otherwise copy all the arguments shown. Only literal suffixes are accepted in the explicit `literal=True` mode. Use `resume.dispatch` with the same context and a new ID. It repeats the checks before dispatch. A completed prefix stays in effect even if the next command fails. Clear the context on reset, interruption or an unrelated change of state.
+- This client operates at a measured pause. It cannot stop a movement already in progress. A late user instruction and a hardware stop have different timing and reliability requirements. See [the paired protocol](../integrations/rua/tabletop/PROTOCOL.md#a-second-instruction-after-the-first-delivery).
