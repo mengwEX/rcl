@@ -1,0 +1,164 @@
+{
+  "active": {
+    "h1": {
+      "pose": [
+        0.0375,
+        1.57,
+        0.0,
+        0.69,
+        0.265,
+        1.135
+      ],
+      "lead": null
+    },
+    "h1hand": {
+      "pose": [
+        0.025,
+        1.57,
+        0.78,
+        0.5,
+        0.315,
+        1.11
+      ],
+      "lead": null
+    }
+  },
+  "records": "e5800db32db9fb8a7910948f240f0f014ce6a2825a035a86cf5a65e462b4a7c8",
+  "scores": {
+    "listed": {
+      "n": 64,
+      "resets": 16,
+      "complete_sets": 0,
+      "clean_prefix_sets": 8,
+      "four_replies": 0,
+      "changed_first": 0,
+      "old_duration": 32,
+      "new_duration": 35,
+      "unstable": 0,
+      "strict": 9,
+      "first": 32,
+      "second": 18,
+      "in_window": 64,
+      "timing": 9,
+      "complete": 64,
+      "calls": 192,
+      "valid": 192,
+      "errors": {},
+      "input_tokens": 85824,
+      "output_tokens": 2379
+    },
+    "signature": {
+      "n": 64,
+      "resets": 16,
+      "complete_sets": 0,
+      "clean_prefix_sets": 12,
+      "four_replies": 0,
+      "changed_first": 46,
+      "old_duration": 26,
+      "new_duration": 25,
+      "unstable": 0,
+      "strict": 13,
+      "first": 50,
+      "second": 13,
+      "in_window": 50,
+      "timing": 13,
+      "complete": 50,
+      "calls": 178,
+      "valid": 150,
+      "errors": {
+        "UNIT": 28
+      },
+      "input_tokens": 79258,
+      "output_tokens": 2320
+    },
+    "slots_current": {
+      "n": 64,
+      "resets": 16,
+      "complete_sets": 0,
+      "clean_prefix_sets": 16,
+      "four_replies": 0,
+      "changed_first": 64,
+      "old_duration": 32,
+      "new_duration": 32,
+      "unstable": 0,
+      "strict": 16,
+      "first": 64,
+      "second": 16,
+      "in_window": 64,
+      "timing": 16,
+      "complete": 64,
+      "calls": 192,
+      "valid": 192,
+      "errors": {},
+      "input_tokens": 83904,
+      "output_tokens": 1920
+    },
+    "slots_memory": {
+      "n": 64,
+      "resets": 16,
+      "complete_sets": 0,
+      "clean_prefix_sets": 16,
+      "four_replies": 0,
+      "changed_first": 64,
+      "old_duration": 32,
+      "new_duration": 32,
+      "unstable": 0,
+      "strict": 16,
+      "first": 64,
+      "second": 16,
+      "in_window": 64,
+      "timing": 16,
+      "complete": 64,
+      "calls": 192,
+      "valid": 192,
+      "errors": {},
+      "input_tokens": 85376,
+      "output_tokens": 1920
+    }
+  },
+  "selected": "slots_memory",
+  "test": [
+    45120,
+    45121,
+    45122,
+    45123,
+    45124,
+    45125,
+    45126,
+    45127,
+    45128,
+    45129,
+    45130,
+    45131,
+    45132,
+    45133,
+    45134,
+    45135
+  ],
+  "arms": {
+    "listed": [
+      "listed",
+      "live"
+    ],
+    "signature": [
+      "signature",
+      "live"
+    ],
+    "slots_current": [
+      "slots_current",
+      "live"
+    ],
+    "slots_memory": [
+      "slots_memory",
+      "live"
+    ],
+    "hide_past": [
+      "slots_memory",
+      "hide_past"
+    ],
+    "hide_present": [
+      "slots_memory",
+      "hide_present"
+    ]
+  }
+}
