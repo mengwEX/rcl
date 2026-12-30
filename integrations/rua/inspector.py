@@ -9,23 +9,24 @@ from .contact.calibration import strict as push_pass
 from .navigation.calibration import strict as maze_pass
 from .report import HERE, read, require
 
-STUDIES = ("push", "hands", "maze", "route", "hold", "finish", "fetch", "interaction", "table")
+TABLETOP = ("table", "workbench", "transfer", "script")
+STUDIES = ("push", "hands", "layout", "maze", "route", "hold", "finish", "fetch", "interaction", "refined", *TABLETOP)
 DEFAULT = HERE/"inspector.html"
 
 
 def result(study, row):
     o = row["outcome"]
-    if study in ("push", "hands"):
+    if study in ("push", "hands", "layout"):
         return [int(not o["started_in_goal"]), int(push_pass(o)), o["hand_contact_ticks"],
                 round(o["best_m"]*1000), int(o["dropped"]), o.get("left_contact_ticks"),
                 o.get("right_contact_ticks")]
     if study in ("maze", "route", "hold", "finish"):
         return [1, int(maze_pass(o)), max(0, o["reached"]-1), o["ticks"], o["wall_ticks"],
                 o["held_ticks"]*20, round(o["episode_return"], 2), int(o["terminated"])]
-    if study == "table":
+    if study in TABLETOP:
         return [1, int(o["strict"]), o["stages"], o["required"], o["stable"], int(o["clear"]),
                 int(o["dropped"]), o["lifts"]]
-    if study in ("fetch", "interaction"):
+    if study in ("fetch", "interaction", "refined"):
         return [int(o["initial_m"] >= .05), int(o["strict"]), round(o["final_m"]*1000), int(o["touched"]),
                 int(o["lifted"]), int(o["held"]), int(o["released"]), int(o["dropped"]), int(o["success"])]
     raise ValueError(study)
@@ -51,7 +52,7 @@ def dataset(studies=STUDIES, root=HERE):
         return ids.setdefault(value, len(ids))
 
     for study in studies:
-        prefix = root/("tabletop" if study == "table" else "contact")
+        prefix = root/("tabletop" if study in TABLETOP else "contact")
         source = prefix/(study+".jsonl.gz")
         by_key = {}
         for entry in read(source):

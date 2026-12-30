@@ -102,6 +102,10 @@ const methods={
  learned:["Selected guide","开发集筛选的提示"],calibrated:["Calibrated sweep","分机型标定的推扫"],
  single:["Left only","仅左手"],follow:["Idle hand follows pelvis","空闲手随骨盆移动"],
  parked:["Idle hand parked","空闲手固定待机"],reverse:["Reversed hand choices","互换左右手选项顺序"],
+ lines:["Literal calls","逐行调用"],lines_reverse:["Literal calls reversed","逐行调用反序"],
+ paths:["Approach distances","接近距离"],paths_reverse:["Distances reversed","接近距离反序"],
+ shortlist:["Short menu","精简菜单"],separate:["Pick then place","分步抓放"],pair:["One transfer","单次搬运"],plan:["Transfer plan","连续搬运计划"],
+ stages:["Pick/place script","分步抓放脚本"],moves:["Transfer script","搬运脚本"],
  axis:["Body-frame displacement","机身坐标系位移"],hand:["Reach by hand","手部伸向路标"],
  travel:["Base travel","机身行走"],gray:["Neutral colors","去色对照"],step:["One destination","单段行走"],
  route:["Named route","多段路线"],exact:["Single-line reminder","单行提醒"],
@@ -115,17 +119,22 @@ const titles={
  push:["Push · Sweep","推箱 · 推扫"], hands:["Push · Hand choice","推箱 · 选手"],
  maze:["Maze · Base travel","迷宫 · 机身行走"],route:["Maze · Route","迷宫 · 路线"],hold:["Maze · Arrival","迷宫 · 到达保持"],
  finish:["Maze · Active guide","迷宫 · 更新指引"],fetch:["Fetch · Contact","Fetch · 接触"],interaction:["Fetch · Paired language","Fetch · 双语配对"],
- table:["Tabletop · Two cubes","桌面 · 双物体"]
+ layout:["Push · Order sensitivity","推箱 · 选项顺序"],refined:["Fetch · Review","Fetch · 复盘"],
+ table:["Tabletop · Two cubes","桌面 · 双物体"],workbench:["Tabletop · Review","桌面 · 复盘"],
+ transfer:["Tabletop · Transfer","桌面 · 搬运计划"],script:["Tabletop · Scripts","桌面 · 多行脚本"]
 };
 const contexts={h1:"H1",h1hand:"H1Hand",pick:["Pick and Place","抓取放置"],push:["Push","推送"],
  slide:["Slide","滑动"],match:["Match colors","同色配对"],stack:["Stack","堆叠"],swap:["Swap","换位"]};
 const defaults={push:["typed","nominal"],hands:["follow","parked"],maze:["hand","travel"],route:["step","route"],
- hold:["exact","hold"],finish:["terminal","refresh"],fetch:["timed","contact"],interaction:["quote","menu"],table:["base","menu"]};
+ hold:["exact","hold"],finish:["terminal","refresh"],fetch:["timed","contact"],interaction:["quote","menu"],table:["base","menu"],
+ layout:["parked","reverse"],refined:["menu","reviewed"],workbench:["menu","shortlist"],transfer:["separate","plan"],
+ script:["separate","moves"]};
+const isTable=k=>["table","workbench","transfer","script"].includes(k);
 const kindNames={gain:["Gained","新增成功"],loss:["Lost","退步"],both:["Both passed","均成功"],none:["Both failed","均失败"],excluded:["Already at goal","起点达标"]};
 const signs={gain:"+",loss:"−",both:"✓",none:"·",excluded:"×"};
 const status={rejected:["Rejected","预检拒绝"],succeeded:["Executed","执行成功"],failed:["Motion stopped","动作失败"],interrupted:["Interrupted","执行中断"]};
 const key=x=>Array.isArray(x)?tr(...x):x;
-const label=k=>key(methods[k]||k);
+const label=k=>k==="lines"&&group()?.study==="script"?tr("Accept scripts","允许脚本"):key(methods[k]||k);
 const make=(tag,content,cls)=>{const e=document.createElement(tag);e.textContent=content;if(cls)e.className=cls;return e};
 const context=g=>[key(titles[g.study]),key(contexts[g.context]||g.context),g.language.toUpperCase()].filter(Boolean).join("  /  ");
 const group=()=>groups[Number($("context").value)];
@@ -158,11 +167,11 @@ function score(id,rows){
  return pct;
 }
 function criteria(study){
- if(["push","hands"].includes(study))return tr("Strict pass requires an upstream pass, measured contact and no drop. Starts within 50 mm are excluded. Contact in the two-hand study can come from either side.",
+ if(["push","hands","layout"].includes(study))return tr("Strict pass requires an upstream pass, measured contact and no drop. Starts within 50 mm are excluded. Contact in the two-hand study can come from either side.",
   "严格成功要求环境通过、测得接触且箱子未掉落。起点距离目标不足 50 毫米的回合不计入分母。双手实验的接触可来自任一侧。");
  if(["maze","route","hold","finish"].includes(study))return tr("One fixed maze. Visit the markers in order, complete 1,000 ticks, earn at least 1,200 return, avoid walls and falls, and remain within 400 mm of the finish for the last second.",
   "同一张迷宫地图。依次经过路标，完成 1,000 步，回报至少 1,200，未碰墙或跌倒，最后一秒保持在终点 400 毫米内。");
- if(study==="table")return tr("Custom MuJoCo tasks. Lift and release in order, with both cubes stable and the open gripper clear for the final 400 ms. A drop disqualifies the run.",
+ if(isTable(study))return tr("Custom MuJoCo tasks. Lift and release in order, with both cubes stable and the open gripper clear for the final 400 ms. A drop disqualifies the run.",
   "自建 MuJoCo 任务。按顺序夹起和放下，最后 400 毫秒两块稳定、夹爪张开并退离，全程无掉落。");
  return tr("Stock Fetch. Require final success, movement, contact and no drop. Pick also requires lifting and either holding aloft or releasing on the table. Exclude starts within 50 mm.",
   "原版 Fetch。要求最终达标、发生动作和接触、未掉落。抓取还须抬升，并按目标高度保持夹持或在桌面松开。起点距离目标不足 50 毫米的回合不计入分母。");
@@ -198,19 +207,19 @@ function compare(){
   $("legend").append(item);
  }
  $("criteria").textContent=criteria(g.study);
- $("source").textContent="results/rua/"+(g.study==="table"?"tabletop/":"contact/")+g.study+".jsonl.gz";
+ $("source").textContent="results/rua/"+(isTable(g.study)?"tabletop/":"contact/")+g.study+".jsonl.gz";
  select(ids.includes(focusSeed)?focusSeed:(preferred.gain||preferred.loss||preferred.both||ids[0]));
 }
 function facts(study,o){
  const yn=x=>x?tr("Yes","是"):tr("No","否");
- if(["push","hands"].includes(study)){
+ if(["push","hands","layout"].includes(study)){
   const data=[[tr("Contact ticks","接触步数"),o[2]],[tr("Closest","最近距离"),o[3]+" mm"],[tr("Drop","掉落"),yn(o[4])]];
   if(o[5]!=null)data.push([tr("Left / right ticks","左 / 右接触步数"),o[5]+" / "+o[6]]);
   return data;
  }
  if(["maze","route","hold","finish"].includes(study))return [[tr("Markers","路标"),o[2]+" / 3"],[tr("Ticks","步数"),o[3]],
   [tr("Wall ticks","碰墙步数"),o[4]],[tr("At finish","终点保持"),o[5]+" ms"],[tr("Return","回报"),o[6]],[tr("Fall","跌倒"),yn(o[7])]];
- if(study==="table")return [[tr("Stages","步骤"),o[2]+" / "+o[3]],[tr("Stable","稳定物块"),o[4]+" / 2"],
+ if(isTable(study))return [[tr("Stages","步骤"),o[2]+" / "+o[3]],[tr("Stable","稳定物块"),o[4]+" / 2"],
   [tr("Clear","夹爪退离"),yn(o[5])],[tr("Drop","掉落"),yn(o[6])],[tr("Lift order","抬升顺序"),o[7].join(" → ")||"—"]];
  const data=[[tr("Final error","终点误差"),o[2]+" mm"],[tr("Touched","接触"),yn(o[3])],
   [tr("Drop","掉落"),yn(o[7])],[tr("Environment success","环境达标"),yn(o[8])]];
