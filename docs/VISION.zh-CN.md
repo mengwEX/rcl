@@ -53,7 +53,13 @@ left.hand.index.curl_pct(70)
 
 [仿真视频](../media/vision.mp4) · [两轮模型输出](../results/manual/vision/targeting.jsonl) · [初始相机](../results/manual/vision/targeting/before.png) · [第二次观测](../results/manual/vision/targeting/between.png) · [结束画面](../results/manual/vision/targeting/after.png)
 
-本地 Reach 完整回合中，左手在 1,000 个控制周期里有 935 个处于目标 5 厘米内。得分 18,555.67，通过门槛为 12,000。这一条是开发案例，无法估算成功率。另有[独立验证方案](../integrations/rua/PROTOCOL.md#named-points-and-timing-in-the-live-humanoid-client)。
+本地 Reach 完整回合中，左手在 1,000 个控制周期里有 935 个处于目标 5 厘米内。得分 18,555.67，通过门槛为 12,000。[独立验证](../integrations/rua/PROTOCOL.md#named-points-and-timing-in-the-live-humanoid-client)排除了这个开发案例。
+
+### 两个示例能否推广
+
+在 [96 条新指令](../results/rua/targeting.csv)上，预检通过从 18 条升到 71 条，计划符合意图从 5 条升到 58 条，运动达标从 1 条升到 46 条。16 条跟踪指令的计划匹配从 0 提升到 16。只下发与独立参考完全一致的程序。58 条匹配程序中，11 条超出运动容差，1 条因回合提前结束而中断。这里在 Reach 和 Push 初始观测上测试单批动作，没有要求把箱子推到目标或完成整个回合。
+
+`--guide targeting` 保留为可选项。虽然新增 57 条正确计划，但[回退 4 条](../results/rua/targeting.json)，其中 3 条要求偏移，未通过[提前固定的采纳条件](https://github.com/mengwEX/rcl/commit/df725b8)。每次多用 84 个输入 token，总输出从 5,458 降到 2,212 个 token。可查看 [192 次模型原文](../results/rua/targeting.jsonl.gz)或用 `python3 -m integrations.rua.targeting audit` 复核。装好仿真环境后，`.venv/bin/python -m integrations.rua.targeting replay` 还会核对运动回执。
 
 ## MCP 接口约定
 

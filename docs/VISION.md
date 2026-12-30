@@ -53,7 +53,13 @@ The optional `targeting` guide shows two examples with fictional points and expl
 
 [Watch the simulation](../media/vision.mp4) · [Both model turns](../results/manual/vision/targeting.jsonl) · [Initial camera](../results/manual/vision/targeting/before.png) · [Second observation](../results/manual/vision/targeting/between.png) · [Final camera](../results/manual/vision/targeting/after.png)
 
-In the complete local Reach episode the left hand stayed within 5 cm for 935 of 1,000 control ticks. Return was 18,555.67 against a 12,000 pass threshold. A single case used for development cannot estimate a success rate. See the [independent confirmation protocol](../integrations/rua/PROTOCOL.md#named-points-and-timing-in-the-live-humanoid-client).
+In the complete local Reach episode the left hand stayed within 5 cm for 935 of 1,000 control ticks. Return was 18,555.67 against a 12,000 pass threshold. We excluded this development case from the [independent confirmation protocol](../integrations/rua/PROTOCOL.md#named-points-and-timing-in-the-live-humanoid-client).
+
+### Did the two examples generalize?
+
+On [96 fresh instructions](../results/rua/targeting.csv), preflight acceptance rose from 18 to 71, matching plans from 5 to 58, and completed motions from 1 to 46. For the 16 tracking requests all 16 new plans matched, up from zero. Only exact plans were executed. Of the 58 matched programs, 11 missed a motion tolerance and one episode ended early. These are single batches on Reach and Push observations, without a requirement to push the box or finish the episode.
+
+We kept `--guide targeting` optional. It gained 57 plans and [lost four](../results/rua/targeting.json), violating the [preregistered rule](https://github.com/mengwEX/rcl/commit/df725b8). Three losses involved a requested offset. Each call used 84 more input tokens, with total output falling from 5,458 to 2,212 tokens. Inspect the [192 model responses](../results/rua/targeting.jsonl.gz) or run `python3 -m integrations.rua.targeting audit`. After simulator setup, `.venv/bin/python -m integrations.rua.targeting replay` also checks motion receipts.
 
 ## MCP contract
 
