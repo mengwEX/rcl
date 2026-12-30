@@ -1,12 +1,13 @@
 """The feedback cycle can alter guidance only on a complete development split."""
 
+import json
 import tempfile
 import unittest
 from collections import Counter
 from copy import deepcopy
 from pathlib import Path
 
-from integrations.rua import rsi, rsi_confirm
+from integrations.rua import repair, rsi, rsi_confirm
 from rcl import MockRobot, compile_rcl
 from rcl.compact import expand
 
@@ -98,6 +99,21 @@ class ImprovementTests(unittest.TestCase):
         self.assertTrue(proposal["accept"])
         self.assertEqual(proposal["lost"], [])
         self.assertEqual(proposal["stats"]["outcomes"], {"pass": 117, "reject.SYNTAX": 3})
+
+    def test_repair_prompt_never_contains_a_reference(self):
+        for seed in repair.SEEDS[::2]:
+            a, b = repair.case(seed), repair.case(seed+1)
+            self.assertEqual(a["draft"], b["draft"])
+            self.assertNotEqual(a["instruction"], b["instruction"])
+            self.assertEqual(a["reference"], a["flat"])
+            self.assertNotEqual(b["reference"], b["flat"])
+            view = dict(b, signatures=["body.stand()"], plain={"status": "rejected"},
+                        diagnostic={"status": "rejected", "diagnostic": {"rule": "PARALLEL_WIDTH"}})
+            first, second = [json.loads(repair.messages(view, k)[1]["content"][0]["text"])
+                             for k in repair.CARDS]
+            self.assertEqual(set(first), {"instruction", "draft", "signatures", "check"})
+            self.assertEqual(second["check"].pop("diagnostic"), {"rule": "PARALLEL_WIDTH"})
+            self.assertEqual(first, second)
 
     def test_confirmation_design(self):
         seeds, task = rsi_confirm.SEEDS, rsi_confirm.task

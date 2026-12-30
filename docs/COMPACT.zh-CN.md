@@ -75,6 +75,10 @@ name      = [a-z][a-z0-9_]* ;
 
 Python `Session` 方法省略 `rcl_` 前缀，可选参数用关键字传入。JSON Lines 使用 `method` 与同名字段。未知语法版本返回 `SYNTAX_VERSION`，参数个数错误返回 `ARITY`，数值格式或单位错误返回 `UNIT`。其他能力错误沿用 Core。不会切换到另一个解析器猜测含义。
 
+### 预检拒绝时的说明
+
+`preview=true` 在预检拒绝时可以额外返回 `diagnostic` 字段，保留原来的 `error`。`parallel` 只有一个成员时，整批仍以 `SYNTAX` 拒绝。参考实现返回 `rule="PARALLEL_WIDTH"`、`actual=1`、`minimum=2`、`maximum=4` 和提示文字。需要回看指令，判断应该单独写一个动作，还是补上漏掉的同步动作。禁止自动去掉分组或执行部分程序。改完后重新预检整批。普通预检、程序比对和运行回执的错误信息保持不变。行列从 1 开始编号，CR、LF、CRLF 均计一次换行。
+
 ## 设备只需适配一次
 
 宿主可以用 [`expand(source, tree)`](../rcl/compact.py) 获取经过类型检查的标准源码。离线展开只校验公开能力树。在线宿主还须核对快照有效性、调用驱动预检，并在下发时重查。使用 [`Adapter`](../rcl/adapter.py) 的设备直接继承这些行为。实时控制器按本机时钟运行。

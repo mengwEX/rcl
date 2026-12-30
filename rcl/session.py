@@ -55,7 +55,10 @@ class Session:
                 reply["preview"] = schedule(program)
             return reply
         except RCLError as exc:
-            return dict(status="rejected", error=exc.detail)
+            rejected = dict(status="rejected", error=exc.detail)
+            if preview is True and exc.diagnostic is not None:
+                rejected["diagnostic"] = exc.diagnostic
+            return rejected
 
     def compare(self, snapshot, source, reference, *, syntax="rcl", reference_syntax=None):
         """Preflight two programs against one snapshot without authorizing motion."""

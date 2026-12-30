@@ -32,9 +32,10 @@ QUANTITY = re.compile(r"(-?[0-9]{1,6}(?:\.[0-9]{1,6})?)([a-z]+|%)")
 class RCLError(ValueError):
     """Structured diagnostic shared by the parser, checker and mock runtime."""
 
-    def __init__(self, code, message, **where):
+    def __init__(self, code, message, *, diagnostic=None, **where):
         super().__init__(message)
         self.detail = {"code": code, "message": message, **where}
+        self.diagnostic = diagnostic
 
 
 def budget(steps):
@@ -62,10 +63,20 @@ class _Parser:
         self.offset = 0
         self.advance()
 
-    def fail(self, message, code="SYNTAX") -> NoReturn:
-        line = self.source.count("\n", 0, self.start) + 1
-        col = self.start - self.source.rfind("\n", 0, self.start)
-        raise RCLError(code, message, line=line, column=col)
+    def fail(self, message, code="SYNTAX", *, diagnostic=None) -> NoReturn:
+        prefix = self.source[:self.start].replace("\r\n", "\n").replace("\r", "\n")
+        line = prefix.count("\n") + 1
+        col = len(prefix) - prefix.rfind("\n")
+        raise RCLError(code, message, line=line, column=col, diagnostic=diagnostic)
+
+    def parallel_separator(self):
+        """Keep the original error. A preview may explain the two possible intentions."""
+        if self.token == ")":
+            self.fail("Expected ',', got ')'", diagnostic=dict(
+                rule="PARALLEL_WIDTH", actual=1, minimum=2, maximum=MAX_WIDTH,
+                message="For one requested action, write the call directly. For simultaneous actions, "
+                        "put every requested independent call in the same parallel group. Check the instruction."))
+        self.take(",")
 
     def advance(self):
         while True:
@@ -231,7 +242,7 @@ class _Parser:
         self.take("parallel")
         self.take("(")
         actions = [self.action()]
-        self.take(",")
+        self.parallel_separator()
         actions.append(self.action())
         while self.token == ",":
             self.take(",")

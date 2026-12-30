@@ -163,7 +163,7 @@ class _Compact(_Parser):
         self.take("parallel")
         self.take("(")
         members = [self.command()]
-        self.take(",")
+        self.parallel_separator()
         members.append(self.command())
         while self.token == ",":
             if len(members) == MAX_WIDTH:

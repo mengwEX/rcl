@@ -75,6 +75,10 @@ When timing is omitted, let `q` be the tick in ms (1 for a legacy tree without a
 
 The Python `Session` methods drop the `rcl_` prefix and take optional arguments by keyword. The JSON Lines service uses `method` and the same field names. Errors include `SYNTAX_VERSION` for an unknown dialect, `ARITY` for missing or extra arguments, `UNIT` for an incorrectly typed number and Core capability errors. There is no fallback parser.
 
+### Rejected previews
+
+On rejection `preview=true` may add `diagnostic` alongside the original `error`. A singleton `parallel` group still fails the entire batch with `SYNTAX`. The reference host reports `rule="PARALLEL_WIDTH"`, `actual=1`, `minimum=2`, `maximum=4` and a message. Read the instruction to determine whether to write a single call directly or restore an omitted simultaneous action. Never guess, remove a wrapper automatically, or dispatch a partial batch. Recheck the whole revised program. Plain checks, comparisons and run receipts keep the original error. Source locations use one-based lines and columns. CR, LF and CRLF each count as one line ending.
+
 ## Implement once
 
 Hosts can use [`expand(source, tree)`](../rcl/compact.py) to produce type-checked canonical source. An offline expansion only checks the public tree. A live host must also check freshness, call the driver's preflight and recheck at dispatch. Backends implementing [`Adapter`](../rcl/adapter.py) already inherit this behavior. Keep controllers independent of the model's token rate.

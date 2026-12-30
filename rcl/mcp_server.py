@@ -24,7 +24,7 @@ def server_for(robot, *, name="RCL", instructions=None):
 
     @server.tool()
     def rcl_check(snapshot: str, source: str, syntax: str = "rcl", preview: bool = False) -> dict[str, Any]:
-        """Check rcl or compact/0.4. Set preview=true to review parts, units, effects and timing."""
+        """Check rcl or compact/0.4. preview=true adds planned effects or an available rejection diagnostic."""
         with lock:
             return robot.check(snapshot, source, syntax=syntax, preview=preview)
 

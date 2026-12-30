@@ -46,6 +46,32 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(b["closed_pct"], 20)
         self.assertEqual(groups[1]["actions"][0]["degrees"], -10)
 
+    def test_singleton_rejection_explains_both_intents_without_rewriting(self):
+        for sep in ("\n", "\r\n", "\r"):
+            for syntax, prefix, call in (("rcl", 'rcl("arm/0.2").', "tool.reach(goal,800ms)"),
+                                         (COMPACT, "", "tool.reach(goal)")):
+                tail = f"parallel({call})"
+                source = prefix+"// comment"+sep+tail
+                plain = self.session.check(self.token, source, syntax=syntax)
+                check = self.session.check(self.token, source, syntax=syntax, preview=True)
+                self.assertEqual(plain, dict(status="rejected",
+                                 error=dict(code="SYNTAX", line=2, column=len(tail), message="Expected ',', got ')'")))
+                self.assertEqual(check["error"], plain["error"])
+                self.assertNotIn("preview", check)
+                self.assertNotIn("canonical", check)
+                self.assertEqual(check["diagnostic"]["rule"], "PARALLEL_WIDTH")
+                self.assertEqual(check["diagnostic"]["actual"], 1)
+                result = self.session.run(f"bad-{len(sep)}-{len(syntax)}-{ord(sep[0])}",
+                                          self.token, source, syntax=syntax)
+                self.assertEqual(result["status"], "rejected")
+                self.assertEqual(result["elapsed_ms"], 0)
+                self.assertNotIn("diagnostic", result)
+                self.assertEqual(self.session.observe(), self.before)
+        for other in ("parallel()", "parallel(tool.reach(goal),)", "tool.reach_mm(20)"):
+            rejected = self.session.check(self.token, other, syntax=COMPACT, preview=True)
+            self.assertEqual(rejected["status"], "rejected")
+            self.assertNotIn("diagnostic", rejected)
+
     def test_compare_expansions_and_time(self):
         def compare(other, **kw):
             return self.session.compare(self.token, CALLS, other, syntax=COMPACT, **kw)
