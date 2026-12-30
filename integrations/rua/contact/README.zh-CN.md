@@ -60,3 +60,12 @@ bash scripts/setup-rua.sh --model
 ```
 
 模型文件、显卡、渲染器和算子实现都可能影响新生成的文本或像素。重复验证时请使用存档回复。[推理进程](inference.py)会校验权重和分词器文件。实验不更新模型权重，操作者也不能通过协议读取评分。
+
+## 通过 MCP 尝试组合任务
+
+[跨屏记忆任务](../switch/PROTOCOL.md#pressing-while-remembering)先要求在首屏亮起时按两个固定时长，再根据两个时刻的灯色分别按压。保持指令不变，可把 `--variant` 从 0 换到 3。[共用桌面](../tabletop/PROTOCOL.md#copyable-calls-and-learned-target-preferences)支持初始观测完全相同的三种任务。`semantic` 指引使用开发阶段的成功程序，等待仍由操作者另行决定。以下两条命令会运行仿真，去掉 `--execute` 可只预检第一次决策。
+
+```bash
+.venv/bin/python -m examples.contact --task echo --seed 43520 --variant 3 --panel copy_channels --execute "记住第一屏的灯色。先按 lever 两次，固定为 400 毫秒、1000 毫秒。6000 毫秒后换屏。第三次用第一屏的右灯，第四次用第二屏的左灯。后两次红灯按 1000 毫秒，蓝灯按 400 毫秒。最后松开，等到 20000 毫秒。"
+.venv/bin/python -m examples.contact --task table-shared --seed 41600 --transfer semantic --execute "Exchange the two cubes. home_a and home_b mark the starting points of a and b. Set down and release the first cube on the white base pad before moving the other. Start with the red cube. Lift each load in the gripper. Finish fully open, over 65 mm away from both cube centers for 400 ms."
+```

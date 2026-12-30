@@ -60,3 +60,12 @@ bash scripts/setup-rua.sh --model
 ```
 
 The installed model, GPU, renderer and kernels can change new generations or rendered pixels. Use the archived replies for repeatable checks. The [pinned worker](inference.py) verifies weight and tokenizer files. There is no training step and no access to task scoring through the operator protocol.
+
+## Try combined tasks over MCP
+
+The [echo fixture](../switch/PROTOCOL.md#pressing-while-remembering) asks for two fixed holds while the first lights are visible, followed by two holds that depend on measurements at different times. Vary `--variant` from 0 to 3 without changing the instruction. The [shared table](../tabletop/PROTOCOL.md#copyable-calls-and-learned-target-preferences) can be used for three tasks with identical initial observations. The `semantic` guide uses successful development programs and a separate wait decision. Both commands below run the simulation. Remove `--execute` to preview the first decision.
+
+```bash
+.venv/bin/python -m examples.contact --task echo --seed 43520 --variant 3 --panel copy_channels --execute "记住第一屏的灯色。先按 lever 两次，固定为 400 毫秒、1000 毫秒。6000 毫秒后换屏。第三次用第一屏的右灯，第四次用第二屏的左灯。后两次红灯按 1000 毫秒，蓝灯按 400 毫秒。最后松开，等到 20000 毫秒。"
+.venv/bin/python -m examples.contact --task table-shared --seed 41600 --transfer semantic --execute "Exchange the two cubes. home_a and home_b mark the starting points of a and b. Set down and release the first cube on the white base pad before moving the other. Start with the red cube. Lift each load in the gripper. Finish fully open, over 65 mm away from both cube centers for 400 ms."
+```

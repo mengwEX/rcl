@@ -3,6 +3,7 @@
 import asyncio
 import hashlib
 import importlib.util
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -20,6 +21,40 @@ HAS_FETCH = (ROOT/".venv-fetch/bin/python").exists()
 
 @unittest.skipUnless(READY, "Install the simulator and MCP dependencies")
 class ContactMCPTests(unittest.TestCase):
+    def test_sensor_history_during_two_lever_batches(self):
+        from mcp import Client
+
+        from examples.contact import operate, parameters
+        from integrations.rua.switch import echo
+        seed, variant = 43264, 3
+        observed = []
+        def fixed(role, user, png):
+            if user == "wait_remaining()":
+                return dict(raw=user)
+            fields = json.loads(user)
+            observed.append(fields)
+            self.assertNotIn("branch", fields)
+            self.assertNotIn("seed", fields)
+            return dict(raw=fields["available_calls"][1])
+
+        async def test():
+            with tempfile.TemporaryDirectory() as tmp:
+                with self.assertRaises(ValueError):
+                    parameters("cue", "h1hand", seed, tmp, variant=3)
+                server = parameters("echo", "h1hand", seed, tmp, variant=variant)
+                async with Client(server) as client:
+                    out = await operate(client, fixed, "echo", echo.instruction(seed),
+                                        execute=True, panel="copy_channels")
+                self.assertEqual(out["final_scene"]["tick"], 1000)
+                first, second = observed
+                self.assertEqual(first["available_calls"], second["available_calls"])
+                old = second["past_panels"][0]
+                self.assertEqual(old["age_ms"], 6800)
+                self.assertEqual([old[k] for k in echo.SIDES], first["lights_left_to_right"])
+                self.assertEqual([second["current_panel"][k] for k in echo.SIDES],
+                                 list(echo.lights(seed, variant, 340, "live")))
+        asyncio.run(test())
+
     def test_two_panel_lever_over_mcp(self):
         from mcp import Client
 

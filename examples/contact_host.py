@@ -64,19 +64,22 @@ def junction(robot, seed, variant, *, heading=False, cue=False):
         )).run(transport="stdio")
 
 
-def switch(robot, seed, variant):
-    from integrations.rua.switch import panel, trials
+def switch(robot, seed, variant, *, history=False):
+    from integrations.rua.switch import echo, panel, trials
     from integrations.rua.switch.camera import camera
     from integrations.rua.switch.study import settings
     from rcl.sim.backend import door_environment
 
+    task = echo if history else panel
+    if variant not in task.CHOICES:
+        raise ValueError("Unexpected panel continuation")
     with door_environment(robot) as env:
         station = trials.setup(env, robot, settings(ROOT), seed, "remaining")
         host = Adapter(station)
 
         def image():
             with camera(env.unwrapped) as render:
-                return render(panel.lights(seed, variant, station.ticks, "live"))
+                return render(task.lights(seed, variant, station.ticks, "live"))
         server_for(host, name="RCL Spring Lever", camera=image, instructions=(
             "Read rcl://camera/{snapshot} for the current two lights. Inspect the switch and clock. "
             "Use rcl_check and rcl_run on the same snapshot. Press and release with left.hand.press_ms. "
@@ -133,14 +136,14 @@ def tabletop(task, seed, menu=False, references=False, pickup_column=False):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("task", choices=("maze", "junction", "cue", "switch", "fetch-pick", "fetch-push", "fetch-slide",
+    p.add_argument("task", choices=("maze", "junction", "cue", "switch", "echo", "fetch-pick", "fetch-push", "fetch-slide",
                                     "table-match", "table-stack", "table-swap", "table-shared"))
     p.add_argument("--menu", action="store_true", help="Enable quoted IDs and available handling sequences")
     p.add_argument("--references", action="store_true", help="Register initial color samples and target anchors")
     p.add_argument("--pickup-column", action="store_true", help="Check objects above each tabletop pickup")
     p.add_argument("--robot", choices=("h1", "h1hand"), default="h1hand")
     p.add_argument("--seed", type=int, required=True)
-    p.add_argument("--variant", type=int, choices=(0, 1, 2), help="Choose a junction or switch light change")
+    p.add_argument("--variant", type=int, choices=(0, 1, 2, 3), help="Choose a junction or switch light change")
     p.add_argument("--heading", action="store_true", help="Enable junction heading calibration")
     args = p.parse_args()
     if args.references and not (args.menu and args.task.startswith("table-")):
@@ -150,17 +153,19 @@ if __name__ == "__main__":
     if not 0 <= args.seed < 2**32:
         p.error("Seed must be in 0..4294967295")
     os.environ.setdefault("MUJOCO_GL", "egl")
-    if args.variant is not None and args.task not in ("junction", "cue", "switch"):
+    if args.variant is not None and args.task not in ("junction", "cue", "switch", "echo"):
         p.error("--variant requires a changing junction or switch")
+    if args.variant == 3 and args.task != "echo":
+        p.error("Only echo has four alternatives")
     if args.heading and args.task != "junction":
         p.error("--heading requires a changing junction")
-    if args.task in ("maze", "junction", "cue", "switch"):
+    if args.task in ("maze", "junction", "cue", "switch", "echo"):
         if args.menu:
             p.error("--menu requires a Fetch or tabletop task")
-        if args.task == "switch":
-            if args.variant == 2:
+        if args.task in ("switch", "echo"):
+            if args.task == "switch" and args.variant == 2:
                 p.error("Switch variants are 0 and 1")
-            switch(args.robot, args.seed, args.variant or 0)
+            switch(args.robot, args.seed, args.variant or 0, history=args.task == "echo")
         elif args.task in ("junction", "cue"):
             junction(args.robot, args.seed, 1 if args.variant is None else args.variant,
                      heading=args.heading or args.task == "cue", cue=args.task == "cue")
