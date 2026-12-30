@@ -1,0 +1,151 @@
+"""An explicit observed tag can move between legs. Literal route IDs cannot silently follow it."""
+
+import unittest
+from copy import deepcopy
+
+from integrations.rua.navigation import junction, routes
+from integrations.rua.plan import execute
+from rcl import RCLError, visit
+from rcl.adapter import Adapter
+from rcl.compact import COMPACT
+
+from .test_route import Navigator
+
+
+class Tagged(Navigator):
+    def __init__(self):
+        super().__init__()
+        self.tags = {"a": ["blue"], "b": ["red"], "c": ["green"], "crate": ["blue"]}
+        self.change = None
+
+    def describe(self):
+        tree = super().describe()
+        for k, value in self.tags.items():
+            tree["scene"]["objects"][k]["tags"] = value[:]
+        return tree
+
+    def execute(self, group):
+        result = super().execute(group)
+        if self.change and self.tick == 240:
+            self.change(self)
+        return result
+
+
+class VisitTests(unittest.TestCase):
+    def setUp(self):
+        self.driver = Tagged()
+        self.host = Adapter(self.driver)
+        self.tree = self.host.observe()
+        self.src = "body.visit(@blue,@red)"
+
+    def run_plan(self, src=None, slots=6):
+        flow = visit.dispatch(src or self.src, self.tree, slots, "step")
+        return execute(flow, lambda name, args: getattr(self.host, name)(**args))
+
+    def switch(self, d):
+        d.tags["b"], d.tags["c"] = d.tags["c"], d.tags["b"]
+
+    def test_preview_and_actual_binding(self):
+        self.driver.change = self.switch
+        preview = visit.prepare(self.src, self.tree).preview()
+        self.assertEqual(self.driver.tick, 0)
+        self.assertEqual(preview["planned_ms"], 9600)
+        self.assertEqual(preview["initial_calls"], ["body.go(a)", "body.go(b)"])
+        result = self.run_plan()
+        self.assertEqual(result["status"], "succeeded")
+        self.assertEqual(result["preview"], preview)
+        self.assertEqual([v["source"] for v in result["legs"]], ["body.go(a)", "body.go(c)"])
+        self.assertEqual([v["selector"] for v in result["legs"]], ["@blue", "@red"])
+        self.assertEqual(self.driver.tick, 480)
+        self.assertEqual(self.driver.pos[:2], self.driver.points["c"][:2])
+
+    def test_static_route_stops_on_changed_tags(self):
+        self.driver.change = self.switch
+        flow = routes.dispatch("body.route(a,b)", self.tree, 6, True, "static")
+        result = execute(flow, lambda name, args: getattr(self.host, name)(**args))
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(result["error"]["code"], "STALE")
+        self.assertEqual(self.driver.tick, 240)
+
+    def test_rejected_before_motion(self):
+        for raw, slots, code in [("body.visit(@blue,@lost)", 4, "NO_REFERENCE"),
+                                 ("body.visit(@blue,b)", 4, "ARITY"), (self.src, 1, "BUDGET"),
+                                 ("body.visit(@blue,@red,@blue,@green,@blue)", 6, "BUDGET"),
+                                 (self.src+"\nwait_ms(100)", 6, "SYNTAX"),
+                                 ("body.visit()", 6, "SYNTAX"), ("body.go(@blue)", 6, "SYNTAX")]:
+            with self.subTest(source=raw):
+                reply = self.run_plan(raw, slots)
+                self.assertEqual(reply["status"], "rejected")
+                self.assertEqual(reply["error"]["code"], code)
+                self.assertFalse(reply["legs"])
+        self.assertEqual(self.tree, self.host.observe())
+        self.assertEqual(self.host.check(self.tree["snapshot"], self.src, syntax=COMPACT)["status"], "rejected")
+
+    def test_ambiguous_missing_switched_active_and_moved_landmarks(self):
+        def swap_active(d):
+            d.tags["a"], d.tags["c"] = d.tags["c"], d.tags["a"]
+        for change, code in [(lambda d: d.tags.update(c=["red"]), "AMBIGUOUS"),
+                             (lambda d: d.tags.pop("b"), "NO_REFERENCE"), (swap_active, "STALE"),
+                             (lambda d: d.points["b"].__setitem__(0, 1.5), "STALE")]:
+            with self.subTest(code=code):
+                self.setUp()
+                self.driver.change = change
+                reply = self.run_plan()
+                self.assertEqual(reply["status"], "failed")
+                self.assertEqual(reply["error"]["code"], code)
+                self.assertEqual(self.driver.tick, 240)
+
+    def test_rejects_unmatched_arrivals_and_interleaving(self):
+        plan = visit.prepare(self.src, self.tree)
+        call, _ = plan.current(self.tree)
+        receipt = self.host.run("one", self.tree["snapshot"], call, syntax=COMPACT)
+        after = self.host.observe()
+        self.assertEqual(plan.advance(self.tree, receipt, after).index, 1)
+        for attr, value in [("before", "mismatch"), ("elapsed_ms", 200), ("reports", []),
+                            ("status", "failed")]:
+            with self.assertRaises(RCLError):
+                plan.advance(self.tree, dict(receipt, **{attr: value}), after)
+        wrong = deepcopy(after)
+        wrong["scene"]["tick"] += 1
+        with self.assertRaises(RCLError):
+            plan.advance(self.tree, receipt, wrong)
+        with self.assertRaises(RCLError):
+            plan.current(after)
+
+    def test_missed_endpoint(self):
+        self.driver.block = True
+        result = self.run_plan()
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(self.driver.tick, 240)
+
+
+class JunctionTests(unittest.TestCase):
+    def test_three_continuations_share_an_initial_image_and_request(self):
+        for seed in range(30240, 30276):
+            initial = junction.lights(seed, 0, 0)
+            ids = junction.signs(seed)[0]
+            ref = initial[ids[junction.exit_index(seed, 0)]]
+            choices = []
+            for v in range(3):
+                self.assertEqual(junction.lights(seed, v, 599), initial)
+                changed = junction.lights(seed, v, 600)
+                destination = junction.exit_index(seed, v)
+                choices.append(destination)
+                self.assertEqual(changed[ids[destination]], ref)
+                self.assertEqual([changed[k] for k in ids[:2]], [initial[k] for k in ids[:2]])
+            self.assertCountEqual(choices, [2, 3, 4])
+
+    def test_color_support_and_abstention(self):
+        red, green, neutral = [241, 40, 40], [40, 205, 80], [210, 210, 210]
+        self.assertEqual(junction.observed({"a": [neutral]*8, "b": [red]*5+[green]*3,
+                                            "c": [green]*6+[neutral]*2}), {"c": ["green"]})
+
+    def test_strict_uses_all_three_deadlines_and_continuous_hold(self):
+        a, b, c = junction.POINTS[:3]
+        samples = [dict(tick=300*i, xy=p) for i, p in enumerate((a, b, c), 1)]
+        out = dict(samples=samples, last=[c]*50, ticks=1000, terminated=False, truncated=True, wall_ticks=0)
+        self.assertTrue(junction.score(out, 2)["strict"])
+        self.assertFalse(junction.score(out, 3)["strict"])
+        for changed in [dict(last=[a]+[c]*49), dict(wall_ticks=1), dict(terminated=True),
+                        dict(ticks=999), dict(samples=samples[1:])]:
+            self.assertFalse(junction.score({**out, **changed}, 2)["strict"])
