@@ -12,6 +12,8 @@ from ..rsi import read_json
 from .completion import completion
 
 METHODS = ("checked", "examples", "routine")
+FILTERED = ("filtered", "filtered_routine")
+ORDERS = ("routine", "filtered_routine")
 LIBRARY = Path(__file__).with_name("orders.json")
 
 
@@ -74,10 +76,42 @@ def format_example(v, compact):
     return "tool.transfer("+",".join(s for pair in zip(k, targets) for s in pair)+")"
 
 
-def guide(base, method):
+def support(tree):
+    """Count available relations at observation time. Discard IDs, tags and coordinates."""
+    points = tree["scene"]["objects"]
+    radius = next(n["handling"]["capture_m"] for n in tree["nodes"] if n["path"] == "tool")
+    cubes = {k: v["position_m"] for k, v in points.items() if v["role"] == "object"}
+    occupied, free, anchors = set(), set(), Counter()
+    for p in points.values():
+        if p["role"] != "target":
+            continue
+        if "anchor" in p:
+            parent = references.vertical(p)
+            if parent in cubes:
+                anchors[parent] += 1
+            continue
+        pos = p["position_m"]
+        near = [k for k, xyz in cubes.items() if math.dist(xyz, pos) <= radius]
+        if not near:
+            free.add(tuple(pos))
+        elif len(near) == 1:
+            occupied.add(near[0])
+    return len(cubes), len(free), len(occupied), sum(n == 1 for n in anchors.values())
+
+
+def compatible(sample, available):
+    """A necessary count check for showing a historical example. Never assign live objects."""
+    labels = set(sample["targets"])
+    starts = {k for k in labels if k.startswith("start_")}
+    on = {k for k in labels if k.startswith("on(")}
+    need = len(set(sample["order"])), len(labels-starts-on), len(starts), len(on)
+    return all(n <= a for n, a in zip(need, available))
+
+
+def guide(base, method, tree=None):
     if method == "checked":
         return base
-    compact = method == "routine"
+    compact = method in ORDERS
     samples = read_json(LIBRARY)
     role = base.split("Fictional example")[0]
     if compact:
@@ -87,6 +121,11 @@ def guide(base, method):
         role += ("The first argument is one literal order from "+", ".join(orders(samples))+". "
                  "x is the first named cube, y the second. xyx picks the first cube again for the third move. "
                  "After the order write each cube ID once, then exactly one target per move.\n")
+    if method in FILTERED:
+        available = support(tree)
+        samples = [s for s in samples if compatible(s, available)]
+        if not samples:
+            return role.rstrip()
     role += ("Past successful programs with placeholder names follow. Adapt to the current request and measured IDs. "
              "x and y stand for different cubes. r and s stand for different targets. temp is a temporary target. "
              "start_x and start_y mean targets at the initial positions of x and y.\n")
@@ -94,7 +133,7 @@ def guide(base, method):
 
 
 def dispatch(raw, tree, slots, request, method):
-    if method == "routine":
+    if method in ORDERS:
         return (yield from routine.dispatch(raw, tree, slots, request, allowed=allowed()))
     try:
         bound = references.bind(raw, tree, tags=False)

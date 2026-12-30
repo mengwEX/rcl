@@ -3,6 +3,7 @@
 import unittest
 
 from integrations.rua.plan import execute
+from integrations.rua.tabletop import lessons, transfers
 from rcl import RCLError, routine, script
 from rcl.adapter import Adapter
 
@@ -33,6 +34,30 @@ class RoutineTests(unittest.TestCase):
                          self.program.rsplit("\n", 1)[0])
         with self.assertRaises(RCLError):
             routine.extract(self.program.replace("goal)", "goal)\nwait_ms(400)"), self.tree)
+
+    def test_filter_never_picks_objects_or_removes_an_order(self):
+        points = self.tree["scene"]["objects"]
+        self.assertEqual(lessons.support(self.tree), (2, 1, 2, 0))
+        role = lessons.guide(transfers.LINKED, "filtered_routine", self.tree)
+        self.assertEqual(role.count("tool.routine("), 1)
+        self.assertIn("tool.routine(xyx,x,y,temp,start_x,start_y)", role)
+        self.assertIn("xy, xyx", role)
+        self.assertNotIn("block", role.split("Past successful")[1])
+        points["block"]["tags"] = ["red"]
+        points["other"]["tags"] = ["blue"]
+        points["also_left"] = points["left"].copy()
+        self.assertEqual(role, lessons.guide(transfers.LINKED, "filtered_routine", self.tree))
+        points["extra"] = dict(role="target", position_m=[.48, .05, .30])
+        points["above"] = dict(role="target", position_m=[.25, .05, .35],
+                               anchor=dict(object="block", offset_m=[0, 0, .05]))
+        self.assertEqual(lessons.support(self.tree), (2, 2, 2, 1))
+        for method, filtered in zip(("examples", "routine"), lessons.FILTERED):
+            self.assertEqual(lessons.guide(transfers.LINKED, filtered, self.tree),
+                             lessons.guide(transfers.LINKED, method))
+        points["ambiguous"] = points["above"].copy()
+        self.assertEqual(lessons.support(self.tree), (2, 2, 2, 0))
+        del points["extra"], points["goal"]
+        self.assertNotIn("Past successful", lessons.guide(transfers.LINKED, "filtered", self.tree))
 
     def test_invalid_programs_never_touch_transport(self):
         def fail(*args):

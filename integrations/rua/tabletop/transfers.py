@@ -27,8 +27,9 @@ METHODS = ("separate", "pair", "plan")
 SCRIPTS = ("lines", "stages", "moves")
 GUARDED = ("column", "preflight", "access")
 REFERENCES = ("linked", "attributes", "aliases")
-REGISTERED = REFERENCES+drafts.METHODS+menus.METHODS+lessons.METHODS
-COLUMNS = GUARDED+menus.METHODS+lessons.METHODS
+LEARNED = lessons.METHODS+lessons.FILTERED
+REGISTERED = REFERENCES+drafts.METHODS+menus.METHODS+LEARNED
+COLUMNS = GUARDED+menus.METHODS+LEARNED
 BASE = """Operate the simulated gripper with RCL. Read the requested order and colors from the instruction.
 Inspect the camera image. The labels beside cubes and pads are their IDs. Keep the same IDs when they move.
 Return just one complete executable line. Do not include prose, quotes or code fences.
@@ -172,8 +173,8 @@ def linked_prompt(tree, text, history, slots, method):
             item["observed_tags"] = point["tags"]
         dest[f"on({parent})" if parent else key] = item
     role = LINKED+("\n"+TAGS if method == "aliases" else "")
-    if method in lessons.METHODS:
-        role = lessons.guide(role, method)
+    if method in LEARNED:
+        role = lessons.guide(role, method, tree)
     if method in drafts.METHODS:
         revision = drafts.revision(data, method)
         if revision:
@@ -195,7 +196,7 @@ def feedback(raw, result):
 
 
 def flow(raw, tree, slots, method, index):
-    if method in lessons.METHODS:
+    if method in LEARNED:
         return lessons.dispatch(raw, tree, slots, f"rua-{index}", method)
     if method in menus.METHODS:
         return menus.flow(raw, tree, slots, method, index)
