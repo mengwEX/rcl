@@ -49,13 +49,13 @@ def request(seed):
     return dict(side=side, finger=finger, mm=lift, percent=percent, text=text)
 
 
-def prepare(folder):
+def prepare(folder, seeds=SEEDS, request_fn=request):
     import mujoco
     from PIL import Image
 
     from rcl.sim import Humanoid
     folder.mkdir(exist_ok=True, parents=True)
-    with Humanoid("stand", "h1hand", SEEDS.start) as sim:
+    with Humanoid("stand", "h1hand", seeds.start) as sim:
         model = sim.u.model
         model.vis.quality.offsamples = 2
         model.vis.quality.shadowsize = 1024
@@ -65,7 +65,7 @@ def prepare(folder):
         camera.lookat[:] = [0.1, 0, 0.92]
         camera.elevation, camera.azimuth, camera.distance = -8, 215, 2.72
         with mujoco.Renderer(model, width=480, height=480) as renderer:
-            for seed in SEEDS:
+            for seed in seeds:
                 sim.reset(seed)
                 tree = sim.observe()
                 calls = catalog(tree)["calls"]
@@ -73,10 +73,10 @@ def prepare(folder):
                 renderer.update_scene(sim.u.data, camera=camera)
                 image = Image.fromarray(renderer.render())
                 image.save(folder/f"{seed}.png")
-                fields = dict(seed=seed, available=available, instruction=request(seed)["text"],
+                fields = dict(seed=seed, available=available, instruction=request_fn(seed)["text"],
                               rgb=hashlib.sha256(image.tobytes()).hexdigest())
                 (folder/f"{seed}.json").write_text(json.dumps(fields, ensure_ascii=False)+"\n")
-    print(f"Prepared {len(SEEDS)} camera and capability observations")
+    print(f"Prepared {len(seeds)} camera and capability observations")
 
 
 def generate(folder, model):

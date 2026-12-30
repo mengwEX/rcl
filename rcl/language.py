@@ -55,6 +55,8 @@ def budget(steps):
 
 
 class _Parser:
+    lexer = TOKEN
+
     def __init__(self, source):
         self.source = source
         self.offset = 0
@@ -71,7 +73,7 @@ class _Parser:
             if self.start == len(self.source):
                 self.token = ""
                 return
-            match = TOKEN.match(self.source, self.start)
+            match = self.lexer.match(self.source, self.start)
             if not match:
                 self.fail("Unexpected character")
             self.offset = match.end()
