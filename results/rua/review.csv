@@ -1,0 +1,11 @@
+variant,fault,trials,kept,preflight_ok,intent_matches,motion_ok,task_pass,input_tokens,output_tokens
+plain,all,48,32,48,28,48,28,14650,547
+plain,clean,12,12,12,12,12,12,3661,24
+plain,direction,12,7,12,5,12,5,3661,165
+plain,finger,12,12,12,0,12,0,3661,24
+plain,distance,12,1,12,11,12,11,3667,334
+preview,all,48,38,48,22,48,22,21085,377
+preview,clean,12,12,12,12,12,12,5269,24
+preview,direction,12,9,12,3,12,3,5269,108
+preview,finger,12,12,12,0,12,0,5269,24
+preview,distance,12,5,12,7,12,7,5278,221
