@@ -17,15 +17,21 @@ def server_for(robot, *, name="RCL", instructions=None):
             return robot.observe()
 
     @server.tool()
-    def rcl_check(snapshot: str, source: str) -> dict[str, Any]:
-        """Preflight one RCL source string without advancing simulation time."""
+    def rcl_catalog() -> dict[str, Any]:
+        """List compact/0.4 signatures, frames, locks and default times for this snapshot."""
         with lock:
-            return robot.check(snapshot, source)
+            return robot.catalog()
 
     @server.tool()
-    def rcl_run(request_id: str, snapshot: str, source: str) -> dict[str, Any]:
-        """Execute one RCL batch once. Reuse the exact ID, snapshot and source for retries."""
+    def rcl_check(snapshot: str, source: str, syntax: str = "rcl") -> dict[str, Any]:
+        """Preflight rcl or compact/0.4. A compact check also returns canonical source."""
         with lock:
-            return robot.run(request_id, snapshot, source)
+            return robot.check(snapshot, source, syntax=syntax)
+
+    @server.tool()
+    def rcl_run(request_id: str, snapshot: str, source: str, syntax: str = "rcl") -> dict[str, Any]:
+        """Run rcl or compact/0.4 once. Retry only with the same ID, snapshot, syntax and source."""
+        with lock:
+            return robot.run(request_id, snapshot, source, syntax=syntax)
 
     return server

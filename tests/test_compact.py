@@ -1,0 +1,161 @@
+"""Scope, unit safety, alignment and replay guarantees for compact/0.4."""
+
+import io
+import json
+import math
+import unittest
+from copy import deepcopy
+
+from examples.arm import BenchArm
+from rcl import MockRobot, RCLError, compile_rcl
+from rcl.adapter import Adapter
+from rcl.compact import COMPACT, catalog, default_duration, expand
+from rcl.language import MAX_BYTES
+
+from .test_contract import ROOT
+from .test_dual import Fixture
+
+CALLS = (ROOT / "examples/arm.rclc").read_text().strip()
+CANONICAL = 'rcl("arm/0.2").tool.reach(405mm,30mm,315mm,world,800ms).tool.gripper.curl(60%,800ms)'
+
+
+class CompactTests(unittest.TestCase):
+    def setUp(self):
+        self.host = Adapter(BenchArm())
+        self.tree = self.host.observe()
+        self.snap = self.tree["snapshot"]
+
+    def test_transfer_and_retry(self):
+        for model in ("counts", "mm"):
+            host = Adapter(BenchArm(model))
+            snap = host.observe()["snapshot"]
+            self.assertEqual(host.check(snap, CALLS, syntax=COMPACT),
+                             dict(status="valid", canonical=CANONICAL, planned_ms=1600))
+            result = host.run("r1", snap, CALLS, syntax=COMPACT)
+            self.assertEqual(result["status"], "succeeded")
+            self.assertEqual(result["reports"][0]["goal"], [0.405, 0.03, 0.315])
+            self.assertEqual(result["reports"][1]["goal"], 0.60)
+            self.assertEqual(result, host.run("r1", snap, CALLS, syntax=COMPACT))
+            self.assertEqual(host.run("r1", snap, CALLS)["error"]["code"], "ID_CONFLICT")
+            self.assertEqual(host.run("r2", snap, CALLS, syntax=COMPACT)["error"]["code"], "STALE")
+            self.assertEqual(host.observe()["scene"]["tick"], 160)
+
+    def test_explicit_only(self):
+        self.assertEqual(self.host.check(self.snap, CALLS)["status"], "rejected")
+        self.assertEqual(self.host.check(self.snap, CANONICAL, syntax=COMPACT)["status"], "rejected")
+        for bad in ("compact", "compact/0.5", "", None, ["compact/0.4"]):
+            check = self.host.check(self.snap, CALLS, syntax=bad)
+            self.assertEqual(check["error"]["code"], "SYNTAX_VERSION")
+        with self.assertRaises(RCLError):
+            compile_rcl(CALLS)
+
+    def test_snapshot_binding_vs_live_reference(self):
+        tree = deepcopy(self.tree)
+        before = expand("tool.offset_mm(goal,5,-20,15)", tree)
+        tree["scene"]["objects"]["goal"]["position_m"][0] += 0.025
+        self.assertIn("405mm", before)
+        self.assertIn("430mm", expand("tool.offset_mm(goal,5,-20,15)", tree))
+        self.assertIn("reach(goal,800ms)", expand("tool.reach(goal)", tree))
+        node = next(n for n in tree["nodes"] if n["path"] == "tool")
+        node["actions"]["reach"]["modes"] = ["linear"]
+        self.assertIn("reach(goal,linear,800ms)", expand("tool.reach(goal)", tree))
+        self.assertIn("world,linear,800ms", expand("tool.reach_mm(300,10,320)", tree))
+
+    def test_line_boundaries_are_sequential(self):
+        first, second = CALLS.splitlines()
+        for sep in (".", "\n", "\r\n", "\n .", " // description\n  ", "\n\n"):
+            self.assertEqual(expand(first+sep+second, self.tree), CANONICAL)
+        for sep in (" ", "", ",", ";", "..", " \t "):
+            with self.assertRaises(RCLError):
+                expand(first+sep+second, self.tree)
+        with self.assertRaises(RCLError):
+            expand("parallel("+CALLS+")", self.tree)
+
+    def test_unit_and_grammar_errors(self):
+        for bad, code in [
+            ("tool.reach(goal).tool.gripper.curl_pct(0.5%)", "UNIT"),
+            ("tool.gripper.curl_pct(60,400)", "ARITY"),
+            ("tool.move_mm(up,1cm)", "UNIT"),
+            ("tool.reach_mm(300mm,0,250)", "UNIT"),
+            ("tool.reach_mm(300,0)", "ARITY"),
+            ("tool.offset_mm(missing,1,0,0)", "NO_REFERENCE"),
+            ("tool.offset_mm(goal,1,-1,999)", "LIMIT"),
+            ("tool.offset_mm(goal,0,0,10+1)", "SYNTAX"),
+            ("tool.offset_mm(goal,-1,1,1.0000001)", "UNIT"),
+            ("tool.gripper.curl_pct(101)", "RANGE"),
+            ("tool.rotate_deg(x,-30)", "UNSUPPORTED"),
+            ("tool.curl(0)", "OP"),
+            ("tool.reach(goal,805ms)", "TIME_GRID"),
+            ("tool.reach(goal,60ms)", "LIMIT"),
+            ("tool.reach(goal).wait_ms(9900)", "BUDGET"),
+            ("parallel(tool.reach(goal),tool.gripper.curl_pct(50))", "CONFLICT"),
+            ("tool.move_mm(down,150).tool.move_mm(down,150)", "UNREACHABLE"),
+            ("tool.reach(goal)\ninvalid.target.call(1)", "NO_TARGET"),
+            ("tool.reach(goal)\ntool.reach(", "SYNTAX"),
+            ("//"+"a"*MAX_BYTES, "BUDGET"),
+            ("\ud800", "INPUT"),
+            (None, "INPUT"),
+        ]:
+            with self.subTest(source=str(bad)[:70]):
+                result = self.host.check(self.snap, bad, syntax=COMPACT)
+                self.assertEqual(result["error"]["code"], code)
+                self.assertEqual(self.tree, self.host.observe())
+
+    def test_catalog_limits_and_mutability(self):
+        view = catalog(self.tree)
+        self.assertEqual(view["snapshot"], self.snap)
+        self.assertEqual(view["calls"]["tool.offset_mm"]["args"], ["id", "dx", "dy", "dz"])
+        self.assertEqual(view["calls"]["tool.gripper.curl_pct"]["ms"], 800)
+        view["calls"]["tool.offset_mm"]["locks"].clear()
+        self.assertEqual(self.host.catalog()["calls"]["tool.offset_mm"]["locks"], ["tool"])
+        self.assertEqual(default_duration(dict(min_ms=100, max_ms=900), 60), 840)
+        self.assertEqual(default_duration(dict(min_ms=100, max_ms=800), 60), 780)
+        self.assertEqual(default_duration(dict(min_ms=1100, max_ms=1500), 60), 1140)
+        with self.assertRaises(RCLError):
+            default_duration(dict(min_ms=1100, max_ms=1110), 60)
+
+    def test_humanoid_and_parallel(self):
+        mock = MockRobot()
+        snap = mock.observe()["snapshot"]
+        self.assertNotIn("left.shin.move_mm", mock.catalog()["calls"])
+        self.assertEqual(mock.check(snap, "left.shin.move_mm(up,15)", syntax=COMPACT)["error"]["code"],
+                         "DISABLED")
+        src = "parallel(left.hand.move_mm(up,60,700ms),right.hand.index.curl_pct(50))\nhead.rotate_deg(z,-10)"
+        check = mock.check(snap, src, syntax=COMPACT)
+        self.assertEqual(check["planned_ms"], 1600)
+        result = mock.run("move", snap, src, syntax=COMPACT)
+        self.assertEqual(result["status"], "succeeded")
+        self.assertTrue(math.isclose(result["reports"][-1]["action"]["angle_rad"], -math.pi/18))
+        self.assertIn("hand", expand("left.hand.index.move_mm(up,5)", mock.observe()))
+
+    def test_synchronized_pose(self):
+        robot = Adapter(Fixture())
+        snap = robot.observe()["snapshot"]
+        src = ("parallel(left.tool.pose_mm(-200,0,830,0,0,0,1),"
+               "right.tool.pose_mm(200,0,830,0,0,0,1,400ms))\nwait_ms(40)")
+        value = robot.run("pose", snap, src, syntax=COMPACT)
+        self.assertEqual(value["status"], "succeeded")
+        self.assertEqual(value["elapsed_ms"], 840)
+        self.assertEqual(value["reports"][0]["actual"]["position_m"], [-0.2, 0, 0.83])
+
+    def test_resource_and_program_limits(self):
+        for source in [".".join(["wait_ms(10)"]*33),
+                       "parallel("+",".join(["tool.reach(goal)"]*5)+")"]:
+            with self.assertRaises(RCLError) as ctx:
+                expand(source, self.tree)
+            self.assertEqual(ctx.exception.detail["code"], "BUDGET")
+
+    def test_json_lines(self):
+        try:
+            from rcl.sim.__main__ import serve
+        except ImportError:
+            self.skipTest("Optional simulator dependencies")
+        batch = dict(snapshot=self.snap, source=CALLS, syntax=COMPACT)
+        messages = [dict(method="catalog"), dict(method="check", **batch),
+                    dict(method="run", request_id="pair", **batch)]
+        out = io.StringIO()
+        serve(self.host, io.StringIO("\n".join(map(json.dumps, messages))), out)
+        described, checked, run = map(json.loads, out.getvalue().splitlines())
+        self.assertEqual(described["snapshot"], self.snap)
+        self.assertEqual(checked["canonical"], CANONICAL)
+        self.assertEqual(run["status"], "succeeded")

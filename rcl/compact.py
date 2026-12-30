@@ -78,6 +78,12 @@ class _Compact(_Parser):
         self.scene = tree.get("scene", {})
         self.count = 0
 
+    def advance(self):
+        # The shared lexer skips whitespace and comments. A newline can separate
+        # two *complete* outer groups. It never repairs an incomplete argument list.
+        self.previous_end = self.offset
+        super().advance()
+
     def arguments(self):
         args = []
         self.take("(")
@@ -176,7 +182,11 @@ class _Compact(_Parser):
                 self.fail("Too many actions", "BUDGET")
             if not self.token:
                 return "".join(output)
-            self.take(".")
+            gap = self.source[self.previous_end:self.start]
+            if self.token == ".":
+                self.take(".")
+            elif "\n" not in gap and "\r" not in gap:
+                self.fail("Separate complete actions with a dot or newline")
 
 
 def expand(source, tree):

@@ -7,6 +7,7 @@ from pathlib import Path
 
 from rcl import RCLError
 from rcl.adapter import Adapter, Feedback
+from rcl.compact import COMPACT
 from rcl.language import DIRECTIONS
 from rcl.profiles import ARM_PROFILE
 
@@ -105,8 +106,9 @@ class BenchArm:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("tree", "check", "run", "mcp"))
+    parser.add_argument("command", choices=("tree", "catalog", "check", "run", "mcp"))
     parser.add_argument("source", type=Path, nargs="?")
+    parser.add_argument("--syntax", choices=("rcl", COMPACT), default="rcl")
     parser.add_argument("--model", choices=NATIVE, default="mm")
     args = parser.parse_args()
     if (args.command in ("check", "run")) != bool(args.source):
@@ -120,12 +122,12 @@ def main():
             'Check actions against the returned tree. Read the measured result after every run.'
         )).run(transport="stdio")
         return 0
-    result = host.observe()
+    result = host.catalog() if args.command == "catalog" else host.observe()
     if args.source:
         source = args.source.read_text(encoding="utf-8")
         snapshot = result["snapshot"]
-        result = (host.check(snapshot, source) if args.command == "check"
-                  else host.run("example", snapshot, source))
+        result = (host.check(snapshot, source, syntax=args.syntax) if args.command == "check"
+                  else host.run("example", snapshot, source, syntax=args.syntax))
     print(json.dumps(result, indent=2, allow_nan=False))
     return {"rejected": 2, "failed": 3}.get(result.get("status"), 0)
 

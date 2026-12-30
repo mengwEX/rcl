@@ -1,0 +1,2 @@
+tool.offset_mm(goal,5,-20,15)
+tool.gripper.curl_pct(60)

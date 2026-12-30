@@ -68,8 +68,9 @@ def run(args):
     args.out.mkdir(exist_ok=True, parents=True)
     try:
         for index, seed in enumerate(seeds):
-            # Interleave paired trials and alternate which condition starts.
-            variants = args.variant if not index % 2 else args.variant[::-1]
+            # Rotate which condition starts within each seed to distribute warm-up.
+            position = index % len(args.variant)
+            variants = args.variant[position:] + args.variant[:position]
             for variant in variants:
                 name = f"{variant}-{seed:04d}"
                 path = args.out / (name+".json.gz")

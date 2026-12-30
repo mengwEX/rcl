@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from . import MockRobot, RCLError, compile_rcl
+from .compact import COMPACT, expand
 from .humanoid import MODELS, SUPPORTS
 from .language import MAX_BYTES
 
@@ -46,19 +47,22 @@ def print_tree(tree):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("tree", "compile", "check", "run"))
+    parser.add_argument("command", choices=("tree", "catalog", "compile", "check", "run"))
     parser.add_argument("file", nargs="?", help="UTF-8 RCL source or - for stdin")
+    parser.add_argument("--syntax", choices=("rcl", COMPACT), default="rcl")
     parser.add_argument("--model", choices=MODELS, default="dex")
     parser.add_argument("--support", choices=SUPPORTS, default="both")
     parser.add_argument("--gain", type=float, default=1, help="Mock linear travel ratio 0..1")
     parser.add_argument("--json", action="store_true", help="Show full tree as JSON")
     args = parser.parse_intermixed_args()
-    if (args.command == "tree") != (args.file is None):
-        parser.error("Only tree takes no file")
+    if (args.command in ("tree", "catalog")) != (args.file is None):
+        parser.error("Only tree and catalog take no file")
     try:
         robot = MockRobot(args.model, args.support, args.gain)
         tree = robot.observe()
-        if args.command == "tree":
+        if args.command == "catalog":
+            result = robot.catalog()
+        elif args.command == "tree":
             if not args.json:
                 print_tree(tree)
                 return 0
@@ -73,11 +77,11 @@ def main():
                 raise RCLError("BUDGET", "Source exceeds 16384 bytes")
             source = data.decode("utf-8")
             if args.command == "compile":
-                result = compile_rcl(source)
+                result = compile_rcl(expand(source, tree) if args.syntax == COMPACT else source)
             elif args.command == "check":
-                result = robot.check(tree["snapshot"], source)
+                result = robot.check(tree["snapshot"], source, syntax=args.syntax)
             else:
-                result = robot.run("cli", tree["snapshot"], source)
+                result = robot.run("cli", tree["snapshot"], source, syntax=args.syntax)
     except RCLError as exc:
         result = dict(status="rejected", error=exc.detail)
     except (OSError, ValueError) as exc:

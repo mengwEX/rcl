@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from ..__main__ import print_tree
+from ..compact import COMPACT
 from ..language import PROFILE, SCENE_PROFILE
 from . import Humanoid
 from .backend import ROBOTS, TASKS, supported
@@ -21,16 +22,19 @@ def serve(robot, src, dst):
             method = request["method"]
             if method == "observe":
                 reply = robot.observe()
+            elif method == "catalog":
+                reply = robot.catalog()
             elif method == "scene":
                 reply = robot.scene()
             elif method in ("check", "run"):
                 snap, code = request["snapshot"], request["source"]
                 if not isinstance(snap, str) or not isinstance(code, str):
                     raise ValueError("Expected strings for snapshot and source")
+                syntax = request.get("syntax", "rcl")
                 if method == "check":
-                    reply = robot.check(snap, code)
+                    reply = robot.check(snap, code, syntax=syntax)
                 else:
-                    reply = robot.run(request["request_id"], snap, code)
+                    reply = robot.run(request["request_id"], snap, code, syntax=syntax)
             else:
                 raise ValueError("Unknown method")
         except (KeyError, TypeError, ValueError) as exc:
@@ -40,8 +44,9 @@ def serve(robot, src, dst):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["tree", "check", "run", "serve"])
+    parser.add_argument("command", choices=["tree", "catalog", "check", "run", "serve"])
     parser.add_argument("source", nargs="?", help="UTF-8 RCL file or - for stdin")
+    parser.add_argument("--syntax", choices=("rcl", COMPACT), default="rcl")
     parser.add_argument("--robot", choices=ROBOTS, default="h1hand")
     parser.add_argument("--task", choices=TASKS, default="reach")
     parser.add_argument("--seed", type=int, default=0)
@@ -60,7 +65,9 @@ def main():
             serve(robot, sys.stdin, sys.stdout)
             return 0
         tree = robot.observe()
-        if args.command == "tree":
+        if args.command == "catalog":
+            result = robot.catalog()
+        elif args.command == "tree":
             if not args.json:
                 print_tree(tree)
                 print(json.dumps(robot.scene(), indent=2))
@@ -69,9 +76,9 @@ def main():
         else:
             source = sys.stdin.read() if args.source == "-" else Path(args.source).read_text("utf-8")
             if args.command == "check":
-                result = robot.check(tree["snapshot"], source)
+                result = robot.check(tree["snapshot"], source, syntax=args.syntax)
             else:
-                result = robot.run("cli", tree["snapshot"], source)
+                result = robot.run("cli", tree["snapshot"], source, syntax=args.syntax)
         print(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False))
         return {"rejected": 2, "failed": 3, "interrupted": 4}.get(result.get("status"), 0)
 
