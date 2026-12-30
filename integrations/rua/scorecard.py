@@ -38,6 +38,7 @@ CONTRASTS = {
                ("copy_timeline", "copy_channels"), ("copy_channels", "reverse_channels")),
     "numbered": (("listed", "signature"), ("signature", "slots_memory"), ("listed", "slots_memory"),
                  ("slots_current", "slots_memory")),
+    "lookup": (("slots_memory", "slot_map"),),
     "fetch": (("timed", "contact"),),
     "interaction": (("quote", "menu"),),
     "refined": (),  # Per-task choices were recorded before confirmation.
@@ -163,7 +164,7 @@ def compare(study, context, lang, arms, before, after):
 
 def select(study, name, root):
     options = list(CONTRASTS[study])
-    if study in ("refined", "recall", "numbered", "spelling", "prefixes"):
+    if study in ("refined", "recall", "numbered", "lookup", "spelling", "prefixes"):
         policy = read_json(sets.directory(study, root)/f"{study}-policy.json")
         if study == "refined":
             return [("menu", policy[name]["chosen"])]

@@ -17,6 +17,7 @@ timers,640,e70bdf0b39b98a540e214e757d9f69fc16512c6b,integrations.rua.switch.cloc
 echo,640,266b1c11d0923e0cd00fe14454c79cc9ad51306d,integrations.rua.switch.echo_study,
 recall,896,21d4402cc928af3c9f0a74a4e9d322aa98cf1227,integrations.rua.switch.echo_choice,
 numbered,768,8ece031b75b328a3e9d7d632a9f1fc45b0de2a51,integrations.rua.switch.numbered_study,
+lookup,512,9303853394465581977d2745a8d9a6461fb3b67c,integrations.rua.switch.lookup_study,
 fetch,960,7e6f12badd7a7bd85004818c60231a0794b1c352,integrations.rua.contact.fetch_study,
 interaction,640,3727ef9d4a54cd115c897c77c47112fbeabeb16e,integrations.rua.contact.interaction,
 refined,336,12644a270f16cc1f02f86514eedcec88ad2de458,integrations.rua.contact.refinement,

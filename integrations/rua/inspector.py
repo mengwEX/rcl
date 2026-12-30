@@ -45,7 +45,7 @@ def result(study, row):
         return result
     if study in LEVER:
         if study in MEMORY:
-            task = numbered if study == "numbered" else echo
+            task = numbered if study in ("numbered", "lookup") else echo
             goals = task.goals(row["seed"], row["branch"])
         else:
             colors, mapping, _ = panel.assignment(row["seed"], row["branch"])
