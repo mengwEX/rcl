@@ -95,6 +95,10 @@ class Junction(Driver):
         if not self.planar:
             return target
         if self.calibration.get("negative_x_gain"):
+            gain = self.calibration.get("arrival_m", 0.)
+            if gain and self.tangent[0] > 0.:
+                scale = min(1., max(0., 1.5-math.dist(pos, self.goal)))
+                target[1] += gain*self.tangent[0]*scale
             return target+self.offset*max(0., -self.tangent[0])
         return target+self.offset
 
