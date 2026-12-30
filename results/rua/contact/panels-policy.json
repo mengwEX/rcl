@@ -1,0 +1,175 @@
+{
+  "active": {
+    "h1": {
+      "pose": [
+        0.0375,
+        1.57,
+        0.0,
+        0.69,
+        0.265,
+        1.135
+      ],
+      "lead": null
+    },
+    "h1hand": {
+      "pose": [
+        0.025,
+        1.57,
+        0.78,
+        0.5,
+        0.315,
+        1.11
+      ],
+      "lead": null
+    }
+  },
+  "records": "8500e2bdfe73a6bce232dc56cfd8c6f78edb3718f9cbf3d38a9114ca63bc50bc",
+  "scores": {
+    "fields": {
+      "n": 32,
+      "resets": 16,
+      "both": 3,
+      "unstable": 0,
+      "strict": 15,
+      "first": 26,
+      "second": 23,
+      "in_window": 32,
+      "timing": 18,
+      "complete": 25,
+      "calls": 103,
+      "valid": 89,
+      "errors": {
+        "SYNTAX": 14
+      },
+      "input_tokens": 43660,
+      "output_tokens": 1929,
+      "one_line_pairs": 0,
+      "press_batches": 64
+    },
+    "series": {
+      "n": 32,
+      "resets": 16,
+      "both": 3,
+      "unstable": 0,
+      "strict": 14,
+      "first": 22,
+      "second": 21,
+      "in_window": 32,
+      "timing": 15,
+      "complete": 31,
+      "calls": 97,
+      "valid": 95,
+      "errors": {
+        "SYNTAX": 2
+      },
+      "input_tokens": 41716,
+      "output_tokens": 1397,
+      "one_line_pairs": 64,
+      "press_batches": 64
+    },
+    "sensed": {
+      "n": 32,
+      "resets": 16,
+      "both": 10,
+      "unstable": 0,
+      "strict": 23,
+      "first": 28,
+      "second": 30,
+      "in_window": 30,
+      "timing": 28,
+      "complete": 25,
+      "calls": 99,
+      "valid": 85,
+      "errors": {
+        "SYNTAX": 10,
+        "UNIT": 4
+      },
+      "input_tokens": 43186,
+      "output_tokens": 1903,
+      "one_line_pairs": 0,
+      "press_batches": 60
+    },
+    "sensed_series": {
+      "n": 32,
+      "resets": 16,
+      "both": 11,
+      "unstable": 0,
+      "strict": 25,
+      "first": 32,
+      "second": 31,
+      "in_window": 32,
+      "timing": 31,
+      "complete": 26,
+      "calls": 102,
+      "valid": 90,
+      "errors": {
+        "SYNTAX": 12
+      },
+      "input_tokens": 43648,
+      "output_tokens": 1467,
+      "one_line_pairs": 64,
+      "press_batches": 64
+    }
+  },
+  "selected": "sensed_series",
+  "test": [
+    40704,
+    40705,
+    40706,
+    40707,
+    40708,
+    40709,
+    40710,
+    40711,
+    40712,
+    40713,
+    40714,
+    40715,
+    40716,
+    40717,
+    40718,
+    40719,
+    40720,
+    40721,
+    40722,
+    40723,
+    40724,
+    40725,
+    40726,
+    40727,
+    40728,
+    40729,
+    40730,
+    40731,
+    40732,
+    40733,
+    40734,
+    40735
+  ],
+  "arms": {
+    "fields": [
+      "fields",
+      "live"
+    ],
+    "series": [
+      "series",
+      "live"
+    ],
+    "sensed": [
+      "sensed",
+      "live"
+    ],
+    "sensed_series": [
+      "sensed_series",
+      "live"
+    ],
+    "stale": [
+      "sensed_series",
+      "stale"
+    ],
+    "gray": [
+      "sensed_series",
+      "gray"
+    ]
+  }
+}
