@@ -5,7 +5,7 @@ from copy import deepcopy
 from uuid import uuid4
 
 from .checker import validate
-from .language import compile_rcl
+from .language import DIRECTIONS, RCLError, compile_rcl
 from .pose import interpolate, unit
 from .profiles import DUAL_PROFILE
 
@@ -81,6 +81,50 @@ def program(knots):
     return "\n".join(lines)
 
 
+def _turn(q, axis, angle):
+    """Left multiply an xyzw orientation by a world-frame rotation."""
+    x, y, z = (value*math.sin(angle/2) for value in axis)
+    w = math.cos(angle/2)
+    i, j, k, r = q
+    return unit([w*i+x*r+y*k-z*j, w*j-x*k+y*r+z*i, w*k+x*j-y*i+z*r, w*r-x*i-y*j-z*k])
+
+
+def cartesian_group(start, group, scene):
+    """Resolve one validated Cartesian group in a gravity-aligned workcell.
+
+    Relative frames and named points are frozen for this group. The snapshot
+    must contain the published tool orientation. A driver performs IK separately.
+    """
+    resolved = deepcopy(group)
+    yaw = scene["body_yaw_rad"]
+    c, s = math.cos(yaw), math.sin(yaw)
+
+    def world(xyz):
+        x, y, z = xyz
+        return [c*x-s*y, s*x+c*y, z]
+
+    for a in resolved.get("do", []):
+        side, _, part = a["target"].partition(".")
+        if side not in SIDES or part != ("gripper" if a["op"] == "curl" else "tool"):
+            raise RCLError("UNSUPPORTED", "Expected a tool or gripper in the dual-arm sampler")
+        if a["op"] in ("curl", "pose"):
+            continue
+        p = start[side]["position_m"]
+        q = start[side]["orientation_xyzw"]
+        if a["op"] == "reach":
+            p = scene["objects"][a["ref"]]["position_m"] if "ref" in a else a["position_m"]
+        elif a["op"] == "move" and a["frame"] == "body":
+            vec = world(DIRECTIONS[a["direction"]])
+            p = [x+u*a["distance_m"] for x, u in zip(p, vec)]
+        elif a["op"] == "rotate" and a["frame"] == "body":
+            axis = world([int(k == a["axis"]) for k in "xyz"])
+            q = _turn(q, axis, a["angle_rad"])
+        else:
+            raise RCLError("UNSUPPORTED", "Expected a Cartesian action in the dual-arm sampler")
+        a.update(op="pose", position_m=list(p), orientation_xyzw=list(q))
+    return resolved
+
+
 def sample_group(start, group, tick_ms):
     """Sample a validated group from its starting state. Yield after each tick."""
     actions = group.get("do", [])
@@ -109,6 +153,7 @@ def plan(source, tree):
     state = read_states(tree)
     samples = []
     for group in ir["steps"]:
-        samples.extend(sample_group(state, group, tree["scene"]["tick_ms"]))
+        resolved = cartesian_group(state, group, tree["scene"])
+        samples.extend(sample_group(state, resolved, tree["scene"]["tick_ms"]))
         state = samples[-1]
     return samples

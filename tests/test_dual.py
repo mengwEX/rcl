@@ -80,6 +80,28 @@ class PoseTests(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(RCLError):
                 compile_rcl(COMMAND.replace("0,0,0,1", bad))
 
+    def test_group_frame_and_relative_resolution(self):
+        scene = self.tree["scene"]
+        scene.update(body_yaw_rad=math.pi/2, objects={"dot": {"position_m": [-0.2, 0, 0.8]}})
+        node = next(n for n in self.tree["nodes"] if n["path"] == "left.tool")
+        limits = dict(enabled=True, min_ms=40, max_ms=2000, locks=["left.tool"])
+        node["actions"].update(
+            reach=dict(limits, frame="world", low_m=[-1, -1, 0], high_m=[1, 1, 2],
+                       modes=["track"], tolerance_m=0.01),
+            rotate=dict(limits, frame="body", axes=["x"], max_rad=math.pi, tolerance_rad=0.05),
+            move=dict(limits, frame="body", directions=["forward"], max_m=0.2, tolerance_m=0.01))
+        source = ('rcl("dual_arm/0.3").left.tool.reach(dot,80ms).left.tool.move(forward,60mm,body,80ms)'
+                  '.left.tool.rotate(x,90deg,body,80ms).wait(40ms)')
+        before = deepcopy(self.tree)
+        plan = dual.plan(source, self.tree)
+        self.assertEqual(self.tree, before)
+        self.assertEqual(len(plan), 7)
+        self.assertEqual(plan[1]["left"]["position_m"], [-0.2, 0, 0.8])
+        self.assertAlmostEqual(plan[-1]["left"]["position_m"][1], .06)
+        self.assertAlmostEqual(plan[-1]["left"]["position_m"][0], -.2)
+        self.assertAlmostEqual(plan[-1]["left"]["orientation_xyzw"][1], math.sqrt(.5))
+        self.assertEqual(plan[-1]["right"], states()["right"])
+
     def test_version_and_capability_bounds(self):
         for profile in ("arm/0.2", "humanoid/0.2", "humanoid/0.1", "custom/0.3"):
             with self.assertRaises(RCLError):

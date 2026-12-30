@@ -50,6 +50,30 @@ class PhysicsTests(unittest.TestCase):
         for report in receipt["reports"][1:]:
             self.assertLessEqual(report["error"], report["tolerance"])
 
+    def test_compact_review_and_finger_timing(self):
+        from rcl.compact import COMPACT
+        from rcl.sim import Humanoid
+
+        source = "body.stand(2000ms)\nleft.hand.move_mm(up,65)\nleft.hand.index.curl_pct(35)"
+        for robot, time in (("h1hand", 3600), ("g1", 4800), ("h1", None)):
+            with self.subTest(robot=robot), Humanoid("stand", robot, seed=1201) as h:
+                tree = h.observe()
+                snap = tree["snapshot"]
+                result = h.compare(snap, source, source.replace("index", "middle"), syntax=COMPACT)
+                check = h.check(snap, source, syntax=COMPACT, preview=True)
+                self.assertEqual(tree, h.observe())
+                reply = h.run("once", snap, source, syntax=COMPACT)
+                if time is None:
+                    for item in (result, check, reply):
+                        self.assertEqual(item["error"]["code"], "NO_TARGET")
+                    self.assertEqual(tree, h.observe())
+                    continue
+                self.assertEqual(result["difference"]["step"], 2)
+                self.assertEqual(check["preview"][-1]["duration_ms"], time - 2800)
+                self.assertEqual(check["planned_ms"], time)
+                self.assertEqual(reply["elapsed_ms"], time)
+                self.assertEqual(reply["status"], "succeeded")
+
     def test_transfer_programs_and_global_isolation(self):
         from rcl.sim import Humanoid
 
