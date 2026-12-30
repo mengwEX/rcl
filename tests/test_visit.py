@@ -118,6 +118,15 @@ class VisitTests(unittest.TestCase):
         self.assertEqual(result["status"], "failed")
         self.assertEqual(self.driver.tick, 240)
 
+    def test_unrelated_request_stops_before_a_second_leg(self):
+        def call(name, args):
+            result = getattr(self.host, name)(**args)
+            return dict(result, request_id="different") if name == "run" else result
+        response = execute(visit.dispatch(self.src, self.tree, 4, "r"), call)
+        self.assertEqual(response["error"]["code"], "STALE")
+        self.assertEqual(len(response["legs"]), 1)
+        self.assertEqual(self.driver.tick, 240)
+
 
 class JunctionTests(unittest.TestCase):
     def test_three_continuations_share_an_initial_image_and_request(self):

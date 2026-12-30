@@ -119,10 +119,13 @@ def dispatch(raw, tree, slots, request):
             if check["status"] != "valid":
                 return dict(status="failed" if len(legs) > 1 else "rejected", error=check["error"],
                             preview=preview, legs=legs)
-            receipt = yield "run", dict(args, request_id=f"{request}-{len(legs)}")
+            request_id = f"{request}-{len(legs)}"
+            receipt = yield "run", dict(args, request_id=request_id)
             entry["receipt"] = receipt
             latest = yield "observe", {}
             entry["after"] = latest
+            if receipt.get("request_id") != request_id:
+                raise RCLError("STALE", "Unexpected visit receipt", step=plan.index)
             if receipt["status"] != "succeeded":
                 return dict(status=receipt["status"], error=receipt.get("error"), preview=preview, legs=legs)
             plan = plan.advance(tree, receipt, latest)
