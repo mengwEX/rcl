@@ -1,0 +1,3 @@
+rotation_weight,trials,within_15mm,gained,lost,within_15mm_and_5deg,mean_mm,max_mm,mean_deg,max_deg
+0.12,120,81,0,0,81,11.5118,43.865,1.9027,10.0496
+0.005,120,103,22,0,86,5.162,27.4193,3.1377,31.2513
