@@ -11,14 +11,14 @@ from rcl.compact import COMPACT, catalog
 from rcl.conformance import check_tree
 from rcl.session import Session
 
-from ..navigation import junction, junction_trials, routes
+from ..navigation import cue, junction, junction_trials, routes
 from ..navigation.deadline import UPDATES
 from ..navigation.trials import LIMIT as ROUTE_SLOTS
 from ..navigation.trials import registration
 from ..plan import Replay, execute
 from ..report import read, require
 from ..rsi import fingerprint, read_json, save, save_rows
-from ..tabletop import tasks, transfers, trials
+from ..tabletop import menus, tasks, transfers, trials
 from . import fetch_trials, hands, push
 from .evidence import ROOT
 from .fetch_limits import preflight
@@ -50,7 +50,18 @@ GUIDES = {
 }
 SIGNS = {f"lights-{seed}-{v}": ("junction", seed, dict(variant=v))
          for seed in (30240, 30241) for v in range(3)}
-CASES = {**ORIGINAL, **PLANS, **GUIDES, **SIGNS}
+BRANCHES = {
+    **{f"live-{v}": ("junction", 30240, dict(variant=v, heading=True, sign_guide="scoped")) for v in range(3)},
+    **{f"{k}-{v}": ("cue", 35400, dict(variant=v, memory=k))
+       for k in ("current", "journal", "remember") for v in range(3)},
+}
+CHOICES = {
+    **{f"{k}-swap": ("table-swap", 12870, dict(menu=True, transfer=k)) for k in ("reread", "project")},
+    **{f"{k}-stack": ("table-stack", 12858, dict(menu=True, transfer=k)) for k in transfers.GUARDED},
+    **{f"{k}-{task}": (f"table-{task}", seed, dict(menu=True, transfer=k))
+       for k in menus.METHODS for task, seed in zip(tasks.TASKS, (12825, 12832, 12870))},
+}
+CASES = {**ORIGINAL, **PLANS, **GUIDES, **SIGNS, **BRANCHES, **CHOICES}
 
 
 def request(case, scene):
@@ -61,6 +72,8 @@ def request(case, scene):
         return registration(seed)[2]
     if name == "junction":
         return junction.request(seed)
+    if name == "cue":
+        return cue.request(seed)
     task = name.split("-")[1]
     if name.startswith("table-"):
         return tasks.instruction(task, tasks.layout(task, seed))
@@ -101,7 +114,8 @@ def inspect(row):
     generations, actions, issued, checks = [], [], set(), 0
     sent, received, planned = [], [], []
     method = flags.get("transfer")
-    client_plan = task in ("maze", "junction") or method is not None
+    client_plan = task in ("maze", "junction", "cue") or method is not None
+    signs = flags.get("memory", flags.get("sign_guide", "visit"))
     turn_tree, slots = None, trials.LIMIT if method else ROUTE_SLOTS
     if not client_plan:
         role, view, feedback, slots, stop_repeat = interface(task, **flags)
@@ -134,8 +148,8 @@ def inspect(row):
                 text = summary["instruction"]
                 if method:
                     role, user = transfers.prompt(current, text, history, slots, method)
-                elif task == "junction":
-                    role, user = junction_trials.prompt("visit", current, text, history, slots)
+                elif task in ("junction", "cue"):
+                    role, user = junction_trials.prompt(signs, current, text, history, slots)
                 else:
                     edits = UPDATES[flags["route_guide"]] if "route_guide" in flags else ["exact", "deadline"]
                     role = routes.current_role(current, True, edits)
@@ -174,8 +188,8 @@ def inspect(row):
             raw = generations[-1][0]["generation"]["raw"]
             if method:
                 flow = transfers.flow(raw, turn_tree, slots, method, len(generations)-1)
-            elif task == "junction":
-                flow = junction_trials.flow("visit", raw, turn_tree, slots, len(generations)-1)
+            elif task in ("junction", "cue"):
+                flow = junction_trials.flow(signs, raw, turn_tree, slots, len(generations)-1)
             else:
                 flow = routes.dispatch(raw, turn_tree, slots, True, f"rua-{len(generations)-1}",
                                        allow_hold=flags.get("route_hold", False))
@@ -183,7 +197,10 @@ def inspect(row):
             exchange = Replay(turn_tree, recorded, None, preflight if method else None)
             require(execute(flow, exchange) == recorded and exchange.tree == current, "Plan protocol drift")
             planned.append(recorded)
-            history.append((transfers if method else routes).feedback(raw, recorded))
+            if task == "cue":
+                history.append(cue.feedback(signs, turn_tree, raw, recorded))
+            else:
+                history.append((transfers if method else routes).feedback(raw, recorded))
             slots -= max(1, len(recorded["legs"]))
             turn_tree = None
     require(not pending and not next_stamp and rgb and summary["final_scene"] == current["scene"] and
@@ -227,6 +244,8 @@ async def operate(case, root, agent):
         options = dict(flags)
         server = parameters(task, "h1hand", seed, temp, menu=flags.get("menu", False),
                             both=flags.get("both", False), references=flags.get("transfer") in transfers.REGISTERED,
+                            pickup_column=flags.get("transfer") in transfers.GUARDED+menus.METHODS,
+                            heading=options.pop("heading", False),
                             variant=options.pop("variant", None))
         path = Path(temp)/case
         async with Client(server) as client:
@@ -260,12 +279,15 @@ async def main():
     groups.add_argument("--plans", action="store_true", help="Exercise the revised route and transfer clients")
     groups.add_argument("--guides", action="store_true", help="Exercise reviewed menus, scripts and references")
     groups.add_argument("--signs", action="store_true", help="Exercise a sign change after the second leg")
+    groups.add_argument("--branches", action="store_true", help="Try all exits with changing or remembered signs")
+    groups.add_argument("--choices", action="store_true", help="Exercise review, access and numbered menus")
     p.add_argument("--model", type=Path)
     p.add_argument("--root", type=Path, default=ROOT)
     p.add_argument("--resume", action="store_true")
     args = p.parse_args()
     stem, cases = "mcp", ORIGINAL
-    for group, examples in (("plans", PLANS), ("guides", GUIDES), ("signs", SIGNS)):
+    for group, examples in (("plans", PLANS), ("guides", GUIDES), ("signs", SIGNS),
+                            ("branches", BRANCHES), ("choices", CHOICES)):
         if getattr(args, group):
             stem, cases = "mcp-"+group, examples
     args.folder = args.folder or Path("runs")/("contact-"+stem)
