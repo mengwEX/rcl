@@ -7,7 +7,7 @@ from collections import Counter
 from copy import deepcopy
 from pathlib import Path
 
-from integrations.rua import repair, rsi, rsi_confirm
+from integrations.rua import repair, report, rsi, rsi_confirm
 from rcl import MockRobot, compile_rcl
 from rcl.compact import expand
 
@@ -114,6 +114,24 @@ class ImprovementTests(unittest.TestCase):
             self.assertEqual(set(first), {"instruction", "draft", "signatures", "check"})
             self.assertEqual(second["check"].pop("diagnostic"), {"rule": "PARALLEL_WIDTH"})
             self.assertEqual(first, second)
+
+    def test_held_out_sources_and_mistakes_are_preserved(self):
+        rows = list(rsi.read(rsi.ROOT/"confirmation.jsonl.gz"))
+        note = rsi.read_json(rsi.ROOT/"wording.json")
+        confirmation, csv = rsi_confirm.summarize(rows, note["card_sha256"])
+        self.assertFalse(confirmation["recommend"])
+        self.assertEqual(csv, (rsi.ROOT/"confirmation.csv").read_text())
+        self.assertEqual(len(confirmation["h1hand"]["losses"]), 7)
+        self.assertEqual(confirmation["g1"]["gains"], [4876])
+        rows[-1]["runs"]["g1"]["selected"]["generation"]["raw"] += " "
+        with self.assertRaisesRegex(ValueError, "exact original"):
+            rsi_confirm.summarize(rows, note["card_sha256"])
+
+    def test_repair_draft_in_guide_matches_recording(self):
+        from .test_contract import blocks
+        self.assertEqual(blocks("docs/RSI.md", "rclc"), [repair.case(repair.SEEDS.start)["draft"]])
+        cases = list(rsi.read(rsi.HERE/"repair.jsonl.gz"))
+        self.assertEqual(report.table(list(repair.summary(cases))), (rsi.HERE/"repair.csv").read_text())
 
     def test_confirmation_design(self):
         seeds, task = rsi_confirm.SEEDS, rsi_confirm.task

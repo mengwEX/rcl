@@ -1,0 +1,11 @@
+card,subset,n,valid,exact,passed,unique_pass,input_tokens,output_tokens
+plain,all,96,48,48,48,3,30688,3546
+plain,wrapper,48,0,0,0,0,15092,1566
+plain,omission,48,48,48,48,3,15596,1980
+plain,zh,48,24,24,24,3,15440,1810
+plain,en,48,24,24,24,0,15248,1736
+diagnostic,all,96,53,53,53,8,35776,3561
+diagnostic,wrapper,48,8,8,8,8,17636,1573
+diagnostic,omission,48,45,45,45,0,18140,1988
+diagnostic,zh,48,29,29,29,8,17984,1825
+diagnostic,en,48,24,24,24,0,17792,1736

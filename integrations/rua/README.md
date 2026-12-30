@@ -42,6 +42,8 @@ We use simulation to improve the language, its explanations and the device contr
 
 ## Humanoids and intent
 
+In the [humanoid recursive self-improvement study](../../docs/RSI.md), two automated proposals regressed eight and one previously correct instructions. A separate timing note gained six passes in development but fell from 179 to 173 on 192 fresh instructions. Diagnostic feedback fixed eight repairs while losing three. We kept the original guide and optional diagnostics. [17-second comparison](../../media/timing.mp4)
+
 | Experiment | Observation | Decision |
 | --- | --- | --- |
 | [32 gestures written from H1Hand RGB](../../results/rua/gestures.csv) | The same compact source passed 30/32 on H1Hand and 30/32 on G1. Both missed two English lift directions. All 16 Chinese cases passed on both. | Derive omitted times from local capabilities. Total time was 3.6 vs 4.8 seconds. Copying H1Hand timings to G1 failed preflight 32 times. A common explicit 2 s finger time also worked on both. H1 rejected the missing finger before motion. |
@@ -83,7 +85,7 @@ python -m integrations.rua.pointing --audit --backend mujoco
 python -m integrations.rua.pointing --audit --backend isaac --settling
 ```
 
-The [release](https://github.com/mengwEX/rcl/releases/tag/v0.4.0) includes `rua-rgb.tar.gz`. Use `python -m integrations.rua.images rua-rgb.tar.gz` to verify 477 unique PNGs against the recorded pixel hashes. `replay` also accepts `--stage initial`, `examples` or `lines`. Use [the historical parser](https://github.com/mengwEX/rcl/commit/b2d52a5) for the dot-only stage. `report` audits all 384 language episodes and 700 generations without changing results.
+The [release](https://github.com/mengwEX/rcl/releases/tag/v0.4.0) includes `rua-rgb.tar.gz`. Use `python -m integrations.rua.images rua-rgb.tar.gz` to verify 669 unique PNGs against the recorded pixel hashes. `replay` also accepts `--stage initial`, `examples` or `lines`. Use [the historical parser](https://github.com/mengwEX/rcl/commit/b2d52a5) for the dot-only stage. `report` audits all 384 language episodes and 700 generations without changing results.
 
 For the humanoid trials use a separate [HumanoidBench environment](../../docs/SIMULATION.md). The grouping and reviewer studies take a few minutes on CPU.
 

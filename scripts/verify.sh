@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Local, read-only evidence checks. No downloads, inference, license changes or submissions.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+mode="${1:---offline}"
+workers="${RCL_WORKERS:-4}"
+case "$mode" in
+    --offline|--humanoid|--arms|--agent|--all) ;;
+    *) echo "Usage: bash scripts/verify.sh [--offline|--humanoid|--arms|--agent|--all]" >&2; exit 2 ;;
+esac
+[[ $# -le 1 && "$workers" =~ ^[1-9][0-9]*$ ]] || { echo "Use one mode and a positive RCL_WORKERS." >&2; exit 2; }
+
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+export MUJOCO_GL="${MUJOCO_GL:-egl}" HF_HUB_OFFLINE=1
+sim=.venv/bin/python
+arms=.venv-rua/bin/python
+run_module() {
+    local python="$1"
+    shift
+    echo ">>> $python -m $*"
+    "$python" -m "$@"
+}
+
+if [[ "$mode" == --offline || "$mode" == --all ]]; then
+    run_module python3 unittest discover -q
+    run_module python3 benchmarks.audit
+    run_module python3 integrations.rua.report
+    run_module python3 integrations.rua.regression
+    run_module python3 integrations.rua.rsi audit
+    run_module python3 integrations.rua.rsi_confirm audit --wording
+    run_module python3 integrations.rua.repair audit
+    run_module python3 integrations.robodojo.audit --offline-only
+fi
+
+if [[ "$mode" == --humanoid || "$mode" == --all ]]; then
+    [[ -x "$sim" ]] || { echo "Run bash scripts/setup-sim.sh first." >&2; exit 2; }
+    run_module "$sim" unittest discover -q
+    run_module "$sim" integrations.rua.gestures replay
+    run_module "$sim" integrations.rua.review replay
+    for study in agreement grouping rsi repair; do
+        run_module "$sim" "integrations.rua.$study" replay --workers "$workers"
+    done
+    run_module "$sim" integrations.rua.rsi_confirm replay --wording --workers "$workers"
+    run_module "$sim" benchmarks.audit --physics --workers "$workers"
+fi
+
+if [[ "$mode" == --arms || "$mode" == --all ]]; then
+    [[ -x "$arms" ]] || { echo "Run bash scripts/setup-rua.sh first." >&2; exit 2; }
+    for stage in initial examples lines holdout; do
+        run_module "$arms" integrations.rua.replay --stage "$stage"
+    done
+    run_module "$arms" integrations.rua.transfer --replay
+    run_module "$arms" integrations.rua.pointing --backend mujoco --development --audit
+    for engine in mujoco isaac; do
+        run_module "$arms" integrations.rua.pointing --backend "$engine" --audit
+        run_module "$arms" integrations.rua.pointing --backend "$engine" --audit --settling
+    done
+    run_module "$arms" integrations.robodojo.audit
+fi
+
+if [[ "$mode" == --agent || "$mode" == --all ]]; then
+    [[ -x "$arms" && -d .external/rua && -d .external/RoboDojo/XPolicyLab/policy/RUA ]] || {
+        echo "Run bash scripts/setup-rua.sh and bash scripts/setup-dojo.sh --agent first." >&2; exit 2;
+    }
+    run_module "$arms" unittest integrations.robodojo.test_policy -q
+    run_module "$arms" integrations.robodojo.bridge --replay
+    run_module "$arms" integrations.rua.addressing --replay
+fi
+echo "Passed $mode"

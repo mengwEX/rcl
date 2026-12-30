@@ -41,6 +41,10 @@ bash scripts/setup-rua.sh
 .venv-rua/bin/python -m integrations.rua.replay
 ```
 
+## 如何判断一次改动该不该保留
+
+人形动作的 [RSI 实验](docs/RSI.zh-CN.md)会从失败案例选取示例，重写调用说明，交给原模型重新生成并执行。一个候选把 111/120 提到 119/120，却让原本正确的右手动作变成了左手，因此保留原版。可以看[两次并排回放](media/timing.mp4)，或用 `bash scripts/verify.sh` 离线复核结果。
+
 ## RUA 如何控制机器人
 
 | 浏览器 Agent | RCL |
@@ -149,7 +153,7 @@ python -m benchmarks.replay --manual runs/gesture.jsonl
 ## 开发与接入
 
 - [通用语言规范 0.2](SPEC.zh-CN.md) 定义文本、动作、场景、调度和幂等。[旧版 0.1](docs/LEGACY.zh-CN.md) 与[人形部位约定](docs/HUMANOID.md)供已有调用方参考。
-- [程序 Schema](schemas/program.schema.json)、[能力树 Schema](schemas/tree.schema.json) 与 [回执 Schema](schemas/receipt.schema.json) 描述数据格式。参数范围与资源冲突还要经过运行时预检。
+- [动作目录 Schema](schemas/catalog.schema.json)、[程序 Schema](schemas/program.schema.json)、[能力树 Schema](schemas/tree.schema.json) 与 [回执 Schema](schemas/receipt.schema.json) 描述数据格式。参数范围与资源冲突还要经过运行时预检。
 - [通用驱动接口](rcl/adapter.py)、[仿真实现](rcl/sim/)和[一致性测试](tests/) 给出可执行的接口约定。新增动作请说明控制点、单位、坐标系、锁、完成条件与失败案例。
 
 本仓库的 RCL 源码和规范采用 [Apache-2.0](LICENSE)。外部环境、模型、训练权重和机器人资产由安装脚本单独获取，遵循各自的许可。这里没有真机输出接口。

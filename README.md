@@ -41,6 +41,10 @@ bash scripts/setup-rua.sh
 .venv-rua/bin/python -m integrations.rua.replay
 ```
 
+## Which changes should ship?
+
+Our [humanoid RSI study](docs/RSI.md) selects examples from development failures, changes the usage guide and reruns the same model in simulation. One guide raised the pass count from 111/120 to 119/120 but turned a correct right-hand action into a left-hand one. We kept the original. [Watch both outcomes](media/timing.mp4) or run `bash scripts/verify.sh` to check the recorded decisions offline.
+
 ## How RUA operates a robot
 
 | Browser interaction | RCL equivalent |
@@ -149,7 +153,7 @@ Use `python3 -m benchmarks.audit` to recompute and verify the tables from the ar
 ## Implement RCL
 
 - [RCL Core 0.2](SPEC.md) defines the syntax, actions, scene model, scheduling and retry rules. The [legacy 0.1 specification](docs/LEGACY.zh-CN.md) and [body definitions](docs/HUMANOID.md) remain available for existing clients.
-- The [program schema](schemas/program.schema.json), [tree schema](schemas/tree.schema.json) and [receipt schema](schemas/receipt.schema.json) describe wire formats. The host also checks bounds and resource conflicts.
+- The [catalog schema](schemas/catalog.schema.json), [program schema](schemas/program.schema.json), [tree schema](schemas/tree.schema.json) and [receipt schema](schemas/receipt.schema.json) describe wire formats. The host also checks bounds and resource conflicts.
 - See the [driver interface](rcl/adapter.py), [simulation adapters](rcl/sim/) and [contract tests](tests/). For each action, specify a control point, unit, frame, lock, completion condition and failure behavior.
 
 The RCL source and specifications use [Apache-2.0](LICENSE). The setup script fetches the external environment, robot assets and policy weights separately. Their respective licenses apply.

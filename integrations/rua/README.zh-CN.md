@@ -42,6 +42,8 @@ RUA 读取观测、选择动作、编写 RCL、检查回执，再决定下一步
 
 ## 人形与意图复核
 
+在[人形动作的递归自我改进（RSI）实验](../../docs/RSI.zh-CN.md)中，两个自动候选分别回退 8 条和 1 条。另一条人工时序说明在开发集新增通过 6 条，却在 192 条新指令上从 179 条降至 173 条。预检诊断帮助 8 条修复，也损失 3 条。保留原版调用说明和可选诊断。[17 秒动作对照](../../media/timing.mp4)
+
 | 实验 | 观察 | 决策 |
 | --- | --- | --- |
 | [看 H1Hand 相机写 32 次手势](../../results/rua/gestures.csv) | 原文直接在 H1Hand 和 G1 各通过 30/32。两组都把两条英文抬手指令写错方向。16 条中文在两组全部通过。 | 省略的时长由设备能力决定，总时长分别为 3.6 秒和 4.8 秒。照抄 H1Hand 的展开时长，G1 有 32 次预检失败。手写统一 2 秒的手指时间也能适配两台设备。H1 在运动前就拒绝缺失的手指。 |
@@ -83,7 +85,7 @@ python -m integrations.rua.pointing --audit --backend mujoco
 python -m integrations.rua.pointing --audit --backend isaac --settling
 ```
 
-[发布页](https://github.com/mengwEX/rcl/releases/tag/v0.4.0)提供 `rua-rgb.tar.gz`。执行 `python -m integrations.rua.images rua-rgb.tar.gz` 可按日志里的像素摘要校验 477 张去重后的 PNG。`replay` 也接受 `--stage initial`、`examples` 或 `lines`。点号限定版需要使用[对应历史解析器](https://github.com/mengwEX/rcl/commit/b2d52a5)。`report` 会核对全部 384 个语言实验回合和 700 次生成，不修改已有结果。
+[发布页](https://github.com/mengwEX/rcl/releases/tag/v0.4.0)提供 `rua-rgb.tar.gz`。执行 `python -m integrations.rua.images rua-rgb.tar.gz` 可按日志里的像素摘要校验 669 张去重后的 PNG。`replay` 也接受 `--stage initial`、`examples` 或 `lines`。点号限定版需要使用[对应历史解析器](https://github.com/mengwEX/rcl/commit/b2d52a5)。`report` 会核对全部 384 个语言实验回合和 700 次生成，不修改已有结果。
 
 人形任务使用单独的 [HumanoidBench 环境](../../docs/SIMULATION.md)。分组和复核实验在 CPU 上可能耗时数分钟。
 

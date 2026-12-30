@@ -1,0 +1,91 @@
+# Improving RCL with simulation feedback
+
+**English** · [简体中文](RSI.zh-CN.md) · [RUA report](../integrations/rua/README.md) · [Compact syntax](COMPACT.md) · [Frozen protocols](../integrations/rua/PROTOCOL.md)
+
+RUA can produce a valid program, the robot can achieve every requested motion, and the user can still get the wrong gesture. Test all three conditions separately. The [17-second replay](../media/timing.mp4) compares two actual programs on the same H1Hand initial state for each of two Chinese instructions. It includes a gain and a regression. The captions translate the requests. Only the reading pauses slow playback.
+
+## What learns
+
+The recursive self-improvement (RSI) experiment in this project is a bounded search over **the usage guide shown to RUA**. A deterministic learner reads development failures, proposes a specific edit, asks the same frozen model to write fresh programs and reruns them in MuJoCo. It can adopt a better guide for the next round or discard it. A person designs the search space and decides whether to publish or enable any change. The process never edits weights, executes model-supplied host code or changes a live controller.
+
+Other experiments test changes to the language or the driver under human review. For example, separating complete outer groups with a newline preserved 24 previously valid first programs and admitted 21 more of 48 paired development responses. [The parser comparison](../integrations/rua/regression.py) requires the same observations and first response bytes before attributing any effect to parsing. It compares previously accepted programs and measured outcomes. [Named offsets](../integrations/rua/README.md) and [calibrated gripper travel](ADAPTER.md) address different failures.
+
+| First discrepancy | Evidence to inspect | Candidate change |
+| --- | --- | --- |
+| Parse or preflight rejects | Original source, error position, advertised signature, snapshot | Clarify argument units or provide an optional diagnostic |
+| Accepted plan differs from the request | A trusted independent reference and `rcl_compare` | Correct the usage guide or action grouping rules |
+| Requested and measured effects disagree | Receipts, control points, frames and calibration | Change the local driver and retest the same source |
+| Motion succeeds but the task remains incomplete | Independent task outcome, new observation, unmentioned parts | Replan from current state or refine task-level criteria |
+
+## A search that rejected both proposals
+
+The original [notation experiment](../results/rua/grouping.csv) is now development data. The search uses all 120 original `parallel` cases. It classifies preflight failures, differences in the first mismatched action group and execution failures. It may propose a contrast between sequential and simultaneous syntax only for a group-width error. It chooses the most frequent untried pair of action types and takes its calls from a trusted reference. It never copies model-generated text into the operating guide.
+
+Each new guide gets one 144-token generation per development instruction, the same RGB input and the same H1Hand capabilities. Passing requires matching the intended actions and order, completing the motion and satisfying HumanoidBench Stand through episode end. Adoption requires at least one gain, no new failures, at most 128 more input tokens per case on average and at most 5% more total output. A rejected proposal does not become the next round's starting point.
+
+| Guide on 120 development cases | Passed | Gained | Lost | Decision |
+| --- | ---: | ---: | ---: | --- |
+| Original | 111 | 0 | 0 | Starting point |
+| [Two finger calls](../results/rua/rsi/round-1.jsonl.gz) | 109 | 6 | 8 | Reject |
+| [Hand translation and finger](../results/rua/rsi/round-2.jsonl.gz) | 119 | 9 | 1 | Reject |
+| [Separate wording experiment](../results/rua/rsi/wording.json) | 117 | 6 | 0 | Eligible for confirmation |
+
+In case 2210 the original response raised the left hand twice. The second proposal fixed it. In case 2298 the second proposal reversed the order of the hands and curled the left middle finger instead of the right one. The original response was correct. The [sealed ledger](../results/rua/rsi/frozen.json) keeps both proposals and all gains and losses. The [search protocol](https://github.com/mengwEX/rcl/commit/52fdfa6) and [new test cases](https://github.com/mengwEX/rcl/commit/d668073) were committed before selection.
+
+## Does the timing rule transfer?
+
+After the search we separately [froze a bilingual note](https://github.com/mengwEX/rcl/commit/3e6a7d8) about ordered lists, simultaneous groups and what follows a group. The note is a human-designed hypothesis. It adds no more example sides, digits or quantities. We [sealed the development result](https://github.com/mengwEX/rcl/commit/d7f8120) before generating the confirmation responses.
+
+There are 192 fresh instructions, crossing two languages, two timing rules, six directions and eight gesture patterns. Each guide receives the same initial H1Hand camera image, menu and instruction. The model writes one program for each. The **same text** is also run on G1 with device-specific timing. The two robots share model outputs, so there are 384 model responses and 768 simulation evaluations. An interruption after 46 complete pairs was resumed without overwriting any response. All 46 original file digests matched after completion.
+
+**The note failed confirmation.** On H1Hand the original guide passed 179/192 and the note passed 173/192. G1 gave the identical paired outcomes. The note gained one case and lost seven. Ordered lists fell from 84/96 to 79/96 and simultaneous groups from 95/96 to 94/96. The confirmation gate required at least four extra passes, no regressions and the same cost limits on each robot. We retained the original guide. In the archived comparison, the field `selected` labels the note being tested, even when it is rejected.
+
+[Paired gains and regressions](../results/rua/rsi/confirmation.json) · [By timing, language and pattern](../results/rua/rsi/confirmation.csv) · [Programs and receipts](../results/rua/rsi/confirmation.jsonl.gz)
+
+## Should the host silently fix a group with one action?
+
+All three syntax failures in the timing-note development run had a singleton `parallel`. Consider the rejected draft below.
+
+```rclc
+body.stand(2000ms)
+right.hand.move_mm(up,34)
+parallel(left.hand.index.curl_pct(34))
+```
+
+One user wanted only the left index finger. Another also wanted the left middle finger curled to 54% at the same time. Both drafts are byte-identical. Dropping the wrapper happens to work for only one of them. The host rejects the entire batch with zero ticks and leaves the snapshot unchanged. An optional `rcl_check(..., preview=true)` adds [diagnostic information](COMPACT.md#rejected-previews). RUA must check the instruction and preflight the whole replacement.
+
+On 96 synthetic H1Hand repair requests the ordinary error yielded 48 passes. The diagnostic yielded 53. It fixed eight unnecessary wrappers but lost three cases with a missing member. The mean extra input cost was 53 tokens. We had required at least four extra passes with no regressions and at most 80 added input tokens per request to recommend default inclusion. We kept it optional. The test used a single text-only correction attempt per condition. The deliberately balanced faults do not represent their frequency in practice.
+
+[Repair measurements](../results/rua/repair.csv) · [Raw replacements and outcomes](../results/rua/repair.jsonl.gz) · [Frozen test](https://github.com/mengwEX/rcl/commit/e5ff038)
+
+## Reproduce or extend
+
+From the repository root, the first command checks the published tables and decisions with Python 3.10+ alone. The other commands use the [humanoid setup](SIMULATION.md) to rerun programs on CPU without model weights. EGL is needed to render the video.
+
+```bash
+bash scripts/verify.sh --offline
+bash scripts/setup-sim.sh
+.venv/bin/python -m integrations.rua.rsi replay --workers 4
+.venv/bin/python -m integrations.rua.rsi_confirm replay --wording --workers 4
+.venv/bin/python -m integrations.rua.repair replay --workers 4
+MUJOCO_GL=egl .venv/bin/python -m integrations.rua.timing_video --out timing.mp4
+```
+
+Use `bash scripts/verify.sh --humanoid` to include all older physical comparisons. Use `--arms` for the independent X5 workcell or `--agent` for XPolicyLab playback after the corresponding [environment setup](../integrations/rua/README.md#reproduce). `--all` runs all four groups. The replay scripts read archived outputs and never submit a score.
+
+The commands below **regenerate** the model responses with the pinned checkpoint. Run them after the humanoid setup on a CUDA host with uv. The model download is approximately 8.9 GB. Use fresh paths so earlier runs remain available. For a local checkpoint add `--model /path/to/model` to `fit`, `wording`, `run` and `generate`. Use the same checkpoint throughout. The search starts with the archived development baseline. If its decision changes, inspect why before comparing a different method.
+
+```bash
+bash scripts/setup-rua.sh --model
+SIM=.venv/bin/python
+VLM=.venv-rua/bin/python
+ROOT=runs/new-study
+"$SIM" -m integrations.rua.rsi fit --root "$ROOT" --folder runs/develop --workers 4
+"$SIM" -m integrations.rua.rsi wording --root "$ROOT" --folder runs/develop --workers 4
+"$SIM" -m integrations.rua.rsi_confirm run --wording --root "$ROOT" --folder runs/confirm --workers 4
+"$SIM" -m integrations.rua.repair prepare --folder runs/faults
+"$VLM" -m integrations.rua.repair generate --folder runs/faults
+"$SIM" -m integrations.rua.repair score --root "$ROOT" --folder runs/faults --workers 4
+```
+
+For an interrupted confirmation run, repeat its command with `--resume` and unchanged inputs. It requires the same roles, views and an unbroken prefix of complete pairs. Keep failed cases, count tokens for every turn, record the model and driver versions and compare on fresh instructions before recommending any change. Never tune on the reserved cases or on RoboDojo layouts or scores. These small synthetic studies use one checkpoint, two related humanoids and a known standing fixture. They establish neither hardware behavior nor a general robotics score.

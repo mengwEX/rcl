@@ -30,6 +30,8 @@ class PublicTests(unittest.TestCase):
             self.assertEqual(blocks("docs/ADAPTER.md", kind), blocks("docs/ADAPTER.zh-CN.md", kind))
         for kind in ("rclc", "ebnf", "bash"):
             self.assertEqual(blocks("docs/COMPACT.md", kind), blocks("docs/COMPACT.zh-CN.md", kind))
+        for kind in ("rclc", "bash"):
+            self.assertEqual(blocks("docs/RSI.md", kind), blocks("docs/RSI.zh-CN.md", kind))
         self.assertEqual(blocks("docs/COMPACT.md", "rclc"),
                          [(ROOT/name).read_text().strip() for name in ("examples/sim/gesture.rclc", "examples/arm.rclc")])
         self.assertEqual(blocks("README.md", "rclc"), blocks("README.zh-CN.md", "rclc"))
