@@ -1,0 +1,121 @@
+{
+  "active": {
+    "h1": {
+      "pose": [
+        0.0375,
+        1.57,
+        0.0,
+        0.69,
+        0.265,
+        1.135
+      ],
+      "lead": null
+    },
+    "h1hand": {
+      "pose": [
+        0.025,
+        1.57,
+        0.78,
+        0.5,
+        0.315,
+        1.11
+      ],
+      "lead": null
+    }
+  },
+  "records": "7e3163696762d3b00f29c0d27b869ecdf7709bf215eca281d032763a661d06b6",
+  "scores": {
+    "plain": {
+      "n": 32,
+      "resets": 16,
+      "both": 0,
+      "unstable": 0,
+      "strict": 0,
+      "first": 0,
+      "second": 0,
+      "in_window": 0,
+      "timing": 0,
+      "complete": 0,
+      "calls": 64,
+      "valid": 0,
+      "errors": {
+        "SYNTAX": 64
+      },
+      "input_tokens": 33504,
+      "output_tokens": 2304
+    },
+    "lines": {
+      "n": 32,
+      "resets": 16,
+      "both": 0,
+      "unstable": 0,
+      "strict": 0,
+      "first": 0,
+      "second": 0,
+      "in_window": 0,
+      "timing": 0,
+      "complete": 0,
+      "calls": 68,
+      "valid": 0,
+      "errors": {
+        "SYNTAX": 64,
+        "BUDGET": 4
+      },
+      "input_tokens": 39714,
+      "output_tokens": 2850
+    }
+  },
+  "selected": "plain",
+  "test": [
+    40608,
+    40609,
+    40610,
+    40611,
+    40612,
+    40613,
+    40614,
+    40615,
+    40616,
+    40617,
+    40618,
+    40619,
+    40620,
+    40621,
+    40622,
+    40623,
+    40624,
+    40625,
+    40626,
+    40627,
+    40628,
+    40629,
+    40630,
+    40631,
+    40632,
+    40633,
+    40634,
+    40635,
+    40636,
+    40637,
+    40638,
+    40639
+  ],
+  "arms": {
+    "plain": [
+      "plain",
+      "live"
+    ],
+    "lines": [
+      "lines",
+      "live"
+    ],
+    "stale": [
+      "plain",
+      "stale"
+    ],
+    "gray": [
+      "plain",
+      "gray"
+    ]
+  }
+}
