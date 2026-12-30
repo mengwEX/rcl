@@ -12,19 +12,20 @@ from rcl.conformance import check_tree
 from rcl.session import Session
 
 from ..navigation import routes
-from ..navigation.route_evidence import Replay
+from ..navigation.deadline import UPDATES
 from ..navigation.trials import LIMIT as ROUTE_SLOTS
 from ..navigation.trials import registration
+from ..plan import Replay, execute
 from ..report import read, require
 from ..rsi import fingerprint, read_json, save, save_rows
-from ..tabletop import tasks
+from ..tabletop import tasks, transfers, trials
 from . import fetch_trials, hands, push
 from .evidence import ROOT
 from .fetch_limits import preflight
 from .inference import Inference, checkpoint, rgb_digest
 
 # All demonstrations use development cases, one attempt per case. None count as additional wins.
-CASES = {
+ORIGINAL = {
     "push": ("push", 9004, {}),
     "hands": ("push", 15000, dict(both=True)),
     "maze": ("maze", 11107, dict(route_hold=True)),
@@ -35,6 +36,12 @@ CASES = {
     "stack": ("table-stack", 12832, dict(menu=True)),
     "swap": ("table-swap", 12864, dict(menu=True)),
 }
+PLANS = {
+    "refresh": ("maze", 11107, dict(route_guide="refresh")),
+    **{f"{method}-{task}": (f"table-{task}", 12800+32*i, dict(menu=True, transfer=method))
+       for method in transfers.METHODS for i, task in enumerate(tasks.TASKS)},
+}
+CASES = {**ORIGINAL, **PLANS}
 
 
 def request(case, scene):
@@ -82,7 +89,10 @@ def inspect(row):
     current, pending, next_stamp, rgb = None, None, None, None
     generations, actions, issued, checks = [], [], set(), 0
     sent, received, planned = [], [], []
-    turn_tree, slots = None, ROUTE_SLOTS
+    method = flags.get("transfer")
+    client_plan = task == "maze" or method is not None
+    turn_tree, slots = None, trials.LIMIT if method else ROUTE_SLOTS
+    history = []
     for event in events:
         op = event["event"]
         if op == "rcl_observe":
@@ -103,8 +113,19 @@ def inspect(row):
             require(rgb and not pending and not next_stamp and
                     0 < reply["output_tokens"] <= checkpoint()["budget"] and reply["input_tokens"] > 0,
                     "Unbound operator call")
-            require(turn_tree is None or task != "maze", "Missing route decision")
+            require(turn_tree is None or not client_plan, "Missing plan decision")
             turn_tree = current
+            if client_plan:
+                require(slots > 0 and current["scene"]["remaining_ms"] and not push.repeated(history),
+                        "Unexpected extra plan")
+                text = summary["instruction"]
+                if method:
+                    role, user = transfers.prompt(current, text, history, slots, method)
+                else:
+                    edits = UPDATES[flags["route_guide"]] if "route_guide" in flags else ["exact", "deadline"]
+                    role = routes.current_role(current, True, edits)
+                    user = routes.message(current, text, history, slots, True, edits)
+                require((event["system"], event["user"]) == (role, user), "Wrong model input")
             generations.append((event, rgb))
         elif op == "rcl_check":
             args = event["args"]
@@ -128,20 +149,26 @@ def inspect(row):
             actions.append(args["source"])
             received.append(r)
         else:
-            require(op == "route_decision" and task == "maze", "Unknown event")
+            require(client_plan and op == ("transfer_decision" if method else "route_decision"), "Unknown event")
             raw = generations[-1][0]["generation"]["raw"]
-            flow = routes.dispatch(raw, turn_tree, slots, True, f"rua-{len(generations)-1}", allow_hold=True)
+            if method:
+                flow = transfers.flow(raw, turn_tree, slots, method, len(generations)-1)
+            else:
+                flow = routes.dispatch(raw, turn_tree, slots, True, f"rua-{len(generations)-1}",
+                                       allow_hold=flags.get("route_hold", False))
             recorded = event["result"]
-            exchange = Replay(turn_tree, recorded, None)
-            require(routes.execute(flow, exchange) == recorded and exchange.tree == current, "Route protocol drift")
+            exchange = Replay(turn_tree, recorded, None, preflight if method else None)
+            require(execute(flow, exchange) == recorded and exchange.tree == current, "Plan protocol drift")
             planned.append(recorded)
+            history.append((transfers if method else routes).feedback(raw, recorded))
             slots -= max(1, len(recorded["legs"]))
             turn_tree = None
     require(not pending and not next_stamp and rgb and summary["final_scene"] == current["scene"] and
             [e["generation"] for e, _ in generations] == [t["generation"] for t in summary["turns"]],
             "Incomplete protocol log")
-    if task == "maze":
-        require(planned == [t["result"] for t in summary["turns"]], "Missing route plan")
+    if client_plan:
+        require(planned == [t["result"] for t in summary["turns"]] and slots >= 0 and
+                (not slots or not current["scene"]["remaining_ms"] or push.repeated(history)), "Plan mismatch")
         batches = [leg for r in planned for leg in r["legs"]]
         requests = [(leg["source"], leg["check"]) for leg in batches]
     else:
@@ -200,29 +227,34 @@ async def replay(row):
 async def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("mode", choices=("run", "pack", "audit", "replay"))
-    p.add_argument("--folder", type=Path, default=Path("runs/contact-mcp"))
+    p.add_argument("--folder", type=Path)
+    p.add_argument("--plans", action="store_true", help="Exercise the revised route and transfer clients")
     p.add_argument("--model", type=Path)
     p.add_argument("--root", type=Path, default=ROOT)
     p.add_argument("--resume", action="store_true")
     args = p.parse_args()
+    cases = PLANS if args.plans else ORIGINAL
+    stem = "mcp-plans" if args.plans else "mcp"
+    args.folder = args.folder or Path("runs")/("contact-"+stem)
     os.environ.setdefault("MUJOCO_GL", "egl")
     if args.mode == "run":
         args.folder.mkdir(parents=True, exist_ok=args.resume)
         with Inference(args.model) as agent:
-            for case in CASES:
+            for case in cases:
                 if (args.folder/case).exists():
                     inspect(load(case, args.folder))
                 else:
                     await operate(case, args.folder, agent)
-    archive = args.root/"mcp.jsonl.gz"
+    archive = args.root/f"{stem}.jsonl.gz"
     if args.mode in ("run", "pack"):
-        data = [load(k, args.folder) for k in CASES]
+        data = [load(k, args.folder) for k in cases]
         results = [inspect(r)[1] for r in data]
         save_rows(archive, data)
-        save(args.root/"mcp.json", results)
+        save(args.root/f"{stem}.json", results)
         return
     data = list(read(archive))
-    require([r["case"] for r in data] == list(CASES) and [inspect(r)[1] for r in data] == read_json(args.root/"mcp.json"),
+    require([r["case"] for r in data] == list(cases) and
+            [inspect(r)[1] for r in data] == read_json(args.root/f"{stem}.json"),
             "Missing demonstrations or transcript changes")
     if args.mode == "replay":
         for r in data:
