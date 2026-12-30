@@ -293,3 +293,24 @@ wait_remaining()
 ```bash
 .venv/bin/python -m examples.contact --task cue --seed 35400 --variant 0 --memory remember "Remember the lamp at e. Walk to e, then a. Choose the exit matching the initial lamp and stay until time runs out."
 ```
+
+### 复用经过实测的搬运顺序
+
+[搬运顺序](../rcl/routine.py)是多次搬运的一条客户端简写。操作者仍须指定工具、不同的物体和**按顺序列出的每一个目的地**。
+
+```rclc
+tool.routine(xyx,a,b,spare,home_a,home_b)
+wait_remaining()
+```
+
+这里 `x` 指第一个物体参数，`y` 指第二个。展开后依次是 `a → spare`、`b → home_a`、`a → home_b`。每次都要实测抓起和释放。最后的等待仍要明确写出。
+
+1. 对已检查的脚本调用 `routine.extract(source, tree)`，得到物体变量的顺序、不同物体的 ID 和目的地。把搬运顺序纳入客户端库之前，还需单独核对真实回执及任务结果。不要复用坐标、设备 ID 和旧的动作许可。
+2. 只列出可用的顺序。每个顺序含一至三个字母，按首次出现的次序从 `xyz` 分配。第一位只能是 `x`。重复变量表示再次抓起同一个实测物体。不同变量须指定不同的物体 ID。每个字母对应一个目标，可以写目标 ID 或 `on(object)`。
+3. 用 `routine.bind(source, tree, allowed=("xy", "xyx"))` 查看展开结果。`routine.dispatch` 检查整个计划、时间、预演冲突、新的实测数据及每份回执。一次允许一条搬运顺序及可选的末尾等待，也可单独等待。未提供的顺序、缺失的参数、未知引用或不唯一的锚点都会在运动前被拒绝。客户端不会补选遗漏的目的地。
+
+`--transfer checked` 启用预演检查，`examples` 展示 RUA 成功操作后隐去实物名称的示例，`routine` 允许复用从中提取的搬运顺序。各任务收到的示例相同。设备端仍然接收普通 RCL。
+
+```bash
+.venv/bin/python -m examples.contact --task table-swap --seed 12870 --transfer routine "Swap the cubes, starting with red. Set down and release the first on spare. Finish open and clear."
+```

@@ -53,6 +53,12 @@ def check(group, methods, split):
 
 def verify_views(group):
     """Registration enriches the tree. Require identical pixels, coordinates, roles and all other state."""
+    if "routine" in group:
+        for rows in zip(*(group[k] for k in ("attributes", "checked", "examples", "routine") if k in group)):
+            turns = [r["turns"][0] for r in rows]
+            require(len({t["user_sha256"] for t in turns}) == 1, "Different initial scene descriptions")
+            if "attributes" in group:
+                require(turns[0]["role_sha256"] == turns[1]["role_sha256"], "Changed preflight control")
     if "column" in group:
         controls = [k for k in ("stages", "column", "preflight") if k in group]
         for rows in zip(*(group[k] for k in controls)):
@@ -92,7 +98,7 @@ def verify_views(group):
 
 def metrics(group, rows):
     result = transfers.metrics(rows)
-    if "column" in group or "indexed" in group:
+    if "column" in group or "indexed" in group or "routine" in group:
         detail = [completion(r) for r in rows]
         for key in ("multi_load", "multi_load_ticks", "strict_wait", "clean_wait"):
             result[key] = sum(t[key] for t in detail)
@@ -146,7 +152,7 @@ def compare(groups, old, new):
         def first(row):
             return row["turns"][0]["result"].get("bound")
         result["changed_first_choice"] = [a["seed"] for a, b in zip(groups[old], groups[new]) if first(a) != first(b)]
-    if "column" in groups or "indexed" in groups:
+    if "column" in groups or "indexed" in groups or "routine" in groups:
         by_seed = {k: [dict(seed=r["seed"], outcome=completion(r)) for r in groups[k]] for k in (old, new)}
         conflict = paired(by_seed, old, new, lambda o: o["multi_load"])
         result["multi_load"] = conflict

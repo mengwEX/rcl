@@ -21,13 +21,14 @@ from ..operator import mm
 from ..plan import Replay, execute
 from ..report import require
 from ..rsi import fingerprint
-from . import drafts, evidence, menus, registration, tasks, trials
+from . import drafts, evidence, lessons, menus, registration, tasks, trials
 
 METHODS = ("separate", "pair", "plan")
 SCRIPTS = ("lines", "stages", "moves")
 GUARDED = ("column", "preflight", "access")
 REFERENCES = ("linked", "attributes", "aliases")
-REGISTERED = REFERENCES+drafts.METHODS+menus.METHODS
+REGISTERED = REFERENCES+drafts.METHODS+menus.METHODS+lessons.METHODS
+COLUMNS = GUARDED+menus.METHODS+lessons.METHODS
 BASE = """Operate the simulated gripper with RCL. Read the requested order and colors from the instruction.
 Inspect the camera image. The labels beside cubes and pads are their IDs. Keep the same IDs when they move.
 Return just one complete executable line. Do not include prose, quotes or code fences.
@@ -72,7 +73,7 @@ If a projected conflict is reported, no part of that program ran. Check actual a
 
 def profile(method):
     settings = trials.profile(["menu"])
-    if method in GUARDED+menus.METHODS:
+    if method in COLUMNS:
         column = dict(radius_m=.040, height_m=.125)
         settings["handling"] = dict(settings["handling"], pickup_column=column)
     return settings
@@ -171,6 +172,8 @@ def linked_prompt(tree, text, history, slots, method):
             item["observed_tags"] = point["tags"]
         dest[f"on({parent})" if parent else key] = item
     role = LINKED+("\n"+TAGS if method == "aliases" else "")
+    if method in lessons.METHODS:
+        role = lessons.guide(role, method)
     if method in drafts.METHODS:
         revision = drafts.revision(data, method)
         if revision:
@@ -192,6 +195,8 @@ def feedback(raw, result):
 
 
 def flow(raw, tree, slots, method, index):
+    if method in lessons.METHODS:
+        return lessons.dispatch(raw, tree, slots, f"rua-{index}", method)
     if method in menus.METHODS:
         return menus.flow(raw, tree, slots, method, index)
     if method in ("reread", "project") and index == 0:

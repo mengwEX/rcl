@@ -1,0 +1,24 @@
+[
+  {
+    "order": "xy",
+    "targets": [
+      "r",
+      "on(x)"
+    ]
+  },
+  {
+    "order": "xy",
+    "targets": [
+      "r",
+      "s"
+    ]
+  },
+  {
+    "order": "xyx",
+    "targets": [
+      "temp",
+      "start_x",
+      "start_y"
+    ]
+  }
+]

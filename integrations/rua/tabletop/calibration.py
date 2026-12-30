@@ -80,9 +80,9 @@ def sequence(reference):
     return 1
 
 
-def transfer(reference, *, guard=False):
+def transfer(reference, *, guard=False, reuse=False):
     """The known plan must generate the same unmodified controls as the long form."""
-    from rcl import projection
+    from rcl import projection, routine
     from rcl.transfer import dispatch
 
     from ..plan import execute
@@ -98,9 +98,17 @@ def transfer(reference, *, guard=False):
     driver = Driver(record.start, record.step, **params)
     host = Adapter(driver)
     ids = ",".join(name for pair in route(task, world.spec) for name in pair)
-    send = projection.dispatch if guard else dispatch
-    reply = execute(send(f"tool.transfer({ids})", host.observe(), 6, "probe"),
-                    lambda name, args: getattr(host, name)(**args))
+    tree = host.observe()
+    source = f"tool.transfer({ids})"
+    if reuse:
+        from .lessons import allowed
+        template = routine.extract(source, tree)
+        args = [template["order"], *template["objects"], *template["targets"]]
+        flow = routine.dispatch("tool.routine("+",".join(args)+")", tree, 6, "probe", allowed=allowed())
+    else:
+        send = projection.dispatch if guard else dispatch
+        flow = send(source, tree, 6, "probe")
+    reply = execute(flow, lambda name, args: getattr(host, name)(**args))
     require(reply["status"] == "succeeded" and host.last_fault is None,
             f"Transfer failed for {task} {seed} {reply.get('error')}")
     require(len(reply["legs"]) == len(reference["calls"]), "Wrong number of handling calls")
@@ -112,6 +120,10 @@ def transfer(reference, *, guard=False):
 
 def guarded(reference):
     return transfer(reference, guard=True)
+
+
+def routine(reference):
+    return transfer(reference, guard=True, reuse=True)
 
 
 def selection(reference):
@@ -167,7 +179,7 @@ def report(rows):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    actions = dict(sequence=sequence, transfer=transfer, guarded=guarded, selection=selection)
+    actions = dict(sequence=sequence, transfer=transfer, guarded=guarded, selection=selection, routine=routine)
     p.add_argument("command", choices=("fit", "audit", "replay", *actions))
     p.add_argument("--archive", type=Path, default=ROOT/"probes.jsonl.gz")
     p.add_argument("--workers", type=int, default=3)

@@ -293,3 +293,24 @@ In the cue simulation, `--memory current` exposes only current tags, `recent` ad
 ```bash
 .venv/bin/python -m examples.contact --task cue --seed 35400 --variant 0 --memory remember "Remember the lamp at e. Walk to e, then a. Choose the exit matching the initial lamp and stay until time runs out."
 ```
+
+### Reuse a measured load order
+
+A [routine](../rcl/routine.py) is a short client expression for a sequence of transfers. The operator still specifies the tool, distinct objects and **every destination in order**.
+
+```rclc
+tool.routine(xyx,a,b,spare,home_a,home_b)
+wait_remaining()
+```
+
+Here `x` refers to the first object argument and `y` to the second. The expansion is `a → spare`, `b → home_a` and `a → home_b`. Each transfer requires a measured pickup and release. The last wait is explicit.
+
+1. On a checked script, `routine.extract(source, tree)` returns the sequence of object variables, distinct object IDs and targets. Check the actual receipts and task outcome separately before adding an order to a client library. Never reuse coordinates, device IDs or old permissions.
+2. Offer only supported orders. Each contains one to three letters from `xyz`, assigned in order of first use. Only `x` can come first. Reusing a variable picks up the same measured object again. Different variables require distinct object IDs. Give one target per letter. A target can be a literal or `on(object)`.
+3. Call `routine.bind(source, tree, allowed=("xy", "xyx"))` to inspect the expanded script. `routine.dispatch` checks the expanded plan, time, projected conflicts, fresh measurements and every receipt. It accepts one routine and an optional final wait or a wait alone. An unsupported order, missing argument, unknown reference or ambiguous anchor stops before any movement. The client never chooses an omitted destination.
+
+Use `--transfer checked` for projected checks, `examples` for anonymized examples of successful RUA runs, and `routine` for their reusable load orders. RUA gets the same examples for every task. The device still receives ordinary RCL.
+
+```bash
+.venv/bin/python -m examples.contact --task table-swap --seed 12870 --transfer routine "Swap the cubes, starting with red. Set down and release the first on spare. Finish open and clear."
+```

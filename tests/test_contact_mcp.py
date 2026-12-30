@@ -256,6 +256,13 @@ class ContactMCPTests(unittest.TestCase):
                     self.assertEqual(check["final_scene"]["tick"], 0)
                     self.assertEqual(check["turns"][0]["plan"]["planned_ms"], 8400)
                     self.assertEqual(check["turns"][0]["plan"]["legs"][-1], "wait_ms(1560)")
+                    def write_order(role, user, png):
+                        self.assertIn("tool.routine(xyx,x,y,temp,start_x,start_y)", role)
+                        return dict(raw="tool.routine(xyx,a,b,spare,home_a,home_b)\nwait_remaining()")
+                    learned = await operate(client, write_order, "table-swap", text, menu=True, transfer="routine")
+                    self.assertEqual(learned["final_scene"]["tick"], 0)
+                    self.assertEqual(learned["turns"][0]["bound"], write_script(None, None, None)["raw"])
+                    self.assertEqual(learned["turns"][0]["plan"], check["turns"][0]["plan"])
                     b = await operate(*args, menu=True, transfer="plan", execute=True)
                     self.assertEqual(len(b["turns"]), 2)
                     result = b["turns"][0]["result"]
