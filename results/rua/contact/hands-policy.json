@@ -1,0 +1,434 @@
+{
+  "settings": {
+    "h1hand": {
+      "single": {
+        "approach_m": 0.3,
+        "stop_m": 0.16,
+        "lift_m": 0.14,
+        "offset_m": [
+          0,
+          0,
+          0.04
+        ],
+        "plane_tolerance_m": 0.03,
+        "segments_ms": [
+          300,
+          1000,
+          500,
+          1300
+        ]
+      },
+      "both": {
+        "robot": "h1hand",
+        "policy": "reach_double_absolute",
+        "sweep": {
+          "route": "flank",
+          "approach_m": 0.23,
+          "stop_m": 0.16,
+          "offset_m": [
+            0.0,
+            0.0,
+            0.055
+          ],
+          "lift_m": 0.13,
+          "plane_tolerance_m": 0.03,
+          "segments_ms": [
+            920,
+            580,
+            420,
+            1380
+          ]
+        },
+        "park_m": [
+          0.35,
+          0.61,
+          1.13
+        ]
+      }
+    },
+    "h1": {
+      "single": {
+        "approach_m": 0.23,
+        "stop_m": 0.16,
+        "lift_m": 0.18,
+        "offset_m": [
+          0,
+          0,
+          0.0
+        ],
+        "plane_tolerance_m": 0.03,
+        "segments_ms": [
+          760,
+          720,
+          360,
+          1260
+        ],
+        "route": "flank"
+      },
+      "both": {
+        "robot": "h1",
+        "policy": "reach_double_absolute",
+        "sweep": {
+          "route": "flank",
+          "approach_m": 0.23,
+          "stop_m": 0.16,
+          "offset_m": [
+            0.0,
+            0.0,
+            0.02
+          ],
+          "lift_m": 0.13,
+          "plane_tolerance_m": 0.03,
+          "segments_ms": [
+            760,
+            720,
+            360,
+            1260
+          ]
+        },
+        "park_m": [
+          0.35,
+          0.19,
+          0.96
+        ]
+      }
+    }
+  },
+  "methods": [
+    "single",
+    "follow",
+    "parked",
+    "reverse",
+    "axis"
+  ],
+  "test": [
+    15100,
+    15101,
+    15102,
+    15103,
+    15104,
+    15105,
+    15106,
+    15107,
+    15108,
+    15109,
+    15110,
+    15111,
+    15112,
+    15113,
+    15114,
+    15115,
+    15116,
+    15117,
+    15118,
+    15119,
+    15120,
+    15121,
+    15122,
+    15123,
+    15124,
+    15125,
+    15126,
+    15127,
+    15128,
+    15129,
+    15130,
+    15131,
+    15132,
+    15133,
+    15134,
+    15135,
+    15136,
+    15137,
+    15138,
+    15139,
+    15140,
+    15141,
+    15142,
+    15143,
+    15144,
+    15145,
+    15146,
+    15147
+  ],
+  "dev": "4efaf2fb5606bc89295e6103c36a8c12513c358048062c3c568fa3c5ae1984b4",
+  "scores": {
+    "single": {
+      "episodes": 16,
+      "env_pass": 9,
+      "eligible": 15,
+      "strict": 8,
+      "contacts": 15,
+      "drops": 1,
+      "later_wins": 1,
+      "ticks": 4029,
+      "calls": 42,
+      "valid": 28,
+      "input_tokens": 24972,
+      "output_tokens": 378,
+      "left_first": 15,
+      "right_first": 0,
+      "switched": 0,
+      "left_contact": 15,
+      "right_contact": 0,
+      "matched_contact": 15,
+      "matched_wins": 8
+    },
+    "follow": {
+      "episodes": 16,
+      "env_pass": 5,
+      "eligible": 15,
+      "strict": 4,
+      "contacts": 15,
+      "drops": 0,
+      "later_wins": 2,
+      "ticks": 4395,
+      "calls": 62,
+      "valid": 37,
+      "input_tokens": 38839,
+      "output_tokens": 582,
+      "left_first": 15,
+      "right_first": 0,
+      "switched": 5,
+      "left_contact": 15,
+      "right_contact": 6,
+      "matched_contact": 15,
+      "matched_wins": 4
+    },
+    "parked": {
+      "episodes": 16,
+      "env_pass": 10,
+      "eligible": 15,
+      "strict": 9,
+      "contacts": 15,
+      "drops": 1,
+      "later_wins": 8,
+      "ticks": 4825,
+      "calls": 48,
+      "valid": 32,
+      "input_tokens": 29281,
+      "output_tokens": 432,
+      "left_first": 15,
+      "right_first": 0,
+      "switched": 0,
+      "left_contact": 15,
+      "right_contact": 0,
+      "matched_contact": 15,
+      "matched_wins": 9
+    },
+    "reverse": {
+      "episodes": 16,
+      "env_pass": 3,
+      "eligible": 15,
+      "strict": 2,
+      "contacts": 8,
+      "drops": 1,
+      "later_wins": 0,
+      "ticks": 1951,
+      "calls": 50,
+      "valid": 14,
+      "input_tokens": 31283,
+      "output_tokens": 650,
+      "left_first": 0,
+      "right_first": 8,
+      "switched": 0,
+      "left_contact": 0,
+      "right_contact": 8,
+      "matched_contact": 8,
+      "matched_wins": 2
+    },
+    "axis": {
+      "episodes": 16,
+      "env_pass": 10,
+      "eligible": 15,
+      "strict": 9,
+      "contacts": 15,
+      "drops": 1,
+      "later_wins": 8,
+      "ticks": 4825,
+      "calls": 50,
+      "valid": 32,
+      "input_tokens": 33715,
+      "output_tokens": 450,
+      "left_first": 15,
+      "right_first": 0,
+      "switched": 0,
+      "left_contact": 15,
+      "right_contact": 0,
+      "matched_contact": 15,
+      "matched_wins": 9
+    }
+  },
+  "comparisons": [
+    {
+      "start": "single",
+      "candidate": "parked",
+      "gained": [
+        15008,
+        15009,
+        15014
+      ],
+      "lost": [
+        15002,
+        15003
+      ],
+      "sign_test": 1.0,
+      "selected": {
+        "start": "single",
+        "candidate": "parked",
+        "gained": [
+          15008,
+          15009,
+          15014
+        ],
+        "lost": [
+          15002,
+          15003
+        ],
+        "sign_test": 1.0
+      },
+      "drops": {
+        "start": "single",
+        "candidate": "parked",
+        "gained": [
+          15003
+        ],
+        "lost": [
+          15000
+        ],
+        "sign_test": 1.0
+      },
+      "changed_first": [],
+      "supported": false
+    },
+    {
+      "start": "follow",
+      "candidate": "parked",
+      "gained": [
+        15001,
+        15006,
+        15008,
+        15009,
+        15011,
+        15014,
+        15015
+      ],
+      "lost": [
+        15002,
+        15004
+      ],
+      "sign_test": 0.1796875,
+      "selected": {
+        "start": "follow",
+        "candidate": "parked",
+        "gained": [
+          15001,
+          15006,
+          15008,
+          15009,
+          15011,
+          15014,
+          15015
+        ],
+        "lost": [
+          15002,
+          15004
+        ],
+        "sign_test": 0.1796875
+      },
+      "drops": {
+        "start": "follow",
+        "candidate": "parked",
+        "gained": [
+          15003
+        ],
+        "lost": [],
+        "sign_test": 1.0
+      },
+      "changed_first": [],
+      "supported": false
+    },
+    {
+      "start": "parked",
+      "candidate": "reverse",
+      "gained": [
+        15005
+      ],
+      "lost": [
+        15001,
+        15006,
+        15007,
+        15008,
+        15009,
+        15011,
+        15013,
+        15014
+      ],
+      "sign_test": 0.0390625,
+      "selected": {
+        "start": "parked",
+        "candidate": "reverse",
+        "gained": [
+          15005
+        ],
+        "lost": [
+          15001,
+          15006,
+          15007,
+          15008,
+          15009,
+          15011,
+          15013,
+          15014
+        ],
+        "sign_test": 0.0390625
+      },
+      "drops": {
+        "start": "parked",
+        "candidate": "reverse",
+        "gained": [
+          15001
+        ],
+        "lost": [
+          15003
+        ],
+        "sign_test": 1.0
+      },
+      "changed_first": [
+        15001,
+        15003,
+        15005,
+        15006,
+        15009,
+        15011,
+        15012,
+        15013,
+        15015
+      ],
+      "supported": null
+    },
+    {
+      "start": "parked",
+      "candidate": "axis",
+      "gained": [],
+      "lost": [],
+      "sign_test": 1.0,
+      "selected": {
+        "start": "parked",
+        "candidate": "axis",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0
+      },
+      "drops": {
+        "start": "parked",
+        "candidate": "axis",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0
+      },
+      "changed_first": [],
+      "supported": false
+    }
+  ]
+}
