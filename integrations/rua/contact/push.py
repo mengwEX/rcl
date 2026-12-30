@@ -82,14 +82,21 @@ def repeated(history):
             and history[-1] == history[-2])
 
 
-def episode(sim, agent, seed, images=None, guide="plain", edits=()):
+def episode(sim, agent, seed, images=None, guide="plain", edits=(), *, interface=None):
     from rcl.sim.camera import capture
     sim.reset(seed)
     turns, history = [], []
-    request = instruction(seed)
+    if interface is None:
+        request, system = instruction(seed), GUIDES[guide]
+        def build(tree, menu, request, history):
+            return view(tree, menu, request, history, edits)
+        stop = "repeat" in edits
+    else:
+        request, system, build = interface
+        stop = True
     for i in range(LIMIT):
         tree = sim.observe()
-        if not tree["scene"]["remaining_ms"] or ("repeat" in edits and repeated(history)):
+        if not tree["scene"]["remaining_ms"] or (stop and repeated(history)):
             break
         menu = sim.catalog()
         check_tree(tree)
@@ -100,8 +107,8 @@ def episode(sim, agent, seed, images=None, guide="plain", edits=()):
             frame = images/(digest+".png")
             if not frame.exists():
                 frame.write_bytes(rgb)
-        user = view(tree, menu, request, history, edits)
-        generation = agent(GUIDES[guide], user, rgb)
+        user = build(tree, menu, request, history)
+        generation = agent(system, user, rgb)
         raw = generation["raw"]
         check = sim.check(tree["snapshot"], raw, syntax=COMPACT, preview=True)
         item = dict(tree=tree, rgb=digest, user_sha256=hashlib.sha256(user.encode()).hexdigest(),
@@ -111,7 +118,7 @@ def episode(sim, agent, seed, images=None, guide="plain", edits=()):
         history.append(feedback(raw, item.get("receipt", check)))
         turns.append(item)
     return dict(seed=seed, robot=sim.robot, instruction=request, operator=checkpoint(),
-                system=fingerprint(GUIDES[guide]), turns=turns, end=sim.observe(), outcome=sim.episode.summary())
+                system=fingerprint(system), turns=turns, end=sim.observe(), outcome=sim.episode.summary())
 
 
 def main():

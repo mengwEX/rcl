@@ -22,11 +22,17 @@ from .vision import LAUNCH, params, read_image
 TASKS = ("push", "maze", "fetch-pick", "fetch-push", "fetch-slide", "table-match", "table-stack", "table-swap")
 
 
-def parameters(task, robot, seed, temp, calibrated=False, *, menu=False):
+def parameters(task, robot, seed, temp, calibrated=False, *, menu=False, both=False):
     if menu and not task.startswith(("table-", "fetch-")):
         raise ValueError("The arm menu requires a Fetch or tabletop task")
+    if both and (task != "push" or calibrated):
+        raise ValueError("The two-hand policy requires Push and its own calibration")
     if task == "push":
         server = params(robot, task, seed)
+        if both:
+            file = LAUNCH.parents[1]/"examples/sim"/f"hands-{robot}.json"
+            server.args.extend(["--two-hands", str(file)])
+            return server
         file = LAUNCH.parents[1]/"examples/sim"/f"sweep-{robot}.json"
         if not calibrated:
             file = Path(temp).resolve()/"sweep.json"
@@ -44,7 +50,12 @@ def parameters(task, robot, seed, temp, calibrated=False, *, menu=False):
     return StdioServerParameters(command=str(LAUNCH), args=cmd, env=env)
 
 
-def interface(task, learned=False, *, menu=False):
+def interface(task, learned=False, *, menu=False, both=False):
+    if both:
+        from integrations.rua.contact import hands
+        if task != "push" or learned or menu:
+            raise ValueError("The two-hand guide is specific to Push")
+        return hands.role(False), hands.message, push.feedback, push.LIMIT, True
     if task.startswith("table-"):
         from integrations.rua.tabletop import trials as tabletop
         from integrations.rua.tabletop.calibration import ROOT as TABLE_ROOT
@@ -75,7 +86,7 @@ def interface(task, learned=False, *, menu=False):
 
 
 async def operate(client, agent, task, text, *, execute=False, learned=False, out=None, route=False,
-                  route_hold=False, menu=False):
+                  route_hold=False, menu=False, both=False):
     if (route or route_hold) and task != "maze":
         raise ValueError("Route plans require the Maze base driver")
     if out:
@@ -106,7 +117,7 @@ async def operate(client, agent, task, text, *, execute=False, learned=False, ou
     if route or route_hold:
         from .route_client import operate_route
         return await operate_route(agent, text, execute, learned, call, observe, log, hold=route_hold)
-    system, view, feedback, limit, stop_repeat = interface(task, learned, menu=menu)
+    system, view, feedback, limit, stop_repeat = interface(task, learned, menu=menu, both=both)
     tree, png = await observe(0)
     turns, history = [], []
     for i in range(limit):
@@ -153,6 +164,7 @@ async def main():
     p.add_argument("--route-hold", action="store_true", help="Offer explicit arrival and hold plans in Maze")
     p.add_argument("--menu", action="store_true", help="Offer preflighted arm calls in Fetch and tabletop scenes")
     p.add_argument("--calibrated", action="store_true", help="Use the device-specific Push candidate")
+    p.add_argument("--two-hands", action="store_true", help="Let RUA select a hand on the calibrated Push policy")
     p.add_argument("--execute", action="store_true", help="Enable simulation steps. Default is one preflight.")
     args = p.parse_args()
     if not 0 <= args.seed < 2**32 or not args.instruction.strip():
@@ -165,6 +177,8 @@ async def main():
         p.error("Tabletop review changes require --menu")
     if args.calibrated and args.task != "push":
         p.error("--calibrated is for humanoid Push")
+    if args.two_hands and (args.task != "push" or args.learned or args.calibrated):
+        p.error("--two-hands is for Push and has its own calibration and guide")
     if (args.route or args.route_hold) and args.task != "maze":
         p.error("--route is for Maze")
     if args.route_hold and (args.learned or args.route):
@@ -172,12 +186,13 @@ async def main():
     if args.out and args.out.exists():
         p.error("--out must be a new directory")
     with tempfile.TemporaryDirectory() as temp:
-        server = parameters(args.task, args.robot or "h1hand", args.seed, temp, args.calibrated, menu=args.menu)
+        server = parameters(args.task, args.robot or "h1hand", args.seed, temp, args.calibrated, menu=args.menu,
+                            both=args.two_hands)
         with Inference(args.model) as agent:
             async with Client(server) as client:
                 result = await operate(client, agent, args.task, args.instruction, execute=args.execute,
                                        learned=args.learned, out=args.out, route=args.route, route_hold=args.route_hold,
-                                       menu=args.menu)
+                                       menu=args.menu, both=args.two_hands)
     result["operator"] = checkpoint()
     print(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2))
     if args.out:

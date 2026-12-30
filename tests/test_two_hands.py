@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
+from integrations.rua.contact import hands, hands_study
 from integrations.rua.contact.hands_calibration import ROOT, read, verify
 from integrations.rua.contact.parking import select
 from rcl.compact import COMPACT
@@ -21,6 +22,34 @@ def settings(robot, filename=None):
 
 
 class CalibrationTests(unittest.TestCase):
+    def test_uncommanded_contact_does_not_earn_chosen_hand_credit(self):
+        outcome = dict(passed=True, started_in_goal=False, hand_contact_ticks=8, dropped=False,
+                       left_contact_ticks=0, right_contact_ticks=8)
+        report = dict(action=dict(target="left.hand"))
+        row = dict(outcome=outcome, turns=[dict(receipt=dict(episode=outcome, reports=[report]))])
+        self.assertFalse(hands.selection(row)["matched_win"])
+        report["action"]["target"] = "right.hand"
+        self.assertTrue(hands.selection(row)["matched_win"])
+        outcome["dropped"] = True
+        self.assertFalse(hands.selection(row)["matched_win"])
+
+    def test_first_call_and_no_answer_in_menu(self):
+        row = next(iter(read(ROOT/"push-development.jsonl.gz")))["record"]
+        tree = row["turns"][0]["tree"]
+        menu = dict(calls={k+".hand.sweep": dict(ms=3300) for k in ("left", "right")})
+        text = hands.instruction(15000)
+        a = json.loads(hands.message(tree, menu, text, []))
+        b = json.loads(hands.message(tree, menu, text, [], reverse=True))
+        self.assertEqual(a["calls"][:2], b["calls"][:2][::-1])
+        self.assertNotIn("goal_minus_box_in_body_mm", a)
+        self.assertNotIn("seed", a)
+        self.assertEqual(set(a["hands_mm"]), {"left.hand", "right.hand"})
+        self.assertEqual(len(a["calls"]), 3)
+        tree["scene"]["remaining_ms"] = 1000
+        self.assertEqual(json.loads(hands.message(tree, menu, text, []))["calls"],
+                         [{"call": "wait_ms(1000)", "ms": 1000}])
+        self.assertTrue(set(hands_study.DEVELOP).isdisjoint(hands_study.TEST))
+
     def test_calibration_is_bound_to_policy(self):
         profiles = verify(list(read(ROOT/"hands-calibration.jsonl.gz")))["profiles"]
         selected = select(list(read(ROOT/"parking.jsonl.gz")), profiles)
