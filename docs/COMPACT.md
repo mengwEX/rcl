@@ -64,7 +64,7 @@ The catalog lists complete names, argument names, default milliseconds, locks an
 | `offset_mm(id,dx,dy,dz)` | Add a world displacement in mm to the object's position in this **snapshot** and emit a literal point |
 | `approach(id)` | Visit a world-Z standoff and descend to a snapshot point. Requires `path.approach` |
 | `sweep(object,target)` | Four calibrated waypoints for a horizontal stroke. Requires `path.sweep` and runs alone |
-| `press_ms(id,hold)` | Choose an integer from `holds_ms` for the switch activation. Add `overhead_ms` to get total duration. No duration override. |
+| `press_ms(id,hold)` | Choose an integer from `holds_ms` for the switch activation. Add `overhead_ms` to get total duration. No duration override. For a repeated trailing hold see [max_presses](CONTACT.md#ordered-holds-on-one-switch). |
 | `clamp()` | Close at the current position and measure a stable gap. Requires `contact_arm/0.2` |
 | `pick(object)`, `place(target)` | Run one [handling sequence](CONTACT.md#pick-and-place) alone, then observe. The tool must advertise `handling` |
 | `body.go(id)`, `body.go_mm(x,y)` | Move the base to a waypoint or world XY. Requires `mobile/0.2` |

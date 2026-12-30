@@ -1,5 +1,7 @@
 """A timed press is measured at the switch, including its return to the released state."""
 
+from .language import MAX_ITEMS, MAX_MS
+
 
 def check_press(node, cap, scene):
     tick = scene["tick_ms"]
@@ -24,6 +26,10 @@ def check_press(node, cap, scene):
             or cap["min_ms"] != overhead+holds[0] or cap["max_ms"] != overhead+holds[-1]
             or cap.get("default_ms") not in [overhead+v for v in holds]):
         raise ValueError("Invalid press timings or overlapping hold windows")
+    maximum = cap.get("max_presses", 1)
+    if (type(maximum) is not int or not 1 <= maximum <= MAX_ITEMS or
+            maximum*cap["min_ms"] > MAX_MS):
+        raise ValueError("A press series must fit at least at its minimum duration")
     if "contact_window_ms" in cap:
         window = cap["contact_window_ms"]
         if (not isinstance(window, list) or len(window) != 2 or

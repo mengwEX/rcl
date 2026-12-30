@@ -86,6 +86,8 @@ def catalog(tree):
                                    overhead_ms=cap["overhead_ms"], refs=cap["refs"][:])
                 if "contact_window_ms" in cap:
                     calls[path]["contact_window_ms"] = cap["contact_window_ms"][:]
+                if "max_presses" in cap:
+                    calls[path]["max_presses"] = cap["max_presses"]
         if "handling" in node:
             calls.update(handling.calls(tree, node))
     result = dict(syntax=COMPACT, snapshot=tree["snapshot"], profile=tree["profile"],
@@ -142,7 +144,7 @@ class _Compact(_Parser):
         self.take(")")
         return args
 
-    def command(self):
+    def command(self, *, parallel=False):
         parts = [self.name()]
         while self.token == ".":
             self.take(".")
@@ -172,15 +174,18 @@ class _Compact(_Parser):
         args = self.arguments()
         tick = self.scene.get("tick_ms", 1)
         if op == "press":
-            if len(args) != 2:
+            if not 2 <= len(args) <= 1+cap.get("max_presses", 1):
                 self.fail("press_ms requires a switch ID and hold time", "ARITY")
+            if parallel:
+                self.fail("Press and release must be sequential", "CONFLICT")
             ref = self.identifier(args[0])
-            if not NAME.fullmatch(ref) or not re.fullmatch(r"[0-9]{1,6}", args[1]):
+            if not NAME.fullmatch(ref) or not all(re.fullmatch(r"[0-9]{1,6}", v) for v in args[1:]):
                 self.fail("Use a literal switch ID and an integer hold in milliseconds", "UNIT")
-            hold = int(args[1])
-            if hold not in cap["holds_ms"]:
+            holds = [int(v) for v in args[1:]]
+            if any(hold not in cap["holds_ms"] for hold in holds):
                 self.fail("Use an advertised press hold", "LIMIT")
-            return f"{target}.press({ref},{hold}ms,{cap['overhead_ms']+hold}ms)"
+            self.count += len(holds)-1
+            return ".".join(f"{target}.press({ref},{hold}ms,{cap['overhead_ms']+hold}ms)" for hold in holds)
         ms = args.pop() if args and TIME.fullmatch(args[-1]) else f"{_duration(verb, cap, tick)}ms"
         keys = fields.split(",") if fields else []
         if len(args) != len(keys):
@@ -230,14 +235,14 @@ class _Compact(_Parser):
             return self.command()
         self.take("parallel")
         self.take("(")
-        members = [self.command()]
+        members = [self.command(parallel=True)]
         self.parallel_separator()
-        members.append(self.command())
+        members.append(self.command(parallel=True))
         while self.token == ",":
             if len(members) == MAX_WIDTH:
                 self.fail("Too many parallel actions", "BUDGET")
             self.take(",")
-            members.append(self.command())
+            members.append(self.command(parallel=True))
         self.take(")")
         self.count += len(members)
         return "parallel("+",".join(members)+")"

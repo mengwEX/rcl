@@ -38,11 +38,12 @@ def descendants(model, name):
 
 
 class Station:
-    def __init__(self, env, robot, seed, calibration, *, lead=None, frames=None, monitored=False):
+    def __init__(self, env, robot, seed, calibration, *, lead=None, frames=None, monitored=False, series=False):
         backend.reset(env, seed)
         self.env, self.robot, self.u = env, robot, env.unwrapped
         self.frames = frames
         self.monitored = monitored
+        self.series = series
         self.ticks = 0
         self.terminated = self.truncated = False
         self.lever = self.u.model.body("door_hatch").id
@@ -101,6 +102,8 @@ class Station:
         base = self.u.data.body("pelvis").xpos.tolist()
         point = self.u.data.geom("door_hatch_inside").xpos.tolist()
         cap = capability()
+        if self.series:
+            cap["max_presses"] = 2
         if self.monitored:
             cap["contact_window_ms"] = [100, 20]
             if self.lost_posture():

@@ -346,3 +346,13 @@ A switch can change even when its intended actuator has no measured contact. If 
 For that capability, each press returns a dictionary in place of the Boolean array in `Feedback.actuals`. Include aligned `active_samples` and `contact_samples`, each with one Boolean at onset and one at each tick end. A single activation must have at least one positive contact in the inclusive window around its rising edge. Exclude the initial sample and any sample from release onward. Include both arrays and `contact_verified` in the receipt. A complete trace with no qualifying contact fails the group. Missing or malformed traces disable the session with `FEEDBACK_LOST`. Leave the optional field absent if only the switch is measurable.
 
 The monitored simulation uses `[100,20]`. H1’s final collision link is its forearm. H1Hand uses only the wrist and hand subtree. The station separately checks the minimum head height and maximum absolute door angle over every group. A breach aborts the batch at the group boundary and disables further presses in this episode. None of these signals identifies an intended sequence.
+
+### Ordered holds on one switch
+
+A driver can advertise `max_presses` in the press capability and catalog. Its default is one. A larger value lets the caller append more hold arguments after the first. It cannot exceed the 32-item budget or the number of minimum-duration presses in a 10000 ms request. In the instrument fixture the following program is legal when the capability allows two holds.
+
+```rcl
+left.hand.press_ms(lever,400,1000)
+```
+
+This compiles to the same two core operations as the example above. The first argument stays fixed. The host checks **every** duration and the total time before motion. Each hold consumes one item, one approach and release, its own measurements and an independent success check before the next press. No parallel form, duration override, implicit grouping across requests or cutoff of the last hold. A parse error, invalid hold or time overrun rejects the entire batch. The existing compact single-hold form is unchanged.

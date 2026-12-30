@@ -12,7 +12,7 @@ from ..contact.fetch_improve import save_record
 from ..contact.inference import Inference
 from ..report import read, require, table
 from ..rsi import fingerprint, read_json, save, save_rows
-from . import panel, trials
+from . import guides, panel, trials
 from .calibration import POSES
 
 DEV_ROBOT = "h1hand"
@@ -91,6 +91,11 @@ def examine(entries, robots, arms, seeds, active):
                      unstable=sum(not o["stable"] for o in episodes),
                      **{key: sum(o[key] for o in episodes) for key in
                         ("strict", "first", "second", "in_window", "timing", "complete")}, **usage(rows))
+        if method in guides.METHODS:
+            executed = [t for r in rows for t in r["turns"] if "receipt" in t]
+            stats.update(one_line_pairs=sum(len(t["generation"]["raw"].strip().splitlines()) == 1
+                         and len(t["receipt"]["reports"]) == 2 for t in executed),
+                         press_batches=sum(bool(t["receipt"]["reports"]) for t in executed))
         result.setdefault(robot, {})[name] = stats
     return result
 
@@ -126,6 +131,8 @@ def report(entries, policy):
         selected = policy["selected"]
         base = next(iter(data))
         pairs = [(base, k) for k in policy["scores"] if k != base]+[(k, selected) for k in ("gray", "stale")]
+        if set(policy["scores"]) == set(guides.METHODS):
+            pairs.extend([("series", "sensed_series"), ("sensed", "sensed_series")])
         for a, b in pairs:
             effect = paired(data, a, b, lambda o: o["both"])
             hazard = paired(data, a, b, lambda o: o["unstable"])

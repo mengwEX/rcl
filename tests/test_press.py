@@ -24,6 +24,7 @@ class Station(ContactArm):
         self.active = False
         self.samples = None
         self.contact_window = None
+        self.series = None
         self.calls = 0
 
     def describe(self):
@@ -32,6 +33,8 @@ class Station(ContactArm):
         tool["actions"]["press"] = deepcopy(CAP)
         if self.contact_window is not None:
             tool["actions"]["press"]["contact_window_ms"] = self.contact_window
+        if self.series is not None:
+            tool["actions"]["press"]["max_presses"] = self.series
         tool["state"]["switches"] = {"goal": self.active}
         return tree
 
@@ -79,6 +82,32 @@ class PressTests(unittest.TestCase):
         r = self.host.run("explicit", self.tree["snapshot"], 'rcl("contact_arm/0.2").tool.press(goal,400ms,2000ms)')
         self.assertEqual(r["status"], "rejected")
         self.assertEqual(self.driver.calls, 0)
+
+    def test_series_is_opt_in_and_all_holds_are_checked_before_motion(self):
+        pair = "tool.press_ms(goal,1200,400)"
+        self.assertEqual(self.send(pair)["status"], "rejected")
+        self.driver.series = 2
+        self.tree = self.host.observe()
+        menu = self.host.catalog()
+        self.assertEqual(menu["calls"]["tool.press_ms"]["max_presses"], 2)
+        check_catalog(self.tree, menu)
+        if Draft202012Validator:
+            check_schema(self.tree, "tree")
+            check_schema(menu, "catalog")
+        self.assertEqual(expand(pair, self.tree), expand(LONG+"\n"+SHORT, self.tree))
+        for i, src in enumerate((pair.replace("400", "401"), pair.replace("400", "400ms"),
+                                 pair.replace("400", "400,400"), "parallel("+pair+","+SHORT+")",
+                                 "\n".join([pair]*4))):
+            self.assertEqual(self.send(src, key=f"bad{i}")["status"], "rejected")
+        self.assertFalse(self.driver.calls)
+        r = self.send(pair, key="ok")
+        self.assertEqual([v["actual"] for v in r["reports"]], [1200, 400])
+        self.assertEqual(r["elapsed_ms"], 3200)
+        self.assertEqual(self.driver.calls, 2)
+        self.driver.samples = [False]*31
+        self.tree = self.host.observe()
+        failed = self.send("tool.press_ms(goal,400,400)", key="missing")
+        self.assertEqual((failed["status"], failed["elapsed_ms"], self.driver.calls), ("failed", 1200, 3))
 
     def test_one_activation_and_release_before_next_press(self):
         for a, length, second, expected in [(4, 10, 0, True), (6, 8, 0, True), (6, 12, 0, True),
@@ -146,6 +175,7 @@ class PressTests(unittest.TestCase):
         for edit in (dict(holds_ms=[400, 520, 1200]), dict(holds_ms=[400, 1200, 400]), dict(approach_ms=760),
                      dict(tolerance_ms=400), dict(holds_ms=[400, 791, 1200]), dict(refs=["block"]),
                      dict(default_ms=1800), dict(overhead_ms=840), dict(refs=[]),
+                     *(dict(max_presses=n) for n in (0, -1, 9, 2.0, True, None)),
                      *(dict(contact_window_ms=w) for w in (None, [0], [False, 0], [-40, 40], [200, 0],
                                                            [0, 320], [80, 17], [0, 40, 80]))):
             tree = deepcopy(self.tree)
