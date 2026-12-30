@@ -39,8 +39,11 @@ section{background:var(--panel);border:1px solid var(--line);border-radius:12px;
 .summary{display:flex;gap:12px;align-items:baseline;justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:18px;padding-top:14px}
 .legend{gap:9px 17px;justify-content:start;font-size:13px}
 .legend span{display:flex;align-items:center;gap:6px}
-#points{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:5px;margin:15px 0}
-#points button{font:500 13px ui-monospace,monospace;padding:5px 3px;border:0}
+#points{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:5px;margin:15px 0}
+#points button{font:500 13px ui-monospace,monospace;padding:5px 3px;border:0;white-space:nowrap}
+#points button::before{content:attr(data-sign);margin-right:4px}
+#points.signs{grid-template-columns:repeat(auto-fit,minmax(88px,1fr))}
+.extra{display:block;margin-top:8px}
 #points button[aria-pressed=true]{background:var(--sel);color:var(--ink);font-weight:750;text-decoration:underline;text-underline-offset:4px}
 #points button:hover{box-shadow:0 0 0 1px currentColor inset}
 .gain,.loss,.both,.none,.excluded{background:var(--grid);color:var(--sub)}
@@ -63,7 +66,7 @@ article code{font-size:12px;color:var(--sub)}
 #delta{font-weight:620}
 #criteria{line-height:1.6}
 #source{overflow-wrap:anywhere}
-@media(max-width:660px){.twin{grid-template-columns:minmax(0,1fr);gap:22px}section{padding:15px}.bar label{flex:1}header small{display:none}.stat strong{font-size:23px}.bar{margin:16px 0}.legend{gap:8px 12px}select,button{min-height:44px;font-size:16px}#points{grid-template-columns:repeat(auto-fit,minmax(62px,1fr))}}
+@media(max-width:660px){.twin{grid-template-columns:minmax(0,1fr);gap:22px}section{padding:15px}.bar label{flex:1}header small{display:none}.stat strong{font-size:23px}.bar{margin:16px 0}.legend{gap:8px 12px}select,button{min-height:44px;font-size:16px}}
 </style>
 </head>
 <body>
@@ -108,12 +111,16 @@ const methods={
  stages:["Pick/place script","分步抓放脚本"],moves:["Transfer script","搬运脚本"],
  linked:["Anchored references","锚点引用"],attributes:["Measured color tags","实测颜色标签"],aliases:["Tag selectors","标签选择器"],
  checklist:["Before writing","先检查终态"],reread:["Reread draft","重读草稿"],project:["Project placements","位置预演"],
+ column:["Check above the load","实测抓取阻挡"],preflight:["Check projected conflicts","预检后续冲突"],access:["Show blocked pickups","列出受阻抓取"],
+ literal:["Copy one row","复制一行动作"],indexed:["Select one row","选择一个编号"],
  axis:["Body-frame displacement","机身坐标系位移"],hand:["Reach by hand","手部伸向路标"],
  travel:["Base travel","机身行走"],gray:["Neutral colors","去色对照"],step:["One destination","单段行走"],
  route:["Named route","多段路线"],exact:["Single-line reminder","单行提醒"],
  refresh:["Refresh active guide","按可用时长更新指引"],focus:["One multi-leg option","只展示一种多段形式"],
  raw:["Literal route","固定路线"],guard:["Watch for sign changes","检查标志变化"],index:["Show sign colors","显示标志颜色"],
  visit:["Resolve each visit","逐段查找路标"],steer:["Visit with calibrated steering","逐段查找并补偿转向"],
+ tokens:["List tag arguments","列出标签参数"],scoped:["Only tag arguments","仅列标签参数"],
+ advice:["RUA's instruction","RUA 编写的说明"],combined:["Arguments and instruction","参数列表与说明"],
  terminal:["Simpler final turn","简化最后一轮"],hold:["Explicit final hold","显式到达并保持"],
  card:["Device guide","设备提示"],timed:["Calibrated timing","标定时长"],contact:["Contact calls","接触动作"],
  quote:["Quoted names allowed","允许带引号名称"],sequence:["Pick and place","抓放简写"],
@@ -121,26 +128,33 @@ const methods={
 };
 const titles={
  push:["Push · Sweep","推箱 · 推扫"], hands:["Push · Hand choice","推箱 · 选择用手"],
- junction:["Junction · Changing signs","岔路 · 路标变色"],
+ junction:["Junction · Changing signs","岔路 · 路标变色"],selectors:["Junction · Arguments","岔路 · 标签参数"],
  maze:["Maze · Base travel","迷宫 · 机身行走"],route:["Maze · Route","迷宫 · 路线"],hold:["Maze · Arrival","迷宫 · 到达保持"],
  finish:["Maze · Active guide","迷宫 · 更新指引"],fetch:["Fetch · Contact","Fetch · 接触"],interaction:["Fetch · Paired language","Fetch · 双语配对"],
  layout:["Push · Order sensitivity","推箱 · 选项顺序"],refined:["Fetch · Review","Fetch · 复盘"],
  table:["Tabletop · Two cubes","桌面 · 双物体"],workbench:["Tabletop · Review","桌面 · 复盘"],
  transfer:["Tabletop · Transfer","桌面 · 搬运计划"],script:["Tabletop · Scripts","桌面 · 多行脚本"],
- references:["Tabletop · References","桌面 · 场景引用"],drafts:["Tabletop · Review draft","桌面 · 复核草稿"]
+ references:["Tabletop · References","桌面 · 场景引用"],drafts:["Tabletop · Review draft","桌面 · 复核草稿"],
+ access:["Tabletop · Pickup access","桌面 · 抓取阻挡"],selection:["Tabletop · Menu rows","桌面 · 动作编号"]
 };
 const contexts={h1:"H1",h1hand:"H1Hand",pick:["Pick and Place","抓取放置"],push:["Push","推送"],
  slide:["Slide","滑动"],match:["Match colors","同色配对"],stack:["Stack","堆叠"],swap:["Swap","换位"]};
 const defaults={push:["typed","nominal"],hands:["follow","parked"],maze:["hand","travel"],route:["step","route"],
  hold:["exact","hold"],finish:["terminal","refresh"],fetch:["timed","contact"],interaction:["quote","menu"],table:["base","menu"],
  layout:["parked","reverse"],refined:["menu","reviewed"],workbench:["menu","shortlist"],transfer:["separate","plan"],
- script:["separate","moves"],references:["plan","attributes"],junction:["raw","visit"],drafts:["reread","project"]};
-const isTable=k=>["table","workbench","transfer","script","references","drafts"].includes(k);
+ script:["separate","moves"],references:["plan","attributes"],junction:["raw","visit"],drafts:["reread","project"],
+ access:["stages","preflight"],selectors:["visit","scoped"],selection:["literal","indexed"]};
+const isTable=k=>["table","workbench","transfer","script","references","drafts","access","selection"].includes(k);
+const isSigns=k=>["junction","selectors"].includes(k);
 const kindNames={gain:["Gained","新增成功"],loss:["Lost","退步"],both:["Both passed","均成功"],none:["Both failed","均失败"],excluded:["Already at goal","起点达标"]};
 const signs={gain:"+",loss:"−",both:"✓",none:"·",excluded:"×"};
 const status={previewed:["Draft only","草稿未执行"],rejected:["Rejected","预检拒绝"],succeeded:["Executed","执行成功"],failed:["Motion stopped","动作失败"],interrupted:["Interrupted","执行中断"]};
 const key=x=>Array.isArray(x)?tr(...x):x;
-const label=k=>k==="lines"&&group()?.study==="script"?tr("Accept scripts","允许脚本"):key(methods[k]||k);
+const label=k=>{
+ if(k==="lines"&&group()?.study==="script")return tr("Accept scripts","允许脚本");
+ if(k==="reverse"&&group()?.study==="selection")return tr("Reversed menu","倒序菜单");
+ return key(methods[k]||k);
+};
 const make=(tag,content,cls)=>{const e=document.createElement(tag);e.textContent=content;if(cls)e.className=cls;return e};
 const context=g=>[key(titles[g.study]),key(contexts[g.context]||g.context),g.language.toUpperCase()].filter(Boolean).join("  /  ");
 const group=()=>groups[Number($("context").value)];
@@ -170,10 +184,21 @@ function score(id,rows){
  $(id+"Stat").replaceChildren(make("strong",win+" / "+n),make("b",pct.toFixed(1)+"%"),
    make("span",n?tr("Per case","每回合")+"  "+(turns.length/n).toFixed(1)+tr(" calls"," 次调用")+" · "+(tok/n).toFixed(1)+" tokens":tr("No eligible case","无有效场景")));
  $(id+"Fill").style.width=pct+"%";
+ const track=$(id+"Fill").parentElement;
+ const previous=track.parentElement.querySelector(".extra");
+ if(previous)previous.remove();
+ const study=group().study;
+ const count=f=>eligible.filter(r=>f(r[0])).length;
+ let info="";
+ if(isTable(study))info=tr("Clean passes with explicit wait","无报错且等待达标")+" "+count(o=>o[9])+
+  "  ·  "+tr("Dual lifts","同时夹起两块")+" "+count(o=>o[10]);
+ if(isSigns(study))info=tr("Correct exits","出口正确")+" "+count(o=>o[2]===o[3])+
+  "  ·  "+tr("Wall contacts","碰墙回合")+" "+count(o=>o[6]);
+ if(info)track.after(make("small",info,"extra"));
  return pct;
 }
 function criteria(study){
- if(study==="junction")return tr("One reset per triple. The suffix /0 keeps signs fixed. /1 and /2 redirect the last leg at 12 s. Reach the correct stations at 6, 12 and 18 s, finish 1,000 ticks without wall contact or falls and hold for the last second.",
+ if(isSigns(study))return tr("One reset per triple. The suffix /0 keeps signs fixed. /1 and /2 redirect the last leg at 12 s. Reach the correct stations at 6, 12 and 18 s, finish 1,000 ticks without wall contact or falls and hold for the last second.",
   "每个起点对应三局。/0 保持原色，/1 和 /2 在第 12 秒切换末段目标。要求在第 6、12、18 秒到达指定路标，走满 1,000 步，无碰墙或跌倒，最后一秒保持在终点。");
  if(["push","hands","layout"].includes(study))return tr("Strict pass requires an upstream pass, measured contact and no drop. Starts within 50 mm are excluded. Contact in the two-hand study can come from either side.",
   "严格成功要求环境通过、测得接触且箱子未掉落。起点距离目标不足 50 毫米的回合不计入分母。双手实验的接触可来自任一侧。");
@@ -196,13 +221,14 @@ function compare(){
  const counts={gain:0,loss:0,both:0,none:0,excluded:0};
  const ids=Object.keys(g.seeds);
  const points=$("points");
+ points.classList.toggle("signs",isSigns(g.study));
  points.replaceChildren();
  const preferred={};
  for(const s of ids){
   const kind=category(a[s][0],b[s][0]);counts[kind]++;
   if(!preferred[kind])preferred[kind]=s;
   const button=make("button",s,kind);
-  button.type="button";button.dataset.seed=s;
+  button.type="button";button.dataset.seed=s;button.dataset.sign=signs[kind];
   button.setAttribute("aria-label",tr("Seed ","种子 ")+s+" · "+key(kindNames[kind]));
   button.onclick=()=>select(s);
   points.append(button);
@@ -220,7 +246,7 @@ function compare(){
 }
 function facts(study,o){
  const yn=x=>x?tr("Yes","是"):tr("No","否");
- if(study==="junction"){
+ if(isSigns(study)){
   const point=i=>[tr("Start leg","第一站"),tr("Junction","岔路"),tr("West","西"),tr("North","北"),tr("East","东")][i]||tr("Missed","未到站");
   return [[tr("Requested exit","目标出口"),point(o[2])],[tr("At 18 s","18 秒位置"),point(o[3])],
    [tr("First two stations","前两站达标"),yn(o[4])],[tr("Held 1 s","保持 1 秒"),yn(o[5])],
@@ -235,6 +261,7 @@ function facts(study,o){
   [tr("Wall ticks","碰墙步数"),o[4]],[tr("At finish","终点保持"),o[5]+" ms"],[tr("Return","回报"),o[6]],[tr("Fall","跌倒"),yn(o[7])]];
  if(isTable(study))return [[tr("Stages","步骤"),o[2]+" / "+o[3]],[tr("Stable","稳定物块"),o[4]+" / 2"],
   [tr("Clear","夹爪退离"),yn(o[5])],[tr("Drop","掉落"),yn(o[6])],[tr("Lift order","抬升顺序"),o[7].join(" → ")||"—"],
+  [tr("Dual lift","同时夹起两块"),(o[10]*40)+" ms"],
   [tr("Explicit wait","显式等待"),yn(o[8])],[tr("Clean pass with wait","无报错且等待达标"),yn(o[9])]];
  const data=[[tr("Final error","终点误差"),o[2]+" mm"],[tr("Touched","接触"),yn(o[3])],
   [tr("Drop","掉落"),yn(o[7])],[tr("Environment success","环境达标"),yn(o[8])]];
@@ -251,12 +278,13 @@ function draw(node,g,method,s){
  }
  node.replaceChildren(head,data);
  for(const [i,t] of turns.entries()){
-  const [raw,state,error,ms,tokens,legs]=t;
+  const [raw,state,error,ms,tokens,legs,bound]=t;
   const article=make("article","");
   const meta=make("div","","row");
   meta.append(make("span","#"+(i+1)+"  ·  "+(ms/1000).toFixed(2)+" s  ·  "+tokens+" tokens"),
    make("b",error||(key(status[state]||state)),state==="succeeded"?"good":"bad"));
   article.append(meta,make("pre",text[raw]));
+  if(bound!==undefined)article.append(make("code",tr("Resolved","绑定后")+"  "+text[bound]));
   if(legs.length)article.append(make("code",legs.map(k=>text[k]).join(" → ")));
   node.append(article);
  }
