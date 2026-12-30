@@ -14,3 +14,13 @@ This is a **local imitation learning experiment** using Robot Control Language f
 ## Competition boundary
 
 Follow the [Evaluation Integrity and Anti-Gaming Protocols](https://robodojo-benchmark.com/leaderboard/protocol?lang=en) and [submission documentation](https://robodojo-benchmark.com/doc/usage/robodojo-submission/). Do not optimize on any local or remote RoboDojo layout rollouts or use them for version selection. An eventual submission needs the same frozen model and inference procedure across tasks, committee consultation, public artifacts and an official evaluation. Offline errors, hardware tests, synthetic control exercises and the debug client's completion message never substitute for the official results or the required local summary.
+
+## Independent actuator experiment
+
+The dual-arm model also loads in CPU-only Isaac Sim without graphics. This enables a second, **unscored control experiment** using the published X5 articulation and no task objects, camera, benchmark layout or evaluator. It tests execution after inference. It cannot test task completion.
+
+- Take the middle complete eight-tick window (zero-based index `floor(window_count / 2)`) from every one of the 350 offline holdout episodes. Initialize joint positions from the same public demonstration frame in the joint-format export. Start at zero joint velocity. Compare measured and recorded initial positions to check alignment.
+- Feed the same frozen model's compact RCL references to a local damped least-squares IK solver and the stock X5 actuator settings for 10 × 4 ms of physics per command. Apply both arm targets simultaneously. Never set joint state during execution. Record tracking error against **commanded references** separately from prediction error against the demonstration. Measure actual finger positions even when the recorded input field represents commanded openness.
+- Report every window, including static ones. Require both end-effector positions within 15 mm, both orientations within 0.1 radians and both gripper fractions within 0.08 on the final sample. Also report pose-only passes. No tuning on these windows. Include the motion on an independent kinematic/dynamic implementation in MuJoCo as a portability check.
+
+The camera-free setup is for testing the action layer alone. It is not used to supply observations to an official run. The training, validation and holdout inputs all come from demonstration data.
