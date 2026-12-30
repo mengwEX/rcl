@@ -34,7 +34,7 @@ left.hand.index.curl_pct(70)
 | H1Hand | 3.6 s | 4.61 / 4.75 mm | 69.56% |
 | G1 | 4.8 s | 0.98 / 0.98 mm | 69.00% |
 
-Both motion receipts passed. The table measures Euclidean error at the end of the lift and closure at the end of the next action. G1 requires 2,000 ms for the finger and H1Hand uses 800 ms. Both runs stop after the gesture, leaving the Stand episode score undecided.
+Both motion receipts passed. The table measures Euclidean error at the end of the lift and closure at the end of the next action. G1 requires 2,000 ms for the finger and H1Hand uses 800 ms. Both runs stop after the gesture, leaving the Stand episode score undecided. We also sent this fixed program to [H1](../results/manual/vision/h1.jsonl). Its tree has no index finger, so the host rejected the whole program at tick zero.
 
 Use an original instruction by replacing the quoted string and dropping the reference or providing a matching compact file of your own. Start with a preview. Without an independent reference, valid syntax can still move an unintended part. Each invocation starts a new session and generates again. Use a fresh log and frame directory. Logs include the instruction, camera digests, model response, optional reference and public protocol messages.
 

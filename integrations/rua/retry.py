@@ -82,6 +82,16 @@ def route(check, codes):
     return retry_with_examples(check) and check["error"]["code"] in codes
 
 
+def read_codes(path):
+    """Only a list of known rejection codes can cross into the operator."""
+    policy = read_json(path)
+    codes = policy.get("selected") if isinstance(policy, dict) else None
+    require(isinstance(codes, list) and len(codes) <= len(CODES)
+            and all(code in CODES for code in codes) and len(set(codes)) == len(codes),
+            "Expected distinct, supported preflight codes in selected")
+    return tuple(codes)
+
+
 def choose(row, codes):
     first = row["runs"][BASE]
     use = route(first["plan"], codes)
@@ -173,8 +183,9 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["fit"]:
         parser = argparse.ArgumentParser(description="Fit the preflight rule on the 144 development cases.")
         parser.add_argument("--out", type=Path, required=True)
+        args = parser.parse_args(sys.argv[2:])
         ledger = train()
-        save(parser.parse_args(sys.argv[2:]).out, ledger)
+        save(args.out, ledger)
         print(ledger["selected"], ledger["stats"])
     else:
         main(STUDY, summarize)

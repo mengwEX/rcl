@@ -22,6 +22,23 @@ def events(name):
 
 
 class VisionTests(unittest.TestCase):
+    def test_same_source_on_a_hand_without_fingers_stops_before_execution(self):
+        rows = events("h1")
+        self.assertEqual([r["tool"] for r in rows], ["rcl_observe", "rcl_catalog", "rcl_check"])
+        tree = rows[0]["result"]
+        check_tree(tree)
+        check_catalog(tree, rows[1]["result"])
+        source = (ROOT/"examples/sim/gesture.rclc").read_text()
+        self.assertEqual(rows[2]["args"]["source"], source)
+        for robot in ("h1hand", "g1"):
+            answer = next(r["result"]["raw"] for r in events(robot) if r["tool"] == "generate")
+            self.assertEqual(answer, source.rstrip())
+        host = Session()
+        host._bind(tree)
+        self.assertEqual(host.check(**rows[2]["args"]), rows[2]["result"])
+        self.assertEqual(rows[2]["result"]["error"]["code"], "NO_TARGET")
+        self.assertEqual(host.observe()["scene"]["tick"], 0)
+
     def test_live_operations_use_only_checked_sources_and_current_images(self):
         for name, count in (("h1hand", 1), ("g1", 1), ("plain", 0), ("targeting", 2), ("follow", 2)):
             host = Session()
