@@ -122,11 +122,36 @@ def model_messages(role, view, image):
             dict(role="user", content=[dict(type="image", image=image), dict(type="text", text=text)])]
 
 
-def generate(folder, model):
+def completed(folder, roles, views):
+    """Accept only a contiguous prefix of complete responses to identical frozen inputs."""
+    require(read_json(folder/"roles.json") == roles and read_json(folder/"views.json") == views,
+            "Cannot resume with a different prompt or view")
+    count = 0
+    for index, view in enumerate(views):
+        path = folder/f"{view['seed']}.json"
+        if not path.exists():
+            continue
+        require(count == index, "Gap in the recorded generations")
+        answers = read_json(path)
+        require(answers.keys() == roles.keys(), "Incomplete paired response")
+        for answer in answers.values():
+            require(isinstance(answer["raw"], str) and 0 < answer["output_tokens"] <= BUDGET
+                    and answer["input_tokens"] > 0 and answer["seconds"] >= 0, "Incomplete response")
+        count += 1
+    return count
+
+
+def generate(folder, model, resume=False):
     from PIL import Image
     roles = read_json(folder/"roles.json")
+    views = read_json(folder/"views.json")
+    first = completed(folder, roles, views) if resume else 0
+    if first:
+        print("Preserved", first, "existing answers", flush=True)
+    if first == len(views):
+        return
     operator = Operator(model)
-    for i, item in enumerate(read_json(folder/"views.json")):
+    for i, item in enumerate(views[first:], first):
         seed = item["seed"]
         image = Image.open(folder.parent/"images"/f"{seed}.png").convert("RGB")
         require(hashlib.sha256(image.tobytes()).hexdigest() == item["rgb"], "Changed RGB")
@@ -139,10 +164,14 @@ def generate(folder, model):
 
 def infer(args, name, roles, views):
     folder = args.folder/name
-    folder.mkdir()
-    save(folder/"roles.json", roles)
-    save(folder/"views.json", views)
     cmd = [str(args.model_python), "-m", "integrations.rua.rsi", "generate", "--folder", str(folder)]
+    if args.resume:
+        completed(folder, roles, views)
+        cmd.append("--resume")
+    else:
+        folder.mkdir()
+        save(folder/"roles.json", roles)
+        save(folder/"views.json", views)
     if args.model:
         cmd.extend(["--model", str(args.model)])
     subprocess.run(cmd, check=True)
@@ -257,10 +286,13 @@ def main():
     p.add_argument("--model-python", type=Path, default=Path(".venv-rua/bin/python"))
     p.add_argument("--model", type=Path)
     p.add_argument("--workers", type=int, default=1)
+    p.add_argument("--resume", action="store_true", help="Resume an interrupted generate subprocess")
     args = p.parse_args()
     if args.operation == "generate":
-        generate(args.folder, args.model)
+        generate(args.folder, args.model, args.resume)
         return
+    if args.resume:
+        p.error("Use --resume only with generate")
     if args.operation == "wording":
         result = wording(args, fit=True)
         print({k: result[k] for k in ("stats", "gained", "lost", "accept")})

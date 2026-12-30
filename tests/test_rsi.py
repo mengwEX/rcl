@@ -1,8 +1,10 @@
 """The feedback cycle can alter guidance only on a complete development split."""
 
+import tempfile
 import unittest
 from collections import Counter
 from copy import deepcopy
+from pathlib import Path
 
 from integrations.rua import rsi, rsi_confirm
 from rcl import MockRobot, compile_rcl
@@ -60,6 +62,42 @@ class ImprovementTests(unittest.TestCase):
             if rsi.issue(r["result"]) == "plan.group_width":
                 r["result"]["difference"]["fields"] = ["ms"]
         self.assertIsNone(rsi.propose(trial, set()))
+
+    def test_resume_checks_frozen_inputs_and_a_complete_prefix(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)
+            roles = {"original": "one", "selected": "two"}
+            views = [dict(seed=s, instruction="a") for s in range(3)]
+            for name, values in [("roles.json", roles), ("views.json", views)]:
+                rsi.save(path/name, values)
+            data = {name: dict(raw="x", input_tokens=10, output_tokens=2, seconds=1) for name in roles}
+            self.assertEqual(rsi.completed(path, roles, views), 0)
+            rsi.save(path/"0.json", data)
+            self.assertEqual(rsi.completed(path, roles, views), 1)
+            with self.assertRaisesRegex(ValueError, "different"):
+                rsi.completed(path, dict(roles, selected="new"), views)
+            with self.assertRaisesRegex(ValueError, "different"):
+                rsi.completed(path, roles, views[::-1])
+            rsi.save(path/"2.json", data)
+            with self.assertRaisesRegex(ValueError, "Gap"):
+                rsi.completed(path, roles, views)
+            rsi.save(path/"1.json", {"original": data["original"]})
+            with self.assertRaisesRegex(ValueError, "Incomplete"):
+                rsi.completed(path, roles, views)
+            with self.assertRaises(FileExistsError):
+                rsi.save(path/"0.json", data)
+
+    def test_public_development_decisions(self):
+        from argparse import Namespace
+        args = Namespace(root=rsi.ROOT)
+        ledger = rsi.dev_rounds(args)
+        self.assertEqual(ledger["selected"], rsi.BASE)
+        self.assertEqual([r["stats"]["passed"] for r in ledger["rounds"]], [109, 119])
+        self.assertEqual(ledger["rounds"][1]["lost"], [2298])
+        proposal = rsi.wording(args)
+        self.assertTrue(proposal["accept"])
+        self.assertEqual(proposal["lost"], [])
+        self.assertEqual(proposal["stats"]["outcomes"], {"pass": 117, "reject.SYNTAX": 3})
 
     def test_confirmation_design(self):
         seeds, task = rsi_confirm.SEEDS, rsi_confirm.task

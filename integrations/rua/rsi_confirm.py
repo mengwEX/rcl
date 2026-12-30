@@ -165,7 +165,8 @@ def confirm(args):
     if args.operation == "run":
         require(not path.exists(), "Use a new folder, preserve existing measurements")
         preflight()
-        prepare(args.folder/"images", SEEDS, task)
+        if not args.resume:
+            prepare(args.folder/"images", SEEDS, task)
         views = [read_json(args.folder/"images"/f"{s}.json") for s in SEEDS]
         answers = infer(args, "confirmation", roles, views)
         rows = as_runs(views, answers, args.workers)
@@ -200,7 +201,10 @@ if __name__ == "__main__":
     p.add_argument("--model", type=Path)
     p.add_argument("--workers", type=int, default=1)
     p.add_argument("--wording", action="store_true", help="Test the separately preregistered timing note")
+    p.add_argument("--resume", action="store_true", help="Preserve a complete prefix after an interrupted run")
     args = p.parse_args()
+    if args.resume and args.operation != "run":
+        p.error("Use --resume only with run")
     if args.operation == "preflight":
         print(preflight())
     else:
