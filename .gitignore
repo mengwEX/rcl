@@ -13,3 +13,7 @@ dist/
 runs/
 MUJOCO_LOG.TXT
 .chunks/
+
+.venv-dojo/
+integrations/robodojo/policy/*/data/
+integrations/robodojo/policy/*/checkpoints/

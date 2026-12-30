@@ -1,0 +1,60 @@
+{
+  "split": "test",
+  "weights": "2f085fe393c1ab3548b5cd0948c3df5dedad8e76e6e8f1aa0a53b1d1a2605f79",
+  "dense_weights": "08c94df1b478e325c436a00c172e04a8c5e91f7f382faabec8392f4d29dd651b",
+  "best_epoch": 40,
+  "dense_epoch": 40,
+  "manifest": "b6670e0eaef88bb5b62f1716796e482afec1eba686f3a91287efb987a1f343ec",
+  "revision": "7289160159f99f9a65d3dc56921b053e14676326",
+  "episodes": 350,
+  "windows": 22974,
+  "arm_ticks": 367584,
+  "moving_arm_ticks": 162576,
+  "groups_histogram": [
+    0,
+    2743,
+    4291,
+    5589,
+    5490,
+    2421,
+    1303,
+    609,
+    528
+  ],
+  "limits": [
+    2.0,
+    1.0,
+    2.0
+  ],
+  "mean_groups": 3.4152520240271613,
+  "group_reduction": 0.5730934969966048,
+  "mean_bytes": 973.5749978236267,
+  "dense_mean_bytes": 2245.756724993471,
+  "byte_reduction": 0.5664824301810976,
+  "one_segment": {
+    "mean": {
+      "mm": 4.315698,
+      "deg": 0.768482,
+      "pp": 0.894813
+    },
+    "maximum": {
+      "mm": 61.594785,
+      "deg": 12.402663,
+      "pp": 28.012248
+    },
+    "violations": 151502
+  },
+  "rcl": {
+    "mean": {
+      "mm": 0.320569,
+      "deg": 0.07021,
+      "pp": 0.07035
+    },
+    "maximum": {
+      "mm": 1.998195,
+      "deg": 0.999417,
+      "pp": 1.999821
+    },
+    "violations": 0
+  }
+}
