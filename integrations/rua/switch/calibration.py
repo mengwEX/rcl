@@ -3,7 +3,6 @@
 import argparse
 import gc
 import math
-from concurrent.futures import ProcessPoolExecutor
 from itertools import product
 from pathlib import Path
 
@@ -13,6 +12,7 @@ from rcl.compact import COMPACT
 from ..contact.evidence import ROOT, paired
 from ..report import read, require, table
 from ..rsi import fingerprint, read_json, save, save_rows
+from ..sim_pool import physics_pool
 from .signals import HOLDS, HORIZON, score
 
 POSES = {"h1": [.05, 1.57, 0., .71, .265, 1.11], "h1hand": [.025, 1.57, .78, .50, .315, 1.11]}
@@ -90,11 +90,11 @@ def choose(entries):
 
 
 def compute(workers):
-    with ProcessPoolExecutor(max_workers=workers) as pool:
+    with physics_pool(workers) as pool:
         def run(split, leads, seeds):
             jobs = [(r, k, seeds[i:i+4]) for r in POSES for k in leads[r] for i in range(0, len(seeds), 4)]
             entries = []
-            for (robot, lead, cases), rows in zip(jobs, pool.map(batch, jobs)):
+            for (robot, lead, cases), rows in zip(jobs, pool.imap(batch, jobs)):
                 if cases[0] == seeds[0]:
                     entries.append(dict(robot=robot, split=split, lead=lead, rows=[]))
                 entries[-1]["rows"].extend(rows)

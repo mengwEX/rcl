@@ -3,11 +3,11 @@
 import argparse
 import gc
 import itertools
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from ..report import read, require
 from ..rsi import fingerprint, save_rows
+from ..sim_pool import physics_pool
 from .evidence import ROOT
 from .hands_calibration import ROBOTS, evaluate, score, verify
 
@@ -57,12 +57,12 @@ def select(data, profiles):
 
 
 def fit(profiles, workers):
-    with ProcessPoolExecutor(max_workers=workers) as pool:
+    with physics_pool(workers) as pool:
         def run(robot):
             stroke = profiles[robot]
             def generate(name, options, seeds):
                 records = []
-                for i, r in enumerate(pool.map(measure, [(robot, stroke, park, seeds) for park in options])):
+                for i, r in enumerate(pool.imap(measure, [(robot, stroke, park, seeds) for park in options])):
                     print(robot, name, i+1, len(options), r["park_m"], score(r, seeds), flush=True)
                     records.append(r)
                 return records

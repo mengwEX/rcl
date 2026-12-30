@@ -3,11 +3,11 @@
 import argparse
 import gc
 import os
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from ..report import read, require, table
 from ..rsi import fingerprint, read_json, save, save_rows
+from ..sim_pool import physics_pool
 from . import hands, hands_calibration, parking, push, review
 from .calibration import ROBOTS, strict
 from .evidence import ROOT, paired
@@ -246,8 +246,8 @@ def main():
         jobs = [(robot, name, rows[i:i+12], cal[robot], args.pixels)
                 for robot, group in [(DEV_ROBOT, dev), *data.items()] for name, rows in group.items()
                 for i in range(0, len(rows), 12)]
-        with ProcessPoolExecutor(max_workers=args.workers) as pool:
-            print(sum(pool.map(replay, jobs)), "hand-choice episodes replayed")
+        with physics_pool(args.workers) as pool:
+            print(sum(pool.imap(replay, jobs)), "hand-choice episodes replayed")
 
 
 if __name__ == "__main__":

@@ -1,12 +1,12 @@
 """Paired test of a direction-dependent approach offset on a fixed locomotion policy."""
 
 import argparse
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from ..contact.evidence import ROOT, paired
 from ..report import read, require, table
 from ..rsi import fingerprint, read_json, save, save_rows
+from ..sim_pool import physics_pool
 from . import junction
 from .calibration import ROBOTS
 from .junction_calibration import run, stats
@@ -28,8 +28,8 @@ def jobs(settings):
 def compute(settings, workers):
     work = list(jobs(settings))
     records = []
-    with ProcessPoolExecutor(max_workers=workers) as pool:
-        for (method, args), rows in zip(work, pool.map(run, (j[1] for j in work))):
+    with physics_pool(workers) as pool:
+        for (method, args), rows in zip(work, pool.imap(run, (j[1] for j in work))):
             if args[-1][0] == SEEDS[0]:
                 records.append(dict(robot=args[0], method=method, rows=[]))
             records[-1]["rows"].extend(rows)

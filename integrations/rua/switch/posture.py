@@ -2,13 +2,13 @@
 
 import argparse
 import gc
-from concurrent.futures import ProcessPoolExecutor
 from itertools import product
 from pathlib import Path
 
 from ..contact.evidence import ROOT, paired
 from ..report import read, require, table
 from ..rsi import fingerprint, read_json, save, save_rows
+from ..sim_pool import physics_pool
 from .calibration import POSES, stats, trial
 
 FIT = tuple(range(40320, 40336))
@@ -38,11 +38,11 @@ def select(entries):
 
 
 def compute(workers):
-    with ProcessPoolExecutor(max_workers=workers) as pool:
+    with physics_pool(workers) as pool:
         def stage(split, poses, seeds):
             jobs = [(p, seeds[i:i+4]) for p in poses for i in range(0, len(seeds), 4)]
             entries = []
-            for (pose, cases), rows in zip(jobs, pool.map(batch, jobs)):
+            for (pose, cases), rows in zip(jobs, pool.imap(batch, jobs)):
                 if cases[0] == seeds[0]:
                     entries.append(dict(split=split, pose=pose, rows=[]))
                 entries[-1]["rows"].extend(rows)

@@ -4,7 +4,6 @@ import argparse
 import gc
 import os
 from collections import Counter
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from ..contact.evidence import ROOT, paired
@@ -12,6 +11,7 @@ from ..contact.fetch_improve import save_record
 from ..contact.inference import Inference
 from ..report import read, require, table
 from ..rsi import fingerprint, read_json, save, save_rows
+from ..sim_pool import physics_pool
 from . import routes, trials
 from .calibration import ROBOTS, strict
 from .improve import DEV, ROBOT
@@ -258,8 +258,8 @@ def main():
         jobs = [(robot, name, rows[i:i+12], cal[robot], rules, args.pixels)
                 for robot, group in [(ROBOT, dev), *data.items()] for name, rows in group.items()
                 for i in range(0, len(rows), 12)]
-        with ProcessPoolExecutor(max_workers=args.workers) as pool:
-            print(sum(pool.map(replay, jobs)), "routes replayed")
+        with physics_pool(args.workers) as pool:
+            print(sum(pool.imap(replay, jobs)), "routes replayed")
 
 
 if __name__ == "__main__":

@@ -3,13 +3,13 @@
 import argparse
 import gc
 import os
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from rcl.compact import catalog
 
 from ..report import read, require, table
 from ..rsi import fingerprint, read_json, save, save_rows
+from ..sim_pool import physics_pool
 from . import calibration, improve, push
 from .calibration import ROBOTS, strict
 from .evidence import ROOT, audit_turns, paired, usage
@@ -238,8 +238,8 @@ def main(args):
         chunks = [("h1hand", m, frozen, rows, args.pixels) for m, rows in dev.items()]
         chunks.extend((r, m, frozen, data[r][m][i:i+8], args.pixels)
                       for r in ROBOTS for m in METHODS for i in range(0, len(TEST), 8))
-        with ProcessPoolExecutor(max_workers=args.workers) as pool:
-            print(sum(pool.map(replay, chunks)), "closed-loop episodes replayed")
+        with physics_pool(args.workers) as pool:
+            print(sum(pool.imap(replay, chunks)), "closed-loop episodes replayed")
             if args.calibration:
                 for r in ROBOTS:
                     (ledger,) = read(root/(r+"-calibration.jsonl.gz"))

@@ -4,13 +4,13 @@ import argparse
 import gc
 import itertools
 import math
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from rcl.compact import COMPACT
 
 from ..report import read, require
 from ..rsi import fingerprint, save_rows
+from ..sim_pool import physics_pool
 from .calibration import ROBOTS, strict
 from .evidence import ROOT
 
@@ -120,10 +120,10 @@ def verify(rows):
 
 
 def compute(workers):
-    with ProcessPoolExecutor(max_workers=workers) as pool:
+    with physics_pool(workers) as pool:
         def generate(robot, name, specs, seeds):
             runs = []
-            for i, result in enumerate(pool.map(measure, [(robot, s, seeds) for s in specs])):
+            for i, result in enumerate(pool.imap(measure, [(robot, s, seeds) for s in specs])):
                 print(robot, name, i+1, len(specs), score(result, seeds), flush=True)
                 runs.append(result)
             return runs

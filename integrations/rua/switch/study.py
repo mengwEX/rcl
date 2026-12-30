@@ -2,7 +2,6 @@
 
 import argparse
 import gc
-from concurrent.futures import ProcessPoolExecutor
 from contextlib import nullcontext
 from itertools import product
 from pathlib import Path
@@ -12,6 +11,7 @@ from ..contact.fetch_improve import save_record
 from ..contact.inference import Inference
 from ..report import read, require, table
 from ..rsi import fingerprint, read_json, save, save_rows
+from ..sim_pool import physics_pool
 from . import guides, panel, trials
 from .calibration import POSES
 
@@ -209,8 +209,8 @@ def run(stem="pressure", methods=trials.METHODS, dev=panel.DEV, test=panel.TEST,
     if args.mode == "replay":
         jobs = [(e["robot"], policy["active"], e["rows"][i:i+8], args.pixels)
                 for e in previous+entries for i in range(0, len(e["rows"]), 8)]
-        with ProcessPoolExecutor(max_workers=args.workers) as pool:
-            print(sum(pool.map(replay, jobs)), "operator trials replayed")
+        with physics_pool(args.workers) as pool:
+            print(sum(pool.imap(replay, jobs)), "operator trials replayed")
 
 
 if __name__ == "__main__":

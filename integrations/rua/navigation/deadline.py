@@ -3,13 +3,13 @@
 import argparse
 import gc
 import os
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from ..contact.evidence import ROOT, paired
 from ..contact.inference import Inference
 from ..report import read, require, table
 from ..rsi import fingerprint, read_json, save, save_rows
+from ..sim_pool import physics_pool
 from . import route_study as base
 from .calibration import ROBOTS, strict
 from .improve import DEV, ROBOT
@@ -184,8 +184,8 @@ def main():
         jobs = [(robot, options(name, methods), rows[i:i+12], cal[robot], args.pixels)
                 for robot, group in [(ROBOT, dev), *data.items()] for name, rows in group.items()
                 for i in range(0, len(rows), 12)]
-        with ProcessPoolExecutor(max_workers=args.workers) as pool:
-            print(sum(pool.map(replay, jobs)), "new routes replayed")
+        with physics_pool(args.workers) as pool:
+            print(sum(pool.imap(replay, jobs)), "new routes replayed")
 
 
 if __name__ == "__main__":

@@ -3,7 +3,6 @@
 import argparse
 import gc
 import math
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from rcl.compact import COMPACT, expand
@@ -11,6 +10,7 @@ from rcl.language import RCLError, compile_rcl
 
 from ..report import read, require, table
 from ..rsi import fingerprint, read_json, save, save_rows
+from ..sim_pool import physics_pool
 from .calibration import ROBOTS, strict
 from .evidence import ROOT
 from .hands_calibration import SIDES
@@ -117,8 +117,8 @@ def measure(job):
 def compute(cal, workers):
     jobs = [(robot, cal[robot], SEEDS[i:i+10]) for robot in ROBOTS for i in range(0, len(SEEDS), 10)]
     rows = []
-    with ProcessPoolExecutor(max_workers=workers) as pool:
-        for batch in pool.map(measure, jobs):
+    with physics_pool(workers) as pool:
+        for batch in pool.imap(measure, jobs):
             rows.extend(batch)
             print(len(rows)*6, "fixed-arm rollouts", flush=True)
     return rows

@@ -1,13 +1,13 @@
 """Verify the independently accepted arrival correction with fresh, live H1 programs."""
 
 import os
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from ..contact.evidence import paired
 from ..contact.inference import Inference
 from ..report import read, require, table
 from ..rsi import fingerprint, read_json, save, save_rows
+from ..sim_pool import physics_pool
 from . import arrival, cue_study
 from . import junction_study as study
 from .route_study import collect, pack
@@ -112,8 +112,8 @@ def main():
     if args.mode == "replay":
         jobs = [(ROBOT, params[arms[name][1]], rows[i:i+12], args.pixels)
                 for name, rows in data[ROBOT].items() for i in range(0, len(rows), 12)]
-        with ProcessPoolExecutor(max_workers=args.workers) as pool:
-            print(sum(pool.map(study.replay, jobs)), "approach episodes replayed")
+        with physics_pool(args.workers) as pool:
+            print(sum(pool.imap(study.replay, jobs)), "approach episodes replayed")
 
 
 if __name__ == "__main__":

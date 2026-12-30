@@ -3,7 +3,6 @@
 import argparse
 import gc
 import math
-from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -13,6 +12,7 @@ from rcl.compact import COMPACT
 from ..contact.evidence import ROOT
 from ..report import read, require, table
 from ..rsi import fingerprint, read_json, save, save_rows
+from ..sim_pool import physics_pool
 from . import junction
 from .calibration import ROBOTS
 
@@ -95,11 +95,11 @@ def jobs(params, robot, seedlist, offsets):
 
 
 def compute(params, workers, grid):
-    with ProcessPoolExecutor(max_workers=workers) as pool:
+    with physics_pool(workers) as pool:
         def stage(offsets, seeds, split):
             data = []
             tasks = [j for robot in ROBOTS for j in jobs(params, robot, seeds, offsets[robot])]
-            for job, rows in zip(tasks, pool.map(run, tasks)):
+            for job, rows in zip(tasks, pool.imap(run, tasks)):
                 robot, _, offset, batch = job
                 if batch[0] == seeds[0]:
                     data.append(dict(robot=robot, split=split, mm=list(offset), rows=[]))

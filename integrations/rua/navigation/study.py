@@ -4,7 +4,6 @@ import argparse
 import gc
 import math
 import os
-from concurrent.futures import ProcessPoolExecutor
 from contextlib import nullcontext
 from pathlib import Path
 
@@ -17,6 +16,7 @@ from ..contact.inference import Inference
 from ..contact.push import repeated
 from ..report import read, require, table
 from ..rsi import fingerprint, read_json, save, save_rows
+from ..sim_pool import physics_pool
 from . import calibration, improve, trials
 from .calibration import ROBOTS, strict
 
@@ -249,8 +249,8 @@ def main(args):
                 for i in range(0, len(records), 12):
                     chunks.append((robot, m, profile(cal, m, robot), settings(rules, m),
                                    records[i:i+12], args.pixels))
-        with ProcessPoolExecutor(max_workers=args.workers) as pool:
-            print(sum(pool.map(replay, chunks)), "Maze episodes replayed")
+        with physics_pool(args.workers) as pool:
+            print(sum(pool.imap(replay, chunks)), "Maze episodes replayed")
 
 
 if __name__ == "__main__":

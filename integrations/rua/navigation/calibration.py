@@ -1,7 +1,6 @@
 """Offline base servo calibration. A fixed RCL route tests motion without a language model."""
 
 import argparse
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from rcl.adapter import Adapter
@@ -10,6 +9,7 @@ from rcl.compact import COMPACT
 from ..contact.evidence import ROOT
 from ..report import read, require
 from ..rsi import fingerprint, read_json, save, save_rows
+from ..sim_pool import physics_pool
 
 SEEDS = tuple(range(11000, 11008))
 ROBOTS = ("h1", "h1hand")
@@ -88,8 +88,8 @@ def compute(workers, work=None):
         pending = [j for j in jobs if not paths[fingerprint(j)].exists()]
     else:
         pending = jobs
-    with ProcessPoolExecutor(max_workers=workers) as pool:
-        result = pool.map(evaluate, pending)
+    with physics_pool(workers) as pool:
+        result = pool.imap(evaluate, pending)
         if work is None:
             return list(result)
         for job, item in zip(pending, result):

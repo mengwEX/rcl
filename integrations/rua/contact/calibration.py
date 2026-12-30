@@ -3,13 +3,13 @@
 import argparse
 import gc
 from collections import Counter
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from rcl.compact import COMPACT
 
 from ..report import require
 from ..rsi import fingerprint, read_json, save
+from ..sim_pool import physics_pool
 from .push import NOMINAL
 
 DEVELOP = tuple(range(9020, 9044))
@@ -76,7 +76,7 @@ def score(rows):
 
 def trial(pool, robot, spec):
     chunks = [(robot, spec, DEVELOP[i:i+4]) for i in range(0, len(DEVELOP), 4)]
-    rows = [row for chunk in pool.map(measure, chunks) for row in chunk]
+    rows = [row for chunk in pool.imap(measure, chunks) for row in chunk]
     stats = score(rows)
     print(robot, spec["approach_m"], spec["stop_m"], spec["offset_m"], spec["segments_ms"], stats, flush=True)
     return dict(calibration=spec, rows=rows, stats=stats)
@@ -161,7 +161,7 @@ if __name__ == "__main__":
             save(name, trial(pool, robot, spec))
         return read_json(name)
 
-    with ProcessPoolExecutor(max_workers=args.workers) as pool:
+    with physics_pool(args.workers) as pool:
         for robot in ROBOTS:
             ledger = search(robot, get)
             path = args.folder/(robot+".json")
