@@ -8,6 +8,7 @@
   "properties": {
     "profile": {"type": "string", "pattern": "^(dual_arm/0[.]3|humanoid/0[.]1|[a-z][a-z0-9_]*/0[.]2)$"},
     "robot": {"type": "string", "minLength": 1},
+    "quoted_names": {"const": true},
     "snapshot": {"type": "string", "minLength": 1},
     "nodes": {
       "type": "array",
@@ -31,6 +32,18 @@
       "properties": {
         "path": {"$ref": "#/$defs/path"},
         "role": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+        "handling": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["gripper", "lift_mm", "delivery", "retreat_mm", "capture_m"],
+          "properties": {
+            "gripper": {"$ref": "#/$defs/path"},
+            "lift_mm": {"type": "integer", "minimum": 1, "maximum": 999999},
+            "delivery": {"enum": ["reach", "approach"]},
+            "retreat_mm": {"type": "integer", "minimum": 0, "maximum": 999999},
+            "capture_m": {"$ref": "#/$defs/positive"}
+          }
+        },
         "state": {
           "type": "object",
           "additionalProperties": false,
@@ -264,7 +277,8 @@
     },
     {
       "if": {"properties": {"profile": {"not": {"const": "contact_arm/0.2"}}}},
-      "then": {"properties": {"nodes": {"items": {"properties": {"actions": {"not": {"required": ["clamp"]}}}}}}}
+      "then": {"properties": {"nodes": {"items": {"not": {"required": ["handling"]},
+        "properties": {"actions": {"not": {"required": ["clamp"]}}}}}}}
     },
     {
       "if": {"properties": {"profile": {"not": {"const": "dual_arm/0.3"}}}},

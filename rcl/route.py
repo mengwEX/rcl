@@ -96,6 +96,6 @@ def prepare(source, tree):
     for ref in refs:
         validate(compile_rcl(expand(f"body.go({ref})", tree)), tree)
     scene = tree["scene"]
-    if ms*len(refs) > scene["remaining_ms"]:
+    if scene["remaining_ms"] is None or ms*len(refs) > scene["remaining_ms"]:
         raise RCLError("BUDGET", "Route exceeds the remaining episode time")
     return Route(tree["snapshot"], scene["tick"], scene["remaining_ms"], ms, refs, device)

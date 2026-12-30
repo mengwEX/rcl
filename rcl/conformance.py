@@ -10,6 +10,7 @@ from pathlib import Path
 from .checker import validate
 from .clamp import check_clamp
 from .compact import COMPACT, catalog, expand
+from .handling import capabilities as check_handling
 from .language import DIRECTIONS, NAME, RCLError, compile_rcl
 from .pose import unit
 from .profiles import DUAL_PROFILE, PROFILE, SCENE_PROFILE, operations
@@ -97,6 +98,7 @@ def check_tree(tree):
     profile = tree["profile"]
     ops = operations(profile)
     _require(ops and tree["robot"] and tree["snapshot"], "Missing profile, robot or snapshot")
+    _require("quoted_names" not in tree or tree["quoted_names"] is True, "Expected explicit quoted_names opt-in")
     json.dumps(tree, allow_nan=False)
     nodes = tree["nodes"]
     paths = {n["path"] for n in nodes}
@@ -145,13 +147,15 @@ def check_tree(tree):
             if op == "path" and "sweep" in cap:
                 _require(path in scene["sites"], f"{path}: sweep requires a measured site")
                 check_sweep(cap["sweep"], cap, tick)
+        if "handling" in node:
+            check_handling(tree, node)
 
 
 def check_catalog(tree, reported):
     """Check a compact menu against a validated tree from the very same snapshot."""
     expected = catalog(tree)
     _require(isinstance(reported, dict) and reported.keys() == expected.keys(), "Catalog fields differ")
-    for key in ("syntax", "profile", "tick_ms", "snapshot"):
+    for key in expected.keys()-{"calls"}:
         _require(type(reported[key]) is type(expected[key]) and reported[key] == expected[key],
                  f"Catalog {key} differs from observation")
     calls = reported["calls"]

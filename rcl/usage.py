@@ -30,7 +30,7 @@ def _values(verb, node, cap, scene):
                 yield [name, dest]
     elif verb == "go_mm":
         yield [_number(500*(lo+hi)) for lo, hi in zip(cap["low_xy_m"], cap["high_xy_m"])]
-    elif verb in ("go", "reach", "approach", "offset_mm"):
+    elif verb in ("go", "reach", "approach", "offset_mm", "pick", "place"):
         for key in sorted(scene.get("objects", {})):
             if verb != "offset_mm":
                 yield [key]
@@ -62,7 +62,7 @@ def examples(tree):
     for name, entry in sorted(menu["calls"].items()):
         path, verb = name.rsplit(".", 1)
         node = nodes[path]
-        cap = node["actions"][entry["op"]]
+        cap = node["handling"] if entry["op"] == "sequence" else node["actions"][entry["op"]]
         for values in _values(verb, node, cap, scene):
             args = ",".join([*values, f"{entry['ms']}ms"])
             source = f"{name}({args})"

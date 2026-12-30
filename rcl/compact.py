@@ -3,6 +3,7 @@
 import re
 from decimal import ROUND_HALF_EVEN, Decimal
 
+from . import handling
 from .checker import validate
 from .language import (
     MAX_ITEMS,
@@ -18,6 +19,7 @@ from .sweep import approach, stroke
 COMPACT = "compact/0.4"
 NUMBER = re.compile(r"-?[0-9]{1,6}(?:\.[0-9]{1,6})?")
 TIME = re.compile(r"([0-9]{1,6})ms")
+QUOTED_NAME = re.compile(r'"([a-z][a-z0-9_]*)"')
 # A name carries its units. Every argument is a literal, never an expression.
 SIGNATURES = {
     "reach": ("reach", "id"),
@@ -78,8 +80,13 @@ def catalog(tree):
                 calls[path].update(batch="alone", timing="fixed")
             if verb == "approach":
                 calls[path].update(timing="fixed")
-    return dict(syntax=COMPACT, snapshot=tree["snapshot"], profile=tree["profile"],
-                tick_ms=tick, calls=calls)
+        if "handling" in node:
+            calls.update(handling.calls(tree, node))
+    result = dict(syntax=COMPACT, snapshot=tree["snapshot"], profile=tree["profile"],
+                  tick_ms=tick, calls=calls)
+    if tree.get("quoted_names") is True:
+        result["quoted_names"] = True
+    return result
 
 
 def _offset(point, delta):
@@ -101,6 +108,13 @@ class _Compact(_Parser):
         self.scene = tree.get("scene", {})
         self.count = 0
         self.solo = False
+
+    def identifier(self, token):
+        if self.tree.get("quoted_names") is True:
+            match = QUOTED_NAME.fullmatch(token)
+            if match:
+                return match[1]
+        return token
 
     def advance(self):
         # The shared lexer skips whitespace and comments. A newline can separate
@@ -134,6 +148,11 @@ class _Compact(_Parser):
         node = self.nodes.get(target)
         if node is None:
             raise RCLError("NO_TARGET", f"No node {target}", target=target)
+        if verb in handling.VERBS and "handling" in node:
+            self.solo = verb
+            args = self.arguments()
+            duration = args.pop() if args and TIME.fullmatch(args[-1]) else None
+            return handling.lower(self.tree, node, verb, [self.identifier(s) for s in args], duration)
         if verb not in SIGNATURES:
             choices = [v for v, (name, _) in SIGNATURES.items() if _supports(v, node["actions"].get(name))]
             raise RCLError("OP", f"Use one of {', '.join(choices)} on {target}", target=target)
@@ -150,8 +169,9 @@ class _Compact(_Parser):
         keys = fields.split(",") if fields else []
         if len(args) != len(keys):
             raise RCLError("ARITY", f"Expected {target}.{verb}({fields}) with optional duration in ms")
-        for value, key in zip(args, keys):
+        for i, (value, key) in enumerate(zip(args, keys)):
             if key in ("id", "direction", "axis", "object", "target"):
+                args[i] = value = self.identifier(value)
                 if not NAME.fullmatch(value):
                     raise RCLError("SYNTAX", f"Use an unquoted {key} in {verb}")
             elif not NUMBER.fullmatch(value):
@@ -211,6 +231,8 @@ class _Compact(_Parser):
         while True:
             output.append("."+self.group())
             if self.solo and (self.count != 1 or self.token):
+                if self.solo in handling.VERBS:
+                    self.fail(f"Run one {self.solo} alone and observe again", "BATCH")
                 self.fail("Run one sweep alone and observe again", "BATCH")
             if self.count > MAX_ITEMS:
                 self.fail("Too many actions", "BUDGET")

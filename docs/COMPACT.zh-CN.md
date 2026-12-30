@@ -34,7 +34,8 @@ group     = call | "wait_ms", "(", integer, ")"
 call      = target, ".", verb, "(", [ values, [ ",", duration ] | duration ], ")" ;
 target    = name, { ".", name } ;
 values    = literal, { ",", literal } ;
-literal   = name | decimal ;
+literal   = name | decimal | quoted_name ;
+quoted_name = '"', name, '"' ;
 duration  = integer, "ms" ;
 integer   = 1..6 ASCII digits ;
 decimal   = [ "-" ], integer, [ ".", integer ] ;
@@ -44,6 +45,7 @@ name      = [a-z][a-z0-9_]* ;
 - **两个完整的外层动作组之间**用点号、LF、CR 或 CRLF 表示顺序执行。点号前后可有空白和 `//` 行注释。参数列表内部的换行只是空白，不能替代逗号。空格、直接拼接、分号或末尾多写一个点都不合法。
 - 只有 `parallel` 表示同时开始。每组限 2 至 4 个资源锁互不冲突的调用，不可嵌套，组内不能等待。先完成的动作保持到组结束。普通动作或等待占一项，展开后的路径逐点计数，每批最多 32 项。总时长必须同时满足 10,000 毫秒上限和当前场景剩余时间。源码和展开结果各自不超过 16,384 个 UTF-8 字节。
 - 只接受字面量，不接受正号、科学计数法、表达式、变量、循环或隐式单位换算。只有末尾的时长参数带单位。在目标部位后写 `move_mm(up,50,400ms)`，把 `50` 写成 `50mm` 会被拒绝。`wait_ms(400)` 只接受一个裸整数。等待和动作时长均为时钟周期的正整数倍。
+- `quoted_name` 按需启用。观察和目录都带 `"quoted_names": true` 时，点位编号、方向或轴才可以加半角双引号。此时 `tool.sweep("block","goal")` 和 `tool.sweep(block,goal)` 展开结果相同。不能写字符串表达式、转义内容、任意文本、带引号的数字或路径，也不能改变单位。现有设备沿用原写法。
 - 指定轨迹模式或包含途经点的 `path` 请用[标准 RCL](../SPEC.zh-CN.md)。简写没有提供某种拼写时，仍应查能力树确认设备是否支持相应功能。
 
 ## 动作签名与展开
@@ -57,12 +59,13 @@ name      = [a-z][a-z0-9_]* ;
 | `step_mm(direction,distance)` | 用指定脚迈步，受支撑状态和步态限值约束 |
 | `rotate_deg(axis,angle)` | 以声明坐标系里的 x、y 或 z 轴按右手定则旋转有符号角度 |
 | `curl_pct(percent)` | 设定绝对闭合百分比，0 到 100 之间且满足行程限位 |
-| `reach(id)` | 在本动作组开始时解析不带引号的世界点名称 |
+| `reach(id)` | 在本动作组开始时解析世界点名称 |
 | `reach_mm(x,y,z)` | 到达以毫米表示的世界坐标点 |
 | `offset_mm(id,dx,dy,dz)` | 在**当前快照**里读取目标点，加上世界坐标系下的毫米偏移，再展开为坐标字面量 |
 | `approach(id)` | 先到快照点上方，再下降到该点。设备必须声明 `path.approach` |
 | `sweep(object,target)` | 按设备标定做四段水平推扫，必须独立成批。要求 `path.sweep` |
 | `clamp()` | 在当前位置闭合，测量夹爪开口的稳定区间。仅限 `contact_arm/0.2` |
+| `pick(object)`、`place(target)` | 单独运行一组[抓取或放置动作](CONTACT.zh-CN.md#抓取和放置)，然后重新观察。工具必须声明 `handling` |
 | `body.go(id)`、`body.go_mm(x,y)` | 按路标或世界坐标移动机体原点。仅限 `mobile/0.2` |
 | `pose_mm(x,y,z,qx,qy,qz,qw)` | 毫米世界坐标和单位四元数，见[双臂规格](DUAL-ARM.zh-CN.md) |
 

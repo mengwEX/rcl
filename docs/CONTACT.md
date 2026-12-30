@@ -114,3 +114,23 @@ The example below previews a local route through [MCP](../examples/route_client.
 ```bash
 .venv/bin/python -m examples.contact --task maze --seed 11107 --route "Walk to the blue, red and yellow markers in order. Stay at the last until time expires."
 ```
+
+## Pick and place
+
+An optional `handling` field on a `contact_arm/0.2` tool combines existing operations. Each call occupies a separate batch. For example, after a successful `tool.pick(block)`, reobserve the block, aperture and tool center. If carrying the correct load, `tool.place(goal)` moves to a release point. Use `tool.reach(goal)` to keep holding at a raised goal.
+
+```json
+{
+  "gripper": "tool.gripper",
+  "lift_mm": 100,
+  "delivery": "approach",
+  "retreat_mm": 100,
+  "capture_m": 0.022
+}
+```
+
+- The adapter must provide the measured world tool center, vertical `move`, `path.approach`, a descendant gripper with a measured gap, `curl` capable of fully opening, and `clamp`. A direct delivery also needs `reach`. Only offer this option when body up is aligned with world up and all constituent actions are enabled. Calibrate lift and retreat in whole millimeters. Calibrate the distance from tool center to carried object center in meters.
+- With the aperture outside the calibrated clamp interval, `pick(object)` opens fully, approaches from above, clamps and lifts. A stalled jaw without a unique nearby object disables both sequences. When the aperture lies inside the interval and exactly one object center is within `capture_m` of the tool center, `place(target)` is available. It uses the configured `reach` or `approach`, opens, and retreats up by `retreat_mm` if positive. An application must independently check load identity, support, clearance and safe release. A nearby object can slip, and an obstruction can stall the jaws.
+- A catalog `sequence` entry lists Core `steps` in order, the union of locks, `batch="alone"`, `timing="fixed"` and the total duration. There is no new Core opcode. The [compiler](../rcl/handling.py) expands the operations before checking clocks, roles and workspace. A failed check dispatches nothing. A failed measurement stops before the next operation. Earlier motion remains in effect. Never infer a grasp or a completed task from motion success alone.
+
+The short Fetch variant uses `delivery="reach"` and `retreat_mm=0`. It spends 1,240 ms picking and 680 ms delivering within a 2,000 ms episode. The [two-cube testbed](../integrations/rua/tabletop/PROTOCOL.md) uses the longer delivery above. These device timings are specific to the simulators.

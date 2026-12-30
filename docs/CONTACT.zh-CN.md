@@ -114,3 +114,23 @@ bash scripts/setup-contact.sh
 ```bash
 .venv/bin/python -m examples.contact --task maze --seed 11107 --route "Walk to the blue, red and yellow markers in order. Stay at the last until time expires."
 ```
+
+## 抓取和放置
+
+`contact_arm/0.2` 的工具节点可选填 `handling`，用已有动作组合出两种简写，每条单独占一批。例如，执行 `tool.pick(block)` 后，重新观察物块、夹爪开口和工具中心。确认夹对了物体，再用 `tool.place(goal)` 搬到放置点并松开。如果需要在空中目标保持夹紧，用 `tool.reach(goal)`。
+
+```json
+{
+  "gripper": "tool.gripper",
+  "lift_mm": 100,
+  "delivery": "approach",
+  "retreat_mm": 100,
+  "capture_m": 0.022
+}
+```
+
+- 适配器应提供工具中心的世界坐标、能竖直上移的 `move`、`path.approach`，以及具备实测开口、完全张开的 `curl` 和 `clamp` 的下属夹爪。直达式放置还要支持 `reach`。机体上方与世界上方一致、所需动作都启用时才声明此功能。抬升和退开用整数毫米标定，夹取时工具中心与物体中心的距离用米标定。
+- 开口在夹紧标定区间之外时，`pick(object)` 依次完全张开、从上方接近、夹紧、抬升。开口落在区间内，且工具中心 `capture_m` 以内恰好有一个物体中心时，提供 `place(target)`，按配置执行 `reach` 或 `approach`，张开，最后按正值 `retreat_mm` 向上退开。开口受阻且无法唯一定位物体时，两种组合都停用。应用还要独立判断物体身份、支撑、净空和放置条件。物体可能滑脱，异物也可能卡住夹爪。
+- 目录的 `sequence` 项列出展开后的有序核心动作 `steps`、资源锁并集、`batch="alone"`、`timing="fixed"` 和总时长。核心操作码保持不变。[编译器](../rcl/handling.py)先展开，再预检时间、角色和工作空间。预检失败时不启动。运行中实测失败会阻止后续动作，已完成的动作保留。需另外确认是否抓稳、任务是否完成。
+
+Fetch 的短方案使用 `delivery="reach"`、`retreat_mm=0`，抓取 1,240 毫秒，放置 680 毫秒，能在 2,000 毫秒的回合内完成。[双物体工作台](../integrations/rua/tabletop/PROTOCOL.md)使用上面的较长方案。这些时长只针对相应仿真器。

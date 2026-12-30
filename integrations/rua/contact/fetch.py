@@ -74,13 +74,16 @@ class Recorder:
 class Driver:
     """Feedback is computed only from observation and desired_goal from Gymnasium."""
 
-    def __init__(self, obs, step, *, gripper=True, sweep=None, approach=None, clamp=False, defaults=None):
+    def __init__(self, obs, step, *, gripper=True, sweep=None, approach=None, clamp=False, defaults=None,
+                 handling=None, quoted_names=False):
         self.apply = step
         self.tick = 0
         self.gripper = gripper
         self.sweep = sweep
         self.approach = approach
         self.clamp = clamp
+        self.handling = handling
+        self.quoted_names = quoted_names
         if clamp and not gripper:
             raise ValueError("A blocked gripper cannot offer a clamp action")
         self.defaults = defaults or {}
@@ -121,6 +124,8 @@ class Driver:
         pos = self.position.tolist()
         nodes = [dict(path="body", role="body", state={}, actions={}),
                  dict(path="tool", role="tool", state=dict(position_m=pos), actions=actions)]
+        if self.handling is not None:
+            nodes[-1]["handling"] = dict(self.handling)
         if self.gripper:
             curl = dict(enabled=True, locks=["tool.gripper"], min_ms=80, max_ms=160,
                         min_fraction=0., max_fraction=1., tolerance_fraction=0.06)
@@ -140,7 +145,10 @@ class Driver:
                      sites={"tool": dict(site="grip", position_m=pos)},
                      objects={k: dict(role="object" if k == "block" else "target", position_m=v.tolist())
                               for k, v in self.objects.items()})
-        return dict(profile=CONTACT_PROFILE if self.clamp else ARM_PROFILE, robot="fetch", nodes=nodes, scene=scene)
+        tree = dict(profile=CONTACT_PROFILE if self.clamp else ARM_PROFILE, robot="fetch", nodes=nodes, scene=scene)
+        if self.quoted_names:
+            tree["quoted_names"] = True
+        return tree
 
     def target(self, a, start):
         if a["op"] == "move":

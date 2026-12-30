@@ -34,7 +34,8 @@ group     = call | "wait_ms", "(", integer, ")"
 call      = target, ".", verb, "(", [ values, [ ",", duration ] | duration ], ")" ;
 target    = name, { ".", name } ;
 values    = literal, { ",", literal } ;
-literal   = name | decimal ;
+literal   = name | decimal | quoted_name ;
+quoted_name = '"', name, '"' ;
 duration  = integer, "ms" ;
 integer   = 1..6 ASCII digits ;
 decimal   = [ "-" ], integer, [ ".", integer ] ;
@@ -44,6 +45,7 @@ name      = [a-z][a-z0-9_]* ;
 - A dot, LF, CR or CRLF **between complete outer groups** means sequential execution. Whitespace and `//` comments may surround a dot. Newlines inside argument lists count as whitespace and never replace a comma. A space alone, juxtaposition, semicolon and trailing dot are invalid separators.
 - Only `parallel` starts actions together. It requires 2–4 calls with disjoint locks, supports no nesting and cannot contain waits. Hold shorter members until group end. Every wait or ordinary action costs one of 32 items. Count each expanded path point separately. The whole batch must fit 10,000 ms and the remaining scene window. Both source and expansion must fit 16,384 UTF-8 bytes.
 - Numbers are literals. No plus sign, exponent, arithmetic, variables, loops or implicit conversion. Only a final duration carries a suffix. Write `move_mm(up,50,400ms)` on a fully qualified target. Reject `50mm` in this argument. `wait_ms(400)` has one bare integer argument. Its interval and all durations are positive integer multiples of the tick.
+- `quoted_name` is opt-in. Only where both observation and catalog include `"quoted_names": true` may a point ID, direction or axis have ASCII double quotes. `tool.sweep("block","goal")` then compiles identically to `tool.sweep(block,goal)`. No string expressions, escaped contents, arbitrary text, quoted numbers, quoted paths or alternative units are accepted. Existing devices keep the original spelling.
 - Use [canonical RCL](../SPEC.md) for an explicit trajectory mode or a multi-waypoint `path`. A missing compact spelling never implies a missing capability.
 
 ## Call signatures and lowering
@@ -57,12 +59,13 @@ The catalog lists complete names, argument names, default milliseconds, locks an
 | `step_mm(direction,distance)` | Step with the named foot, subject to support and gait limits |
 | `rotate_deg(axis,angle)` | Signed right-hand rotation about x, y or z in the advertised frame |
 | `curl_pct(percent)` | Absolute closure between 0 and 100 within calibrated bounds |
-| `reach(id)` | Resolve an unquoted world point at the start of this group |
+| `reach(id)` | Resolve a named world point at the start of this group |
 | `reach_mm(x,y,z)` | Reach a world point in millimetres |
 | `offset_mm(id,dx,dy,dz)` | Add a world displacement in mm to the object's position in this **snapshot** and emit a literal point |
 | `approach(id)` | Visit a world-Z standoff and descend to a snapshot point. Requires `path.approach` |
 | `sweep(object,target)` | Four calibrated waypoints for a horizontal stroke. Requires `path.sweep` and runs alone |
 | `clamp()` | Close at the current position and measure a stable gap. Requires `contact_arm/0.2` |
+| `pick(object)`, `place(target)` | Run one [handling sequence](CONTACT.md#pick-and-place) alone, then observe. The tool must advertise `handling` |
 | `body.go(id)`, `body.go_mm(x,y)` | Move the base to a waypoint or world XY. Requires `mobile/0.2` |
 | `pose_mm(x,y,z,qx,qy,qz,qw)` | World position in mm and unit quaternion, available on [dual_arm/0.3](DUAL-ARM.md) |
 

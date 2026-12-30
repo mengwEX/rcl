@@ -23,6 +23,8 @@ EFFECT = {
     "sweep": "push or strike an object horizontally towards a target, run this call alone",
     "approach": "go above the named point then descend onto it, preserving grip",
     "clamp": "close gripper in place until obstructed and keep gripping, no translation",
+    "pick": "open, approach the named object from above, clamp and lift, run alone",
+    "place": "carry to the named target, open the gripper and release there, run alone",
 }
 
 NOTES = {
@@ -50,7 +52,7 @@ def samples(verb, cap, scene):
             for b in keys:
                 if scene["objects"][a]["role"] == "object" and scene["objects"][b]["role"] == "target":
                     yield f"{a},{b}"
-    if verb in ("reach", "approach"):
+    if verb in ("reach", "approach", "pick", "place"):
         yield from keys
     if verb == "offset_mm":
         for k in keys:
@@ -70,7 +72,7 @@ def cards(tree, menu, edits):
     result = {}
     for path, call in sorted(menu["calls"].items()):
         node, verb = path.rsplit(".", 1)
-        cap = nodes[node]["actions"][call["op"]]
+        cap = (nodes[node]["handling"] if call["op"] == "sequence" else nodes[node]["actions"][call["op"]])
         duration = call["ms"]
         if "names" in edits and verb in ("offset_mm", "reach_mm") and scene["objects"]:
             continue
