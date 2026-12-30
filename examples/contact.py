@@ -9,11 +9,9 @@ from pathlib import Path
 
 from mcp import Client, StdioServerParameters
 
-from integrations.rua.contact import fetch_trials, push
-from integrations.rua.contact.evidence import ROOT
+from integrations.rua.contact import push
 from integrations.rua.contact.inference import Inference, checkpoint, rgb_digest
-from integrations.rua.navigation import trials
-from integrations.rua.rsi import read_json
+from integrations.rua.contact.interfaces import interface
 from rcl.compact import COMPACT
 from rcl.conformance import check_catalog, check_tree
 
@@ -54,47 +52,14 @@ def parameters(task, robot, seed, temp, calibrated=False, *, menu=False, both=Fa
     return StdioServerParameters(command=str(LAUNCH), args=cmd, env=env)
 
 
-def interface(task, learned=False, *, menu=False, both=False):
-    if both:
-        from integrations.rua.contact import hands
-        if task != "push" or learned or menu:
-            raise ValueError("The two-hand guide is specific to Push")
-        return hands.role(False), hands.message, push.feedback, push.LIMIT, True
-    if task.startswith("table-"):
-        from integrations.rua.tabletop import trials as tabletop
-        from integrations.rua.tabletop.calibration import ROOT as TABLE_ROOT
-        if learned and not menu:
-            raise ValueError("Tabletop review changes require --menu")
-        edits = ["menu"] if menu else []
-        if learned:
-            edits.extend(read_json(TABLE_ROOT/"table-policy.json")["rules"]["selected"])
-        return (tabletop.role(edits), lambda *items: tabletop.message(*items, edits=edits),
-                fetch_trials.feedback, tabletop.LIMIT, True)
-    if menu:
-        if not task.startswith("fetch-"):
-            raise ValueError("The arm menu requires a Fetch or tabletop task")
-        edits = read_json(ROOT/"interaction-policy.json")["rules"]["selected"] if learned else []
-        return (fetch_trials.role("menu", edits), lambda *items: fetch_trials.message("menu", *items, edits=edits),
-                fetch_trials.feedback, fetch_trials.LIMIT, True)
-    study = "fetch" if task.startswith("fetch-") else task
-    edits = read_json(ROOT/f"{study}-policy.json")["rules"]["selected"] if learned else []
-    if task == "push":
-        return (push.STROKE, lambda *items: push.view(*items, edits=edits), push.feedback, push.LIMIT,
-                "repeat" in edits)
-    if task == "maze":
-        return (trials.role(edits), lambda *items: trials.view(*items, edits=edits),
-                lambda raw, reply: trials.feedback(raw, reply, edits), trials.LIMIT, True)
-    return (fetch_trials.role("contact", edits),
-            lambda *items: fetch_trials.message("contact", *items, edits=edits),
-            fetch_trials.feedback, fetch_trials.LIMIT, True)
-
-
 async def operate(client, agent, task, text, *, execute=False, learned=False, out=None, route=False,
-                  route_hold=False, menu=False, both=False, route_guide=None, transfer=None):
+                  route_hold=False, menu=False, both=False, route_guide=None, transfer=None, reviewed=False):
     if (route or route_hold or route_guide) and task != "maze":
         raise ValueError("Route plans require the Maze base driver")
     if transfer and (not task.startswith("table-") or not menu or learned):
         raise ValueError("Transfers require a tabletop menu and a dedicated guide")
+    if reviewed and not task.startswith("fetch-"):
+        raise ValueError("The reviewed menu requires Fetch")
     if out:
         out.mkdir(exist_ok=False, parents=True)
         (out/"instruction.txt").write_text(text+"\n", encoding="utf-8")
@@ -127,7 +92,7 @@ async def operate(client, agent, task, text, *, execute=False, learned=False, ou
         from .route_client import operate_route
         return await operate_route(agent, text, execute, learned, call, observe, log,
                                    hold=route_hold, guide=route_guide)
-    system, view, feedback, limit, stop_repeat = interface(task, learned, menu=menu, both=both)
+    system, view, feedback, limit, stop_repeat = interface(task, learned, menu=menu, both=both, reviewed=reviewed)
     tree, png = await observe(0)
     turns, history = [], []
     for i in range(limit):
@@ -174,6 +139,7 @@ async def main():
     p.add_argument("--route-hold", action="store_true", help="Offer explicit arrival and hold plans in Maze")
     p.add_argument("--route-guide", choices=("refresh", "focus"), help="Try a revised Maze interface")
     p.add_argument("--menu", action="store_true", help="Offer preflighted arm calls in Fetch and tabletop scenes")
+    p.add_argument("--reviewed", action="store_true", help="Use the Fetch menu chosen on development failures")
     from integrations.rua.tabletop.transfers import METHODS, REFERENCES, SCRIPTS
     p.add_argument("--transfer", choices=(*METHODS, *SCRIPTS, *REFERENCES),
                    help="Offer separate handling, transfers or a checked handling script on the tabletop")
@@ -181,6 +147,10 @@ async def main():
     p.add_argument("--two-hands", action="store_true", help="Let RUA select a hand on the calibrated Push policy")
     p.add_argument("--execute", action="store_true", help="Enable simulation steps. Default is one preflight.")
     args = p.parse_args()
+    if args.reviewed:
+        if not args.task.startswith("fetch-") or args.learned:
+            p.error("--reviewed has its own Fetch guide")
+        args.menu = True
     if args.transfer:
         if not args.task.startswith("table-") or args.learned:
             p.error("--transfer has its own tabletop guide")
@@ -212,7 +182,8 @@ async def main():
             async with Client(server) as client:
                 result = await operate(client, agent, args.task, args.instruction, execute=args.execute,
                                        learned=args.learned, out=args.out, route=args.route, route_hold=args.route_hold,
-                                       menu=args.menu, both=args.two_hands, transfer=args.transfer)
+                                       menu=args.menu, both=args.two_hands, transfer=args.transfer,
+                                       reviewed=args.reviewed)
     result["operator"] = checkpoint()
     print(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2))
     if args.out:

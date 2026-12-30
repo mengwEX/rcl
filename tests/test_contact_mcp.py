@@ -20,7 +20,7 @@ HAS_FETCH = (ROOT/".venv-fetch/bin/python").exists()
 
 @unittest.skipUnless(READY, "Install the simulator and MCP dependencies")
 class ContactMCPTests(unittest.TestCase):
-    def check_record(self, task, seed, row, learned, calibrated):
+    def check_record(self, task, seed, row, learned, calibrated, *, reviewed=False):
         from mcp import Client
 
         from examples.contact import operate, parameters
@@ -37,11 +37,11 @@ class ContactMCPTests(unittest.TestCase):
 
         async def test():
             with tempfile.TemporaryDirectory() as tmp:
-                args = parameters(task, row.get("robot", "h1hand"), seed, tmp, calibrated)
+                args = parameters(task, row.get("robot", "h1hand"), seed, tmp, calibrated, menu=reviewed)
                 out = Path(tmp)/"log"
                 async with Client(args) as client:
                     result = await operate(client, replay, task, row["instruction"], execute=True,
-                                           learned=learned, out=out)
+                                           learned=learned, out=out, menu=reviewed, reviewed=reviewed)
                 self.assertEqual(len(list(out.glob("*.png"))), len(row["turns"])+1)
                 self.assertEqual(len(result["turns"]), len(row["turns"]))
                 self.assertEqual(result["final_scene"], row["end"]["scene"])
@@ -66,6 +66,19 @@ class ContactMCPTests(unittest.TestCase):
         row = next(e for e in read(ARCHIVES/"fetch-development.jsonl.gz")
                    if e["guide"] == "contact" and e["task"] == "pick")
         self.check_record("fetch-pick", row["seed"], row, False, False)
+
+    @unittest.skipUnless(HAS_FETCH, "Install the Fetch stack")
+    def test_reviewed_fetch_over_mcp(self):
+        from integrations.rua.rsi import read_json
+        policy = read_json(ARCHIVES/"refined-policy.json")
+        checked = set()
+        for entry in read(ARCHIVES/"refined.jsonl.gz"):
+            task = entry["block"]
+            if task not in checked and entry["method"] == policy[task]["chosen"]:
+                row = entry["row"]
+                self.check_record("fetch-"+task, row["seed"], row, False, False, reviewed=True)
+                checked.add(task)
+        self.assertEqual(checked, {"pick", "push", "slide"})
 
     @unittest.skipUnless(HAS_FETCH, "Install the Fetch stack")
     def test_menu_uses_only_the_advertised_pick_and_delivery_options(self):

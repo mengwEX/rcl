@@ -23,6 +23,7 @@ from . import fetch_trials, hands, push
 from .evidence import ROOT
 from .fetch_limits import preflight
 from .inference import Inference, checkpoint, rgb_digest
+from .interfaces import interface
 
 # All demonstrations use development cases, one attempt per case. None count as additional wins.
 ORIGINAL = {
@@ -41,7 +42,13 @@ PLANS = {
     **{f"{method}-{task}": (f"table-{task}", 12800+32*i, dict(menu=True, transfer=method))
        for method in transfers.METHODS for i, task in enumerate(tasks.TASKS)},
 }
-CASES = {**ORIGINAL, **PLANS}
+GUIDES = {
+    **{f"reviewed-{k}": (task, seed, dict(menu=True, reviewed=True))
+       for k, (task, seed, _) in ORIGINAL.items() if task.startswith("fetch-")},
+    **{f"{method}-{task}": (f"table-{task}", 12800+32*i, dict(menu=True, transfer=method))
+       for method in transfers.SCRIPTS+transfers.REFERENCES for i, task in enumerate(tasks.TASKS)},
+}
+CASES = {**ORIGINAL, **PLANS, **GUIDES}
 
 
 def request(case, scene):
@@ -92,6 +99,8 @@ def inspect(row):
     method = flags.get("transfer")
     client_plan = task == "maze" or method is not None
     turn_tree, slots = None, trials.LIMIT if method else ROUTE_SLOTS
+    if not client_plan:
+        role, view, feedback, slots, stop_repeat = interface(task, **flags)
     history = []
     for event in events:
         op = event["event"]
@@ -125,7 +134,13 @@ def inspect(row):
                     edits = UPDATES[flags["route_guide"]] if "route_guide" in flags else ["exact", "deadline"]
                     role = routes.current_role(current, True, edits)
                     user = routes.message(current, text, history, slots, True, edits)
-                require((event["system"], event["user"]) == (role, user), "Wrong model input")
+            else:
+                require(len(history) < slots and current["scene"]["remaining_ms"] and
+                        not (stop_repeat and push.repeated(history)), "Unexpected extra action")
+                user = view(current, catalog(current), summary["instruction"], history)
+                turn = summary["turns"][len(history)]
+                history.append(feedback(reply["raw"], turn.get("receipt", turn["check"])))
+            require((event["system"], event["user"]) == (role, user), "Wrong model input")
             generations.append((event, rgb))
         elif op == "rcl_check":
             args = event["args"]
@@ -173,6 +188,8 @@ def inspect(row):
         requests = [(leg["source"], leg["check"]) for leg in batches]
     else:
         batches = summary["turns"]
+        require(len(history) == slots or not current["scene"]["remaining_ms"] or
+                (stop_repeat and push.repeated(history)), "Unfinished batch session")
         requests = [(t["generation"]["raw"], t["check"]) for t in batches]
     require(requests == sent and received == [t["receipt"] for t in batches if "receipt" in t],
             "Dispatch does not match recorded model text")
@@ -199,7 +216,8 @@ async def operate(case, root, agent):
     from examples.contact import parameters
     task, seed, flags = CASES[case]
     with tempfile.TemporaryDirectory(dir=root) as temp:
-        server = parameters(task, "h1hand", seed, temp, menu=flags.get("menu", False), both=flags.get("both", False))
+        server = parameters(task, "h1hand", seed, temp, menu=flags.get("menu", False),
+                            both=flags.get("both", False), references=flags.get("transfer") in transfers.REFERENCES)
         path = Path(temp)/case
         async with Client(server) as client:
             tree = (await client.call_tool("rcl_observe", {})).structured_content
@@ -228,13 +246,14 @@ async def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("mode", choices=("run", "pack", "audit", "replay"))
     p.add_argument("--folder", type=Path)
-    p.add_argument("--plans", action="store_true", help="Exercise the revised route and transfer clients")
+    groups = p.add_mutually_exclusive_group()
+    groups.add_argument("--plans", action="store_true", help="Exercise the revised route and transfer clients")
+    groups.add_argument("--guides", action="store_true", help="Exercise reviewed menus, scripts and references")
     p.add_argument("--model", type=Path)
     p.add_argument("--root", type=Path, default=ROOT)
     p.add_argument("--resume", action="store_true")
     args = p.parse_args()
-    cases = PLANS if args.plans else ORIGINAL
-    stem = "mcp-plans" if args.plans else "mcp"
+    stem, cases = ("mcp-plans", PLANS) if args.plans else ("mcp-guides", GUIDES) if args.guides else ("mcp", ORIGINAL)
     args.folder = args.folder or Path("runs")/("contact-"+stem)
     os.environ.setdefault("MUJOCO_GL", "egl")
     if args.mode == "run":
