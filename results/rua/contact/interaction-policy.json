@@ -1,0 +1,1686 @@
+{
+  "rules": {
+    "reviewer": {
+      "model": "Qwen/Qwen3-VL-4B-Instruct",
+      "revision": "ebb281ec70b05090aa6165b016eac8ec08e71b17",
+      "budget": 144,
+      "sample": false
+    },
+    "system": "c3fbff0740e7e7f824adbd60a3f98d5999055c02963dd0548095e23f3125db16",
+    "options": {
+      "held": "To hold an object at a raised point, reach that point while gripping. Place releases the load.",
+      "single": "Reply with only the characters of one call. Never append a second call or a wait.",
+      "loading": "Pick includes opening before contact and lifting. A direct reach alone will not grasp anything.",
+      "contact": "Sweep already includes approach and contact. Do not position the arm separately before a sweep.",
+      "names": "Copy literal point names and call names as written in the menu.",
+      "history": "Use the entire list of attempted commands to avoid repeating a completed step.",
+      "finish": "Once the instruction is satisfied, use the remaining wait to end the episode.",
+      "focus": "Use the short list of complete operations. Each pick or place requires a fresh observation.",
+      "load": "Read the nearby object ID and jaw gap before deciding whether to carry, release or try again."
+    },
+    "initial": {
+      "wins": [
+        "16032-en",
+        "16032-zh",
+        "16033-en",
+        "16033-zh",
+        "16034-en",
+        "16034-zh",
+        "16035-en",
+        "16035-zh",
+        "16036-en",
+        "16036-zh",
+        "16037-en",
+        "16037-zh",
+        "16039-en",
+        "16039-zh",
+        "16064-en",
+        "16067-en",
+        "16069-en",
+        "16070-en",
+        "16071-en"
+      ],
+      "drops": [
+        "16065-zh",
+        "16066-zh",
+        "16067-zh",
+        "16071-zh"
+      ],
+      "eligible": 44,
+      "calls": 184,
+      "valid": 184,
+      "errors": {},
+      "input_tokens": 104319,
+      "output_tokens": 1268
+    },
+    "rounds": [
+      {
+        "rgb": "cdb1fa6bb31a2235bf37b9f7236c889184c6a13871a4538bee796ef3e43385fe",
+        "user_sha256": "74ece16e0184db7818a8b3fa547454d56785a2edfd847707cdd8bc982786aa63",
+        "generation": {
+          "raw": "tool.gripper.clamp()",
+          "input_tokens": 586,
+          "output_tokens": 7,
+          "seconds": 0.3035
+        },
+        "accept": false,
+        "reason": "unrecognized edit"
+      },
+      {
+        "rgb": "244a03e0f356740bef2f44809ce0a39c3291e90d14fe8c4814d60fee68590945",
+        "user_sha256": "814573459d09ee78bf008df2b239fb893dc3be3bad3ab66a9116ac13179c58d4",
+        "generation": {
+          "raw": "tool.reach(block)",
+          "input_tokens": 587,
+          "output_tokens": 6,
+          "seconds": 0.2676
+        },
+        "accept": false,
+        "reason": "unrecognized edit"
+      },
+      {
+        "rgb": "cdb1fa6bb31a2235bf37b9f7236c889184c6a13871a4538bee796ef3e43385fe",
+        "user_sha256": "74ece16e0184db7818a8b3fa547454d56785a2edfd847707cdd8bc982786aa63",
+        "generation": {
+          "raw": "tool.gripper.clamp()",
+          "input_tokens": 586,
+          "output_tokens": 7,
+          "seconds": 0.299
+        },
+        "accept": false,
+        "reason": "unrecognized edit"
+      },
+      {
+        "rgb": "244a03e0f356740bef2f44809ce0a39c3291e90d14fe8c4814d60fee68590945",
+        "user_sha256": "814573459d09ee78bf008df2b239fb893dc3be3bad3ab66a9116ac13179c58d4",
+        "generation": {
+          "raw": "tool.reach(block)",
+          "input_tokens": 587,
+          "output_tokens": 6,
+          "seconds": 0.2712
+        },
+        "accept": false,
+        "reason": "unrecognized edit"
+      }
+    ],
+    "selected": [],
+    "final": {
+      "wins": [
+        "16032-en",
+        "16032-zh",
+        "16033-en",
+        "16033-zh",
+        "16034-en",
+        "16034-zh",
+        "16035-en",
+        "16035-zh",
+        "16036-en",
+        "16036-zh",
+        "16037-en",
+        "16037-zh",
+        "16039-en",
+        "16039-zh",
+        "16064-en",
+        "16067-en",
+        "16069-en",
+        "16070-en",
+        "16071-en"
+      ],
+      "drops": [
+        "16065-zh",
+        "16066-zh",
+        "16067-zh",
+        "16071-zh"
+      ],
+      "eligible": 44,
+      "calls": 184,
+      "valid": 184,
+      "errors": {},
+      "input_tokens": 104319,
+      "output_tokens": 1268
+    }
+  },
+  "arms": {
+    "contact": [
+      "contact",
+      []
+    ],
+    "quote": [
+      "quote",
+      []
+    ],
+    "sequence": [
+      "sequence",
+      []
+    ],
+    "menu": [
+      "menu",
+      []
+    ]
+  },
+  "test": [
+    [
+      "pick",
+      16100,
+      "en"
+    ],
+    [
+      "pick",
+      16100,
+      "zh"
+    ],
+    [
+      "pick",
+      16101,
+      "en"
+    ],
+    [
+      "pick",
+      16101,
+      "zh"
+    ],
+    [
+      "pick",
+      16102,
+      "en"
+    ],
+    [
+      "pick",
+      16102,
+      "zh"
+    ],
+    [
+      "pick",
+      16103,
+      "en"
+    ],
+    [
+      "pick",
+      16103,
+      "zh"
+    ],
+    [
+      "pick",
+      16104,
+      "en"
+    ],
+    [
+      "pick",
+      16104,
+      "zh"
+    ],
+    [
+      "pick",
+      16105,
+      "en"
+    ],
+    [
+      "pick",
+      16105,
+      "zh"
+    ],
+    [
+      "pick",
+      16106,
+      "en"
+    ],
+    [
+      "pick",
+      16106,
+      "zh"
+    ],
+    [
+      "pick",
+      16107,
+      "en"
+    ],
+    [
+      "pick",
+      16107,
+      "zh"
+    ],
+    [
+      "pick",
+      16108,
+      "en"
+    ],
+    [
+      "pick",
+      16108,
+      "zh"
+    ],
+    [
+      "pick",
+      16109,
+      "en"
+    ],
+    [
+      "pick",
+      16109,
+      "zh"
+    ],
+    [
+      "pick",
+      16110,
+      "en"
+    ],
+    [
+      "pick",
+      16110,
+      "zh"
+    ],
+    [
+      "pick",
+      16111,
+      "en"
+    ],
+    [
+      "pick",
+      16111,
+      "zh"
+    ],
+    [
+      "pick",
+      16112,
+      "en"
+    ],
+    [
+      "pick",
+      16112,
+      "zh"
+    ],
+    [
+      "pick",
+      16113,
+      "en"
+    ],
+    [
+      "pick",
+      16113,
+      "zh"
+    ],
+    [
+      "pick",
+      16114,
+      "en"
+    ],
+    [
+      "pick",
+      16114,
+      "zh"
+    ],
+    [
+      "pick",
+      16115,
+      "en"
+    ],
+    [
+      "pick",
+      16115,
+      "zh"
+    ],
+    [
+      "pick",
+      16116,
+      "en"
+    ],
+    [
+      "pick",
+      16116,
+      "zh"
+    ],
+    [
+      "pick",
+      16117,
+      "en"
+    ],
+    [
+      "pick",
+      16117,
+      "zh"
+    ],
+    [
+      "pick",
+      16118,
+      "en"
+    ],
+    [
+      "pick",
+      16118,
+      "zh"
+    ],
+    [
+      "pick",
+      16119,
+      "en"
+    ],
+    [
+      "pick",
+      16119,
+      "zh"
+    ],
+    [
+      "pick",
+      16120,
+      "en"
+    ],
+    [
+      "pick",
+      16120,
+      "zh"
+    ],
+    [
+      "pick",
+      16121,
+      "en"
+    ],
+    [
+      "pick",
+      16121,
+      "zh"
+    ],
+    [
+      "pick",
+      16122,
+      "en"
+    ],
+    [
+      "pick",
+      16122,
+      "zh"
+    ],
+    [
+      "pick",
+      16123,
+      "en"
+    ],
+    [
+      "pick",
+      16123,
+      "zh"
+    ],
+    [
+      "pick",
+      16124,
+      "en"
+    ],
+    [
+      "pick",
+      16124,
+      "zh"
+    ],
+    [
+      "pick",
+      16125,
+      "en"
+    ],
+    [
+      "pick",
+      16125,
+      "zh"
+    ],
+    [
+      "pick",
+      16126,
+      "en"
+    ],
+    [
+      "pick",
+      16126,
+      "zh"
+    ],
+    [
+      "pick",
+      16127,
+      "en"
+    ],
+    [
+      "pick",
+      16127,
+      "zh"
+    ],
+    [
+      "pick",
+      16128,
+      "en"
+    ],
+    [
+      "pick",
+      16128,
+      "zh"
+    ],
+    [
+      "pick",
+      16129,
+      "en"
+    ],
+    [
+      "pick",
+      16129,
+      "zh"
+    ],
+    [
+      "pick",
+      16130,
+      "en"
+    ],
+    [
+      "pick",
+      16130,
+      "zh"
+    ],
+    [
+      "pick",
+      16131,
+      "en"
+    ],
+    [
+      "pick",
+      16131,
+      "zh"
+    ],
+    [
+      "push",
+      16140,
+      "en"
+    ],
+    [
+      "push",
+      16140,
+      "zh"
+    ],
+    [
+      "push",
+      16141,
+      "en"
+    ],
+    [
+      "push",
+      16141,
+      "zh"
+    ],
+    [
+      "push",
+      16142,
+      "en"
+    ],
+    [
+      "push",
+      16142,
+      "zh"
+    ],
+    [
+      "push",
+      16143,
+      "en"
+    ],
+    [
+      "push",
+      16143,
+      "zh"
+    ],
+    [
+      "push",
+      16144,
+      "en"
+    ],
+    [
+      "push",
+      16144,
+      "zh"
+    ],
+    [
+      "push",
+      16145,
+      "en"
+    ],
+    [
+      "push",
+      16145,
+      "zh"
+    ],
+    [
+      "push",
+      16146,
+      "en"
+    ],
+    [
+      "push",
+      16146,
+      "zh"
+    ],
+    [
+      "push",
+      16147,
+      "en"
+    ],
+    [
+      "push",
+      16147,
+      "zh"
+    ],
+    [
+      "push",
+      16148,
+      "en"
+    ],
+    [
+      "push",
+      16148,
+      "zh"
+    ],
+    [
+      "push",
+      16149,
+      "en"
+    ],
+    [
+      "push",
+      16149,
+      "zh"
+    ],
+    [
+      "push",
+      16150,
+      "en"
+    ],
+    [
+      "push",
+      16150,
+      "zh"
+    ],
+    [
+      "push",
+      16151,
+      "en"
+    ],
+    [
+      "push",
+      16151,
+      "zh"
+    ],
+    [
+      "push",
+      16152,
+      "en"
+    ],
+    [
+      "push",
+      16152,
+      "zh"
+    ],
+    [
+      "push",
+      16153,
+      "en"
+    ],
+    [
+      "push",
+      16153,
+      "zh"
+    ],
+    [
+      "push",
+      16154,
+      "en"
+    ],
+    [
+      "push",
+      16154,
+      "zh"
+    ],
+    [
+      "push",
+      16155,
+      "en"
+    ],
+    [
+      "push",
+      16155,
+      "zh"
+    ],
+    [
+      "push",
+      16156,
+      "en"
+    ],
+    [
+      "push",
+      16156,
+      "zh"
+    ],
+    [
+      "push",
+      16157,
+      "en"
+    ],
+    [
+      "push",
+      16157,
+      "zh"
+    ],
+    [
+      "push",
+      16158,
+      "en"
+    ],
+    [
+      "push",
+      16158,
+      "zh"
+    ],
+    [
+      "push",
+      16159,
+      "en"
+    ],
+    [
+      "push",
+      16159,
+      "zh"
+    ],
+    [
+      "push",
+      16160,
+      "en"
+    ],
+    [
+      "push",
+      16160,
+      "zh"
+    ],
+    [
+      "push",
+      16161,
+      "en"
+    ],
+    [
+      "push",
+      16161,
+      "zh"
+    ],
+    [
+      "push",
+      16162,
+      "en"
+    ],
+    [
+      "push",
+      16162,
+      "zh"
+    ],
+    [
+      "push",
+      16163,
+      "en"
+    ],
+    [
+      "push",
+      16163,
+      "zh"
+    ],
+    [
+      "push",
+      16164,
+      "en"
+    ],
+    [
+      "push",
+      16164,
+      "zh"
+    ],
+    [
+      "push",
+      16165,
+      "en"
+    ],
+    [
+      "push",
+      16165,
+      "zh"
+    ],
+    [
+      "push",
+      16166,
+      "en"
+    ],
+    [
+      "push",
+      16166,
+      "zh"
+    ],
+    [
+      "push",
+      16167,
+      "en"
+    ],
+    [
+      "push",
+      16167,
+      "zh"
+    ],
+    [
+      "push",
+      16168,
+      "en"
+    ],
+    [
+      "push",
+      16168,
+      "zh"
+    ],
+    [
+      "push",
+      16169,
+      "en"
+    ],
+    [
+      "push",
+      16169,
+      "zh"
+    ],
+    [
+      "push",
+      16170,
+      "en"
+    ],
+    [
+      "push",
+      16170,
+      "zh"
+    ],
+    [
+      "push",
+      16171,
+      "en"
+    ],
+    [
+      "push",
+      16171,
+      "zh"
+    ],
+    [
+      "slide",
+      16180,
+      "en"
+    ],
+    [
+      "slide",
+      16180,
+      "zh"
+    ],
+    [
+      "slide",
+      16181,
+      "en"
+    ],
+    [
+      "slide",
+      16181,
+      "zh"
+    ],
+    [
+      "slide",
+      16182,
+      "en"
+    ],
+    [
+      "slide",
+      16182,
+      "zh"
+    ],
+    [
+      "slide",
+      16183,
+      "en"
+    ],
+    [
+      "slide",
+      16183,
+      "zh"
+    ],
+    [
+      "slide",
+      16184,
+      "en"
+    ],
+    [
+      "slide",
+      16184,
+      "zh"
+    ],
+    [
+      "slide",
+      16185,
+      "en"
+    ],
+    [
+      "slide",
+      16185,
+      "zh"
+    ],
+    [
+      "slide",
+      16186,
+      "en"
+    ],
+    [
+      "slide",
+      16186,
+      "zh"
+    ],
+    [
+      "slide",
+      16187,
+      "en"
+    ],
+    [
+      "slide",
+      16187,
+      "zh"
+    ],
+    [
+      "slide",
+      16188,
+      "en"
+    ],
+    [
+      "slide",
+      16188,
+      "zh"
+    ],
+    [
+      "slide",
+      16189,
+      "en"
+    ],
+    [
+      "slide",
+      16189,
+      "zh"
+    ],
+    [
+      "slide",
+      16190,
+      "en"
+    ],
+    [
+      "slide",
+      16190,
+      "zh"
+    ],
+    [
+      "slide",
+      16191,
+      "en"
+    ],
+    [
+      "slide",
+      16191,
+      "zh"
+    ],
+    [
+      "slide",
+      16192,
+      "en"
+    ],
+    [
+      "slide",
+      16192,
+      "zh"
+    ],
+    [
+      "slide",
+      16193,
+      "en"
+    ],
+    [
+      "slide",
+      16193,
+      "zh"
+    ],
+    [
+      "slide",
+      16194,
+      "en"
+    ],
+    [
+      "slide",
+      16194,
+      "zh"
+    ],
+    [
+      "slide",
+      16195,
+      "en"
+    ],
+    [
+      "slide",
+      16195,
+      "zh"
+    ],
+    [
+      "slide",
+      16196,
+      "en"
+    ],
+    [
+      "slide",
+      16196,
+      "zh"
+    ],
+    [
+      "slide",
+      16197,
+      "en"
+    ],
+    [
+      "slide",
+      16197,
+      "zh"
+    ],
+    [
+      "slide",
+      16198,
+      "en"
+    ],
+    [
+      "slide",
+      16198,
+      "zh"
+    ],
+    [
+      "slide",
+      16199,
+      "en"
+    ],
+    [
+      "slide",
+      16199,
+      "zh"
+    ],
+    [
+      "slide",
+      16200,
+      "en"
+    ],
+    [
+      "slide",
+      16200,
+      "zh"
+    ],
+    [
+      "slide",
+      16201,
+      "en"
+    ],
+    [
+      "slide",
+      16201,
+      "zh"
+    ],
+    [
+      "slide",
+      16202,
+      "en"
+    ],
+    [
+      "slide",
+      16202,
+      "zh"
+    ],
+    [
+      "slide",
+      16203,
+      "en"
+    ],
+    [
+      "slide",
+      16203,
+      "zh"
+    ],
+    [
+      "slide",
+      16204,
+      "en"
+    ],
+    [
+      "slide",
+      16204,
+      "zh"
+    ],
+    [
+      "slide",
+      16205,
+      "en"
+    ],
+    [
+      "slide",
+      16205,
+      "zh"
+    ],
+    [
+      "slide",
+      16206,
+      "en"
+    ],
+    [
+      "slide",
+      16206,
+      "zh"
+    ],
+    [
+      "slide",
+      16207,
+      "en"
+    ],
+    [
+      "slide",
+      16207,
+      "zh"
+    ],
+    [
+      "slide",
+      16208,
+      "en"
+    ],
+    [
+      "slide",
+      16208,
+      "zh"
+    ],
+    [
+      "slide",
+      16209,
+      "en"
+    ],
+    [
+      "slide",
+      16209,
+      "zh"
+    ],
+    [
+      "slide",
+      16210,
+      "en"
+    ],
+    [
+      "slide",
+      16210,
+      "zh"
+    ],
+    [
+      "slide",
+      16211,
+      "en"
+    ],
+    [
+      "slide",
+      16211,
+      "zh"
+    ]
+  ],
+  "dev": "e4aed43ebc1802f00189201f236aead3fb9bb7a4bdd71ef3cef6052046b08259",
+  "calibration": {
+    "ledger": "640a0609863a1ff1089e00fe0525941414c406f5ec8672d0d3a6707bcbee092a",
+    "seeds": [
+      9700,
+      9701,
+      9702,
+      9703,
+      9704,
+      9705,
+      9706,
+      9707,
+      9708,
+      9709,
+      9710,
+      9711,
+      9712,
+      9713,
+      9714,
+      9715,
+      9716,
+      9717,
+      9718,
+      9719,
+      9720,
+      9721,
+      9722,
+      9723,
+      9724,
+      9725,
+      9726,
+      9727,
+      9728,
+      9729,
+      9730,
+      9731
+    ],
+    "results": {
+      "pick": {
+        "variants": 9,
+        "spec": {
+          "clearance_m": 0.07,
+          "segments_ms": [
+            440,
+            240
+          ]
+        },
+        "fraction": null,
+        "stats": {
+          "n": 29,
+          "strict": 29,
+          "dropped": 0,
+          "touched": 29,
+          "reached": 29,
+          "mean_final_mm": 5.003
+        }
+      },
+      "push": {
+        "variants": 20,
+        "spec": {
+          "approach_m": 0.08,
+          "stop_m": 0.05,
+          "lift_m": 0.1,
+          "offset_m": [
+            0,
+            0,
+            0
+          ],
+          "plane_tolerance_m": 0.012,
+          "segments_ms": [
+            160,
+            360,
+            160,
+            480
+          ]
+        },
+        "fraction": null,
+        "stats": {
+          "n": 25,
+          "strict": 25,
+          "dropped": 0,
+          "touched": 25,
+          "reached": 25,
+          "mean_final_mm": 9.796
+        }
+      },
+      "slide": {
+        "variants": 35,
+        "spec": {
+          "approach_m": 0.08,
+          "stop_m": 0.065,
+          "lift_m": 0.1,
+          "offset_m": [
+            0,
+            0,
+            0
+          ],
+          "plane_tolerance_m": 0.012,
+          "segments_ms": [
+            160,
+            360,
+            160,
+            1000
+          ]
+        },
+        "fraction": null,
+        "stats": {
+          "n": 32,
+          "strict": 19,
+          "dropped": 0,
+          "touched": 31,
+          "reached": 9,
+          "mean_final_mm": 69.749
+        }
+      },
+      "shorter": {
+        "variants": 140,
+        "spec": {
+          "approach_m": 0.08,
+          "stop_m": 0.065,
+          "lift_m": 0.1,
+          "offset_m": [
+            0,
+            0,
+            0
+          ],
+          "plane_tolerance_m": 0.012,
+          "segments_ms": [
+            160,
+            360,
+            160,
+            680
+          ]
+        },
+        "fraction": 0.8,
+        "stats": {
+          "n": 32,
+          "strict": 20,
+          "dropped": 0,
+          "touched": 30,
+          "reached": 12,
+          "mean_final_mm": 59.036
+        }
+      }
+    },
+    "profiles": {
+      "pick": {
+        "gripper": true,
+        "approach": {
+          "clearance_m": 0.07,
+          "segments_ms": [
+            440,
+            240
+          ]
+        },
+        "clamp": true,
+        "defaults": {
+          "curl": 120,
+          "move": 240,
+          "reach": 560
+        }
+      },
+      "push": {
+        "gripper": false,
+        "sweep": {
+          "approach_m": 0.08,
+          "stop_m": 0.05,
+          "lift_m": 0.1,
+          "offset_m": [
+            0,
+            0,
+            0
+          ],
+          "plane_tolerance_m": 0.012,
+          "segments_ms": [
+            160,
+            360,
+            160,
+            480
+          ]
+        },
+        "defaults": {
+          "curl": 120,
+          "move": 240,
+          "reach": 560
+        }
+      },
+      "slide": {
+        "gripper": false,
+        "sweep": {
+          "approach_m": 0.08,
+          "stop_m": 0.065,
+          "lift_m": 0.1,
+          "offset_m": [
+            0,
+            0,
+            0
+          ],
+          "plane_tolerance_m": 0.012,
+          "segments_ms": [
+            160,
+            360,
+            160,
+            1000
+          ]
+        },
+        "defaults": {
+          "curl": 120,
+          "move": 240,
+          "reach": 560
+        }
+      }
+    }
+  },
+  "diagnostic": {
+    "plain": {
+      "pick": {
+        "rejected": 36,
+        "preflight_only": []
+      },
+      "push": {
+        "rejected": 34,
+        "preflight_only": []
+      },
+      "slide": {
+        "rejected": 32,
+        "preflight_only": []
+      }
+    },
+    "card": {
+      "pick": {
+        "rejected": 42,
+        "preflight_only": []
+      },
+      "push": {
+        "rejected": 45,
+        "preflight_only": []
+      },
+      "slide": {
+        "rejected": 43,
+        "preflight_only": []
+      }
+    },
+    "contact": {
+      "pick": {
+        "rejected": 38,
+        "preflight_only": []
+      },
+      "push": {
+        "rejected": 43,
+        "preflight_only": []
+      },
+      "slide": {
+        "rejected": 35,
+        "preflight_only": [
+          [
+            9640,
+            0
+          ],
+          [
+            9640,
+            1
+          ],
+          [
+            9641,
+            0
+          ],
+          [
+            9641,
+            1
+          ],
+          [
+            9642,
+            0
+          ],
+          [
+            9642,
+            1
+          ],
+          [
+            9642,
+            2
+          ],
+          [
+            9643,
+            0
+          ],
+          [
+            9643,
+            1
+          ],
+          [
+            9644,
+            0
+          ],
+          [
+            9644,
+            1
+          ],
+          [
+            9646,
+            0
+          ],
+          [
+            9646,
+            1
+          ],
+          [
+            9648,
+            0
+          ],
+          [
+            9648,
+            1
+          ],
+          [
+            9650,
+            0
+          ],
+          [
+            9650,
+            1
+          ],
+          [
+            9650,
+            2
+          ],
+          [
+            9651,
+            0
+          ],
+          [
+            9651,
+            1
+          ],
+          [
+            9652,
+            0
+          ],
+          [
+            9652,
+            1
+          ],
+          [
+            9654,
+            0
+          ],
+          [
+            9654,
+            1
+          ]
+        ]
+      }
+    },
+    "trial1": {
+      "pick": {
+        "rejected": 37,
+        "preflight_only": [
+          [
+            9601,
+            0
+          ],
+          [
+            9601,
+            1
+          ],
+          [
+            9608,
+            0
+          ],
+          [
+            9608,
+            1
+          ],
+          [
+            9610,
+            0
+          ],
+          [
+            9610,
+            1
+          ],
+          [
+            9612,
+            0
+          ],
+          [
+            9612,
+            1
+          ]
+        ]
+      },
+      "push": {
+        "rejected": 44,
+        "preflight_only": []
+      },
+      "slide": {
+        "rejected": 44,
+        "preflight_only": [
+          [
+            9644,
+            0
+          ],
+          [
+            9644,
+            1
+          ],
+          [
+            9644,
+            2
+          ],
+          [
+            9646,
+            0
+          ],
+          [
+            9646,
+            1
+          ],
+          [
+            9646,
+            2
+          ],
+          [
+            9648,
+            0
+          ],
+          [
+            9648,
+            1
+          ],
+          [
+            9648,
+            2
+          ],
+          [
+            9654,
+            0
+          ],
+          [
+            9654,
+            1
+          ],
+          [
+            9654,
+            2
+          ]
+        ]
+      }
+    },
+    "trial2": {
+      "pick": {
+        "rejected": 35,
+        "preflight_only": [
+          [
+            9608,
+            0
+          ],
+          [
+            9608,
+            1
+          ],
+          [
+            9610,
+            0
+          ],
+          [
+            9610,
+            1
+          ],
+          [
+            9612,
+            0
+          ],
+          [
+            9612,
+            1
+          ]
+        ]
+      },
+      "push": {
+        "rejected": 42,
+        "preflight_only": []
+      },
+      "slide": {
+        "rejected": 46,
+        "preflight_only": [
+          [
+            9644,
+            0
+          ],
+          [
+            9644,
+            1
+          ],
+          [
+            9644,
+            2
+          ],
+          [
+            9646,
+            0
+          ],
+          [
+            9646,
+            1
+          ],
+          [
+            9648,
+            0
+          ],
+          [
+            9648,
+            1
+          ],
+          [
+            9648,
+            2
+          ],
+          [
+            9654,
+            0
+          ],
+          [
+            9654,
+            1
+          ],
+          [
+            9654,
+            2
+          ]
+        ]
+      }
+    },
+    "trial3": {
+      "pick": {
+        "rejected": 32,
+        "preflight_only": []
+      },
+      "push": {
+        "rejected": 48,
+        "preflight_only": []
+      },
+      "slide": {
+        "rejected": 65,
+        "preflight_only": []
+      }
+    },
+    "trial4": {
+      "pick": {
+        "rejected": 32,
+        "preflight_only": []
+      },
+      "push": {
+        "rejected": 51,
+        "preflight_only": []
+      },
+      "slide": {
+        "rejected": 42,
+        "preflight_only": []
+      }
+    }
+  }
+}
