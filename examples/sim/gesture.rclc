@@ -1,0 +1,3 @@
+body.stand(2000ms)
+parallel(left.hand.move_mm(up,100),right.hand.move_mm(up,100))
+left.hand.index.curl_pct(70)

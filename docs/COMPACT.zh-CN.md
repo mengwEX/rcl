@@ -1,0 +1,97 @@
+# RCL 简写语法 0.4
+
+[English](COMPACT.md) · **简体中文** · [通用规范](../SPEC.zh-CN.md) · [设备适配](ADAPTER.zh-CN.md) · [实验记录](../integrations/rua/README.zh-CN.md)
+
+**适用范围**　RUA 可以在请求里显式选择 `compact/0.4`。默认的 `rcl` 仍然要求规格头、显式单位和时长。机器人继续声明自己的形态规格，例如 `humanoid/0.2`。两种语法编译成同一份[程序结构](../schemas/program.schema.json)，共用驱动和[回执格式](../schemas/receipt.schema.json)。
+
+## 第一段程序
+
+站稳两秒，同时抬高双手 100 毫米，然后把左手食指弯曲到标定行程的 70%。
+
+```rclc
+body.stand(2000ms)
+parallel(left.hand.move_mm(up,100),right.hand.move_mm(up,100))
+left.hand.index.curl_pct(70)
+```
+
+[同一份文件](../examples/sim/gesture.rclc)在 H1Hand 上用时 3,600 毫秒，在 G1 上用时 4,800 毫秒。双手共用一个 800 毫秒的动作组。G1 声明手指控制至少需要 2,000 毫秒。没有独立手指的 H1 在站立前就拒绝整批。驱动应依据自身控制器如实公布范围和最短执行时间。
+
+```bash
+.venv/bin/python -m rcl.sim catalog --task stand --robot g1
+.venv/bin/python -m rcl.sim check examples/sim/gesture.rclc --task stand --robot g1 --syntax compact/0.4 --preview
+.venv/bin/python -m rcl.sim run examples/sim/gesture.rclc --task stand --robot h1hand --syntax compact/0.4
+```
+
+## 语法
+
+使用 UTF-8，建议扩展名 `.rclc`。宿主不靠文件名选择语法。[Core](../SPEC.zh-CN.md) 的标识符、注释、大小限制和错误语义仍适用。即使只有一只机械臂，也必须写完整路径。不写规格头，首个动作前不加点。
+
+```ebnf
+program   = group, { separator, group } ;
+separator = "." | line_break ;
+group     = call | "wait_ms", "(", integer, ")"
+          | "parallel", "(", call, ",", call, { ",", call }, ")" ;
+call      = target, ".", verb, "(", [ values, [ ",", duration ] | duration ], ")" ;
+target    = name, { ".", name } ;
+values    = literal, { ",", literal } ;
+literal   = name | decimal ;
+duration  = integer, "ms" ;
+integer   = 1..6 ASCII digits ;
+decimal   = [ "-" ], integer, [ ".", integer ] ;
+name      = [a-z][a-z0-9_]* ;
+```
+
+- **两个完整的外层动作组之间**用点号、LF、CR 或 CRLF 表示顺序执行。点号前后可有空白和 `//` 行注释。参数列表内部的换行只是空白，不能替代逗号。空格、直接拼接、分号或末尾多写一个点都不合法。
+- 只有 `parallel` 表示同时开始。每组限 2 至 4 个资源锁互不冲突的调用，不可嵌套，组内不能等待。先完成的动作保持到组结束。每次调用或等待占一项，每批最多 32 项。总时长必须同时满足 10,000 毫秒上限和当前场景剩余时间。源码和展开结果各自不超过 16,384 个 UTF-8 字节。
+- 只接受字面量，不接受正号、科学计数法、表达式、变量、循环或隐式单位换算。只有末尾的时长参数带单位。在目标部位后写 `move_mm(up,50,400ms)`，把 `50` 写成 `50mm` 会被拒绝。`wait_ms(400)` 只接受一个裸整数。等待和动作时长均为时钟周期的正整数倍。
+- 指定轨迹模式或包含途经点的 `path` 请用[标准 RCL](../SPEC.zh-CN.md)。简写没有提供某种拼写时，仍应查能力树确认设备是否支持相应功能。
+
+## 动作签名与展开
+
+目录包含完整动作名、参数名、默认毫秒数、锁和适用的坐标系。一项能力可以对应多种简写。按名称引用目标时，`scene.objects` 中必须存在公开的对应条目。方向、坐标范围和实时状态以 `observe` 为准。不能凭机器人外形推断可调用动作。
+
+| 部位路径后的调用 | 补上时长前的语义 |
+| --- | --- |
+| `stand()` | 调用人形机器人的站稳控制器 |
+| `move_mm(direction,distance)` | 在声明坐标系中沿允许方向平移正数毫米 |
+| `step_mm(direction,distance)` | 用指定脚迈步，受支撑状态和步态限值约束 |
+| `rotate_deg(axis,angle)` | 以声明坐标系里的 x、y 或 z 轴按右手定则旋转有符号角度 |
+| `curl_pct(percent)` | 设定绝对闭合百分比，0 到 100 之间且满足行程限位 |
+| `reach(id)` | 在本动作组开始时解析不带引号的世界点名称 |
+| `reach_mm(x,y,z)` | 到达以毫米表示的世界坐标点 |
+| `offset_mm(id,dx,dy,dz)` | 在**当前快照**里读取目标点，加上世界坐标系下的毫米偏移，再展开为坐标字面量 |
+| `pose_mm(x,y,z,qx,qy,qz,qw)` | 毫米世界坐标和单位四元数，见[双臂规格](DUAL-ARM.zh-CN.md) |
+
+上表每项均可在末尾追加时长，例如 `stand(2000ms)`。三种到点写法都展开为 `reach`，支持 `track` 时优先使用，否则使用 `linear`。`offset_mm` 的每个坐标按十进制计算 `1000 × snapshot_m + delta_mm`，以最接近值舍入到毫米的小数点后六位，正好居中时取偶数。再检查目标是否在工作空间内。相关状态变化时宿主必须使旧快照失效。目标移动后请重新观测，偏移指令不会隐式追踪。
+
+省略时长时，记控制周期为 `q` 毫秒，旧规格没有时钟时取 1。默认值为 `min(floor(max_ms/q) × q, ceil(max(800,min_ms)/q) × q)`。没有合法时长则拒绝。禁止自动拉长显式给出的时长、为赶上截止时间压缩动作、调换左右、裁剪坐标或虚构夹爪。
+
+## 接口与检查
+
+1. 调用 `rcl_observe()` 和 `rcl_catalog()`，核对两者的 `snapshot` 与 `profile` 一致。目录给出 `syntax`、`tick_ms` 和按完整名称索引的 `calls`。`left.tool.move_mm(direction,distance)` 是签名，用具体字面量替换其中的参数。
+2. 调用 `rcl_check(snapshot,source,syntax="compact/0.4",preview=true)`。通过时返回 `planned_ms` 与实际校验的标准源码。可选的 `preview` 按组列出 `start_ms`、`duration_ms` 和 `actions`，动作效果包括带坐标系的 `delta_mm`、`xyz_mm`、`closed_pct`、`degrees`、`xyzw` 或 `at_group_start`。预览只给计划时刻和请求值，不能当作传感器读数。
+3. 可选的 `rcl_compare(snapshot,source,reference,syntax,reference_syntax)` 对同一个快照预检两份程序，不下发动作。参考程序默认沿用第一份语法。`match` 要求编译后的组、目标、动作、模式、时长和数值一致。只忽略**同一并行组内部**的排列。比较时使用未为显示而舍入的中间表示。即使目前坐标相同，按名称动态解析与写死坐标也有区别。`different` 给出从零计数的首个不同步骤和字段，`rejected` 指明哪份程序没通过。结构一致不代表符合意图，两段程序也可能犯同一种错。比较操作不授权执行，也不自动改写。
+4. 通过 `rcl_run(request_id,snapshot,source,syntax)` 下发原文。超时重试时必须保持 **ID、快照、语法和源码四者完全相同**。同 ID 改输入返回 `ID_CONFLICT`，新 ID 搭配旧快照返回 `STALE`。执行后重新观测，失败或中断后也一样。任务是否完成需要独立于动作回执判断。
+
+Python `Session` 方法省略 `rcl_` 前缀，可选参数用关键字传入。JSON Lines 使用 `method` 与同名字段。未知语法版本返回 `SYNTAX_VERSION`，参数个数错误返回 `ARITY`，数值格式或单位错误返回 `UNIT`。其他能力错误沿用 Core。不会切换到另一个解析器猜测含义。
+
+## 设备只需适配一次
+
+宿主可以用 [`expand(source, tree)`](../rcl/compact.py) 获取经过类型检查的标准源码。离线展开只校验公开能力树。在线宿主还须核对快照有效性、调用驱动预检，并在下发时重查。使用 [`Adapter`](../rcl/adapter.py) 的设备直接继承这些行为。实时控制器按本机时钟运行。
+
+```rclc
+tool.offset_mm(goal,5,-20,15)
+tool.gripper.curl_pct(60)
+```
+
+示例机械臂的初始目标为 (400, 50, 300) 毫米，第一条指令解析为 (405, 30, 315) 毫米。两个串行动作共用时 1,600 毫秒。[MCP 客户端](../examples/compact.py)用独立给出的坐标复核，然后读取实测位置与闭合度，最后重发同一个请求并检查没有重复运动。
+
+```bash
+python3 -m examples.arm tree --model counts > arm-tree.json
+python3 -m rcl.conformance arm-tree.json examples/arm.rclc --syntax compact/0.4
+python3 -m examples.arm check examples/arm.rclc --syntax compact/0.4 --preview
+.venv/bin/python -m examples.compact --model counts
+.venv/bin/python -m examples.compact --model mm
+```
+
+最后两条需要先完成[仿真安装](SIMULATION.md)以使用 MCP。另见[语法测试](../tests/test_compact.py)、[复核测试](../tests/test_preview.py)和[操作实验方案](../integrations/rua/PROTOCOL.md)。

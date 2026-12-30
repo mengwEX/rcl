@@ -123,6 +123,12 @@ python3 -m examples.arm run examples/arm.rcl --model counts
 
 接入自己的驱动时，构造 `host = Adapter(your_driver)`，再用 [rcl.mcp_server](../rcl/mcp_server.py) 的 `server_for(host).run(transport="stdio")` 启动。标准输出专供 MCP 使用。所有工具共享同一会话并串行访问驱动。`rcl_observe()` 读取能力树，`rcl_check(snapshot, source)` 预检，`rcl_run(request_id, snapshot, source)` 执行一次。工具绑定使用 [Python MCP SDK](https://github.com/modelcontextprotocol/python-sdk)。
 
+### 给 Agent 提供简写
+
+[简写语法](COMPACT.zh-CN.md)可复用原驱动。提供 `rcl_catalog`，便于模型复制完整路径、使用每台机器的默认时长。`check(..., preview=True)` 供人查看计划效果，`rcl_compare` 用于比对独立给出的程序。在[复核实验](../results/rua/review.csv)中，给模型追加完整时间表反而降低正确率，因此默认不附带。用户要求同时行动时，验收要比较动作分组和实测终点两项。
+
+每个闭合动作都要标定真实行程。驱动器可能允许给出超出夹爪机械止点的目标。分别测量全开和全闭间隙，按 `(全开间隙 - 实测间隙) / (全开间隙 - 全闭间隙)` 发布闭合度。本机指令范围留在驱动内部。读数超出标定范围或采样无效时返回故障。若要声称抓牢，需单独测接触。参见 [X5 行程扫描](../integrations/rua/calibration.py)。
+
 ## 4. 接入验收
 
 1. 用[能力树 Schema](../schemas/tree.schema.json)和 `python3 -m rcl.conformance tree.json program.rcl` 检查导出的树。命令只读取离线数据，不能证明轨迹实际可行。

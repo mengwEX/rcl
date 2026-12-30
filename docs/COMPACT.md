@@ -1,0 +1,97 @@
+# Compact RCL 0.4
+
+**English** · [简体中文](COMPACT.zh-CN.md) · [Core](../SPEC.md) · [Device implementation](ADAPTER.md) · [Measurements](../integrations/rua/README.md)
+
+**Status** · Optional source syntax `compact/0.4` for RUA. Select it explicitly on the request. The default `rcl` continues to require a profile header, explicit quantities and timing. The robot still advertises its own profile, such as `humanoid/0.2`. Both syntaxes compile to the same [program](../schemas/program.schema.json) and use the same driver and [receipt](../schemas/receipt.schema.json).
+
+## A first program
+
+Stand for two seconds, raise both hands 100 mm together and then close the left index finger to 70% of calibrated travel.
+
+```rclc
+body.stand(2000ms)
+parallel(left.hand.move_mm(up,100),right.hand.move_mm(up,100))
+left.hand.index.curl_pct(70)
+```
+
+The [same file](../examples/sim/gesture.rclc) runs in 3,600 ms on H1Hand and 4,800 ms on G1. The two hands share one 800 ms group. G1 advertises a 2,000 ms minimum for finger control. A fingerless H1 rejects the whole batch before standing. The driver must publish the limits and minimum durations that make sense for its controller.
+
+```bash
+.venv/bin/python -m rcl.sim catalog --task stand --robot g1
+.venv/bin/python -m rcl.sim check examples/sim/gesture.rclc --task stand --robot g1 --syntax compact/0.4 --preview
+.venv/bin/python -m rcl.sim run examples/sim/gesture.rclc --task stand --robot h1hand --syntax compact/0.4
+```
+
+## Syntax
+
+Use UTF-8 with the suggested suffix `.rclc`. Source selection never depends on a file extension. The identifiers, comments, maximum sizes and error behavior of [Core](../SPEC.md) apply. A call must include its target, even if only one arm is present. No profile header or leading dot is allowed.
+
+```ebnf
+program   = group, { separator, group } ;
+separator = "." | line_break ;
+group     = call | "wait_ms", "(", integer, ")"
+          | "parallel", "(", call, ",", call, { ",", call }, ")" ;
+call      = target, ".", verb, "(", [ values, [ ",", duration ] | duration ], ")" ;
+target    = name, { ".", name } ;
+values    = literal, { ",", literal } ;
+literal   = name | decimal ;
+duration  = integer, "ms" ;
+integer   = 1..6 ASCII digits ;
+decimal   = [ "-" ], integer, [ ".", integer ] ;
+name      = [a-z][a-z0-9_]* ;
+```
+
+- A dot, LF, CR or CRLF **between complete outer groups** means sequential execution. Whitespace and `//` comments may surround a dot. Newlines inside argument lists count as whitespace and never replace a comma. A space alone, juxtaposition, semicolon and trailing dot are invalid separators.
+- Only `parallel` starts actions together. It requires 2–4 calls with disjoint locks, supports no nesting and cannot contain waits. Hold shorter members until group end. Every call, including a wait, consumes one of 32 items. The whole batch must fit 10,000 ms and the remaining scene window. Both source and expansion must fit 16,384 UTF-8 bytes.
+- Numbers are literals. No plus sign, exponent, arithmetic, variables, loops or implicit conversion. Only a final duration carries a suffix. Write `move_mm(up,50,400ms)` on a fully qualified target. Reject `50mm` in this argument. `wait_ms(400)` has one bare integer argument. Its interval and all durations are positive integer multiples of the tick.
+- Use [canonical RCL](../SPEC.md) for an explicit trajectory mode or a multi-waypoint `path`. A missing compact spelling never implies a missing capability.
+
+## Call signatures and lowering
+
+The catalog lists complete names, argument names, default milliseconds, locks and the applicable frame. A declaration may expose several compact spellings of a single capability. A reference still requires a matching, public `scene.objects` entry. The caller must inspect bounds and supported directions in `observe`. Never infer an action from the appearance of the robot.
+
+| Suffix after the exact part path | Meaning before adding duration |
+| --- | --- |
+| `stand()` | Stabilize using the advertised humanoid routine |
+| `move_mm(direction,distance)` | Positive distance along a permitted axis of the declared frame |
+| `step_mm(direction,distance)` | Step with the named foot, subject to support and gait limits |
+| `rotate_deg(axis,angle)` | Signed right-hand rotation about x, y or z in the advertised frame |
+| `curl_pct(percent)` | Absolute closure between 0 and 100 within calibrated bounds |
+| `reach(id)` | Resolve an unquoted world point at the start of this group |
+| `reach_mm(x,y,z)` | Reach a world point in millimetres |
+| `offset_mm(id,dx,dy,dz)` | Add a world displacement in mm to the object's position in this **snapshot** and emit a literal point |
+| `pose_mm(x,y,z,qx,qy,qz,qw)` | World position in mm and unit quaternion, available on [dual_arm/0.3](DUAL-ARM.md) |
+
+Each signature permits a final duration, including `stand(2000ms)`. Use `track` when listed for `reach`, otherwise use `linear`. All three point spellings lower to `reach`. For each coordinate of `offset_mm` calculate `1000 × snapshot_m + delta_mm` in decimal, round half to even to six fractional digits of a millimetre and validate the resulting literal against the workspace. On any relevant change the host must invalidate the snapshot. Reobserve after a moving target changes. Offsets never follow a target implicitly.
+
+When timing is omitted, let `q` be the tick in ms (1 for a legacy tree without a clock). Choose `min(floor(max_ms/q) × q, ceil(max(800,min_ms)/q) × q)`. Reject an unusable grid. Never silently stretch an explicit time, shorten a requested batch to fit a deadline, change a side, clip a point or invent a gripper.
+
+## Bindings and checks
+
+1. Read `rcl_observe()`. Call `rcl_catalog()` for the compact view. Verify `snapshot` and `profile` are the same. The catalog includes `syntax`, `tick_ms` and `calls` keyed by full name. A signature such as `left.tool.move_mm(direction,distance)` is a template. Replace only its arguments with literals.
+2. Call `rcl_check(snapshot,source,syntax="compact/0.4",preview=true)`. A valid compact reply includes `planned_ms` and the exact canonical source the host checked. Optional `preview` lists groups with `start_ms`, `duration_ms` and `actions`. Effects use explicit fields such as `delta_mm` with its frame, `xyz_mm`, `closed_pct`, `degrees`, `xyzw` or `at_group_start`. Timing is nominal. A preview has no sensor readings.
+3. Optionally call `rcl_compare(snapshot,source,reference,syntax,reference_syntax)`. Both plans are preflighted without motion. The reference inherits the source syntax unless specified. `match` requires identical compiled groups, targets, actions, modes, durations and values, ignoring order **inside** parallel groups. The check compares unrounded IR fields. A named reference differs from a literal even if their current positions agree. `different` reports the first zero-based step and changed fields. `rejected` names the failing side. This is a structural check, with no authorization or automatic rewrite. Two plans can agree on a mistake.
+4. Dispatch the original source with `rcl_run(request_id,snapshot,source,syntax)`. Retry a timed-out request with the **exact same** ID, snapshot, syntax and source. A changed input under that ID returns `ID_CONFLICT`. A fresh ID on a stale observation returns `STALE`. Observe again after execution, including a failed or interrupted batch. Assess the actual task independently of the motion receipt.
+
+The Python `Session` methods drop the `rcl_` prefix and take optional arguments by keyword. The JSON Lines service uses `method` and the same field names. Errors include `SYNTAX_VERSION` for an unknown dialect, `ARITY` for missing or extra arguments, `UNIT` for an incorrectly typed number and Core capability errors. There is no fallback parser.
+
+## Implement once
+
+Hosts can use [`expand(source, tree)`](../rcl/compact.py) to produce type-checked canonical source. An offline expansion only checks the public tree. A live host must also check freshness, call the driver's preflight and recheck at dispatch. Backends implementing [`Adapter`](../rcl/adapter.py) already inherit this behavior. Keep controllers independent of the model's token rate.
+
+```rclc
+tool.offset_mm(goal,5,-20,15)
+tool.gripper.curl_pct(60)
+```
+
+For the arm fixture the target starts at (400, 50, 300) mm. The first call resolves to (405, 30, 315) mm. The two sequential groups require 1,600 ms. The [MCP client](../examples/compact.py) checks the program against an independently supplied point, reads the two measurements, then verifies a retry causes zero additional motion.
+
+```bash
+python3 -m examples.arm tree --model counts > arm-tree.json
+python3 -m rcl.conformance arm-tree.json examples/arm.rclc --syntax compact/0.4
+python3 -m examples.arm check examples/arm.rclc --syntax compact/0.4 --preview
+.venv/bin/python -m examples.compact --model counts
+.venv/bin/python -m examples.compact --model mm
+```
+
+The last two commands require the [simulation setup](SIMULATION.md) for MCP. See [syntax tests](../tests/test_compact.py), [review tests](../tests/test_preview.py) and the [operator study](../integrations/rua/PROTOCOL.md).

@@ -6,7 +6,7 @@
 
 The words **must**, **should** and **may** describe requirements, recommendations and options. The text defines behavior. JSON Schemas define structural checks. An implementation must enforce both. The reference transport is local stdio. No particular robot middleware, joint layout or model provider is required.
 
-For two arms, the separate [dual_arm/0.3 extension](docs/DUAL-ARM.md) adds `pose` for simultaneous position and orientation constraints. The following text specifies Core 0.2.
+For two arms, the separate [dual_arm/0.3 extension](docs/DUAL-ARM.md) adds `pose` for simultaneous position and orientation constraints. [Compact RCL 0.4](docs/COMPACT.md) defines an optional spelling of existing actions, including named offsets, timing defaults, a catalog, previews and structural comparison. The following text specifies Core 0.2.
 
 ## 1. Session
 
@@ -21,6 +21,8 @@ A session binds one robot, one profile and one writer. An implementation must se
 `observe` and `check` must not dispatch motion. A successful check reserves no resources. A live device may change while the caller is thinking. The host must invalidate the snapshot on a relevant change, recheck at dispatch and reject stale input. A simulator may pause between batches.
 
 `request_id` matches `[A-Za-z0-9_-]{1,64}`. Check the session's ID history before checking freshness. Repeating the exact ID, snapshot and source returns a copy of the original receipt, including a prior rejection. Reusing an ID with changed input returns `ID_CONFLICT`. Never substitute a new ID on a transport timeout. Memory-backed deduplication ends with the session. A new session cannot resolve an ambiguous earlier physical action.
+
+The optional [compact binding](docs/COMPACT.md#bindings-and-checks) adds `syntax`, defaulting to `rcl`. Include that field in retry identity. Hosts accepting this extension must check the original source and expanded program against the same snapshot and apply the full Core rules to both input paths.
 
 ## 2. Tree and profiles
 

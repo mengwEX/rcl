@@ -105,6 +105,7 @@ class CompactTests(unittest.TestCase):
         view = catalog(self.tree)
         self.assertEqual(view["snapshot"], self.snap)
         self.assertEqual(view["calls"]["tool.offset_mm"]["args"], ["id", "dx", "dy", "dz"])
+        self.assertEqual(view["calls"]["tool.offset_mm"]["signature"], "tool.offset_mm(id,dx,dy,dz)")
         self.assertEqual(view["calls"]["tool.gripper.curl_pct"]["ms"], 800)
         view["calls"]["tool.offset_mm"]["locks"].clear()
         self.assertEqual(self.host.catalog()["calls"]["tool.offset_mm"]["locks"], ["tool"])

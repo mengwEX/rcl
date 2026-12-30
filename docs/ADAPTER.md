@@ -123,6 +123,12 @@ Use an absolute path to [the launcher](../scripts/rcl-mcp) in a client that acce
 
 To expose a new driver, construct `host = Adapter(your_driver)` and call `server_for(host).run(transport="stdio")` from [rcl.mcp_server](../rcl/mcp_server.py). Keep stdout reserved for MCP. Serialize access to the driver and keep the same session across tools. `rcl_observe()` returns the tree, `rcl_check(snapshot, source)` validates a candidate and `rcl_run(request_id, snapshot, source)` executes it once. The tool binding uses the [Python MCP SDK](https://github.com/modelcontextprotocol/python-sdk).
 
+### Offer compact syntax to the agent
+
+[Compact RCL](COMPACT.md) can run on the same driver. Expose `rcl_catalog` so the agent can copy whole paths and use per-device timing. Support `check(..., preview=True)` for reviewing planned effects and `rcl_compare` for comparing a proposed program to a separately supplied one. Avoid handing a full schedule to a model by default. It reduced accuracy in the [review experiment](../results/rua/review.csv). For simultaneous requests compare group boundaries as well as final readings.
+
+Verify the physical endpoints of every closure capability. A drive can deliberately command travel beyond the jaw stops. Measure the open and closed gaps independently and publish closure as `(open_gap - measured_gap) / (open_gap - closed_gap)`. Retain actuator-specific command ranges in the driver. For a gap outside calibration or an invalid sample, return a fault. Use a separate contact measurement for grasp claims. See the [X5 sweep](../integrations/rua/calibration.py).
+
 ## 4. Verify an implementation
 
 1. Validate a recorded tree with the [tree schema](../schemas/tree.schema.json) and `python3 -m rcl.conformance tree.json program.rcl`. The CLI is offline. It checks the declared contract and cannot prove physical feasibility.

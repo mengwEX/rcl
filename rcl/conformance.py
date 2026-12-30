@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from .checker import validate
+from .compact import COMPACT, expand
 from .language import DIRECTIONS, NAME, RCLError, compile_rcl
 from .pose import unit
 from .profiles import DUAL_PROFILE, PROFILE, SCENE_PROFILE, operations
@@ -146,6 +147,7 @@ def main():
     parser.add_argument("tree", type=Path, help="Recorded observe() response in JSON")
     parser.add_argument("sources", type=Path, nargs="*", help="Optional RCL programs")
     parser.add_argument("--schema", action="store_true", help="Also validate both JSON Schemas (jsonschema)")
+    parser.add_argument("--syntax", choices=("rcl", COMPACT), default="rcl")
     args = parser.parse_args()
     try:
         tree = json.loads(args.tree.read_text(encoding="utf-8"))
@@ -153,7 +155,8 @@ def main():
             check_schema(tree, "tree")
         check_tree(tree)
         for path in args.sources:
-            program = compile_rcl(path.read_text(encoding="utf-8"))
+            source = path.read_text(encoding="utf-8")
+            program = compile_rcl(expand(source, tree) if args.syntax == COMPACT else source)
             if args.schema:
                 check_schema(program, "program")
             ms = validate(program, tree)
