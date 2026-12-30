@@ -320,6 +320,7 @@ class PhysicsTests(unittest.TestCase):
         from unittest.mock import Mock
 
         from mcp import Client
+        from PIL import Image
 
         from benchmarks.replay import from_mcp, replay
         from examples.vision import operate, params
@@ -336,7 +337,8 @@ class PhysicsTests(unittest.TestCase):
                     model = Mock()
                     model.generate.side_effect = outputs
                     result = await operate(client, model, "Reach the target", execute=True, reference=reference,
-                                           retry_examples=True, log=log, compensate=True)
+                                           retry_examples=True, log=log, compensate=True,
+                                           frames=log.parent/"reach" if log else None)
                     self.assertEqual(model.generate.call_count, len(outputs))
                     if len(outputs) == 2:
                         second = model.generate.call_args_list[1].args[0]
@@ -359,6 +361,12 @@ class PhysicsTests(unittest.TestCase):
             asyncio.run(asyncio.wait_for(trial(path), timeout=90))
             rows = [json.loads(line) for line in path.read_text().splitlines()]
             self.assertEqual([r["tool"] for r in rows].count("rcl_run"), 1)
+            # By tick 100 the hand has travelled nearly 3 m. The old fixed
+            # camera saw only the pale floor, with the black H1 out of frame.
+            with Image.open(path.parent/"reach/after.png") as rgb:
+                ink = sum(rgb.convert("L").histogram()[:96])
+                self.assertGreater(ink, 1000)
+                self.assertLess(ink, 50000)
             record = from_mcp(path)
             self.assertEqual(len(record["batches"]), 1)
             self.assertEqual(replay(record)["ticks"], 100)

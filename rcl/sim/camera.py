@@ -18,6 +18,14 @@ def capture(robot):
     elif robot.task == "reach":
         view.lookat[:] = [0.5, 0, 1.0]
         view.elevation, view.azimuth, view.distance = -22, 220, 3.5
+        # Preserve the reset camera used by the paired studies. A whole-body
+        # reach can travel metres, so frame the measured pelvis and working
+        # hand on subsequent observations. No information from the evaluator.
+        scene = robot.scene()
+        if scene["tick"]:
+            origin = scene["body_origin_m"]
+            hand = scene["sites"]["left.hand"]["position_m"]
+            view.lookat[:2] = [(a+b)/2 for a, b in zip(origin[:2], hand[:2])]
     settings = model.vis.global_
     quality = model.vis.quality
     original = settings.offwidth, settings.offheight, quality.offsamples, quality.shadowsize
