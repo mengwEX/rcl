@@ -1,0 +1,90 @@
+"""A device can validate its own compact menu offline against an observed tree."""
+
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from copy import deepcopy
+from pathlib import Path
+
+from examples.arm import BenchArm
+from rcl import MockRobot
+from rcl.adapter import Adapter
+from rcl.compact import catalog
+from rcl.conformance import check_catalog, check_schema, check_tree
+
+from .test_contract import ROOT, Draft202012Validator
+from .test_dual import Fixture
+
+
+class CatalogTests(unittest.TestCase):
+    def setUp(self):
+        self.host = Adapter(BenchArm("counts"))
+        self.tree, self.menu = self.host.observe(), self.host.catalog()
+
+    def test_cross_fields(self):
+        check_catalog(self.tree, self.menu)
+        for key, bad in [("snapshot", "old"), ("profile", "other/0.2"),
+                         ("syntax", "compact/0.9"), ("tick_ms", 20)]:
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, key):
+                check_catalog(self.tree, dict(self.menu, **{key: bad}))
+        for field, bad in [("args", ["y", "x", "z"]), ("signature", "reach_mm(x,y,z)"),
+                           ("op", "move"), ("locks", ["body"]), ("frame", "body"), ("ms", 810)]:
+            menu = deepcopy(self.menu)
+            menu["calls"]["tool.reach_mm"][field] = bad
+            with self.subTest(key=field), self.assertRaisesRegex(ValueError, field):
+                check_catalog(self.tree, menu)
+        self.assertEqual(self.tree, self.host.observe())
+
+    def test_disabled_or_missing(self):
+        node = next(n for n in self.tree["nodes"] if n["path"] == "tool")
+        node["actions"]["reach"].update(enabled=False, reason="OFFLINE")
+        check_tree(self.tree)
+        with self.assertRaisesRegex(ValueError, "unexpected.*tool.offset_mm"):
+            check_catalog(self.tree, self.menu)
+        menu = catalog(self.tree)
+        check_catalog(self.tree, menu)
+        menu["calls"].pop("tool.move_mm")
+        with self.assertRaisesRegex(ValueError, "Missing.*tool.move_mm"):
+            check_catalog(self.tree, menu)
+
+    def test_unordered_locks_and_integer_durations(self):
+        node = next(n for n in self.tree["nodes"] if n["path"] == "tool")
+        node["actions"]["move"]["locks"] = ["tool", "tool.gripper"]
+        menu = catalog(self.tree)
+        menu["calls"]["tool.move_mm"]["locks"].reverse()
+        check_catalog(self.tree, menu)
+        menu["calls"]["tool.move_mm"]["ms"] = 800.0
+        with self.assertRaisesRegex(ValueError, "ms"):
+            check_catalog(self.tree, menu)
+        tree = MockRobot().observe()
+        with self.assertRaisesRegex(ValueError, "tick_ms"):
+            check_catalog(tree, dict(catalog(tree), tick_ms=True))
+
+    @unittest.skipUnless(Draft202012Validator, "Optional dependency: jsonschema")
+    def test_public_catalog_schema(self):
+        schema = json.loads((ROOT/"schemas/catalog.schema.json").read_text())
+        Draft202012Validator.check_schema(schema)
+        for host in (self.host, Adapter(Fixture()), MockRobot()):
+            check_schema(host.catalog(), "catalog")
+            check_catalog(host.observe(), host.catalog())
+        bad = deepcopy(self.menu)
+        bad["calls"]["tool.move_mm"]["signature"] = "move_mm(direction,distance)"
+        with self.assertRaisesRegex(ValueError, "signature"):
+            check_schema(bad, "catalog")
+
+    def test_offline_cli(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tree, path = (Path(tmp)/f"{k}.json" for k in ("tree", "catalog"))
+            tree.write_text(json.dumps(self.tree))
+            cmd = [sys.executable, "-m", "rcl.conformance", str(tree), "examples/arm.rclc",
+                   "--syntax", "compact/0.4"]
+            for flag, code in (("--emit-catalog", 0), ("--catalog", 0), ("--emit-catalog", 2)):
+                done = subprocess.run([*cmd, flag, str(path)], text=True, capture_output=True, cwd=ROOT)
+                self.assertEqual(done.returncode, code, done.stderr)
+            self.assertEqual(json.loads(path.read_text()), self.menu)
+            path.write_text(json.dumps(dict(self.menu, snapshot="old")))
+            done = subprocess.run([*cmd, "--catalog", str(path)], text=True, capture_output=True, cwd=ROOT)
+            self.assertEqual(done.returncode, 2)
+            self.assertIn("snapshot", done.stderr)

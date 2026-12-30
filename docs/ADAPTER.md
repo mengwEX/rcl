@@ -106,6 +106,8 @@ python3 -m examples.arm run examples/arm.rcl --model counts
 
 Add `--schema` to the offline command for structural validation of the input tree and compiled program. Install `python3 -m pip install ".[schema]"` first. The [receipt schema](../schemas/receipt.schema.json) covers the response envelope. Compare each returned action with the actual program separately.
 
+For compact clients, also [test your catalog](COMPACT.md#test-a-third-party-catalog) against the same snapshot. An integral part of the interface is the exact copyable name, such as `left.tool.move_mm(direction,distance)`. Publishing only a method suffix obscures which side and control point the agent should address.
+
 The [rule-based RUA example](../examples/rua.py) selects an enabled `reach` capability and checks workspace, trajectory mode, duration and remaining time. Both endpoints use the same client code. Only the launch command changes. This example does not depend on a specific RUA runtime or a model API.
 
 Use an absolute path to [the launcher](../scripts/rcl-mcp) in a client that accepts an `mcpServers` block. Replace the example checkout path. Use `["arm","--model","counts"]` for the fixture.

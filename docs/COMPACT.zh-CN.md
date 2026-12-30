@@ -88,10 +88,17 @@ tool.gripper.curl_pct(60)
 
 ```bash
 python3 -m examples.arm tree --model counts > arm-tree.json
-python3 -m rcl.conformance arm-tree.json examples/arm.rclc --syntax compact/0.4
+python3 -m rcl.conformance arm-tree.json --emit-catalog arm-catalog.json
+python3 -m rcl.conformance arm-tree.json examples/arm.rclc --syntax compact/0.4 --catalog arm-catalog.json
 python3 -m examples.arm check examples/arm.rclc --syntax compact/0.4 --preview
 .venv/bin/python -m examples.compact --model counts
 .venv/bin/python -m examples.compact --model mm
 ```
 
 最后两条需要先完成[仿真安装](SIMULATION.md)以使用 MCP。另见[语法测试](../tests/test_compact.py)、[复核测试](../tests/test_preview.py)和[操作实验方案](../integrations/rua/PROTOCOL.md)。
+
+## 验证第三方动作目录
+
+`--emit-catalog` 将参考实现的结果写入新文件。测试独立实现时，请把它实际返回的 `rcl_catalog` 传给 `--catalog`，同时提供**同一会话、同一快照**的 `rcl_observe`。单独启动两次 CLI 会产生两个会话。加 `--schema` 可以校验 [JSON Schema](../schemas/catalog.schema.json)。离线检查不会下发运动。
+
+`calls` 应完整列出树中每项已启用能力的每种适用简写，省略禁用或缺失的能力。`path` 没有简写，`wait_ms` 不绑定部位，两者都不进目录。每条记录必须给出对应的核心动作 `op`、不含时长的有序参数名 `args`、不含空格的完整签名 `signature`、整数默认时长 `ms` 和无重复的资源锁 `locks`。能力声明了 `frame` 时一并给出。原样保留 `profile` 和 `snapshot`，提供 `syntax` 和 `tick_ms`。[目录测试](../tests/test_catalog.py)覆盖了缺失名称、签名错误、时长错误和过期快照。

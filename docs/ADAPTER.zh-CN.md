@@ -106,6 +106,8 @@ python3 -m examples.arm run examples/arm.rcl --model counts
 
 安装 `python3 -m pip install ".[schema]"` 后，在离线命令中加入 `--schema` 还会校验输入树和编译结果的结构。[回执 Schema](../schemas/receipt.schema.json) 定义响应的外层结构。还需逐个核对回执内容与实际提交的动作。
 
+支持简写的设备还应在同一快照上[验证动作目录](COMPACT.zh-CN.md#验证第三方动作目录)。要让模型能照抄 `left.tool.move_mm(direction,distance)` 这样的完整名称。只列方法后缀会让模型难以确定该控制哪一侧、哪个部位。
+
 [RUA 侧规则客户端](../examples/rua.py)自动选择启用的 `reach` 部位，检查工作空间、轨迹模式、时长和剩余时间。两个端点使用同一套调用代码，只更换启动参数。示例无需特定 RUA 运行环境或模型 API。
 
 客户端若支持 `mcpServers` 配置，将 [启动器](../scripts/rcl-mcp) 改为本机仓库中的绝对路径。切换到机械臂示例时将参数数组改为 `["arm","--model","counts"]`。

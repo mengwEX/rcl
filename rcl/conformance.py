@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from .checker import validate
-from .compact import COMPACT, expand
+from .compact import COMPACT, catalog, expand
 from .language import DIRECTIONS, NAME, RCLError, compile_rcl
 from .pose import unit
 from .profiles import DUAL_PROFILE, PROFILE, SCENE_PROFILE, operations
@@ -126,13 +126,39 @@ def check_tree(tree):
             _capability(path, op, cap, paths, tick)
 
 
+def check_catalog(tree, reported):
+    """Check a compact menu against a validated tree from the very same snapshot."""
+    expected = catalog(tree)
+    _require(isinstance(reported, dict) and reported.keys() == expected.keys(), "Catalog fields differ")
+    for key in ("syntax", "profile", "tick_ms", "snapshot"):
+        _require(type(reported[key]) is type(expected[key]) and reported[key] == expected[key],
+                 f"Catalog {key} differs from observation")
+    calls = reported["calls"]
+    _require(isinstance(calls, dict), "Expected a map of complete action names")
+    required = expected["calls"]
+    missing = required.keys() - calls.keys()
+    unexpected = calls.keys() - required.keys()
+    _require(not missing and not unexpected,
+             f"Catalog names differ. Missing {sorted(missing)}, unexpected {sorted(unexpected)}")
+    for name, spec in required.items():
+        entry = calls[name]
+        _require(isinstance(entry, dict) and entry.keys() == spec.keys(), f"{name}: catalog fields differ")
+        for field, value in spec.items():
+            given = entry[field]
+            if field == "locks":
+                _require(isinstance(given, list) and all(isinstance(v, str) for v in given),
+                         f"{name}: expected lock names")
+                given, value = sorted(given), sorted(value)
+            _require(type(given) is type(value) and given == value, f"{name}: wrong {field}, expected {value}")
+
+
 def check_schema(value, name):
     """Validate the published JSON structure offline, including installed wheels."""
     try:
         from jsonschema import Draft202012Validator
     except ImportError as exc:
         raise ValueError("Install the schema extra with pip install '.[schema]'") from exc
-    if name not in ("tree", "program", "receipt"):
+    if name not in ("tree", "program", "receipt", "catalog"):
         raise ValueError("Unknown schema")
     root = Path(__file__).resolve().parent
     folder = root / "schemas" if (root / "schemas").is_dir() else root.parent / "schemas"
@@ -146,7 +172,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tree", type=Path, help="Recorded observe() response in JSON")
     parser.add_argument("sources", type=Path, nargs="*", help="Optional RCL programs")
-    parser.add_argument("--schema", action="store_true", help="Also validate both JSON Schemas (jsonschema)")
+    parser.add_argument("--schema", action="store_true", help="Also validate the JSON Schemas (jsonschema)")
+    menus = parser.add_mutually_exclusive_group()
+    menus.add_argument("--catalog", type=Path, help="Check a catalog response from the same snapshot")
+    menus.add_argument("--emit-catalog", type=Path, help="Create a reference compact catalog for the tree")
     parser.add_argument("--syntax", choices=("rcl", COMPACT), default="rcl")
     args = parser.parse_args()
     try:
@@ -154,6 +183,12 @@ def main():
         if args.schema:
             check_schema(tree, "tree")
         check_tree(tree)
+        if args.catalog:
+            menu = json.loads(args.catalog.read_text(encoding="utf-8"))
+            if args.schema:
+                check_schema(menu, "catalog")
+            check_catalog(tree, menu)
+            print(f"{args.catalog}: {len(menu['calls'])} compact calls match this snapshot")
         for path in args.sources:
             source = path.read_text(encoding="utf-8")
             program = compile_rcl(expand(source, tree) if args.syntax == COMPACT else source)
@@ -161,6 +196,13 @@ def main():
                 check_schema(program, "program")
             ms = validate(program, tree)
             print(f"{path}: valid for this snapshot, {ms} ms")
+        if args.emit_catalog:
+            menu = catalog(tree)
+            if args.schema:
+                check_schema(menu, "catalog")
+            with args.emit_catalog.open("x", encoding="utf-8") as out:
+                json.dump(menu, out, indent=2, ensure_ascii=False, allow_nan=False)
+                out.write("\n")
     except (OSError, ValueError, KeyError, TypeError, OverflowError) as exc:
         error = exc.detail if isinstance(exc, RCLError) else dict(code="INPUT", message=str(exc))
         print(json.dumps(error), file=sys.stderr)

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rcl:compact:0.4:catalog",
+  "title": "Compact RCL action catalog for one observation",
+  "description": "Match the snapshot, profile, tick, complete signatures, times, frames and lock sets to the capability tree.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["syntax", "snapshot", "profile", "tick_ms", "calls"],
+  "properties": {
+    "syntax": {"const": "compact/0.4"},
+    "snapshot": {"type": "string", "minLength": 1},
+    "profile": {"type": "string", "pattern": "^(dual_arm/0[.]3|humanoid/0[.]1|[a-z][a-z0-9_]*/0[.]2)$"},
+    "tick_ms": {"$ref": "#/$defs/ms"},
+    "calls": {
+      "type": "object",
+      "propertyNames": {"pattern": "^([a-z][a-z0-9_]*[.])+(stand|move_mm|step_mm|rotate_deg|curl_pct|reach|reach_mm|offset_mm|pose_mm)$"},
+      "additionalProperties": {"$ref": "#/$defs/call"}
+    }
+  },
+  "$defs": {
+    "ms": {"type": "integer", "minimum": 1, "maximum": 10000},
+    "call": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "args", "signature", "ms", "locks"],
+      "properties": {
+        "op": {"enum": ["stand", "move", "step", "rotate", "curl", "reach", "pose"]},
+        "args": {
+          "enum": [
+            [], ["direction", "distance"], ["axis", "angle"], ["percent"], ["id"],
+            ["x", "y", "z"], ["id", "dx", "dy", "dz"], ["x", "y", "z", "qx", "qy", "qz", "qw"]
+          ]
+        },
+        "signature": {"type": "string", "pattern": "^([a-z][a-z0-9_]*[.])+[a-z][a-z0-9_]*[(]([a-z]+(,[a-z]+)*)?[)]$"},
+        "ms": {"$ref": "#/$defs/ms"},
+        "frame": {"enum": ["world", "body", "hand"]},
+        "locks": {
+          "type": "array",
+          "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*([.][a-z][a-z0-9_]*)*$"},
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      }
+    }
+  }
+}

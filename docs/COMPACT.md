@@ -88,10 +88,17 @@ For the arm fixture the target starts at (400, 50, 300) mm. The first call resol
 
 ```bash
 python3 -m examples.arm tree --model counts > arm-tree.json
-python3 -m rcl.conformance arm-tree.json examples/arm.rclc --syntax compact/0.4
+python3 -m rcl.conformance arm-tree.json --emit-catalog arm-catalog.json
+python3 -m rcl.conformance arm-tree.json examples/arm.rclc --syntax compact/0.4 --catalog arm-catalog.json
 python3 -m examples.arm check examples/arm.rclc --syntax compact/0.4 --preview
 .venv/bin/python -m examples.compact --model counts
 .venv/bin/python -m examples.compact --model mm
 ```
 
 The last two commands require the [simulation setup](SIMULATION.md) for MCP. See [syntax tests](../tests/test_compact.py), [review tests](../tests/test_preview.py) and the [operator study](../integrations/rua/PROTOCOL.md).
+
+## Test a third-party catalog
+
+Use `--emit-catalog` to create a reference result in a new file. For an independent implementation, pass its actual `rcl_catalog` response to `--catalog` along with the matching `rcl_observe` result from the **same session and snapshot**. Separate CLI processes start fresh sessions. Add `--schema` for the [JSON Schema](../schemas/catalog.schema.json) checks. The offline checker never dispatches motion.
+
+The `calls` map must have exactly one entry for each applicable compact spelling of every enabled tree action. Omit disabled and unavailable actions. Omit `path` and the standalone `wait_ms`, which have no catalog spelling bound to a node. Include the Core `op`, ordered `args` without duration, complete `signature` without spaces, default integer `ms`, set of `locks` without duplicates, and `frame` if the capability declares one. Copy `profile` and `snapshot` exactly and include `syntax` and `tick_ms`. See [catalog tests](../tests/test_catalog.py) for missing names, altered units, incorrect timing and stale observations.
