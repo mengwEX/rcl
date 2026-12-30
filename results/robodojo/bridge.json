@@ -1,0 +1,933 @@
+{
+  "model": "Qwen/Qwen3-VL-4B-Instruct",
+  "revision": "ebb281ec70b05090aa6165b016eac8ec08e71b17",
+  "passed": 2,
+  "cases": [
+    {
+      "case": 0,
+      "slot": 2,
+      "instruction": "Raise the left tool by 50 mm.",
+      "expected_mm_pct": {
+        "left": [
+          0,
+          0,
+          50,
+          50
+        ]
+      },
+      "initial": {
+        "left": {
+          "position_m": [
+            -0.2994982059228741,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        },
+        "right": {
+          "position_m": [
+            0.3005017940771259,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        }
+      },
+      "frames": [
+        "790c632a97a31e580a548bbe4ed0a325028f9cfc6e73ba0562ef63b52da246e4"
+      ],
+      "chunks": [
+        8
+      ],
+      "ticks": 8,
+      "after": {
+        "left": {
+          "position_m": [
+            -0.2994982059228741,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        },
+        "right": {
+          "position_m": [
+            0.3005017940771259,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        }
+      },
+      "errors": {
+        "left": {
+          "mm": 50.00000000000004,
+          "pp": 0.0,
+          "ok": false
+        },
+        "right": {
+          "mm": 0.0,
+          "pp": 0.0,
+          "ok": true
+        }
+      },
+      "canonical": null,
+      "history": [
+        {
+          "program": "move_mm(forward,50)",
+          "rejected": {
+            "code": "SYNTAX",
+            "message": "Use a dotted path from the action catalog",
+            "line": 1,
+            "column": 8
+          }
+        }
+      ],
+      "last_group": null,
+      "passed": false,
+      "generation": {
+        "raw": "move_mm(forward,50)",
+        "input_tokens": 736,
+        "output_tokens": 9,
+        "seconds": 0.3959
+      }
+    },
+    {
+      "case": 1,
+      "slot": 5,
+      "instruction": "将右侧工具向前移动 45 毫米。",
+      "expected_mm_pct": {
+        "right": [
+          0,
+          45,
+          0,
+          50
+        ]
+      },
+      "initial": {
+        "left": {
+          "position_m": [
+            -0.2994982059228741,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        },
+        "right": {
+          "position_m": [
+            0.3005017940771259,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        }
+      },
+      "frames": [
+        "790c632a97a31e580a548bbe4ed0a325028f9cfc6e73ba0562ef63b52da246e4"
+      ],
+      "chunks": [
+        8
+      ],
+      "ticks": 8,
+      "after": {
+        "left": {
+          "position_m": [
+            -0.2994982059228741,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        },
+        "right": {
+          "position_m": [
+            0.3005017940771259,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        }
+      },
+      "errors": {
+        "left": {
+          "mm": 0.0,
+          "pp": 0.0,
+          "ok": true
+        },
+        "right": {
+          "mm": 45.000000000000014,
+          "pp": 0.0,
+          "ok": false
+        }
+      },
+      "canonical": null,
+      "history": [
+        {
+          "program": "move_mm(forward,45)",
+          "rejected": {
+            "code": "SYNTAX",
+            "message": "Use a dotted path from the action catalog",
+            "line": 1,
+            "column": 8
+          }
+        }
+      ],
+      "last_group": null,
+      "passed": false,
+      "generation": {
+        "raw": "move_mm(forward,45)",
+        "input_tokens": 740,
+        "output_tokens": 9,
+        "seconds": 2.9287
+      }
+    },
+    {
+      "case": 2,
+      "slot": 2,
+      "instruction": "Move the right tool 55 mm to the left.",
+      "expected_mm_pct": {
+        "right": [
+          -55,
+          0,
+          0,
+          50
+        ]
+      },
+      "initial": {
+        "left": {
+          "position_m": [
+            -0.2994982059228741,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        },
+        "right": {
+          "position_m": [
+            0.3005017940771259,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        }
+      },
+      "frames": [
+        "790c632a97a31e580a548bbe4ed0a325028f9cfc6e73ba0562ef63b52da246e4"
+      ],
+      "chunks": [
+        8
+      ],
+      "ticks": 8,
+      "after": {
+        "left": {
+          "position_m": [
+            -0.2994982059228741,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        },
+        "right": {
+          "position_m": [
+            0.3005017940771259,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        }
+      },
+      "errors": {
+        "left": {
+          "mm": 0.0,
+          "pp": 0.0,
+          "ok": true
+        },
+        "right": {
+          "mm": 54.99999999999999,
+          "pp": 0.0,
+          "ok": false
+        }
+      },
+      "canonical": null,
+      "history": [
+        {
+          "program": "move_mm(left,55)",
+          "rejected": {
+            "code": "SYNTAX",
+            "message": "Use a dotted path from the action catalog",
+            "line": 1,
+            "column": 8
+          }
+        }
+      ],
+      "last_group": null,
+      "passed": false,
+      "generation": {
+        "raw": "move_mm(left,55)",
+        "input_tokens": 738,
+        "output_tokens": 8,
+        "seconds": 0.3803
+      }
+    },
+    {
+      "case": 3,
+      "slot": 5,
+      "instruction": "把左侧夹爪闭合到 75%。",
+      "expected_mm_pct": {
+        "left": [
+          0,
+          0,
+          0,
+          75
+        ]
+      },
+      "initial": {
+        "left": {
+          "position_m": [
+            -0.2994982059228741,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        },
+        "right": {
+          "position_m": [
+            0.3005017940771259,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        }
+      },
+      "frames": [
+        "790c632a97a31e580a548bbe4ed0a325028f9cfc6e73ba0562ef63b52da246e4",
+        "7c47cae20e0cf4328cce1282238e4a38dbf65e7a20802af42fbdaf3184623cdd",
+        "296fc55f852b06f7c3f177fefcba725b0ba746efee6bceaf9d542d6ce2a5f6cc"
+      ],
+      "chunks": [
+        8,
+        8,
+        4
+      ],
+      "ticks": 20,
+      "after": {
+        "left": {
+          "position_m": [
+            -0.2994983312808892,
+            -0.1974328305434195,
+            1.0383484185452756
+          ],
+          "orientation_xyzw": [
+            0.5000000910889866,
+            -0.49999990879875994,
+            -0.5000003568587129,
+            -0.49999964325326984
+          ],
+          "fraction": 0.7423752242808148
+        },
+        "right": {
+          "position_m": [
+            0.3005017940771259,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        }
+      },
+      "errors": {
+        "left": {
+          "mm": 0.0001253583128783217,
+          "pp": 0.7624775719185237,
+          "ok": true
+        },
+        "right": {
+          "mm": 0.0,
+          "pp": 0.0,
+          "ok": true
+        }
+      },
+      "canonical": "rcl(\"dual_arm/0.3\").left.gripper.curl(75%,800ms)",
+      "history": [],
+      "last_group": {
+        "within_reference": true,
+        "errors": {
+          "left.gripper": {
+            "reading_pp": 0.76
+          }
+        }
+      },
+      "passed": true,
+      "generation": {
+        "raw": "left.gripper.curl_pct(75)",
+        "input_tokens": 739,
+        "output_tokens": 11,
+        "seconds": 0.4903
+      }
+    },
+    {
+      "case": 4,
+      "slot": 2,
+      "instruction": "Move the left tool 40 mm to the right and then set the left gripper to 30% closed.",
+      "expected_mm_pct": {
+        "left": [
+          40,
+          0,
+          0,
+          30
+        ]
+      },
+      "initial": {
+        "left": {
+          "position_m": [
+            -0.2994982059228741,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        },
+        "right": {
+          "position_m": [
+            0.3005017940771259,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        }
+      },
+      "frames": [
+        "790c632a97a31e580a548bbe4ed0a325028f9cfc6e73ba0562ef63b52da246e4"
+      ],
+      "chunks": [
+        8
+      ],
+      "ticks": 8,
+      "after": {
+        "left": {
+          "position_m": [
+            -0.2994982059228741,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        },
+        "right": {
+          "position_m": [
+            0.3005017940771259,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        }
+      },
+      "errors": {
+        "left": {
+          "mm": 39.99999999999998,
+          "pp": 20.0,
+          "ok": false
+        },
+        "right": {
+          "mm": 0.0,
+          "pp": 0.0,
+          "ok": true
+        }
+      },
+      "canonical": null,
+      "history": [
+        {
+          "program": "move_mm(right,40)\ncurl_pct(30)",
+          "rejected": {
+            "code": "SYNTAX",
+            "message": "Use a dotted path from the action catalog",
+            "line": 1,
+            "column": 8
+          }
+        }
+      ],
+      "last_group": null,
+      "passed": false,
+      "generation": {
+        "raw": "move_mm(right,40)\ncurl_pct(30)",
+        "input_tokens": 751,
+        "output_tokens": 14,
+        "seconds": 0.5778
+      }
+    },
+    {
+      "case": 5,
+      "slot": 5,
+      "instruction": "同时把左边的工具抬高 30 毫米，右边的工具降低 40 毫米。",
+      "expected_mm_pct": {
+        "left": [
+          0,
+          0,
+          30,
+          50
+        ],
+        "right": [
+          0,
+          0,
+          -40,
+          50
+        ]
+      },
+      "initial": {
+        "left": {
+          "position_m": [
+            -0.2994982059228741,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        },
+        "right": {
+          "position_m": [
+            0.3005017940771259,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        }
+      },
+      "frames": [
+        "790c632a97a31e580a548bbe4ed0a325028f9cfc6e73ba0562ef63b52da246e4"
+      ],
+      "chunks": [
+        8
+      ],
+      "ticks": 8,
+      "after": {
+        "left": {
+          "position_m": [
+            -0.2994982059228741,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        },
+        "right": {
+          "position_m": [
+            0.3005017940771259,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        }
+      },
+      "errors": {
+        "left": {
+          "mm": 30.00000000000003,
+          "pp": 0.0,
+          "ok": false
+        },
+        "right": {
+          "mm": 40.000000000000036,
+          "pp": 0.0,
+          "ok": false
+        }
+      },
+      "canonical": null,
+      "history": [
+        {
+          "program": "move_mm(forward,30) move_mm(back,40)",
+          "rejected": {
+            "code": "SYNTAX",
+            "message": "Use a dotted path from the action catalog",
+            "line": 1,
+            "column": 8
+          }
+        }
+      ],
+      "last_group": null,
+      "passed": false,
+      "generation": {
+        "raw": "move_mm(forward,30) move_mm(back,40)",
+        "input_tokens": 754,
+        "output_tokens": 16,
+        "seconds": 0.6487
+      }
+    },
+    {
+      "case": 6,
+      "slot": 2,
+      "instruction": "Set the left gripper to 20% closed and the right one to 80% closed at the same time.",
+      "expected_mm_pct": {
+        "left": [
+          0,
+          0,
+          0,
+          20
+        ],
+        "right": [
+          0,
+          0,
+          0,
+          80
+        ]
+      },
+      "initial": {
+        "left": {
+          "position_m": [
+            -0.2994982059228741,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        },
+        "right": {
+          "position_m": [
+            0.3005017940771259,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        }
+      },
+      "frames": [
+        "790c632a97a31e580a548bbe4ed0a325028f9cfc6e73ba0562ef63b52da246e4",
+        "dd880b941241826e23b992bd76d064b2bb8092a93880a10145a4d24b735c68a8",
+        "683a0708725b9b97ae4fd3acfb85828b23c62a1a37a0ae5c749a39862119e94a",
+        "3ca0771605b8dde73d0fdb6ede5a5cbf2ac0daad490799455d2b54284d5919e5",
+        "408af7e4e831c6ccec725afebf08254b74784b9447294906f43dae7b347672f1",
+        "3955996996c68bebe8de34caac766e7e50e216f79d1ff8e5b62227cb733f4f20"
+      ],
+      "chunks": [
+        8,
+        8,
+        4,
+        8,
+        8,
+        4
+      ],
+      "ticks": 40,
+      "after": {
+        "left": {
+          "position_m": [
+            -0.29949805632086113,
+            -0.1974328311390296,
+            1.0383484184848317
+          ],
+          "orientation_xyzw": [
+            0.4999996156303103,
+            -0.5000003844987467,
+            -0.49999986852325345,
+            -0.5000001313473602
+          ],
+          "fraction": 0.2091497182840939
+        },
+        "right": {
+          "position_m": [
+            0.30050164365370885,
+            -0.19743283048907623,
+            1.0383484185508338
+          ],
+          "orientation_xyzw": [
+            0.500000134360979,
+            -0.4999998655044787,
+            -0.5000004013171753,
+            -0.4999995988170092
+          ],
+          "fraction": 0.790850263153702
+        }
+      },
+      "errors": {
+        "left": {
+          "mm": 0.00014960236694102464,
+          "pp": 0.9149718284093886,
+          "ok": true
+        },
+        "right": {
+          "mm": 0.00015042377432495345,
+          "pp": 0.9149736846297998,
+          "ok": true
+        }
+      },
+      "canonical": "rcl(\"dual_arm/0.3\").left.gripper.curl(20%,800ms).right.gripper.curl(80%,800ms)",
+      "history": [
+        {
+          "program": "left.gripper.curl_pct(20)\nright.gripper.curl_pct(80)",
+          "within_reference": true,
+          "errors": {
+            "left.gripper": {
+              "reading_pp": 0.91
+            }
+          }
+        }
+      ],
+      "last_group": {
+        "within_reference": true,
+        "errors": {
+          "right.gripper": {
+            "reading_pp": 0.91
+          }
+        }
+      },
+      "passed": true,
+      "generation": {
+        "raw": "left.gripper.curl_pct(20)\nright.gripper.curl_pct(80)",
+        "input_tokens": 752,
+        "output_tokens": 21,
+        "seconds": 0.7747
+      }
+    },
+    {
+      "case": 7,
+      "slot": 5,
+      "instruction": "先把右边的工具后移 35 毫米，然后把右侧夹爪闭合到 65%。",
+      "expected_mm_pct": {
+        "right": [
+          0,
+          -35,
+          0,
+          65
+        ]
+      },
+      "initial": {
+        "left": {
+          "position_m": [
+            -0.2994982059228741,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        },
+        "right": {
+          "position_m": [
+            0.3005017940771259,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        }
+      },
+      "frames": [
+        "790c632a97a31e580a548bbe4ed0a325028f9cfc6e73ba0562ef63b52da246e4"
+      ],
+      "chunks": [
+        8
+      ],
+      "ticks": 8,
+      "after": {
+        "left": {
+          "position_m": [
+            -0.2994982059228741,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        },
+        "right": {
+          "position_m": [
+            0.3005017940771259,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        }
+      },
+      "errors": {
+        "left": {
+          "mm": 0.0,
+          "pp": 0.0,
+          "ok": true
+        },
+        "right": {
+          "mm": 35.0,
+          "pp": 15.0,
+          "ok": false
+        }
+      },
+      "canonical": null,
+      "history": [
+        {
+          "program": "move_mm(back,35)\ncurl_pct(65)",
+          "rejected": {
+            "code": "SYNTAX",
+            "message": "Use a dotted path from the action catalog",
+            "line": 1,
+            "column": 8
+          }
+        }
+      ],
+      "last_group": null,
+      "passed": false,
+      "generation": {
+        "raw": "move_mm(back,35)\ncurl_pct(65)",
+        "input_tokens": 754,
+        "output_tokens": 14,
+        "seconds": 0.5555
+      }
+    }
+  ]
+}

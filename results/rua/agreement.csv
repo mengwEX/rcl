@@ -1,0 +1,13 @@
+method,fault,trials,accepts,wrong_accepts,blocked_clean,preflight_ok,intent_matches,motion_ok,task_pass,input_tokens,output_tokens
+plain,all,192,146,50,0,192,142,192,142,58808,1683
+plain,clean,96,96,0,0,96,96,96,96,29404,192
+plain,direction,24,12,12,0,24,12,24,12,7351,387
+plain,finger,24,21,21,0,24,3,24,3,7351,133
+plain,distance,24,8,8,0,24,16,24,16,7351,499
+plain,closure,24,9,9,0,24,15,24,15,7351,472
+independent,all,192,96,0,0,192,192,192,192,37048,5792
+independent,clean,96,96,0,0,96,96,96,96,18524,2896
+independent,direction,24,0,0,0,24,24,24,24,4631,724
+independent,finger,24,0,0,0,24,24,24,24,4631,724
+independent,distance,24,0,0,0,24,24,24,24,4631,724
+independent,closure,24,0,0,0,24,24,24,24,4631,724
