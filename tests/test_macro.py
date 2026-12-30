@@ -1,0 +1,73 @@
+"""Learned orders must expand transparently or stop before an RPC."""
+
+import unittest
+from copy import deepcopy
+
+from integrations.rua.plan import execute
+from rcl import RCLError, macro
+from rcl.adapter import Adapter
+
+from .test_contact import ContactArm
+from .test_handling import TABLE
+
+BOOK = dict(one=dict(order="xy", targets=["r", "on(x)"]),
+            two=dict(order="xy", targets=["r", "s"]),
+            three=dict(order="xyx", targets=["temp", "start_x", "start_y"]))
+SWAP = "tool.apply(three,block,other,goal)"
+
+
+class MacroTests(unittest.TestCase):
+    def setUp(self):
+        self.tree = Adapter(ContactArm()).observe()
+        self.tree["scene"]["remaining_ms"] = 18000
+        self.tree["nodes"][1]["handling"] = dict(TABLE)
+        points = self.tree["scene"]["objects"]
+        points["block"]["tags"] = ["red"]
+        points["other"] = dict(role="object", position_m=[.35, -.01, .3], tags=["blue"])
+        points["left"] = dict(role="target", position_m=points["block"]["position_m"])
+        points["right"] = dict(role="target", position_m=points["other"]["position_m"])
+        points["above"] = dict(role="target", position_m=[.25, .05, .35],
+                               anchor=dict(object="block", offset_m=[0, 0, .05]))
+
+    def reject(self, raw, code, *, slots=7, tree=None):
+        def fail(*args):
+            self.fail("Invalid source reached the transport")
+        result = execute(macro.dispatch(raw, tree or self.tree, slots, "reject", library=BOOK), fail)
+        self.assertEqual((result["status"], result["error"]["code"], result["legs"]), ("rejected", code, []))
+
+    def test_static_and_relative_targets_and_explicit_clock(self):
+        self.assertEqual(macro.pattern(BOOK["three"]).signature("tool", "three"), "tool.apply(three,x,y,temp)")
+        expected = "tool.transfer(block,goal)\ntool.transfer(other,left)\ntool.transfer(block,right)"
+        original = deepcopy(self.tree)
+        self.assertEqual(macro.bind(SWAP, self.tree, library=BOOK), expected)
+        self.assertEqual(macro.bind(SWAP+"\nwait_remaining()", self.tree, library=BOOK), expected+"\nwait_remaining()")
+        self.assertEqual(macro.bind("tool.apply(three,@red,@blue,goal)", self.tree, library=BOOK, tags=True), expected)
+        self.assertEqual(macro.bind("tool.apply(one,block,other,goal)", self.tree, library=BOOK),
+                         "tool.transfer(block,goal)\ntool.transfer(other,above)")
+        self.assertEqual(macro.bind("tool.apply(two,block,other,goal,left)", self.tree, library=BOOK),
+                         "tool.transfer(block,goal)\ntool.transfer(other,left)")
+        self.assertEqual(original, self.tree)
+
+    def test_no_silent_inference_or_partial_execution(self):
+        for source, code in [(SWAP+"\n"+SWAP, "SYNTAX"), (SWAP.replace("three", "unknown"), "UNSUPPORTED"),
+                             (SWAP.replace("three", "two"), "ARITY"), (SWAP.replace("other", "block"), "CONFLICT"),
+                             (SWAP.replace("other", "@blue"), "SYNTAX"), (SWAP.replace("other", "goal"), "ROLE"),
+                             (SWAP.replace("goal", "right"), "OCCUPIED"),
+                             ("tool.apply(two,block,other,goal,goal)", "CONFLICT")]:
+            self.reject(source, code)
+        self.reject(SWAP+"\nwait_remaining()", "BUDGET", slots=6)
+        points = self.tree["scene"]["objects"]
+        points["duplicate"] = points["left"].copy()
+        self.reject(SWAP, "AMBIGUOUS")
+        del points["duplicate"], points["left"]
+        self.reject(SWAP, "NO_REFERENCE")
+        self.reject("tool.apply(one,other,block,goal)", "NO_REFERENCE")
+
+    def test_no_language_in_template_data(self):
+        for order, targets in (("a", ["r"]), ("xxxy", ["r"]*4), ("xy", ["r"]), ("xy", ["r", "x"]),
+                               ("x", ["on(x)"]), ("x", ["on(y)"]), ("x", ["start_bad"]),
+                               ("x", ["goal)\nwait_ms(100)"]), ("x", [1])):
+            with self.assertRaises(RCLError):
+                macro.pattern(dict(order=order, targets=targets))
+        with self.assertRaises(RCLError):
+            macro.pattern(dict(BOOK["two"], after="wait_remaining()"))
