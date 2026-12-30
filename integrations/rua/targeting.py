@@ -6,8 +6,9 @@ import io
 import os
 import random
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import Callable
 
 from rcl.compact import COMPACT, catalog
 from rcl.conformance import check_tree
@@ -73,6 +74,17 @@ def case(seed):
     return dict(scene=scene, kind=kind, language="zh" if zh else "en", text=cn+"。" if zh else en+".", reference=ref)
 
 
+@dataclass(frozen=True)
+class Study:
+    name: str
+    seeds: range
+    guides: tuple
+    case: Callable
+
+
+ORIGINAL = Study("targeting", SEEDS, GUIDES, case)
+
+
 def prompt(view, image, guide):
     tree = view["tree"]
     return messages(tree, catalog(tree), view["instruction"], image, guide=guide)
@@ -82,17 +94,17 @@ def prompt_id(chat):
     return fingerprint([chat[0]["content"][0]["text"], chat[1]["content"][1]["text"]])
 
 
-def prepare(folder):
+def prepare(folder, study=ORIGINAL):
     from PIL import Image
 
     from rcl.sim import Humanoid
     from rcl.sim.camera import capture
     folder.mkdir(parents=True, exist_ok=False)
     for scene in ("reach", "push"):
-        seeds = [s for s in SEEDS if case(s)["scene"] == scene]
+        seeds = [s for s in study.seeds if study.case(s)["scene"] == scene]
         with Humanoid(scene, "h1hand", seeds[0], compensate=True) as sim:
             for seed in seeds:
-                task = case(seed)
+                task = study.case(seed)
                 sim.reset(seed)
                 tree = sim.observe()
                 check_tree(tree)
@@ -104,45 +116,50 @@ def prepare(folder):
                 (folder/f"{seed}.png").write_bytes(data)
                 view = dict(tree=tree, instruction=task["text"], rgb=hashlib.sha256(rgb.tobytes()).hexdigest())
                 save(folder/f"{seed}.json", view)
-    print("Prepared", len(SEEDS), "first observations and validated every independent reference")
+    print("Prepared", len(study.seeds), "first observations and validated every independent reference")
 
 
-def validate(item, view):
+def validate(item, view, study=ORIGINAL):
     require(item["model"] == MODEL and item["revision"] == REVISION, "Unexpected checkpoint")
-    require(item["view"] == fingerprint(view) and item["answers"].keys() == set(GUIDES), "Unpaired record")
-    for guide in GUIDES:
+    require(item["view"] == fingerprint(view) and item["answers"].keys() == set(study.guides), "Unpaired record")
+    for guide in study.guides:
         answer = item["answers"][guide]
         require(answer["prompt"] == prompt_id(prompt(view, None, guide)), "Prompt changed")
         require(isinstance(answer["raw"], str) and 0 < answer["output_tokens"] <= BUDGET
                 and answer["input_tokens"] > 0 and answer["seconds"] >= 0, "Invalid generation")
 
 
-def generate(folder, model, resume):
+def generate(folder, model, resume, study=ORIGINAL):
     from PIL import Image
     output = folder/"responses"
     output.mkdir(exist_ok=resume)
     first = 0
-    for i, seed in enumerate(SEEDS):
+    for i, seed in enumerate(study.seeds):
         if (output/f"{seed}.json").exists():
             require(first == i, "Non-contiguous partial run")
-            validate(read_json(output/f"{seed}.json"), read_json(folder/f"{seed}.json"))
+            validate(read_json(output/f"{seed}.json"), read_json(folder/f"{seed}.json"), study)
             first += 1
-    if first == len(SEEDS):
+    if first == len(study.seeds):
         return
     agent = Operator(model)
-    for i, seed in enumerate(SEEDS[first:], first):
+    for i, seed in enumerate(study.seeds[first:], first):
         view = read_json(folder/f"{seed}.json")
         rgb = Image.open(folder/f"{seed}.png").convert("RGB")
         require(hashlib.sha256(rgb.tobytes()).hexdigest() == view["rgb"], "Unexpected camera pixels")
         answers = {}
-        for guide in GUIDES if (i+i//2) % 2 else reversed(GUIDES):
+        if len(study.guides) == 2:
+            order = study.guides if (i+i//2) % 2 else reversed(study.guides)
+        else:
+            n = i % len(study.guides)
+            order = study.guides[n:]+study.guides[:n]
+        for guide in order:
             chat = prompt(view, rgb, guide)
             answers[guide] = dict(prompt=prompt_id(chat), **asdict(agent.generate(chat)))
         item = dict(model=MODEL, revision=REVISION, view=fingerprint(view), answers=answers)
-        validate(item, view)
+        validate(item, view, study)
         save(output/f"{seed}.json", item)
         if (i+1) % 8 == 0:
-            print(i+1, "pairs saved", flush=True)
+            print(i+1, "observations scored by all guides", flush=True)
 
 
 def compare(host, text, ref):
@@ -150,18 +167,19 @@ def compare(host, text, ref):
     return host.compare(snap, text, ref, syntax=COMPACT)
 
 
-def measure(chunk):
+def measure(arg):
+    study, chunk = arg
     from rcl.sim import Humanoid
-    with Humanoid(case(chunk[0]["seed"])["scene"], "h1hand", chunk[0]["seed"], compensate=True) as sim:
+    with Humanoid(study.case(chunk[0]["seed"])["scene"], "h1hand", chunk[0]["seed"], compensate=True) as sim:
         for row in chunk:
             seed, view = row["seed"], row["view"]
             row["runs"] = {}
-            for guide in GUIDES:
+            for guide in study.guides:
                 sim.reset(seed)
                 tree = sim.observe()
                 require(dict(tree, snapshot=view["tree"]["snapshot"]) == view["tree"], "Different initial state")
                 text = row["generation"]["answers"][guide]["raw"]
-                plan = compare(sim, text, case(seed)["reference"])
+                plan = compare(sim, text, study.case(seed)["reference"])
                 result = dict(plan=plan)
                 if plan["status"] == "match":
                     receipt = sim.run(guide, tree["snapshot"], text, syntax=COMPACT)
@@ -172,10 +190,10 @@ def measure(chunk):
     return chunk
 
 
-def simulate(rows, workers):
+def simulate(rows, workers, study=ORIGINAL):
     chunks = [rows[i:i+8] for i in range(0, len(rows), 8)]
     with ProcessPoolExecutor(max_workers=workers) as pool:
-        return [row for batch in pool.map(measure, chunks) for row in batch]
+        return [row for batch in pool.map(measure, [(study, chunk) for chunk in chunks]) for row in batch]
 
 
 def matched(run):
@@ -186,20 +204,20 @@ def completed(run):
     return matched(run) and run["receipt"]["status"] == "succeeded"
 
 
-def audit_row(row):
-    task = case(row["seed"])
+def audit_row(row, study=ORIGINAL):
+    task = study.case(row["seed"])
     view = row["view"]
-    validate(row["generation"], view)
+    validate(row["generation"], view, study)
     tree = view["tree"]
     check_tree(tree)
     require(tree["robot"] == "h1hand-"+task["scene"]+"-v0" and tree["scene"]["tick"] == 0
             and task["text"] == view["instruction"], "Unexpected environment or prompt")
-    require(len(bytes.fromhex(view["rgb"])) == 32 and row["runs"].keys() == set(GUIDES), "Incomplete pair")
+    require(len(bytes.fromhex(view["rgb"])) == 32 and row["runs"].keys() == set(study.guides), "Incomplete pair")
     host = Session()
     host._bind(tree)
     ref = task["reference"]
     require(compare(host, ref, ref)["status"] == "match", "Unusable independent reference")
-    for guide in GUIDES:
+    for guide in study.guides:
         raw = row["generation"]["answers"][guide]["raw"]
         run = row["runs"][guide]
         require(compare(host, raw, ref) == run["plan"], "Different plan check")
@@ -217,17 +235,17 @@ def audit_row(row):
                             for r in receipt["reports"]), "No measured motion success")
 
 
-def summarize(rows):
-    require([r["seed"] for r in rows] == list(SEEDS), "Incomplete test")
+def summarize(rows, study=ORIGINAL):
+    require([r["seed"] for r in rows] == list(study.seeds), "Incomplete test")
     for row in rows:
-        audit_row(row)
+        audit_row(row, study)
     stats = []
     for label in ("all", "zh", "en", "reach_scene", "push_scene", *KINDS):
         def included(row):
-            task = case(row["seed"])
+            task = study.case(row["seed"])
             return label in ("all", task["language"], task["scene"]+"_scene", task["kind"])
         selected = list(filter(included, rows))
-        for guide in GUIDES:
+        for guide in study.guides:
             answers = [r["generation"]["answers"][guide] for r in selected]
             runs = [r["runs"][guide] for r in selected]
             stats.append(dict(group=label, guide=guide, n=len(runs),
@@ -240,7 +258,7 @@ def summarize(rows):
     def changes(metric):
         def hits(g):
             return {r["seed"] for r in rows if metric(r["runs"][g])}
-        a, b = map(hits, GUIDES)
+        a, b = map(hits, study.guides)
         return dict(gained=sorted(b-a), lost=sorted(a-b))
     plans, actions = changes(matched), changes(completed)
     cost_ok = (cand["input_tokens"] <= base["input_tokens"] + 128*len(rows)
@@ -250,10 +268,10 @@ def summarize(rows):
     return table(stats), dict(plans=plans, motions=actions, cost_ok=cost_ok, recommend=bool(recommend))
 
 
-def main():
+def main(study=ORIGINAL, score=summarize):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("mode", choices=("prepare", "generate", "score", "audit", "replay"))
-    p.add_argument("--folder", type=Path, default=Path("runs/targeting"))
+    p.add_argument("--folder", type=Path, default=Path("runs")/study.name)
     p.add_argument("--root", type=Path, default=HERE)
     p.add_argument("--model", type=Path)
     p.add_argument("--resume", action="store_true")
@@ -262,17 +280,17 @@ def main():
     folder = args.folder
     os.environ.setdefault("MUJOCO_GL", "egl")
     if args.mode == "prepare":
-        return prepare(folder)
+        return prepare(folder, study)
     if args.mode == "generate":
-        return generate(folder, args.model, args.resume)
-    archive = args.root/"targeting.jsonl.gz"
-    csv = args.root/"targeting.csv"
-    decision = args.root/"targeting.json"
+        return generate(folder, args.model, args.resume, study)
+    archive = args.root/f"{study.name}.jsonl.gz"
+    csv = args.root/f"{study.name}.csv"
+    decision = args.root/f"{study.name}.json"
     if args.mode == "score":
         rows = [dict(seed=s, view=read_json(folder/f"{s}.json"),
-                     generation=read_json(folder/"responses"/f"{s}.json")) for s in SEEDS]
-        rows = simulate(rows, args.workers)
-        stats, ledger = summarize(rows)
+                     generation=read_json(folder/"responses"/f"{s}.json")) for s in study.seeds]
+        rows = simulate(rows, args.workers, study)
+        stats, ledger = score(rows, study)
         args.root.mkdir(parents=True, exist_ok=True)
         save_rows(archive, rows)
         with csv.open("x", encoding="utf-8") as f:
@@ -280,10 +298,10 @@ def main():
         save(decision, ledger)
     else:
         rows = list(read(archive))
-        stats, ledger = summarize(rows)
+        stats, ledger = score(rows, study)
         require(csv.read_text(encoding="utf-8") == stats and read_json(decision) == ledger, "Summary drift")
         if args.mode == "replay":
-            require(simulate(rows, args.workers) == rows, "Replay diverged")
+            require(simulate(rows, args.workers, study) == rows, "Replay diverged")
     print(stats, ledger)
 
 

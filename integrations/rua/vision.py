@@ -2,6 +2,8 @@
 
 import json
 
+from rcl.usage import examples
+
 from .rsi import BASE, model_messages
 
 REACH = """Operate a simulated humanoid. Return only one compact RCL program. No Markdown.
@@ -31,6 +33,16 @@ Examples use fictional IDs and times. Substitute the requested values, or omit u
 """+"\n".join(examples)
 
 
+def usage(tree):
+    calls = examples(tree)["examples"]
+    return """
+Each line below illustrates ONE call on this device. They are separate examples.
+Replace the example arguments with the requested values. Omit an unspecified time.
+Use reach for a named point, reach_mm for absolute XYZ, offset_mm for a requested offset,
+and move_mm for a direction. A sustained target takes one call with a duration.
+"""+"\n".join(calls.values())
+
+
 def messages(tree, menu, instruction, image, previous=None, guide="plain"):
     """Only pass the public observation. The comparison reference stays outside the model call."""
     if "body.stand" in menu["calls"]:
@@ -46,7 +58,19 @@ def messages(tree, menu, instruction, image, previous=None, guide="plain"):
                 sites_mm=mm(scene["sites"]), objects_mm=mm(scene["objects"]))
     if previous:
         view["previous"] = previous
-    role = REACH+(targeting(menu) if guide == "targeting" else "")
+    if guide not in ("plain", "targeting", "examples"):
+        raise ValueError("Unknown operator guide")
+    role = REACH
+    if guide == "targeting":
+        role += targeting(menu)
+    elif guide == "examples":
+        role += usage(tree)
     return [dict(role="system", content=[dict(type="text", text=role)]),
             dict(role="user", content=[dict(type="image", image=image),
                                        dict(type="text", text=json.dumps(view, ensure_ascii=False))])]
+
+
+def retry_with_examples(check):
+    """One fresh generation may be requested after a malformed or unbound call."""
+    return (check["status"] == "rejected" and check.get("side", "source") == "source" and
+            check["error"]["code"] in ("SYNTAX", "ARITY", "UNIT", "OP", "NO_REFERENCE", "NO_TARGET"))
