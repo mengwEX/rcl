@@ -11,8 +11,9 @@ from pathlib import Path
 from examples.arm import BenchArm
 from rcl import MockRobot
 from rcl.adapter import Adapter
-from rcl.compact import catalog
+from rcl.compact import catalog, expand
 from rcl.conformance import check_catalog, check_schema, check_tree
+from rcl.usage import examples
 
 from .test_contract import ROOT, Draft202012Validator
 from .test_dual import Fixture
@@ -22,6 +23,39 @@ class CatalogTests(unittest.TestCase):
     def setUp(self):
         self.host = Adapter(BenchArm("counts"))
         self.tree, self.menu = self.host.observe(), self.host.catalog()
+
+    def test_snapshot_examples_are_individual_checked_calls(self):
+        for host in (self.host, Adapter(Fixture()), MockRobot()):
+            tree = host.observe()
+            view = examples(tree)
+            self.assertEqual(view["snapshot"], tree["snapshot"])
+            self.assertTrue(view["examples"])
+            for name, source in view["examples"].items():
+                self.assertIn(name, host.catalog()["calls"])
+                self.assertTrue(source.startswith(name+"("))
+                expand(source, tree)
+            self.assertEqual(tree, host.observe())
+        arm = examples(self.tree)["examples"]
+        self.assertEqual(arm["tool.offset_mm"], "tool.offset_mm(goal,5,-20,15,800ms)")
+        self.assertEqual(arm["tool.reach_mm"], "tool.reach_mm(300,0,250,800ms)")
+        self.assertIn("right.tool.pose_mm", examples(Adapter(Fixture()).observe())["examples"])
+
+    def test_examples_respect_missing_points_limits_and_deadline(self):
+        clone = deepcopy(self.tree)
+        clone["scene"]["objects"] = {}
+        motor = next(n for n in clone["nodes"] if n["path"] == "tool")
+        motor["actions"]["move"].update(max_m=0.003, directions=["down"], min_ms=2000)
+        calls = examples(clone)["examples"]
+        self.assertNotIn("tool.reach", calls)
+        self.assertNotIn("tool.offset_mm", calls)
+        self.assertEqual(calls["tool.move_mm"], "tool.move_mm(down,1.5,2000ms)")
+        clone["scene"]["remaining_ms"] = 800
+        self.assertNotIn("tool.move_mm", examples(clone)["examples"])
+        clone["scene"]["remaining_ms"] = 0
+        self.assertEqual(examples(clone)["examples"], {})
+        clone["scene"]["objects"]["invalid.id"] = self.tree["scene"]["objects"]["goal"]
+        with self.assertRaises(ValueError):
+            examples(clone)
 
     def test_cross_fields(self):
         check_catalog(self.tree, self.menu)

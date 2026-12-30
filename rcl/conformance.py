@@ -176,6 +176,7 @@ def main():
     menus = parser.add_mutually_exclusive_group()
     menus.add_argument("--catalog", type=Path, help="Check a catalog response from the same snapshot")
     menus.add_argument("--emit-catalog", type=Path, help="Create a reference compact catalog for the tree")
+    menus.add_argument("--emit-examples", type=Path, help="Create individual tree-checked compact call examples")
     parser.add_argument("--syntax", choices=("rcl", COMPACT), default="rcl")
     args = parser.parse_args()
     try:
@@ -202,6 +203,12 @@ def main():
                 check_schema(menu, "catalog")
             with args.emit_catalog.open("x", encoding="utf-8") as out:
                 json.dump(menu, out, indent=2, ensure_ascii=False, allow_nan=False)
+                out.write("\n")
+        if args.emit_examples:
+            from .usage import examples
+            sample = examples(tree)
+            with args.emit_examples.open("x", encoding="utf-8") as out:
+                json.dump(sample, out, indent=2, ensure_ascii=False, allow_nan=False)
                 out.write("\n")
     except (OSError, ValueError, KeyError, TypeError, OverflowError) as exc:
         error = exc.detail if isinstance(exc, RCLError) else dict(code="INPUT", message=str(exc))
