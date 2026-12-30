@@ -23,6 +23,8 @@ wait_remaining()
 
 在[弹簧把手回放](../../../media/spring-lever.mp4)中，H1Hand 收到相同的中文指令，前 6 秒看到相同的两盏灯。第二组灯在 A 中保持先红后蓝，在 B 中换成先蓝后红。第 6.8 秒，RUA 在 A 写出 `left.hand.press_ms(lever,400,1000)`，在 B 写出 `left.hand.press_ms(lever,1000,400)`。这两次按压的实测激活时间分别为 400、1,020 毫秒和 1,020、400 毫秒。两边都显式执行 `wait_ms(6400)` 收尾。目标是按动把手，全程保持门关闭。视频选自[开发记录](../../../results/rua/contact/panels-development.jsonl.gz)的 `sensed_series` 组，种子 40462，使用了 [RGB 色块读数](../switch/PROTOCOL.md#second-iteration)。[渲染程序](../switch/video.py)先核对模型接收的 480 像素画面，再以 600 像素重放并给观众标注时间。
 
+在[记忆选路回放](../../../media/lamp-memory.mp4)里，只有出发时 `e` 点的颜色不同。灯熄灭后，RUA 依次走到 `e` 和 `a`。第 12 秒，三次运行的当前 RGB 逐字节相同，出口选项也完全相同。客户端把早先的读数放进提示。RUA 分别写出 `body.visit(@blue)`、`body.visit(@red)` 和 `body.visit(@green)`，到达三个不同出口，均未碰墙。数据取自[开发样本 35400](../../../results/rua/contact/delayed-development.jsonl.gz) 的 `tagged` 组。[渲染程序](../navigation/cue_video.py)逐次重放并核对决策时的画面。视频在出发、选路和结束时暂停。
+
 ## 哪些改动有效
 
 [实验方案](PROTOCOL.md)分别记录机械标定、开发探索、新场景对照和不计分的 MCP 验证。每次对照先冻结方案，再用新种子测评。保留模型原始回复、失败以及未达到采用门槛的改动。
