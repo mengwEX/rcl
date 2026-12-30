@@ -1,0 +1,58 @@
+# RUA 接触操作与导航实验
+
+[English](README.md) · **简体中文** · [语言与设备约定](../../../docs/CONTACT.zh-CN.md) · [人形和 Fetch 实验方案](PROTOCOL.md) · [双物体实验方案](../tabletop/PROTOCOL.md)
+
+操作者读取相机画面和观测树，编写 RCL，查看实测反馈，再决定下一步。实验用 [Qwen3-VL-4B-Instruct](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct/tree/ebb281ec70b05090aa6165b016eac8ec08e71b17)，固定权重，贪心解码，每轮最多输出 144 个 token。这里测量的是仿真中的 Agent 接口能力，全部成绩独立于 RoboDojo。
+
+## 一段 RUA 实际写出的程序
+
+[交换方块](../../../media/cube-swap.mp4) · [叠放方块](../../../media/cube-stack.mp4) · [同色归位](../../../media/cube-match.mp4) · [推箱](../../../media/push-contact.mp4) · [走迷宫](../../../media/maze.mp4)
+
+一条中文指令要求交换方块，先搬红色，须在临时垫上松开第一个方块，结束时夹爪张开并退离 400 毫秒。RUA 在[开发样本 12870](../../../results/rua/tabletop/script-development.jsonl.gz) 中一轮写出了完整程序。
+
+```rclc
+tool.transfer(a,spare)
+tool.transfer(b,home_a)
+tool.transfer(a,home_b)
+wait_remaining()
+```
+
+前三行分别指定负载和目的地。[脚本客户端](../../../rcl/script.py)先检查总时长，再派发三次抓起，每次 1,240 毫秒，以及三次放下并退离，每次 1,040 毫秒。每一步都要检查新观测。最后一行显式等待剩下的 1,560 毫秒。这套指引在 32 个换位开发场景中严格成功 **2 次**，这是其中一次。视频展示选出的案例，也保留出错过程。画面时间按仿真时钟计算，不包含模型推理延迟。
+
+[同一起点的三条路线](../../../media/junction.mp4)中，RUA 都写下了 `body.visit(@pink,@yellow,@blue)`。前 12 秒的运动完全相同。在岔路口，蓝灯可能留在原地，也可能移到另外两个出口之一。客户端根据新观测解析最后一个参数。三次都到达正确出口，其中一次因为碰墙持续了 27 个仿真步，严格判定失败。三次回复和回执见[开发日志](../../../results/rua/contact/selectors-development.jsonl.gz)中的 `tokens` 组，种子 30240。
+
+## 哪些改动有效
+
+[实验方案](PROTOCOL.md)分别记录机械标定、开发探索、新场景对照和不计分的 MCP 验证。每次对照先冻结方案，再用新种子测评。保留模型原始回复、失败以及未达到采用门槛的改动。
+
+| 配对实验 | 对照 | 候选 | 如何解读 |
+| --- | ---: | ---: | --- |
+| [H1Hand 推箱](../../../results/rua/contact/push.csv) | 4/64 | 23/64 | 从参数示例到提供 `sweep`，掉落从 53 次降到 3 次。 |
+| [H1 推箱](../../../results/rua/contact/push.csv) | 8/64 | 19/64 | 同一改动，掉落从 39 次降到 4 次。 |
+| [H1Hand 迷宫](../../../results/rua/contact/finish.csv) | 0/72 | 56/72 | 当时间只够保持时更新可用动作。仍有 15 局碰墙。 |
+| [H1 迷宫](../../../results/rua/contact/finish.csv) | 0/72 | 52/72 | 同一改动，仍有 19 局碰墙。 |
+| [Fetch 英文指令](../../../results/rua/contact/refined.csv) | 32/72 | 56/72 | 比较原菜单和开发期按任务选出的接口。 |
+| [Fetch 中文指令](../../../results/rua/contact/refined.csv) | 23/72 | 56/72 | 同一批 72 个物理场景，换成中文指令。 |
+
+[分机型推扫](../../../results/rua/contact/push.json)在 H1Hand 上达到 36/64，H1 为 20/64，包含控制器标定和指引改动。迷宫地图固定，新旧指引下两台机器人都各有 69/72 局经过全部指定路标。更新指引后能可靠地走满时钟，碰墙次数仍超过门槛。Fetch 每项用 24 个新场景，抓取、推送和滑动分别通过 24、21、11 局。除了环境的成功标志，[评分代码](fetch_trials.py)还检查接触、移动、掉落及最终夹持或释放状态。
+
+## 怎样从失败中改进接口
+
+1. 复现原观测，记录完整回答、第一条被拒绝的动作、实测数据及最终结果。[复盘程序](refine.py)把开发集的失败统计交给同一模型，让它提出接口修改。复盘阶段不执行动作。
+2. 每项提议重跑全部开发样本，逐场景比较，记录丢失的成功案例、掉落和开销。即使没有增加成功数，成本降低也可以单独达标。[桌面复盘](../../../results/rua/tabletop/workbench-policy.json)把 96 局的总输出从 8,183 个 token 降到 6,266 个，完整成功仍为零。
+3. 剩余错误暴露出能力缺口时，再调整语法或经过标定的元动作。开发样本 12858 先把 b 放到 a 上，再试图从下面夹起 a。可选的[抓取空间检查](../../../rcl/handling.py)根据实测判断是否有阻挡。[位置预演](../../../rcl/projection.py)还能在运动前指出第二次搬运的冲突。这些检查不会替操作者决定该把物体放到哪里。
+4. 冻结策略、预算、对照条件和新种子，检查配对场景的初始观测一致。把原始程序重新送入仿真，核对画面摘要、状态报告和评分记录。重放不调用模型，也不增加尝试次数。
+
+## 运行一个开发样本
+
+在 Linux 或 WSL 上按[接入说明](../../../docs/CONTACT.zh-CN.md)准备依赖，从仓库根目录运行。前三条命令安装物理仿真环境并下载固定版本的模型。最后两条命令执行本地仿真。去掉 `--execute` 可以只查看第一次回复。
+
+```bash
+bash scripts/setup-sim.sh
+bash scripts/setup-contact.sh
+bash scripts/setup-rua.sh --model
+.venv/bin/python -m examples.contact --task table-swap --seed 12870 --transfer moves --execute "交换两个方块的位置。home_a 和 home_b 是 a 和 b 的初始位置。第一个方块要先放在 spare 上并松开。先搬红色方块。每次都要用夹爪夹起搬运，最后完全张开夹爪，退至离两块中心都超过 65 毫米并保持 400 毫秒。"
+.venv/bin/python -m examples.contact --task cue --seed 35400 --memory journal --execute "Remember the initial lamp color at e. First walk to e, then to a, 6 s per leg. The first lamp goes out after departure. At the junction, go to the exit matching the initial color. Avoid walls and stay at the exit until time expires."
+```
+
+模型文件、显卡、渲染器和算子实现都可能影响新生成的文本或像素。重复验证时请使用存档回复。[推理进程](inference.py)会校验权重和分词器文件。实验不更新模型权重，操作者也不能通过协议读取评分。

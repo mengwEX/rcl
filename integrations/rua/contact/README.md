@@ -1,0 +1,58 @@
+# RUA in contact and navigation tasks
+
+**English** · [简体中文](README.zh-CN.md) · [Language and device contract](../../../docs/CONTACT.md) · [Humanoid and Fetch protocol](PROTOCOL.md) · [Two-cube protocol](../tabletop/PROTOCOL.md)
+
+The operator reads a camera frame and an observation tree, writes RCL, receives measured results and decides again. We use [Qwen3-VL-4B-Instruct](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct/tree/ebb281ec70b05090aa6165b016eac8ec08e71b17) with fixed weights, greedy decoding and up to 144 output tokens per turn. These experiments test an agent interface in simulation. All scoring here is independent of RoboDojo.
+
+## A program RUA actually wrote
+
+[Exchange two cubes](../../../media/cube-swap.mp4) · [Stack them](../../../media/cube-stack.mp4) · [Match colors](../../../media/cube-match.mp4) · [Push a box](../../../media/push-contact.mp4) · [Walk a maze](../../../media/maze.mp4)
+
+A Chinese instruction asked RUA to exchange the cubes, start with red, release the first on the spare pad, and finish with both jaws open and clear for 400 ms. RUA wrote this complete program on the first turn in [development case 12870](../../../results/rua/tabletop/script-development.jsonl.gz).
+
+```rclc
+tool.transfer(a,spare)
+tool.transfer(b,home_a)
+tool.transfer(a,home_b)
+wait_remaining()
+```
+
+The first three lines name the loads and destinations. The [script client](../../../rcl/script.py) checked the clock and dispatched three measured picks of 1,240 ms and three releases with retreat of 1,040 ms each. It checked a fresh observation after every stage. The explicit wait consumed the remaining 1,560 ms. This was one of **two** strict successes in 32 development swaps with this guide. The videos show selected cases, including errors. Their clocks measure simulated time and omit model latency.
+
+In [three runs from one start](../../../media/junction.mp4), RUA wrote `body.visit(@pink,@yellow,@blue)`. The first 12 seconds are identical. At the junction the blue lamp can stay put or move to either of two other exits. The client resolves the last argument from a new observation. All three runs reached the right exit. One failed the strict test because the body touched a wall for 27 simulation steps. The [development log](../../../results/rua/contact/selectors-development.jsonl.gz) has the three replies and receipts under `tokens`, seed 30240.
+
+## What counted as an improvement?
+
+The [protocol](PROTOCOL.md) keeps mechanical calibration, interface discovery, fresh comparisons and unscored MCP checks separate. Each experiment freezes its own comparison before testing on new seeds. We keep raw model replies and failures, including useful changes that missed an adoption threshold.
+
+| Paired test | Reference | Candidate | Reading the result |
+| --- | ---: | ---: | --- |
+| [H1Hand Push](../../../results/rua/contact/push.csv) | 4/64 | 23/64 | Typed examples compared with the `sweep` operation. Drops fell from 53 to 3. |
+| [H1 Push](../../../results/rua/contact/push.csv) | 8/64 | 19/64 | Same comparison. Drops fell from 39 to 4. |
+| [H1Hand Maze](../../../results/rua/contact/finish.csv) | 0/72 | 56/72 | Refresh the available actions when only a hold fits the clock. 15 trials touched a wall. |
+| [H1 Maze](../../../results/rua/contact/finish.csv) | 0/72 | 52/72 | The same revision left 19 trials with wall contact. |
+| [Fetch, English](../../../results/rua/contact/refined.csv) | 32/72 | 56/72 | Evaluate the original menu against the interface selected per task in development. |
+| [Fetch, Chinese](../../../results/rua/contact/refined.csv) | 23/72 | 56/72 | The same 72 physical resets with translated instructions. |
+
+The [device-specific sweep trials](../../../results/rua/contact/push.json) reached 36/64 on H1Hand and 20/64 on H1. They include controller calibration and guide changes. On the fixed Maze map both robots crossed every requested marker in 69/72 trials in both the reference and refreshed guides. Only the latter reliably finished the clock. The wall-contact limit still failed. The Fetch score combines 24 pick, 21 push and 11 slide passes from 24 fresh resets per task. A successful environment flag alone is insufficient. The [scoring code](fetch_trials.py) checks contact, movement, drops and the final grasp or release.
+
+## How the interface learns from failures
+
+1. Reproduce the observation and record the exact response, first rejected operation, measurements and final outcome. [Review code](refine.py) sends counts of development failures to the same model. It can propose an interface edit without issuing actions.
+2. Rerun the proposed edit on all development cases and compare the same resets. Preserve lost successes, drops and cost. A cheaper prompt can qualify even if no new task succeeds. The [workbench review](../../../results/rua/tabletop/workbench-policy.json) reduced output from 8,183 to 6,266 tokens across 96 episodes and still solved zero.
+3. Revise syntax or a calibrated action when the remaining errors point to a missing capability. In case 12858 one program put b on a and tried to pick a from underneath. An optional [pickup column](../../../rcl/handling.py) checks the measured obstruction. [Projection](../../../rcl/projection.py) can flag the second transfer before moving. These checks do not select the desired placement.
+4. Freeze the policy, budgets, arms and fresh seeds. Require the same measured start in each comparison. Replay generated programs against the simulation, matching observation hashes, status reports and task evidence. A replay does not call the model or count as another attempt.
+
+## Run a development case
+
+Run from the repository root on Linux or WSL with the dependencies described in the [setup guide](../../../docs/CONTACT.md). The setup commands install the physics environments and download the pinned model. The last two commands execute a local simulation. Omit `--execute` to inspect the first reply only.
+
+```bash
+bash scripts/setup-sim.sh
+bash scripts/setup-contact.sh
+bash scripts/setup-rua.sh --model
+.venv/bin/python -m examples.contact --task table-swap --seed 12870 --transfer moves --execute "交换两个方块的位置。home_a 和 home_b 是 a 和 b 的初始位置。第一个方块要先放在 spare 上并松开。先搬红色方块。每次都要用夹爪夹起搬运，最后完全张开夹爪，退至离两块中心都超过 65 毫米并保持 400 毫秒。"
+.venv/bin/python -m examples.contact --task cue --seed 35400 --memory journal --execute "Remember the initial lamp color at e. First walk to e, then to a, 6 s per leg. The first lamp goes out after departure. At the junction, go to the exit matching the initial color. Avoid walls and stay at the exit until time expires."
+```
+
+The installed model, GPU, renderer and kernels can change new generations or rendered pixels. Use the archived replies for repeatable checks. The [pinned worker](inference.py) verifies weight and tokenizer files. There is no training step and no access to task scoring through the operator protocol.

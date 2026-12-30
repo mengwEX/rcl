@@ -22,6 +22,8 @@ Send [these three lines](examples/sim/gesture.rclc) as one batch with `syntax="c
 
 ## What happens when a model writes RCL?
 
+**[Follow RUA through a physical task](integrations/rua/contact/README.md).** Watch the operator [push a box](media/push-contact.mp4), [walk a maze](media/maze.mp4), [stack two cubes](media/cube-stack.mp4) or [exchange them](media/cube-swap.mp4) in simulation. The report separates model decisions, measured motion and task success. It includes the failures that motivated new actions and observation checks.
+
 [![RUA directing two X5 arms to track the blue inspection point after it moves](media/rua.gif)](media/rua.mp4)
 
 The [30-second replay](media/rua.mp4) shows the model's source, simulated motion and measured errors, including a failure. A frozen Qwen3-VL-4B-Instruct tried three interfaces on the same 80 independent MuJoCo scenes, initial images and instructions. Each episode allowed up to three generations.

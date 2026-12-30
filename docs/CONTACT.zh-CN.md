@@ -13,6 +13,8 @@
 
 ## 发现和预检
 
+这些可选接口的完整用例见 [RUA 的实验结果和回放](../integrations/rua/contact/README.zh-CN.md)。
+
 读取同一快照的 `observe` 和 `catalog`。设备应省略不支持的能力。调用方要区分 `UNSUPPORTED`、`DISABLED` 和 `NO_TARGET`。将模型原始简写交给 `check`，打开 `preview=true`，核对坐标、时长、资源锁和剩余预算。快照过期后，依赖它的几何计算也失效。在两次观测上运行同一句程序，可能得到两条不同的轨迹。
 
 ```rclc

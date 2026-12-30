@@ -22,6 +22,8 @@ left.hand.index.curl_pct(70)
 
 ## 让模型实际写 RCL
 
+**[看 RUA 怎样完成物理任务](integrations/rua/contact/README.zh-CN.md)。** 仿真回放包括[推箱](media/push-contact.mp4)、[走迷宫](media/maze.mp4)、[叠放方块](media/cube-stack.mp4)和[交换位置](media/cube-swap.mp4)。报告分别列出模型决策、实测运动和任务结果，以及哪些失败促使我们新增动作和观测检查。
+
 [![模型通过 RCL 操控两台 X5 追踪移动后的蓝色检测点](media/rua.gif)](media/rua.mp4)
 
 [30 秒回放](media/rua.mp4)同时显示原始程序、仿真画面和实测误差，包含失败案例。在独立的 MuJoCo 工作台中，固定 Qwen3-VL-4B-Instruct，给三种接口相同的 80 个场景、初始图像和指令。每个场景最多生成三次。

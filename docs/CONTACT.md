@@ -13,6 +13,8 @@ These are opt-in experiments on the development branch. Choose a short action th
 
 ## Discover and inspect
 
+See the [operator results and replays](../integrations/rua/contact/README.md) for complete examples of these optional interfaces in use.
+
 Read `observe` and `catalog` for the same snapshot. Omit unsupported capabilities. A caller must handle `UNSUPPORTED`, `DISABLED` and `NO_TARGET` independently. Supply the original compact source to `check` with `preview=true`. Confirm the expanded coordinates, times, locks and deadline. A stale observation invalidates all its geometry. Two identical source strings on new observations may request different points.
 
 ```rclc

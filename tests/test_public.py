@@ -36,7 +36,9 @@ class PublicTests(unittest.TestCase):
                          [(ROOT/name).read_text().strip() for name in ("examples/sim/gesture.rclc", "examples/arm.rclc")])
         self.assertEqual(blocks("README.md", "rclc"), blocks("README.zh-CN.md", "rclc"))
         self.assertEqual(blocks("README.md", "rclc"), [(ROOT/"examples/sim/gesture.rclc").read_text().strip()])
-        for site in ("rua", "robodojo"):
+        for kind in ("rcl", "rclc", "bash", "json", "python"):
+            self.assertEqual(blocks("docs/CONTACT.md", kind), blocks("docs/CONTACT.zh-CN.md", kind))
+        for site in ("rua", "rua/contact", "robodojo"):
             prefix = f"integrations/{site}/README"
             for kind in ("rcl", "rclc", "bash", "python"):
                 with self.subTest(guide=site, kind=kind):

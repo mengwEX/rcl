@@ -10,6 +10,8 @@ The [30-second replay](../../media/rua.mp4) uses measured joints, the original c
 
 ## What improved
 
+[Contact and navigation](contact/README.md) extends the pointing experiments to loaded motion, support, release, travel and memory. Compare real operator programs on matched simulator resets and inspect the device checks behind each step.
+
 **80 paired scenes, 240 complete episodes.** We froze the three interfaces [before testing](https://github.com/mengwEX/rcl/commit/555376a). Every group received identical initial pixels, measurements and instructions. Each episode allowed three generations of at most 144 output tokens including EOS. The operator saw earlier raw programs and motion receipts from that episode. It received no benchmark score or hidden goal. Greedy BF16 generation used an RTX 5070. [Per-turn evidence](../../results/rua/holdout.jsonl.gz) · [Tables](../../results/rua/summary.csv) · [Pairing](../../results/rua/paired.json)
 
 | Interface shown to the operator | First preflight accepted | First task pass | Final task pass | Generations | Output tokens per episode | Generation seconds per episode |
