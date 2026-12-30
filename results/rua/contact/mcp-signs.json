@@ -1,0 +1,80 @@
+[
+  {
+    "case": "lights-30240-0",
+    "turns": 2,
+    "checks": 0,
+    "executed": 0,
+    "ticks": 0,
+    "programs": [
+      "body.visit(@b,@c,@a)",
+      "body.visit(@b,@c,@a)"
+    ],
+    "actions": [],
+    "digest": "e71b13c12be10f856ad7d7a0b40b81747300db8ef639bd3ed0ccce7f87d68cdc"
+  },
+  {
+    "case": "lights-30240-1",
+    "turns": 2,
+    "checks": 0,
+    "executed": 0,
+    "ticks": 0,
+    "programs": [
+      "body.visit(@b,@c,@a)",
+      "body.visit(@b,@c,@a)"
+    ],
+    "actions": [],
+    "digest": "5324ad6f8fe1b39476ce99dee53218aa5b0a135033ea6a6e376cc71dc79edfeb"
+  },
+  {
+    "case": "lights-30240-2",
+    "turns": 2,
+    "checks": 0,
+    "executed": 0,
+    "ticks": 0,
+    "programs": [
+      "body.visit(@b,@c,@a)",
+      "body.visit(@b,@c,@a)"
+    ],
+    "actions": [],
+    "digest": "e13b9f9376ef87a0d827730e506174df24ff4f591c16f862ceddfc9793969fe2"
+  },
+  {
+    "case": "lights-30241-0",
+    "turns": 2,
+    "checks": 0,
+    "executed": 0,
+    "ticks": 0,
+    "programs": [
+      "body.visit(@c,@d,@e)",
+      "body.visit(@c,@d,@e)"
+    ],
+    "actions": [],
+    "digest": "a6fb6386b5e688b6aeb02df0538baf7272a9bec52c1754c59416dd5c6ce808dd"
+  },
+  {
+    "case": "lights-30241-1",
+    "turns": 2,
+    "checks": 0,
+    "executed": 0,
+    "ticks": 0,
+    "programs": [
+      "body.visit(@c,@d,@e)",
+      "body.visit(@c,@d,@e)"
+    ],
+    "actions": [],
+    "digest": "fa17f523de5fa6b741f34b9d705020902799fe2bcd3e50e6082cd5a15221d3ab"
+  },
+  {
+    "case": "lights-30241-2",
+    "turns": 2,
+    "checks": 0,
+    "executed": 0,
+    "ticks": 0,
+    "programs": [
+      "body.visit(@c,@d,@e)",
+      "body.visit(@c,@d,@e)"
+    ],
+    "actions": [],
+    "digest": "7da81a03391e5c6e7e929d13ba8d1e7ca4d38ab986fa5feefa851c035cbb15e5"
+  }
+]
