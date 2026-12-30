@@ -1,0 +1,7 @@
+robot,timing,trials,passed,english,chinese,motion_ok,zero_motion,mean_ms
+h1hand,compact,32,30,14,16,32,0,3600
+g1,compact,32,30,14,16,31,0,4800
+g1,copy_h1hand,32,0,0,0,0,32,
+h1hand,common,32,30,14,16,32,0,4800
+g1,common,32,30,14,16,31,0,4800
+h1,compact,32,0,0,0,0,32,

@@ -32,7 +32,7 @@ def serve(robot, src, dst):
                     raise ValueError("Expected strings for snapshot and source")
                 syntax = request.get("syntax", "rcl")
                 if method == "check":
-                    reply = robot.check(snap, code, syntax=syntax)
+                    reply = robot.check(snap, code, syntax=syntax, preview=request.get("preview", False))
                 else:
                     reply = robot.run(request["request_id"], snap, code, syntax=syntax)
             else:
@@ -46,6 +46,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["tree", "catalog", "check", "run", "serve"])
     parser.add_argument("source", nargs="?", help="UTF-8 RCL file or - for stdin")
+    parser.add_argument("--preview", action="store_true", help="Include effect schedule with check")
     parser.add_argument("--syntax", choices=("rcl", COMPACT), default="rcl")
     parser.add_argument("--robot", choices=ROBOTS, default="h1hand")
     parser.add_argument("--task", choices=TASKS, default="reach")
@@ -76,7 +77,7 @@ def main():
         else:
             source = sys.stdin.read() if args.source == "-" else Path(args.source).read_text("utf-8")
             if args.command == "check":
-                result = robot.check(tree["snapshot"], source, syntax=args.syntax)
+                result = robot.check(tree["snapshot"], source, syntax=args.syntax, preview=args.preview)
             else:
                 result = robot.run("cli", tree["snapshot"], source, syntax=args.syntax)
         print(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False))

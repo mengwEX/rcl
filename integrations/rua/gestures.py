@@ -106,7 +106,7 @@ def matches(task, reports):
     stand, move, curl = [r["action"] for r in reports]
     hand = task["side"]+".hand"
     return ([r["step"] for r in reports] == [0, 1, 2] and stand["op"] == "stand" and stand["ms"] == 2000
-            and move["op"] == "move" and move["target"] == hand and move["direction"] == "up"
+            and move["op"] == "move" and move["target"] == hand and move["direction"] == task.get("direction", "up")
             and math.isclose(move["distance_m"]*1000, task["mm"], abs_tol=1e-7)
             and curl["op"] == "curl" and curl["target"] == hand+"."+task["finger"]
             and math.isclose(curl["fraction"]*100, task["percent"], abs_tol=1e-7))

@@ -1,0 +1,49 @@
+"""Expand a validated program into a reviewable schedule of requested effects."""
+
+import math
+
+from .language import DIRECTIONS
+
+
+def _mm(point):
+    return [round(v*1000, 6) for v in point]
+
+
+def _effect(action):
+    op = action["op"]
+    out = dict(part=action["target"], action=op, ms=action["ms"])
+    if "frame" in action:
+        out["frame"] = action["frame"]
+    if op in ("move", "step"):
+        vector = [v*action["distance_m"] for v in DIRECTIONS[action["direction"]]]
+        out.update(direction=action["direction"], delta_mm=_mm(vector))
+    elif op == "curl":
+        out["closed_pct"] = round(100*action["fraction"], 6)
+    elif op == "rotate":
+        out.update(axis=action["axis"], degrees=round(math.degrees(action["angle_rad"]), 6))
+    elif op in ("reach", "pose"):
+        if "ref" in action:
+            out["at_group_start"] = action["ref"]
+        else:
+            out["xyz_mm"] = _mm(action["position_m"])
+        if op == "pose":
+            out["xyzw"] = list(action["orientation_xyzw"])
+        else:
+            out["mode"] = action["mode"]
+    elif op == "path":
+        out["path"] = [dict(xyz_mm=_mm(point["position_m"]), ms=point["ms"]) for point in action["points"]]
+    return out
+
+
+def schedule(program):
+    """Show goals only. Timing is nominal. No dispatch or model of achievable motion."""
+    out, clock = [], 0
+    for step in program["steps"]:
+        if "wait_ms" in step:
+            actions = [dict(action="wait", ms=step["wait_ms"])]
+        else:
+            actions = [_effect(a) for a in step["do"]]
+        duration = max(a["ms"] for a in actions)
+        out.append(dict(start_ms=clock, duration_ms=duration, actions=actions))
+        clock += duration
+    return out

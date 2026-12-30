@@ -7,6 +7,7 @@ from uuid import uuid4
 from .checker import check_group, validate
 from .compact import COMPACT, catalog, expand
 from .language import RCLError, compile_rcl
+from .preview import schedule
 
 
 class Session:
@@ -42,12 +43,16 @@ class Session:
         self._preflight(program, ms)
         return program, ms, source
 
-    def check(self, snapshot, source, *, syntax="rcl"):
+    def check(self, snapshot, source, *, syntax="rcl", preview=False):
         try:
-            _, ms, expanded = self._prepare(snapshot, source, syntax)
+            if type(preview) is not bool:
+                raise RCLError("INPUT", "preview must be a boolean")
+            program, ms, expanded = self._prepare(snapshot, source, syntax)
             reply = dict(status="valid", planned_ms=ms)
             if syntax == COMPACT:
                 reply["canonical"] = expanded
+            if preview:
+                reply["preview"] = schedule(program)
             return reply
         except RCLError as exc:
             return dict(status="rejected", error=exc.detail)

@@ -49,6 +49,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("tree", "catalog", "compile", "check", "run"))
     parser.add_argument("file", nargs="?", help="UTF-8 RCL source or - for stdin")
+    parser.add_argument("--preview", action="store_true", help="Include effect schedule with check")
     parser.add_argument("--syntax", choices=("rcl", COMPACT), default="rcl")
     parser.add_argument("--model", choices=MODELS, default="dex")
     parser.add_argument("--support", choices=SUPPORTS, default="both")
@@ -79,7 +80,7 @@ def main():
             if args.command == "compile":
                 result = compile_rcl(expand(source, tree) if args.syntax == COMPACT else source)
             elif args.command == "check":
-                result = robot.check(tree["snapshot"], source, syntax=args.syntax)
+                result = robot.check(tree["snapshot"], source, syntax=args.syntax, preview=args.preview)
             else:
                 result = robot.run("cli", tree["snapshot"], source, syntax=args.syntax)
     except RCLError as exc:

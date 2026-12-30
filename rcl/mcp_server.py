@@ -23,10 +23,10 @@ def server_for(robot, *, name="RCL", instructions=None):
             return robot.catalog()
 
     @server.tool()
-    def rcl_check(snapshot: str, source: str, syntax: str = "rcl") -> dict[str, Any]:
-        """Preflight rcl or compact/0.4. A compact check also returns canonical source."""
+    def rcl_check(snapshot: str, source: str, syntax: str = "rcl", preview: bool = False) -> dict[str, Any]:
+        """Check rcl or compact/0.4. Set preview=true to review parts, units, effects and timing."""
         with lock:
-            return robot.check(snapshot, source, syntax=syntax)
+            return robot.check(snapshot, source, syntax=syntax, preview=preview)
 
     @server.tool()
     def rcl_run(request_id: str, snapshot: str, source: str, syntax: str = "rcl") -> dict[str, Any]:

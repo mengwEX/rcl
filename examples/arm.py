@@ -108,6 +108,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("tree", "catalog", "check", "run", "mcp"))
     parser.add_argument("source", type=Path, nargs="?")
+    parser.add_argument("--preview", action="store_true", help="Include effect schedule with check")
     parser.add_argument("--syntax", choices=("rcl", COMPACT), default="rcl")
     parser.add_argument("--model", choices=NATIVE, default="mm")
     args = parser.parse_args()
@@ -126,7 +127,7 @@ def main():
     if args.source:
         source = args.source.read_text(encoding="utf-8")
         snapshot = result["snapshot"]
-        result = (host.check(snapshot, source, syntax=args.syntax) if args.command == "check"
+        result = (host.check(snapshot, source, syntax=args.syntax, preview=args.preview) if args.command == "check"
                   else host.run("example", snapshot, source, syntax=args.syntax))
     print(json.dumps(result, indent=2, allow_nan=False))
     return {"rejected": 2, "failed": 3}.get(result.get("status"), 0)
