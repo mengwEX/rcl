@@ -7,12 +7,13 @@ from rcl.compact import catalog
 from rcl.profiles import CONTACT_PROFILE
 
 from ..contact.evidence import audit_turns, usage
+from ..contact.fetch_evidence import check_profile
 from ..contact.fetch_limits import preflight
 from ..contact.fetch_trials import feedback
 from ..contact.push import repeated
 from ..report import require
 from .tasks import CUBES, HORIZON, TICK, instruction, layout, score, targets
-from .trials import LIMIT, message, role
+from .trials import LIMIT, message, profile, role
 
 
 def check_trace(row, spec):
@@ -62,11 +63,13 @@ def audit(row, task, seed, edits, color, *, world=None, render=None, frames=None
     require((row["task"], row["seed"], row["instruction"], row["edits"], row["color"]) ==
             (task, seed, text, list(edits), color), "Wrong trial")
     check_trace(row, spec)
+    for tree in [t["tree"] for t in row["turns"]]+[row["end"]]:
+        check_profile(tree, profile(edits), robot="tabletop")
     host, photo = None, None
     if world is not None:
-        from .world import PROFILE, Driver, Recorder
+        from .world import Driver, Recorder
         record = Recorder(world, task, seed, frames=frames)
-        driver = Driver(record.start, record.step, **PROFILE)
+        driver = Driver(record.start, record.step, **profile(edits))
         host = Adapter(driver)
         if render is not None:
             def photo():

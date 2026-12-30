@@ -60,11 +60,13 @@ def check_trace(r):
     require(fetch_trials.outcome(r["task"], trace) == r["outcome"], "Fetch result mismatch")
 
 
-def check_profile(tree, profile):
-    require(tree["robot"] == "fetch" and tree["profile"] ==
+def check_profile(tree, profile, *, robot="fetch"):
+    require(tree["robot"] == robot and tree["profile"] ==
             (CONTACT_PROFILE if profile.get("clamp") else ARM_PROFILE), "Wrong Fetch profile")
     nodes = {n["path"]: n for n in tree["nodes"]}
-    expected = {"body", "tool"} | ({"tool.gripper"} if profile["gripper"] else set())
+    require(tree.get("quoted_names") == profile.get("quoted_names") and
+            nodes["tool"].get("handling") == profile.get("handling"), "Changed compact capabilities")
+    expected = {"body", "tool"} | ({"tool.gripper"} if profile.get("gripper", True) else set())
     require(set(nodes) == expected, "Wrong nodes")
     path = nodes["tool"]["actions"].get("path", {})
     for key in ("approach", "sweep"):
@@ -76,10 +78,12 @@ def check_profile(tree, profile):
             require(cap.get("default_ms") == profile.get("defaults", {}).get(op), "Changed default")
 
 
-def audit_row(r, task, guide, fit, edits=(), env=None, pixels=False, frames=None):
+def audit_row(r, task, guide, fit, edits=(), env=None, pixels=False, frames=None, language=None):
     from .fetch_improve import settings
     profile = settings(task, guide, fit, edits) or dict(gripper=task == "pick")
-    text = fetch_trials.request(task, r["seed"], r["trace"]["start"], r["trace"]["goal"])
+    require(r.get("language") == language, "Unexpected instruction language")
+    variant = r["seed"] if language is None else ("en", "zh").index(language)
+    text = fetch_trials.request(task, variant, r["trace"]["start"], r["trace"]["goal"])
     require((task, guide, text) == (r["task"], r["guide"], r["instruction"]), "Wrong task or instruction")
     check_trace(r)
     for tree in [turn["tree"] for turn in r["turns"]]+[r["end"]]:

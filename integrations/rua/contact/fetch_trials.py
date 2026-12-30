@@ -14,7 +14,7 @@ from rcl.conformance import check_catalog, check_tree
 from ..operator import mm, receipt
 from ..report import require
 from ..rsi import fingerprint, read_json, save
-from . import cards
+from . import cards, choices
 from .inference import Inference, checkpoint, rgb_digest
 from .push import repeated
 
@@ -84,12 +84,16 @@ def outcome(task, log, horizon=50):
 
 
 def role(guide, edits=()):
+    if guide == "menu":
+        return choices.system(edits)
     return SETUP if guide == "plain" else cards.system(edits)
 
 
 def message(guide, tree, menu, text, history, edits=()):
     if guide == "plain":
         return view(tree, menu, text, history)
+    if guide == "menu":
+        return choices.view(tree, menu, text, history, LIMIT, edits)
     return cards.view(tree, menu, text, history, LIMIT, edits)
 
 
@@ -97,7 +101,7 @@ def feedback(raw, value):
     return dict(program=raw, **receipt(value))
 
 
-def episode(env, agent, seed, task, guide, images=None, *, profile=None, edits=(), frames=None):
+def episode(env, agent, seed, task, guide, images=None, *, profile=None, edits=(), frames=None, language=None):
     from .fetch import Driver, Recorder, image
     record = Recorder(env, seed, frames)
     driver = Driver(record.start, record.step, **(profile or dict(gripper=task == "pick")))
@@ -105,7 +109,8 @@ def episode(env, agent, seed, task, guide, images=None, *, profile=None, edits=(
     sim = Adapter(driver)
     tree = sim.observe()
     points = tree["scene"]["objects"]
-    text = request(task, seed, points["block"]["position_m"], points["goal"]["position_m"])
+    variant = seed if language is None else ("en", "zh").index(language)
+    text = request(task, variant, points["block"]["position_m"], points["goal"]["position_m"])
     history, turns = [], []
     for i in range(LIMIT):
         tree = sim.observe()
@@ -131,8 +136,11 @@ def episode(env, agent, seed, task, guide, images=None, *, profile=None, edits=(
         turns.append(item)
     end = sim.observe()
     trace = record.finish(driver)
-    return dict(seed=seed, task=task, guide=guide, instruction=text, system=fingerprint(system),
-                operator=checkpoint(), turns=turns, end=end, trace=trace, outcome=outcome(task, trace))
+    row = dict(seed=seed, task=task, guide=guide, instruction=text, system=fingerprint(system),
+               operator=checkpoint(), turns=turns, end=end, trace=trace, outcome=outcome(task, trace))
+    if language is not None:
+        row["language"] = language
+    return row
 
 
 def run(args):

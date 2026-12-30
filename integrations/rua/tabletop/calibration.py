@@ -53,6 +53,33 @@ def compute(workers):
         return list(pool.map(evaluate, grid(), chunksize=4))
 
 
+def sequence(reference):
+    """Re-run exactly the mechanical program via the optional paired shorthands."""
+    from .trials import profile
+    from .world import Driver, Recorder, World
+    if not DEVICE:
+        DEVICE[0] = World()
+    world = DEVICE[0]
+    task, seed = reference["task"], reference["seed"]
+    record = Recorder(world, task, seed)
+    driver = Driver(record.start, record.step, **profile(["sequence"]))
+    host = Adapter(driver)
+    for i, (item, target) in enumerate(route(task, world.spec)):
+        for j, src in enumerate([f"tool.pick({item})", f"tool.place({target})"]):
+            tree = host.observe()
+            manual = reference["calls"][i*2+j]["source"]
+            a = host.check(tree["snapshot"], src, syntax=COMPACT, preview=True)
+            b = host.check(tree["snapshot"], manual, syntax=COMPACT, preview=True)
+            require(a["status"] == b["status"] == "valid" and a["canonical"] == b["canonical"],
+                    "Shorthand differs from the expected mechanical source")
+            receipt = host.run(f"probe-{i}-{j}", tree["snapshot"], src, syntax=COMPACT)
+            require(receipt["status"] == "succeeded" and host.last_fault is None, "Motion failure")
+    trace = record.finish(driver)
+    require(fingerprint(trace) == reference["trace"] and score(task, world.spec, trace) == reference["outcome"],
+            "Different controls, observations or task score")
+    return 1
+
+
 def report(rows):
     require([(r["task"], r["seed"], r["variant"]) for r in rows] == grid(), "Probe grid drift")
     for r in rows:
@@ -74,7 +101,7 @@ def report(rows):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("command", choices=("fit", "audit", "replay"))
+    p.add_argument("command", choices=("fit", "audit", "replay", "sequence"))
     p.add_argument("--archive", type=Path, default=ROOT/"probes.jsonl.gz")
     p.add_argument("--workers", type=int, default=3)
     args = p.parse_args()
@@ -86,6 +113,10 @@ def main():
     data = list(read(args.archive))
     if args.command == "replay":
         require(data == compute(args.workers), "Mechanical probes drifted")
+    if args.command == "sequence":
+        with ProcessPoolExecutor(max_workers=args.workers) as pool:
+            count = sum(pool.map(sequence, (r for r in data if r["variant"] == "clear"), chunksize=4))
+        print(count, "mechanical trials matched the long form exactly")
     print(report(data))
 
 

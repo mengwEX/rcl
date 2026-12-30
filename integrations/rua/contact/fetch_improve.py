@@ -11,7 +11,7 @@ from rcl.language import RCLError
 
 from ..report import read, require
 from ..rsi import fingerprint, read_json, save
-from . import fetch_calibration, fetch_trials
+from . import choices, fetch_calibration, fetch_trials
 from .evidence import ROOT, usage
 from .inference import Inference, checkpoint
 
@@ -126,6 +126,11 @@ def settings(task, method, fit, edits):
     if method == "timed":
         require(not edits, "Timing control may not contain changes")
         return dict(gripper=task == "pick", defaults=fit["profiles"][task]["defaults"])
+    if method in ("quote", "sequence", "menu"):
+        profile = dict(fit["profiles"][task], quoted_names=True)
+        if method != "quote" and task == "pick":
+            profile["handling"] = choices.SHORT
+        return profile
     return fit["profiles"][task]
 
 

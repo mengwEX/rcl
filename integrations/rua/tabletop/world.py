@@ -7,10 +7,9 @@ from gymnasium_robotics.utils import mujoco_utils
 from ..contact.fetch import Driver as FetchDriver
 from ..contact.fetch import environment
 from .tasks import CUBES, HORIZON, TICK, layout, targets
+from .trials import PROFILE as PROFILE
 
 RGBA = {"red": [0.96, 0.02, 0.045, 1], "blue": [0.015, 0.14, 0.98, 1], "white": [0.98]*3+[1.]}
-PROFILE = dict(clamp=True, approach=dict(clearance_m=0.070, segments_ms=[440, 240]),
-               defaults=dict(move=240, reach=560, curl=120))
 
 
 class World:

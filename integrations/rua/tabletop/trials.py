@@ -9,7 +9,7 @@ from rcl.adapter import Adapter
 from rcl.compact import COMPACT
 from rcl.conformance import check_catalog, check_tree
 
-from ..contact import cards
+from ..contact import cards, choices
 from ..contact.fetch_improve import save_record
 from ..contact.fetch_trials import feedback
 from ..contact.inference import Inference, checkpoint, rgb_digest
@@ -24,20 +24,33 @@ CONFIRM = tuple((task, 14080+i*64+s) for i, task in enumerate(TASKS) for s in ra
 NOTES = ("names", "clock", "literals", "contact")
 VISION = ("Read cube and pad colors from the image using their neutral ID labels. Cubes are 50 mm wide. "
           "The reported positions refer to their centers. IDs stay with their objects.")
+PROFILE = dict(clamp=True, approach=dict(clearance_m=0.070, segments_ms=[440, 240]),
+               defaults=dict(move=240, reach=560, curl=120))
+
+
+def profile(edits):
+    if not edits:
+        return PROFILE
+    require(list(edits) == ["sequence"] or edits[0] == "menu", "Unknown interface")
+    return dict(PROFILE, handling=choices.TABLE, quoted_names=True)
 
 
 def role(edits):
+    if "menu" in edits:
+        return choices.system(edits[1:])+"\n"+VISION
     return cards.system(NOTES)+"\n"+VISION
 
 
 def message(tree, menu, text, history, edits):
+    if "menu" in edits:
+        return choices.view(tree, menu, text, history, LIMIT, edits[1:])
     return cards.view(tree, menu, text, history, LIMIT, NOTES)
 
 
 def episode(world, render, agent, task, seed, *, edits=(), color=True, images=None):
-    from .world import PROFILE, Driver, Recorder
+    from .world import Driver, Recorder
     log = Recorder(world, task, seed)
-    driver = Driver(log.start, log.step, **PROFILE)
+    driver = Driver(log.start, log.step, **profile(edits))
     host = Adapter(driver)
     text = instruction(task, world.spec)
     system = role(edits)
