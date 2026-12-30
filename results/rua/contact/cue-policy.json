@@ -1,0 +1,222 @@
+{
+  "settings": {
+    "h1": {
+      "controller": {
+        "lookahead_m": 1.0,
+        "arm_gain": 0.5,
+        "forward_m": 0.02,
+        "lateral_m": 0.08,
+        "damping_s": 0.12,
+        "height_m": 1.2,
+        "negative_x_gain": true
+      },
+      "offset_mm": [
+        0,
+        320
+      ],
+      "candidate_mm": [
+        0,
+        320
+      ],
+      "added_hazards": 0,
+      "accept": true,
+      "original": {
+        "episodes": 48,
+        "strict": 20,
+        "west": 0,
+        "north": 11,
+        "east": 9,
+        "wall_ticks": 409,
+        "falls": 2,
+        "error_mm": 31621.85
+      },
+      "candidate": {
+        "episodes": 48,
+        "strict": 31,
+        "west": 11,
+        "north": 11,
+        "east": 9,
+        "wall_ticks": 31,
+        "falls": 0,
+        "error_mm": 9903.78
+      }
+    },
+    "h1hand": {
+      "controller": {
+        "lookahead_m": 1.0,
+        "arm_gain": 0.6,
+        "forward_m": 0.02,
+        "lateral_m": 0.08,
+        "damping_s": 0.18,
+        "height_m": 1.2,
+        "negative_x_gain": true
+      },
+      "offset_mm": [
+        0,
+        300
+      ],
+      "candidate_mm": [
+        0,
+        300
+      ],
+      "added_hazards": 0,
+      "accept": true,
+      "original": {
+        "episodes": 48,
+        "strict": 20,
+        "west": 0,
+        "north": 11,
+        "east": 9,
+        "wall_ticks": 357,
+        "falls": 0,
+        "error_mm": 10799.942
+      },
+      "candidate": {
+        "episodes": 48,
+        "strict": 30,
+        "west": 10,
+        "north": 11,
+        "east": 9,
+        "wall_ticks": 35,
+        "falls": 0,
+        "error_mm": 8320.966
+      }
+    }
+  },
+  "dev": "6a3b8e1376967bca3f3fe955c124d67079ca584c87fdd2e369fb70c28a8948e6",
+  "test": [
+    36000,
+    36001,
+    36002,
+    36003,
+    36004,
+    36005,
+    36006,
+    36007,
+    36008,
+    36009,
+    36010,
+    36011,
+    36012,
+    36013,
+    36014,
+    36015,
+    36016,
+    36017,
+    36018,
+    36019,
+    36020,
+    36021,
+    36022,
+    36023
+  ],
+  "scores": {
+    "current": {
+      "episodes": 18,
+      "resets": 6,
+      "strict": 0,
+      "prefix": 18,
+      "exit": 0,
+      "all_exits": 0,
+      "all_strict": 0,
+      "same_first": 6,
+      "wall_episodes": 18,
+      "falls": 0,
+      "calls": 72,
+      "rejected": 0,
+      "input_tokens": 31059,
+      "output_tokens": 432,
+      "clean_prefix_sets": 6,
+      "same_fork_prompt": 6,
+      "different_fork_answers": 0,
+      "notes": 0
+    },
+    "recent": {
+      "episodes": 18,
+      "resets": 6,
+      "strict": 0,
+      "prefix": 18,
+      "exit": 0,
+      "all_exits": 0,
+      "all_strict": 0,
+      "same_first": 6,
+      "wall_episodes": 18,
+      "falls": 0,
+      "calls": 72,
+      "rejected": 0,
+      "input_tokens": 31671,
+      "output_tokens": 432,
+      "clean_prefix_sets": 6,
+      "same_fork_prompt": 6,
+      "different_fork_answers": 0,
+      "notes": 0
+    },
+    "journal": {
+      "episodes": 18,
+      "resets": 6,
+      "strict": 0,
+      "prefix": 18,
+      "exit": 0,
+      "all_exits": 0,
+      "all_strict": 0,
+      "same_first": 6,
+      "wall_episodes": 18,
+      "falls": 0,
+      "calls": 72,
+      "rejected": 0,
+      "input_tokens": 32121,
+      "output_tokens": 432,
+      "clean_prefix_sets": 6,
+      "same_fork_prompt": 0,
+      "different_fork_answers": 0,
+      "notes": 0
+    },
+    "remember": {
+      "episodes": 18,
+      "resets": 6,
+      "strict": 0,
+      "prefix": 12,
+      "exit": 0,
+      "all_exits": 0,
+      "all_strict": 0,
+      "same_first": 6,
+      "wall_episodes": 12,
+      "falls": 0,
+      "calls": 90,
+      "rejected": 18,
+      "input_tokens": 43242,
+      "output_tokens": 504,
+      "clean_prefix_sets": 4,
+      "same_fork_prompt": 4,
+      "different_fork_answers": 0,
+      "notes": 0
+    },
+    "masked": {
+      "episodes": 18,
+      "resets": 6,
+      "strict": 0,
+      "prefix": 18,
+      "exit": 0,
+      "all_exits": 0,
+      "all_strict": 0,
+      "same_first": 6,
+      "wall_episodes": 18,
+      "falls": 0,
+      "calls": 72,
+      "rejected": 0,
+      "input_tokens": 31473,
+      "output_tokens": 432,
+      "clean_prefix_sets": 6,
+      "same_fork_prompt": 6,
+      "different_fork_answers": 0,
+      "notes": 0
+    }
+  },
+  "methods": {
+    "current": "current",
+    "recent": "recent",
+    "journal": "journal",
+    "remember": "remember",
+    "masked": "masked"
+  }
+}
