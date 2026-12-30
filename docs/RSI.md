@@ -4,6 +4,20 @@
 
 RUA can produce a valid program, the robot can achieve every requested motion, and the user can still get the wrong gesture. Test all three conditions separately. The [17-second replay](../media/timing.mp4) compares two actual programs on the same H1Hand initial state for each of two Chinese instructions. It includes a gain and a regression. The captions translate the requests. Only the reading pauses slow playback.
 
+## Did the next reply fix the problem?
+
+The [development diagnostic](../integrations/rua/diagnose.py) groups the first rejection, failure or interruption in each eligible episode. It also reports physically unsuccessful trials without a recorded error. The first symptom identifies a place to inspect. Other symptoms can overlap and a later physical success can occur without any successful correction.
+
+```bash
+python3 -m integrations.rua.diagnose lookup
+python3 -m integrations.rua.diagnose prefixes --method semantic --context match
+python3 -m integrations.rua.case lookup 43520/0 --development --method slot_map --context h1hand
+```
+
+On the [64 lever trials](../results/rua/contact/lookup-development.jsonl.gz), 41 episodes included a rejection. The next reply was byte-identical in 29, changed but still rejected in 11 and accepted in one. Only that last episode advanced simulation time after the rejection and passed. In the example, RUA attached a duration to each sensor selector even though the separate color map already specified the durations. It then changed a color duration and repeated the same malformed columns.
+
+On the shared table, RUA sometimes exchanged the two destination colors. A call could be syntactically correct yet absent from the offered menu. Reproduce the failed decision with the command in the diagnostic output. Keep the request, measured state and rejected text together when proposing a change. The diagnostic reads only development archives. Use `--json` for per-condition counts. The `primary` column requires a clean explicit wait on tabletop tasks. [Other tasks](../integrations/rua/contact/PROTOCOL.md) use their strict physical score.
+
 ## What learns
 
 The recursive self-improvement (RSI) experiments in this project search over **the usage guide shown to RUA** and **which preflight errors warrant a second draft**. A deterministic learner reads development failures and evaluates candidates with the same frozen model and MuJoCo. It can adopt a better guide for the next round or discard it. A person designs the search space and decides whether to publish or enable any change. The process never edits weights, executes model-supplied host code or changes a live controller.

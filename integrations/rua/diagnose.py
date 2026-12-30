@@ -1,0 +1,170 @@
+"""Locate RUA's first recorded difficulty in development. Never open a confirmation archive."""
+
+import argparse
+import json
+import shlex
+from collections import Counter, defaultdict
+
+from . import records
+from .report import HERE, require
+from .scorecard import assess
+
+PROBLEMS = {"rejected", "failed", "interrupted"}
+OTHER = {"previewed", "remembered", "succeeded", "valid"}
+
+
+def decision(turn):
+    event = turn.get("result") or turn.get("receipt") or turn["check"]
+    require(event["status"] in PROBLEMS | OTHER, "Unclassified result")
+    return event
+
+
+def inspect(turns):
+    """Measure the immediate reply after the first rejection, independently of final success."""
+    require(turns, "Empty operator trace")
+    events = [decision(t) for t in turns]
+    first = next((i for i, v in enumerate(events) if v["status"] in PROBLEMS), None)
+    blocked = next((i for i, v in enumerate(events) if v["status"] == "rejected"), None)
+    retry = None
+    if blocked is not None:
+        retry = "no_next_reply"
+        if blocked+1 < len(turns):
+            at, following = turns[blocked:blocked+2]
+            if at["generation"]["raw"] == following["generation"]["raw"]:
+                retry = "repeated"
+            elif events[blocked+1]["status"] == "rejected":
+                retry = "changed_rejected"
+            else:
+                retry = "changed_not_rejected"
+    progressed = blocked is not None and any(
+        (turn.get("receipt") or {}).get("elapsed_ms", 0) > 0 or
+        any((leg.get("receipt") or {}).get("elapsed_ms", 0) > 0
+            for leg in (turn.get("result") or {}).get("legs", []))
+        for turn in turns[blocked+1:])
+    if first is None:
+        return None, retry, progressed
+    event = events[first]
+    scene = turns[first]["tree"]["scene"]
+    return (event["status"], (event.get("error") or {}).get("code"), first+1,
+            scene["tick"]*scene["tick_ms"]), retry, progressed
+
+
+def sample(study, context, row, score):
+    """Keep measured task symptoms distinct from parser or execution errors."""
+    o = row["outcome"]
+    signals = {}
+    if study in records.PUSH:
+        signals.update(no_contact=not o["hand_contact_ticks"], dropped=o["dropped"])
+    elif study in records.MAZE+records.SIGNS:
+        signals.update(wall=o["wall_ticks"] > 0, fall=o["terminated"])
+        if study in records.MAZE:
+            signals.update(short_route=o["reached"] < 4, short_hold=o["held_ticks"] < 50)
+        else:
+            signals.update(missed_prefix=not row["score"]["prefix"], short_hold=not row["score"]["held"])
+    elif study in records.LEVER:
+        signals.update(missed_first_pair=not o["first"], missed_second_pair=not o["second"], unstable=not o["stable"],
+                       unfinished=not o["complete"], outside_window=not o["in_window"])
+    elif study in records.FETCH:
+        signals.update(no_contact=not o["touched"], no_lift=context == "pick" and not o["lifted"],
+                       missed_goal=not o["success"], dropped=o["dropped"])
+    elif study in records.TABLETOP:
+        signals.update(missed_first=not o["first"], incomplete=o["stages"] < o["required"],
+                       not_clear=not o["clear"], dropped=o["dropped"], strict_only=score.strict and not score.primary)
+        if study == "updates":
+            from .tabletop.update_study import moved_after_stop
+            signals["after_stop"] = moved_after_stop(row)
+    return [name for name, value in signals.items() if value]
+
+
+def group(study, method, context, language, data):
+    counters = Counter(eligible=0, strict=0, primary=0, incidents=0, rejected=0, strict_with_rejection=0,
+                       advanced_after_rejection=0, advanced_and_strict=0, passed_without_error=0,
+                       missed_without_error=0)
+    retries, symptoms = Counter(), Counter()
+    issues = {}
+    for key, score, first, retry, progressed, signals in data:
+        if not score.eligible:
+            continue
+        counters.update(eligible=1, strict=int(score.strict), primary=int(score.primary),
+                        incidents=int(score.incident), rejected=int(retry is not None),
+                        strict_with_rejection=int(retry is not None and score.strict),
+                        advanced_after_rejection=int(progressed),
+                        advanced_and_strict=int(progressed and score.strict),
+                        passed_without_error=int(not first and score.primary),
+                        missed_without_error=int(not first and not score.primary))
+        if retry:
+            retries[retry] += 1
+        symptoms.update(signals)
+        if first or not score.primary:
+            state, code, turn, ms = first or ("missed_without_error", None, None, None)
+            if (state, code) not in issues:
+                args = [study, str(key), "--development", "--method", method, "--context", context]
+                if language:
+                    args += ["--language", language]
+                command = shlex.join(["python3", "-m", "integrations.rua.case", *args])
+                issues[state, code] = dict(status=state, code=code, episodes=0, strict=0, example_turn=turn,
+                                           example_ms=ms, example=command)
+            bucket = issues[state, code]
+            bucket["episodes"] += 1
+            bucket["strict"] += int(score.strict)
+    firsts = sorted(issues.values(), key=lambda v: -v["episodes"])
+    require(sum(b["episodes"] for b in firsts)+counters["passed_without_error"] == counters["eligible"],
+            "First problem counts do not add up")
+    require(sum(retries.values()) == counters["rejected"], "Missing second replies")
+    return dict(method=method, context=context, language=language, episodes=len(data),
+                excluded=len(data)-counters["eligible"], counts=dict(counters), after_rejection=dict(retries),
+                symptoms=dict(symptoms), first=firsts)
+
+
+def report(study, method=None, context=None, language=None, *, root=HERE):
+    groups = defaultdict(dict)
+    for m, c, lang, key, row in records.cases(study, root, development=True):
+        if ((method and m != method) or (context and c != context) or (language and lang != language)):
+            continue
+        score = assess(study, row)
+        part = groups[m, c, lang]
+        require(key not in part, "Duplicate development case")
+        part[key] = (key, score, *inspect(row["turns"]), sample(study, c, row, score))
+    require(groups, "No matching development cases")
+    return dict(study=study, split="development",
+                groups=[group(study, *ids, list(items.values())) for ids, items in groups.items()])
+
+
+def render(summary):
+    lines = [summary["study"]+" · development · symptoms may overlap"]
+    for block in summary["groups"]:
+        n = Counter(block["counts"])
+        title = " ".join(v for v in (block["method"], block["context"], block["language"]) if v)
+        lines.append(f"\n{title}    strict {n['strict']}/{n['eligible']}   primary {n['primary']}/{n['eligible']}"
+                     f"   excluded {block['excluded']}   incidents {n['incidents']}")
+        lines.append(f"  Rejection in {n['rejected']} episodes, {n['strict_with_rejection']} strict passes")
+        lines.append(f"  {n['advanced_after_rejection']} advanced the clock again after rejection,"
+                     f" {n['advanced_and_strict']} of these passed strictly")
+        for k in ("after_rejection", "symptoms"):
+            if block[k]:
+                lines.append("  "+k+"  "+"  ".join(f"{a}={b}" for a, b in block[k].items()))
+        for b in block["first"]:
+            problem = " ".join(x for x in (b["status"], b["code"]) if x)
+            where = f" (turn {b['example_turn']}, {b['example_ms']} ms)" if b["example_turn"] else ""
+            lines.append(f"  {b['episodes']} × {problem}, {b['strict']} strict passes. Example{where}")
+            lines.append("    "+b["example"])
+    return "\n".join(lines)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("study", choices=records.STUDIES)
+    p.add_argument("--method")
+    p.add_argument("--context", help="Robot or task")
+    p.add_argument("--language", choices=("en", "zh"), help="Only for separately tagged language cohorts")
+    p.add_argument("--json", action="store_true")
+    args = p.parse_args()
+    try:
+        result = report(args.study, args.method, args.context, args.language)
+    except (ValueError, FileNotFoundError) as exc:
+        p.error(str(exc))
+    print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else render(result))
+
+
+if __name__ == "__main__":
+    main()
