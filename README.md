@@ -4,7 +4,7 @@
 
 **RCL is a general-purpose robot control language for RUA.** An agent reads a capability tree much like a browser accessibility tree. It writes a short program, checks what moved and decides what to do next. Each robot implements trajectory planning, balance and motor control locally. RCL works with different models and planners. The first profile targets humanoids, with additional profiles for single and dual arms.
 
-[Compact syntax](docs/COMPACT.md) · [Core specification](SPEC.md) · [Implement a robot](docs/ADAPTER.md) · [Dual arms](docs/DUAL-ARM.md) · [RUA experiments](integrations/rua/README.md) · [RoboDojo](integrations/robodojo/README.md) · [Apache-2.0](LICENSE)
+[Compact syntax](docs/COMPACT.md) · [Core specification](SPEC.md) · [Implement a robot](docs/ADAPTER.md) · [Contact and mobility](docs/CONTACT.md) · [Dual arms](docs/DUAL-ARM.md) · [RUA experiments](integrations/rua/README.md) · [RoboDojo](integrations/robodojo/README.md) · [Apache-2.0](LICENSE)
 
 **In development.** The [0.2.1 alpha 1 preview](https://github.com/mengwEX/rcl/releases/tag/v0.2.1-alpha.1) follows [0.2.0](https://github.com/mengwEX/rcl/releases/tag/v0.2.0). Python spells the preview `0.2.1a1`. The core, robot profiles and optional syntax have independent identifiers so existing programs and recorded sessions can be replayed across builds.
 

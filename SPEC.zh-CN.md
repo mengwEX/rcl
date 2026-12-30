@@ -35,6 +35,8 @@
 | 通用核心 0.2 | 会话、语法、调度、测量、错误和 `move`、`rotate`、`curl`、`reach`、`path` |
 | `humanoid/0.2` | 左右身体部位，扩展 `stand` 和 `step`。手可以暴露独立手指。参见[人形映射](docs/ADAPTER.zh-CN.md#humanoid02)。 |
 | `arm/0.2` | 固定基座，`tool` 为工具中心点，可选 `tool.gripper`。参见[机械臂映射](docs/ADAPTER.zh-CN.md#arm02)。 |
+| `contact_arm/0.2` | 在机械臂动作上增加可选的 [`clamp` 夹爪开口测量](docs/CONTACT.zh-CN.md)。 |
+| `mobile/0.2` | 在根节点提供可选的 [`go` 平面移动](docs/CONTACT.zh-CN.md)，适用于有定位反馈的移动平台。 |
 | 其他 `kind/0.2` | 另行公布一组路径、角色、控制点和通用动作子集。编译器识别通用语法，宿主仍须显式绑定完全匹配的规格。 |
 | `humanoid/0.1` | [旧版契约](docs/LEGACY.zh-CN.md)，没有场景、`reach`、`path` 或 `stand`。禁止隐式升级。 |
 
@@ -42,7 +44,7 @@
 
 ### 场景与坐标
 
-传输使用米、弧度、整数毫秒，向量顺序为 `[x,y,z]`。`body` 是右手系，+X 向前、+Y 向左、+Z 向上。各规格规定原点和朝向标定方式。`world` 在会话期间固定。`hand` 固连目标侧手掌。以下矩阵作用于列向量。
+传输使用米、弧度、整数毫秒，空间向量顺序为 `[x,y,z]`，平面 `go` 的目标和结果为 `[x,y]`。`body` 是右手系，+X 向前、+Y 向左、+Z 向上。各规格规定原点和朝向标定方式。`world` 在会话期间固定。`hand` 固连目标侧手掌。以下矩阵作用于列向量。
 
 - `scene.frame` 为 `world`。`body_origin_m` 和 `body_yaw_rad` 描述重力对齐的基座。位置换算为 `p_world = body_origin_m + Rz(body_yaw_rad) × p_body`。位移只乘旋转矩阵。
 - `scene.sites[path]` 给出物理参考点 `site` 和实测世界坐标 `position_m`。节点中的位置采用该规格定义的局部系。手部控制点可能与实际接触面相距数厘米。
@@ -60,7 +62,7 @@ profile     = '"', name, '/0.2"' ;
 chain       = '.', ( action | parallel | wait ) ;
 parallel    = 'parallel', '(', action, ',', action, { ',', action }, ')' ;
 wait        = 'wait', '(', duration, ')' ;
-action      = target, '.', ( translation | rotation | closure | reach | route | stand ) ;
+action      = target, '.', ( translation | rotation | closure | reach | route | stand | clamp | go ) ;
 target      = name, { '.', name } ;
 translation = ( 'move' | 'step' ), '(', direction, ',', length, ',', frame, ',', duration, ')' ;
 rotation    = 'rotate', '(', axis, ',', angle, ',', frame, ',', duration, ')' ;
@@ -71,6 +73,8 @@ via         = 'via', point ;
 point       = '(', xyz, ',', duration, ')' ;
 xyz         = length, ',', length, ',', length ;
 stand       = 'stand', '(', duration, ')' ;
+clamp       = 'clamp', '(', duration, ')' ;
+go          = 'go', '(', ( name | length, ',', length, ',', 'world' ), ',', duration, ')' ;
 direction   = 'forward' | 'back' | 'left' | 'right' | 'up' | 'down' ;
 axis        = 'x' | 'y' | 'z' ;
 frame       = 'body' | 'hand' ;
@@ -112,6 +116,8 @@ rcl("arm/0.2")
 | `move(direction,distance,frame,ms)` | 按方向平移控制点。用冻结坐标系下的实测位移与请求向量比较，欧氏误差 ≤ `tolerance_m`。 |
 | `rotate(axis,angle,body,ms)` | 以控制点为中心，绕自身坐标轴做右手相对旋转。相对四元数误差 `2 acos(min(1,abs(dot(q_goal,q_actual))))` ≤ `tolerance_rad`。 |
 | `curl(fraction,ms)` | 绝对闭合度。0% 为标定张开，100% 为标定闭合。绝对比例误差 ≤ `tolerance_fraction`。闭合达标不证明抓稳了物体。 |
+| `gripper.clamp(ms)` | 仅限 `contact_arm/0.2`。原地闭合，记录每个周期的开口。按[开口判据](docs/CONTACT.zh-CN.md)报告末尾连续稳定的毫秒数。 |
+| `body.go(id,ms)` 或 `body.go(x,y,world,ms)` | 仅限 `mobile/0.2`。要求世界平面上的机体原点到达目的地，按实测 [x,y] 与目标的欧氏距离验收。 |
 | `reach(goal,ms)` 或 `reach(x,y,z,world,ms)` | 到达冻结的世界坐标。默认 `track` 下发终点设定值。时长前可加 `linear` 要求线性插值设定值。终点误差 ≤ `tolerance_m`。 |
 | `path(world,via(…),to(…))` | 1–7 个途经点和恰好 1 个终点，每点给出该段时长。各段从实测起点线性插值。途经点误差大于 `max_via_error_m` 时停止，终点使用 `tolerance_m`。每个已尝试点都要留下实测记录。 |
 | `wait(ms)` | 保持本地控制器运行指定时间，不产生动作报告。 |
@@ -153,6 +159,7 @@ rcl("humanoid/0.2")
 | `INPUT`、`PROFILE`、`SYNTAX`、`UNIT`、`RANGE`、`OP` | 修正请求格式、版本、语法或数值。 |
 | `BAD_ID`、`ID_CONFLICT`、`STALE` | 确认请求身份，更新观测。 |
 | `NO_TARGET`、`UNSUPPORTED`、`DISABLED`、`NO_REFERENCE` | 检查可用部位、动作和当前场景。 |
+| `ROLE`、`PLANE`、`BATCH` | 核对引用角色、平面高度和动作是否需要独立成批。 |
 | `FRAME`、`DIRECTION`、`AXIS`、`LIMIT`、`TIME_GRID`、`BUDGET`、`CONFLICT` | 在能力边界内修改计划。 |
 | `UNREACHABLE`、`OUT_OF_TOLERANCE`、`PATH_DEVIATION` | 重新观察，判断是否适合继续，按剩余量重新规划。 |
 | `EPISODE_ENDED`、`TIMEOUT`、`ABORTED`、`FEEDBACK_LOST` | 停止，先确认任务或驱动状态。 |

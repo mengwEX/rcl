@@ -4,7 +4,7 @@
 
 **RCL 是供 RUA 操作机器人的通用控制语言。** RUA 像浏览器 Agent 读取无障碍树一样，先读取机器人的能力树，再用脚本组合动作，根据实测结果决定下一步。各家机器人自行实现轨迹、平衡和电机控制。RCL 与具体模型解耦，首个规格面向人形机器人，也支持单臂和双臂。
 
-[简写语法](docs/COMPACT.zh-CN.md) · [核心规范](SPEC.zh-CN.md) · [适配新机器人](docs/ADAPTER.zh-CN.md) · [双臂扩展](docs/DUAL-ARM.zh-CN.md) · [RUA 实验](integrations/rua/README.zh-CN.md) · [RoboDojo](integrations/robodojo/README.zh-CN.md) · [Apache-2.0](LICENSE)
+[简写语法](docs/COMPACT.zh-CN.md) · [核心规范](SPEC.zh-CN.md) · [适配新机器人](docs/ADAPTER.zh-CN.md) · [接触与移动](docs/CONTACT.zh-CN.md) · [双臂扩展](docs/DUAL-ARM.zh-CN.md) · [RUA 实验](integrations/rua/README.zh-CN.md) · [RoboDojo](integrations/robodojo/README.zh-CN.md) · [Apache-2.0](LICENSE)
 
 **项目处于开发阶段。** 在 [0.2.0](https://github.com/mengwEX/rcl/releases/tag/v0.2.0) 基础上提供 [0.2.1 alpha 1 预览版](https://github.com/mengwEX/rcl/releases/tag/v0.2.1-alpha.1)，Python 包版本写作 `0.2.1a1`。核心协议、机型规格和可选语法各有独立标识，便于不同构建版本重放已有脚本和操作记录。
 

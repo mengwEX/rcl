@@ -35,6 +35,8 @@ Every action lists `enabled`, `locks`, `min_ms`, `max_ms` and operation-specific
 | Core 0.2 | Session, grammar, scheduling, measurements, errors, `move`, `rotate`, `curl`, `reach` and `path` |
 | `humanoid/0.2` | Left and right body parts, `stand` and `step`. A hand can expose independent fingers. Read the [body mapping](docs/ADAPTER.md#humanoid02). |
 | `arm/0.2` | Fixed base, a tool center point at `tool` and an optional `tool.gripper`. Read the [arm mapping](docs/ADAPTER.md#arm02). |
+| `contact_arm/0.2` | Arm paths with optional [measured clamp](docs/CONTACT.md) on a gripper. |
+| `mobile/0.2` | Optional [planar travel](docs/CONTACT.md) with measured body position. |
 | Other `kind/0.2` | A documented set of paths, roles, control points and supported core operations. The compiler can parse the core syntax. A host must bind the exact profile explicitly. |
 | `humanoid/0.1` | [Legacy contract](docs/LEGACY.zh-CN.md) with no scene, `reach`, `path` or `stand`. No implicit upgrade. |
 
@@ -42,7 +44,7 @@ A new profile may omit any optional capability. Adding a new verb or reinterpret
 
 ### Scene and coordinates
 
-Use metres, radians and integer milliseconds in the wire format. Vectors use `[x,y,z]`. The right-handed `body` frame uses +X forward, +Y left and +Z up. The horizontal origin and heading are calibrated per profile. `world` is fixed for the session. `hand` is a calibrated local frame on the addressed side. Matrices below act on column vectors.
+Use metres, radians and integer milliseconds in the wire format. Spatial vectors use `[x,y,z]`. Planar `go` goals and results use `[x,y]`. The right-handed `body` frame uses +X forward, +Y left and +Z up. The horizontal origin and heading are calibrated per profile. `world` is fixed for the session. `hand` is a calibrated local frame on the addressed side. Matrices below act on column vectors.
 
 - `scene.frame` is `world`. `body_origin_m` and `body_yaw_rad` give the gravity-aligned base transform. For a point `p_world = body_origin_m + Rz(body_yaw_rad) × p_body`. A displacement uses the rotation only.
 - `scene.sites[path]` identifies the adapter's physical reference `site` and its measured world `position_m`. Node positions use the profile's local frame. A hand site can differ from the actual contact surface.
@@ -60,7 +62,7 @@ profile     = '"', name, '/0.2"' ;
 chain       = '.', ( action | parallel | wait ) ;
 parallel    = 'parallel', '(', action, ',', action, { ',', action }, ')' ;
 wait        = 'wait', '(', duration, ')' ;
-action      = target, '.', ( translation | rotation | closure | reach | route | stand ) ;
+action      = target, '.', ( translation | rotation | closure | reach | route | stand | clamp | go ) ;
 target      = name, { '.', name } ;
 translation = ( 'move' | 'step' ), '(', direction, ',', length, ',', frame, ',', duration, ')' ;
 rotation    = 'rotate', '(', axis, ',', angle, ',', frame, ',', duration, ')' ;
@@ -71,6 +73,8 @@ via         = 'via', point ;
 point       = '(', xyz, ',', duration, ')' ;
 xyz         = length, ',', length, ',', length ;
 stand       = 'stand', '(', duration, ')' ;
+clamp       = 'clamp', '(', duration, ')' ;
+go          = 'go', '(', ( name | length, ',', length, ',', 'world' ), ',', duration, ')' ;
 direction   = 'forward' | 'back' | 'left' | 'right' | 'up' | 'down' ;
 axis        = 'x' | 'y' | 'z' ;
 frame       = 'body' | 'hand' ;
@@ -112,6 +116,8 @@ The reference host accepts source text. A host accepting serialized programs mus
 | `move(direction,distance,frame,ms)` | Translate the advertised control point by the requested displacement. Compare measured displacement in the frozen frame with the requested vector. Use Euclidean error ≤ `tolerance_m`. |
 | `rotate(axis,angle,body,ms)` | Relative right-handed rotation about a body axis through the control point. Compare relative unit quaternions using `2 acos(min(1,abs(dot(q_goal,q_actual))))` ≤ `tolerance_rad`. |
 | `curl(fraction,ms)` | Absolute calibrated closure. 0% is open and 100% is the closed reference. Absolute fractional error must be ≤ `tolerance_fraction`. It makes no claim of a secure grasp. |
+| `gripper.clamp(ms)` | Only on `contact_arm/0.2`. Close in place and measure aperture every tick. Report the [final stable gap interval](docs/CONTACT.md) in ms. |
+| `body.go(id,ms)` or `body.go(x,y,world,ms)` | Only on `mobile/0.2`. Measure the body origin against the requested world [x,y] destination with Euclidean tolerance in metres. |
 | `reach(goal,ms)` or `reach(x,y,z,world,ms)` | Reach a frozen world point. The default `track` sends the final setpoint. Optional `linear` immediately before duration requests linearly interpolated setpoints. The actual endpoint must be within `tolerance_m`. |
 | `path(world,via(…),to(…))` | 1–7 intermediate points and exactly one terminal point, each with a duration. Interpolate each line from the measured segment start. Stop on any via error above `max_via_error_m`. Apply `tolerance_m` to the endpoint. Record every attempted point. |
 | `wait(ms)` | Continue active local control for the stated interval. No motion report. |
@@ -153,6 +159,7 @@ A top-level `error` has a stable `code` and a human-readable `message`. It may l
 | `INPUT`, `PROFILE`, `SYNTAX`, `UNIT`, `RANGE`, `OP` | Correct the envelope, version, syntax or quantity. |
 | `BAD_ID`, `ID_CONFLICT`, `STALE` | Resolve request identity and refresh observations. |
 | `NO_TARGET`, `UNSUPPORTED`, `DISABLED`, `NO_REFERENCE` | Inspect capabilities and current scene. |
+| `ROLE`, `PLANE`, `BATCH` | Check point roles, working heights and single-call requirements. |
 | `FRAME`, `DIRECTION`, `AXIS`, `LIMIT`, `TIME_GRID`, `BUDGET`, `CONFLICT` | Revise the plan within advertised limits. |
 | `UNREACHABLE`, `OUT_OF_TOLERANCE`, `PATH_DEVIATION` | Reobserve. Recompute remaining work only when appropriate. |
 | `EPISODE_ENDED`, `TIMEOUT`, `ABORTED`, `FEEDBACK_LOST` | Stop. Resolve the task or driver state before further commands. |

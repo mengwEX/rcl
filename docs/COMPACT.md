@@ -42,7 +42,7 @@ name      = [a-z][a-z0-9_]* ;
 ```
 
 - A dot, LF, CR or CRLF **between complete outer groups** means sequential execution. Whitespace and `//` comments may surround a dot. Newlines inside argument lists count as whitespace and never replace a comma. A space alone, juxtaposition, semicolon and trailing dot are invalid separators.
-- Only `parallel` starts actions together. It requires 2–4 calls with disjoint locks, supports no nesting and cannot contain waits. Hold shorter members until group end. Every call, including a wait, consumes one of 32 items. The whole batch must fit 10,000 ms and the remaining scene window. Both source and expansion must fit 16,384 UTF-8 bytes.
+- Only `parallel` starts actions together. It requires 2–4 calls with disjoint locks, supports no nesting and cannot contain waits. Hold shorter members until group end. Every wait or ordinary action costs one of 32 items. Count each expanded path point separately. The whole batch must fit 10,000 ms and the remaining scene window. Both source and expansion must fit 16,384 UTF-8 bytes.
 - Numbers are literals. No plus sign, exponent, arithmetic, variables, loops or implicit conversion. Only a final duration carries a suffix. Write `move_mm(up,50,400ms)` on a fully qualified target. Reject `50mm` in this argument. `wait_ms(400)` has one bare integer argument. Its interval and all durations are positive integer multiples of the tick.
 - Use [canonical RCL](../SPEC.md) for an explicit trajectory mode or a multi-waypoint `path`. A missing compact spelling never implies a missing capability.
 
@@ -60,11 +60,17 @@ The catalog lists complete names, argument names, default milliseconds, locks an
 | `reach(id)` | Resolve an unquoted world point at the start of this group |
 | `reach_mm(x,y,z)` | Reach a world point in millimetres |
 | `offset_mm(id,dx,dy,dz)` | Add a world displacement in mm to the object's position in this **snapshot** and emit a literal point |
+| `approach(id)` | Visit a world-Z standoff and descend to a snapshot point. Requires `path.approach` |
+| `sweep(object,target)` | Four calibrated waypoints for a horizontal stroke. Requires `path.sweep` and runs alone |
+| `clamp()` | Close at the current position and measure a stable gap. Requires `contact_arm/0.2` |
+| `body.go(id)`, `body.go_mm(x,y)` | Move the base to a waypoint or world XY. Requires `mobile/0.2` |
 | `pose_mm(x,y,z,qx,qy,qz,qw)` | World position in mm and unit quaternion, available on [dual_arm/0.3](DUAL-ARM.md) |
 
 Each signature permits a final duration, including `stand(2000ms)`. Use `track` when listed for `reach`, otherwise use `linear`. All three point spellings lower to `reach`. For each coordinate of `offset_mm` calculate `1000 × snapshot_m + delta_mm` in decimal, round half to even to six fractional digits of a millimetre and validate the resulting literal against the workspace. On any relevant change the host must invalidate the snapshot. Reobserve after a moving target changes. Offsets never follow a target implicitly.
 
-When timing is omitted, let `q` be the tick in ms (1 for a legacy tree without a clock). Choose `min(floor(max_ms/q) × q, ceil(max(800,min_ms)/q) × q)`. Reject an unusable grid. Never silently stretch an explicit time, shorten a requested batch to fit a deadline, change a side, clip a point or invent a gripper.
+For `timing="fixed"`, omit the duration or use exactly the listed segment sum. Otherwise use `default_ms` when declared, within the action range and aligned to the device clock. See [contact and mobility](CONTACT.md) for the expansions.
+
+With neither override, let `q` be the tick in ms (1 for a legacy tree without a clock). Choose `min(floor(max_ms/q) × q, ceil(max(800,min_ms)/q) × q)`. Reject an unusable grid. Never silently stretch an explicit time, shorten a requested batch to fit a deadline, change a side, clip a point or invent a gripper.
 
 ## Bindings and checks
 
@@ -105,7 +111,7 @@ The last two commands require the [simulation setup](SIMULATION.md) for MCP. See
 
 Use `--emit-catalog` to create a reference result in a new file. For an independent implementation, pass its actual `rcl_catalog` response to `--catalog` along with the matching `rcl_observe` result from the **same session and snapshot**. Separate CLI processes start fresh sessions. Add `--schema` for the [JSON Schema](../schemas/catalog.schema.json) checks. The offline checker never dispatches motion.
 
-The `calls` map must have exactly one entry for each applicable compact spelling of every enabled tree action. Omit disabled and unavailable actions. Omit `path` and the standalone `wait_ms`, which have no catalog spelling bound to a node. Include the Core `op`, ordered `args` without duration, complete `signature` without spaces, default integer `ms`, set of `locks` without duplicates, and `frame` if the capability declares one. Copy `profile` and `snapshot` exactly and include `syntax` and `tick_ms`. See [catalog tests](../tests/test_catalog.py) for missing names, altered units, incorrect timing and stale observations.
+The `calls` map must have exactly one entry for each applicable compact spelling of every enabled tree action. Omit disabled and unavailable actions. Omit standalone `wait_ms` and raw `path`. A calibrated path can expose `approach` or `sweep`. Both require `timing="fixed"`, and `sweep` also requires `batch="alone"`. Include the Core `op`, ordered `args` without duration, complete `signature` without spaces, default integer `ms`, set of `locks` without duplicates, and `frame` if the capability declares one. Copy `profile` and `snapshot` exactly and include `syntax` and `tick_ms`. See [catalog tests](../tests/test_catalog.py) for missing names, altered units, incorrect timing and stale observations.
 
 ## Generate examples for this device
 

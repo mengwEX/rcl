@@ -4,6 +4,8 @@
 
 RUA should be able to ask two questions before any motion. Which control points can this device move, and how will it verify the requested effect? Publish only operations that the adapter can measure. Keep the device-specific geometry, gains and servo loop inside the controller.
 
+See [contact and mobility](CONTACT.md) for path calibrations, jaw feedback and base travel.
+
 ## 1. Choose a profile
 
 ### humanoid/0.2
@@ -72,6 +74,8 @@ The Python [Adapter](../rcl/adapter.py) supplies parsing, preflight against the 
 | `reach` | Measured **position** in world metres. |
 | `path` | Ordered list of `{"actual_m":[x,y,z],"elapsed_ms":n}` per attempted segment. The driver stops immediately on excessive via deviation. |
 | `stand` | Integer length in ms of the uninterrupted final stable interval. |
+| `clamp` | Aperture in metres at onset and each tick end. Endpoints must match `gap_m` in the two trees. See [contact and mobility](CONTACT.md). |
+| `go` | World XY in metres, matching the group-end body origin `body_origin_m[:2]`. |
 
 A driver must never copy a command into its feedback field. If a controller advances by 40 mm on a 50 mm command, the host must see 40 mm. The following example intentionally stops before closing the gripper.
 

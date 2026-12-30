@@ -1,0 +1,102 @@
+# 接触操作与移动机器人
+
+[English](CONTACT.md) · **简体中文** · [核心规范](../SPEC.zh-CN.md) · [简写语法](COMPACT.zh-CN.md) · [适配指南](ADAPTER.zh-CN.md)
+
+这些能力在开发分支中按需启用。一个元动作应该有能测量的结束条件。动作回执告诉 RUA 设备做到了什么。用户的任务是否完成，还要看下一次观测。
+
+| 观测 | 调用 | 适配器如何验收 |
+| --- | --- | --- |
+| 箱子和目标在同一平面 | `left.hand.sweep(box,goal)` | 测量三个途经点和工具终点 |
+| 夹爪位于物体上方 | `tool.approach(block)` | 先验收上方的预备点，再验收观测到的物体中心 |
+| 夹爪已张开并对准物体 | `tool.gripper.clamp()` | 闭合期间，开口在非零范围内保持稳定 |
+| 走廊里有已登记的路标 | `body.go(a)` | 测量机体原点的平面位置 |
+
+## 发现和预检
+
+读取同一快照的 `observe` 和 `catalog`。设备应省略不支持的能力。调用方要区分 `UNSUPPORTED`、`DISABLED` 和 `NO_TARGET`。将模型原始简写交给 `check`，打开 `preview=true`，核对坐标、时长、资源锁和剩余预算。快照过期后，依赖它的几何计算也失效。在两次观测上运行同一句程序，可能得到两条不同的轨迹。
+
+```rclc
+left.hand.sweep(box,goal)
+```
+
+[H1Hand 标定文件](../examples/sim/sweep-h1hand.json)和 [H1 标定文件](../examples/sim/sweep-h1.json)是两份独立的试验配置。普通仿真默认不声明推扫能力。指定与机型匹配的配置后，可在不移动机器人的情况下检查路径。
+
+```bash
+bash scripts/setup-sim.sh
+.venv/bin/python -m rcl.sim check examples/sim/sweep.rclc --task push --robot h1hand --seed 9004 --syntax compact/0.4 --preview --sweep-calibration examples/sim/sweep-h1hand.json
+.venv/bin/python -m rcl.sim check examples/sim/sweep.rclc --task push --robot h1 --seed 9004 --syntax compact/0.4 --preview --sweep-calibration examples/sim/sweep-h1.json
+```
+
+## 把有标定的动作展开成路径
+
+下面两个调用都要求对应部位已启用 `path`，且在该能力下声明相应配置。展开结果为 Core 的世界坐标路径，逐段指定时间，沿用原有资源锁和工作空间。目录用 `timing="fixed"` 声明固定时长，`ms` 是各段时长之和。调用方可以省略时长，显式填写时必须与总和一致，否则返回 `LIMIT`。展开后的每个点都要计入每批项数。任何点或时长不合法，整批拒绝。每尝试一个点就测量一次，途经点误差超过 `max_via_error_m` 时停止。最终按 `tolerance_m` 验收。
+
+### 接近物体
+
+在 `path.approach` 中声明正的 `clearance_m` 和两个 `segments_ms`。执行 `tool.approach(p)` 时，预检先读取当前快照中的 `p`。第一段到 `p + [0,0,clearance_m]`，第二段下降到 `p`。即使同一批的前一个动作移动了物体，预检确定的两点仍保持不变。每段都从当时实测的位置出发。是否开合夹爪由 RUA 决定。上方预备点只能规定路径形状，全程是否有障碍仍需单独检查。
+
+### 水平推扫
+
+部位同时需要 `path.sweep` 和 `scene.sites` 中的实测控制点。[参考实现](../rcl/sweep.py)使用下面的配置，单位为米和毫秒。
+
+```json
+{
+  "approach_m": 0.08,
+  "stop_m": 0.05,
+  "lift_m": 0.10,
+  "offset_m": [0, 0, 0],
+  "plane_tolerance_m": 0.012,
+  "segments_ms": [160, 360, 160, 480]
+}
+```
+
+这是仿真 Fetch 推块时的标定，动作共 1,160 毫秒。每段时长都是与控制周期对齐的正整数，不低于 `min_segment_ms`。点数和总时长遵守 `path` 的限制。要求 `approach_m > stop_m ≥ 0`、抬升为正、平面容差非负、所有数值有限。可选的 `route` 默认为 `over`。
+
+1. 按顺序读取 `object` 和 `target`。引用缺失、角色错误、高差超过 `plane_tolerance_m`、水平间距小于一微米分别返回 `NO_REFERENCE`、`ROLE`、`PLANE`、`DIRECTION`。
+2. 令 `u` 为从物体指向目标的水平单位向量。后方点的平面坐标等于物体坐标加上标定偏移，再减去 `approach_m × u`。终点等于目标坐标加偏移，再减去 `stop_m × u`。工作高度为物体 Z 加偏移 Z。
+3. 取当下控制点的 Z 与工作高度加 `lift_m` 的较大者为上方高度。`over` 的第一点位于当前工具正上方。`flank` 从后方点沿垂直于推扫方向、朝向工具一侧的方向偏移 `approach_m`，并使用上方高度。工具正好在中线上时选取 `[-u_y,u_x]`。
+4. 第二点到达后方点上空，第三点下降到工作高度，第四点保持工作高度水平移到终点。每个坐标以毫米为单位保留六位小数，正好居中时取偶数。
+5. 目录声明 `batch="alone"`。同批混入其他动作或并行执行时返回 `BATCH`。执行后，RUA 可以观察物体的新位置、使用新请求 ID 再推一次。推扫本身不做自动重试、摩擦力估计或任务判分。
+
+## 分开测量闭合度和夹爪受阻
+
+能报告两指物理开口的机械臂可选用 `contact_arm/0.2`。原有 `curl_pct` 仍表示位置目标。夹住方块时，夹爪可能无法闭合到 100%，按位置判定失败是合理的。`clamp()` 验收的是另一种效果。
+
+```rclc
+tool.gripper.curl_pct(0)
+tool.approach(block)
+tool.gripper.clamp()
+```
+
+这段程序到夹紧为止。观察新画面、开口和物体位置后再决定是否抬升。例如 `tool.move_mm(up,100)` 请求工具上移 100 毫米，还要确认物体也跟着移动。机械卡滞同样可能满足开口条件。[Fetch 实验](../integrations/rua/contact/PROTOCOL.md)另外核对双指实际接触、抬升和最终保持或释放。
+
+- 使用 `role="gripper"` 节点和 `state.gap_m`。`clamp` 声明锁、时长范围、`min_gap_m`、`max_gap_m`、`max_drift_m` 和 `settle_ms`。要求 `0 < min_gap_m < max_gap_m`，且 `0 ≤ max_drift_m < max_gap_m − min_gap_m`。稳定期必须为正、按周期对齐，且不能长于 `min_ms`。
+- 标准写法 `tool.gripper.clamp(200ms)` 要求在当前位置按设备本地限制闭合。保持这条夹爪指令，直到收到新的夹爪指令或本地停止。具体控制和约束由适配器实现。动作必须和所在动作组同时结束。参考驱动不会自行抬升或搬运。
+- 闭合开始和每个控制周期结束时各记录一次开口。读数必须有限且非负。首尾两次必须和相应能力树的 `gap_m` 相同。[适配器](../rcl/adapter.py)保存 `gap_samples_m`，从末尾倒推最长连续区间，要求所有读数都在开口范围内，且**整个区间的极差**不超过漂移上限。区间内有 `k` 个样本时，稳定时长为 `max(0,k−1) × tick_ms`。
+- 回执的 `unit="ms"`，目标是 `settle_ms`，实测值为连续稳定时长，误差是 `max(0,goal−actual)`，容差为零。未达标时以 `OUT_OF_TOLERANCE` 停止这一批。反馈缺失或不一致时以 `FEEDBACK_LOST` 停用会话。
+
+## 用机体原点验收移动
+
+绑定 `mobile/0.2`，根节点 `body` 持有 `body` 锁。`scene.sites.body.position_m` 与 `scene.body_origin_m` 使用同一实测位置。人形机器人参考骨盆，轮式平台可以选用经过定位的底盘中心。行走和底盘控制器由设备自行选择。这个规格只定义一次移动，路径选择仍由调用方负责。
+
+```rclc
+body.go(a)
+```
+
+命名路标要求 `role="target"`，动作组开始时取路标的 XY。`body.go_mm(3000,0)` 使用世界坐标系的毫米值。标准语法分别为 `body.go(a,6000ms)` 和 `body.go(3m,0m,world,6000ms)`。编译结果在 `ref` 与 `xy_m` 中二选一。能力必须声明 `world` 坐标系、二维 `low_xy_m` 和 `high_xy_m` 边界以及正的 `tolerance_m`。矩形外的目标一律拒绝，设备本地仍须检查可行性。
+
+动作组结束时，返回实测的世界坐标 XY，必须等于新观测的 `scene.body_origin_m[:2]`，按米计算欧氏距离。此处只验收平面位置。朝向、高度、碰墙、经过的路标和停稳时长应单独测量。[迷宫驱动](../integrations/rua/navigation/maze.py)读取骨盆位置、速度和实测的手部偏移，修正本地运控策略跟踪的手部目标。每次去哪一个路标由调用方选择。
+
+## 通过 MCP 操作
+
+先安装[本地模型运行环境](../integrations/rua/README.zh-CN.md)和要使用的仿真器。下面的命令从仓库根目录运行。第一条调用仅预检，`--execute` 允许仿真执行。每次指定一个新的输出目录。要使用本地权重，可加 `--model /path/to/pinned/checkpoint`。[文件摘要](../integrations/rua/contact/operator.sha256)记录了实验使用的模型文件。
+
+```bash
+bash scripts/setup-rua.sh --model
+bash scripts/setup-contact.sh
+.venv/bin/python -m examples.contact --task push --seed 9004 "Push box to goal with the left hand."
+.venv/bin/python -m examples.contact --task fetch-pick --seed 9701 --execute --out runs/pick-demo "Pick up block, bring it to goal, put it down and release it."
+.venv/bin/python -m examples.contact --task maze --seed 11006 --execute --out runs/maze-demo "Visit blue, red and yellow in that order. Avoid walls. Stay at the last marker until time expires."
+```
+
+[客户端](../examples/contact.py)保存模型原始文本、观测、相机摘要、预览和回执。它会因请求被拒绝、决策预算耗尽或回合结束而停止。对自定义指令，请结合最后一次观测核对结果。正式实验另有评分和回放工具。现有 MCP 客户端可直接使用 [scripts/rcl-mcp](../scripts/rcl-mcp)，参数为 `maze --seed 11006`、`fetch-pick --seed 9701`、`fetch-push --seed 9701` 或 `fetch-slide --seed 9701`。原有人形仿真服务支持 `--task push --camera --sweep-calibration examples/sim/sweep-h1hand.json`。所有示例均在本地仿真中执行。

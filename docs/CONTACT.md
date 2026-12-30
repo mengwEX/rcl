@@ -1,0 +1,102 @@
+# Contact and mobile robots
+
+**English** · [简体中文](CONTACT.zh-CN.md) · [Core](../SPEC.md) · [Compact RCL](COMPACT.md) · [Adapter guide](ADAPTER.md)
+
+These are opt-in experiments on the development branch. Choose a short action that has a measurable end condition. A motion report says what the device did. The caller still needs an observation to decide whether the instruction is complete.
+
+| Observation | Request | What the adapter verifies |
+| --- | --- | --- |
+| A movable box and a goal on one plane | `left.hand.sweep(box,goal)` | Three measured via points and a final tool position |
+| A gripper above an object | `tool.approach(block)` | The standoff point and the observed object center |
+| Open jaws aligned around an object | `tool.gripper.clamp()` | A stable, nonzero aperture during closure |
+| A registered location in a corridor | `body.go(a)` | The XY position of the base origin |
+
+## Discover and inspect
+
+Read `observe` and `catalog` for the same snapshot. Omit unsupported capabilities. A caller must handle `UNSUPPORTED`, `DISABLED` and `NO_TARGET` independently. Supply the original compact source to `check` with `preview=true`. Confirm the expanded coordinates, times, locks and deadline. A stale observation invalidates all its geometry. Two identical source strings on new observations may request different points.
+
+```rclc
+left.hand.sweep(box,goal)
+```
+
+Inspect the [H1Hand calibration](../examples/sim/sweep-h1hand.json) and the [H1 calibration](../examples/sim/sweep-h1.json). They are independent experimental candidates. The normal simulator advertises no stroke until the user selects a calibration for that robot. Inspect either without moving the simulated robot.
+
+```bash
+bash scripts/setup-sim.sh
+.venv/bin/python -m rcl.sim check examples/sim/sweep.rclc --task push --robot h1hand --seed 9004 --syntax compact/0.4 --preview --sweep-calibration examples/sim/sweep-h1hand.json
+.venv/bin/python -m rcl.sim check examples/sim/sweep.rclc --task push --robot h1 --seed 9004 --syntax compact/0.4 --preview --sweep-calibration examples/sim/sweep-h1.json
+```
+
+## Lowering a calibrated path
+
+Both calls below require an enabled `path` and the corresponding entry on **that** path. Their Core result is a path with world coordinates and a time per segment. Preserve the parent action's locks and workspace checks. The catalog adds `timing="fixed"` and gives the segment sum in `ms`. Omitting the duration selects this sum. An explicit mismatch is a `LIMIT` error. Count every expanded point toward the item limit. Reject the whole batch before dispatch if any point or time fails validation. Measure every attempted point. Stop the path if a via error exceeds `max_via_error_m`. Measure the final point against `tolerance_m`.
+
+### Approach
+
+Advertise `path.approach` with positive `clearance_m` and exactly two entries in `segments_ms`. For `tool.approach(p)`, read point `p` once from the current observation. Move to `p + [0,0,clearance_m]` and then descend to `p`. Both targets are fixed at preflight, including when the call follows another command in the same batch. Each segment starts from its measured start. The operator must choose the gripper command and check for obstructions. A standoff does not establish clearance along the entire path.
+
+### Sweep
+
+Use `path.sweep` and a measured `scene.sites` entry on the same part. The [reference implementation](../rcl/sweep.py) uses the following calibration, in metres and milliseconds.
+
+```json
+{
+  "approach_m": 0.08,
+  "stop_m": 0.05,
+  "lift_m": 0.10,
+  "offset_m": [0, 0, 0],
+  "plane_tolerance_m": 0.012,
+  "segments_ms": [160, 360, 160, 480]
+}
+```
+
+This example is for the simulated Fetch pusher. The arm requests 1,160 ms. Each duration must be a positive integer on the control grid and at least `min_segment_ms`. The path must fit `max_points` and its time range. Require `approach_m > stop_m ≥ 0`, positive lift, nonnegative plane tolerance and finite numbers. The optional `route` defaults to `over`.
+
+1. Resolve `object` and `target` IDs in that order. Reject missing references, swapped roles, height differences above `plane_tolerance_m`, or horizontal separations below one micrometre. Errors are `NO_REFERENCE`, `ROLE`, `PLANE` and `DIRECTION` respectively.
+2. Let `u` be the horizontal unit vector from object to target. The behind point is object XY plus offset XY minus `approach_m × u`. The end is target XY plus offset XY minus `stop_m × u`. The working height is object Z plus offset Z.
+3. Set the top height to the greater of current site Z and working height plus `lift_m`. For `over`, the first waypoint is directly above the current site. For `flank`, use the behind point plus `approach_m` along the perpendicular on the current tool's side. On the centerline choose `[-u_y,u_x]`.
+4. Visit the behind point at top height, descend to working height, and translate to the end at working height. These are points two through four. Round coordinates to six fractional digits of a millimetre, ties to even.
+5. Advertise `batch="alone"`. Reject a mixed or parallel stroke with `BATCH`. The operator can inspect the new object position and issue a new request with a fresh ID. A stroke contains no retry, friction estimate or success checker.
+
+## Measure obstruction independently of closure
+
+Choose `contact_arm/0.2` for an arm that can report the physical separation of two jaws. Keep `curl_pct` for a requested position. Closing to 100% against a block can correctly miss that position. Use `clamp()` for a different measurable effect.
+
+```rclc
+tool.gripper.curl_pct(0)
+tool.approach(block)
+tool.gripper.clamp()
+```
+
+This example ends after closing. Read the new image, jaw gap and object position before deciding to lift. For example, `tool.move_mm(up,100)` requests 100 mm of tool motion. Verify the object moved too. A jammed linkage can meet a gap criterion. The [Fetch study](../integrations/rua/contact/PROTOCOL.md) checks actual object contact, lift and final hold or release separately.
+
+- Use a node with `role="gripper"` and `state.gap_m`. Advertise `clamp` with locks, duration bounds, `min_gap_m`, `max_gap_m`, `max_drift_m` and `settle_ms`. Require `0 < min_gap_m < max_gap_m` and `0 ≤ max_drift_m < max_gap_m − min_gap_m`. The settling interval must be positive, on the tick grid and no longer than `min_ms`.
+- Core `tool.gripper.clamp(200ms)` commands closure in place under local device limits. Maintain the closing request until another jaw command or a local stop. The adapter owns the control loop and constraints. The action must end at the group boundary. The reference adapter never commands lift or transport on its own.
+- Return one gap at onset and one at the end of every tick. All values must be finite and nonnegative. The first and last must match measured `gap_m` in the corresponding trees. The [adapter](../rcl/adapter.py) records `gap_samples_m` and computes the longest final suffix whose samples are within both gap limits and whose **entire range** is at most the drift limit. With `k` samples the duration is `max(0,k−1) × tick_ms`.
+- Report `unit="ms"`, goal `settle_ms`, actual stable duration, error `max(0,goal−actual)` and zero tolerance. A short interval stops the batch with `OUT_OF_TOLERANCE`. Missing or inconsistent feedback disables the session with `FEEDBACK_LOST`.
+
+## Measure travel at the body
+
+Bind `mobile/0.2`. The `body` node owns the `body` lock. Expose its measured `scene.sites.body.position_m` equal to `scene.body_origin_m`. The reference is the pelvis for a humanoid. A wheeled base could use its localized chassis center. The adapter selects the local controller. The profile supplies no route planner.
+
+```rclc
+body.go(a)
+```
+
+For a named waypoint require `role="target"`. Resolve XY from the point at group start. A literal `body.go_mm(3000,0)` uses fixed world millimetres. Core forms are `body.go(a,6000ms)` and `body.go(3m,0m,world,6000ms)`. Compile to either `ref` or `xy_m` and require a `world` frame, two-element `low_xy_m` and `high_xy_m` bounds and positive `tolerance_m`. Reject any endpoint outside the advertised rectangle. Validate local feasibility separately.
+
+Report actual world XY at group end. It must equal `scene.body_origin_m[:2]` in the refreshed tree. Use Euclidean distance in metres. This verifies position only. Heading, height, wall contact, route completion and stopping stability require separate measurements. In the [Maze driver](../integrations/rua/navigation/maze.py) the local motion policy follows a hand target adjusted using base position, velocity and measured hand offset. The caller chooses each destination.
+
+## Run through MCP
+
+Install the [local operator](../integrations/rua/README.md) and whichever simulator you need. Run from the repository root. The first invocation only checks a proposed batch. `--execute` allows simulated motion. Choose a new output directory per run. Add `--model /path/to/pinned/checkpoint` to use a local copy. [Model hashes](../integrations/rua/contact/operator.sha256) identify the tested files.
+
+```bash
+bash scripts/setup-rua.sh --model
+bash scripts/setup-contact.sh
+.venv/bin/python -m examples.contact --task push --seed 9004 "Push box to goal with the left hand."
+.venv/bin/python -m examples.contact --task fetch-pick --seed 9701 --execute --out runs/pick-demo "Pick up block, bring it to goal, put it down and release it."
+.venv/bin/python -m examples.contact --task maze --seed 11006 --execute --out runs/maze-demo "Visit blue, red and yellow in that order. Avoid walls. Stay at the last marker until time expires."
+```
+
+The [client](../examples/contact.py) records the exact generated text, observations, camera hashes, previews and receipts. It can stop on a rejection, depleted call budget or episode boundary. Inspect the final observation for your own instruction. The separate studies run dedicated scoring and replay. For an existing MCP client, use [scripts/rcl-mcp](../scripts/rcl-mcp) with `maze --seed 11006`, `fetch-pick --seed 9701`, `fetch-push --seed 9701` or `fetch-slide --seed 9701`. The standard humanoid server supports `--task push --camera --sweep-calibration examples/sim/sweep-h1hand.json`. All examples run locally in simulation.
