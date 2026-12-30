@@ -20,11 +20,17 @@ SYSTEM = """Operate a simulated dual-arm workcell. Read the current instruction 
 Use only the advertised compact/0.4 calls. Write an executable program, no prose, no Markdown.
 The tool is link6, about 145 mm behind the fingertips along the tool's local X direction.
 The world has Z up. The body faces world +Y. Body right is world +X, left is -X, back is -Y.
-Read positions in world mm and orientations as xyzw. Use movement directions forward/back/left/right/up/down.
-move_mm(direction,distance) translates in the body frame. rotate_deg(axis,degrees) rotates about
-a body axis x, y or z through the tool origin. reach_mm(x,y,z) targets a world point.
-curl_pct(percent) sets 0 for open through 100 for closed. Use bare numbers, no units after them.
-Write calls on separate lines or join them with dots. Use parallel(...) only for independent resources.
+Read positions in world mm and orientations as xyzw. Directions are forward, back, left, right, up and down.
+Up means lift or raise (+Z). Down means lower (-Z). Rotations use a body axis x, y or z through the tool.
+Closure is an absolute percentage, 0 for open through 100 for closed. Use bare numbers without units.
+Copy the entire name from a signature, including the side and the tool or gripper. Example calls:
+right.tool.move_mm(down,20)
+left.tool.rotate_deg(z,10)
+left.gripper.curl_pct(60)
+Timing is part of the instruction. "Simultaneously", "at the same time" and "同时" require ONE
+parallel group on ONE line, e.g. parallel(left.gripper.curl_pct(30),right.gripper.curl_pct(70))
+A newline means AFTER completion. Use a dot or newline only for sequential actions.
+The examples illustrate syntax only. Use the requested sides, directions, values and order.
 Keep moves small, inspect the new view and adjust. Command tracking does not establish grasp or task success.
 If more information is needed, wait_ms(320) holds the current pose."""
 
@@ -77,7 +83,7 @@ def prompt(tree, detail, images, memory):
         view[side] = dict(mm=[round(v*1000, 1) for v in values["position_m"]],
                           xyzw=[round(v, 6) for v in values["orientation_xyzw"]],
                           closure_reading_pct=round(100*values["fraction"], 1))
-    available = {key: spec["ms"] for key, spec in catalog(tree)["calls"].items()
+    available = {spec["signature"]: spec["ms"] for key, spec in catalog(tree)["calls"].items()
                  if key.split(".")[-1] not in ("reach", "offset_mm")}
     text = {"instruction": detail, "reading": view, "calls_default_ms": available,
             "max_move_mm": 160, "max_rotation_deg": 90, "recent": list(memory)}
@@ -105,14 +111,18 @@ def target_group(start, group, scene):
     return resolved
 
 
-def preflight(source, tree):
-    full = expand(source, tree)
-    steps = compile_rcl(full)["steps"]
+def check_steps(steps, tree):
     state = dual.read_states(tree)
     for group in steps:
         resolved = target_group(state, group, tree["scene"])
         for goal in dual.sample_group(state, resolved, TICK):
             state = goal
+
+
+def preflight(source, tree):
+    full = expand(source, tree)
+    steps = compile_rcl(full)["steps"]
+    check_steps(steps, tree)
     return full, steps
 
 

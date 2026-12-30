@@ -15,22 +15,27 @@ import numpy as np
 from integrations.rua.assets import DEFAULT, ROOT
 from integrations.rua.report import require
 from integrations.rua.workcell import Bench
-from rcl import dual
+from rcl import compile_rcl, dual
+from rcl.compact import expand
+from rcl.preview import first_difference
 
 # The evaluator withholds the numeric goals. Cover body axes, both arms,
 # non-contiguous active slots, sequential dispatch and simultaneous movement.
 CASES = (
-    ("Raise the left tool by 50 mm.", {"left": [0, 0, 50, 50]}),
-    ("将右侧工具向前移动 45 毫米。", {"right": [0, 45, 0, 50]}),
-    ("Move the right tool 55 mm to the left.", {"right": [-55, 0, 0, 50]}),
-    ("把左侧夹爪闭合到 75%。", {"left": [0, 0, 0, 75]}),
+    ("Raise the left tool by 50 mm.", {"left": [0, 0, 50, 50]}, "left.tool.move_mm(up,50)"),
+    ("将右侧工具向前移动 45 毫米。", {"right": [0, 45, 0, 50]}, "right.tool.move_mm(forward,45)"),
+    ("Move the right tool 55 mm to the left.", {"right": [-55, 0, 0, 50]}, "right.tool.move_mm(left,55)"),
+    ("把左侧夹爪闭合到 75%。", {"left": [0, 0, 0, 75]}, "left.gripper.curl_pct(75)"),
     ("Move the left tool 40 mm to the right and then set the left gripper to 30% closed.",
-     {"left": [40, 0, 0, 30]}),
+     {"left": [40, 0, 0, 30]}, "left.tool.move_mm(right,40).left.gripper.curl_pct(30)"),
     ("同时把左边的工具抬高 30 毫米，右边的工具降低 40 毫米。",
-     {"left": [0, 0, 30, 50], "right": [0, 0, -40, 50]}),
+     {"left": [0, 0, 30, 50], "right": [0, 0, -40, 50]},
+     "parallel(left.tool.move_mm(up,30),right.tool.move_mm(down,40))"),
     ("Set the left gripper to 20% closed and the right one to 80% closed at the same time.",
-     {"left": [0, 0, 0, 20], "right": [0, 0, 0, 80]}),
-    ("先把右边的工具后移 35 毫米，然后把右侧夹爪闭合到 65%。", {"right": [0, -35, 0, 65]}),
+     {"left": [0, 0, 0, 20], "right": [0, 0, 0, 80]},
+     "parallel(left.gripper.curl_pct(20),right.gripper.curl_pct(80))"),
+    ("先把右边的工具后移 35 毫米，然后把右侧夹爪闭合到 65%。", {"right": [0, -35, 0, 65]},
+     "right.tool.move_mm(back,35).right.gripper.curl_pct(65)"),
 )
 
 
@@ -56,8 +61,8 @@ class Recorder:
         return reply
 
 
-def pair(model, benches, i):
-    from XPolicyLab.policy.RUA.agent import as_array, residuals
+def pair(model, benches, i, cases=CASES):
+    from XPolicyLab.policy.RUA.agent import as_array, capabilities, residuals
     from XPolicyLab.utils.process_data import pack_robot_state, unpack_robot_state
     model.reset()
     require(not model.slots, "Reset retained an environment")
@@ -67,7 +72,7 @@ def pair(model, benches, i):
     for idx, case in slots.items():
         b = benches[idx]
         driver = b.reset({}, {})
-        log[idx] = dict(case=case, slot=idx, instruction=CASES[case][0], expected_mm_pct=CASES[case][1],
+        log[idx] = dict(case=case, slot=idx, instruction=cases[case][0], expected_mm_pct=cases[case][1],
                         initial=driver.state(), frames=[], chunks=[], ticks=0)
 
     def observation(idx):
@@ -111,6 +116,12 @@ def pair(model, benches, i):
     for idx, gen in zip((5, 2), outputs):
         require(gen["raw"] == log[idx].pop("raw"), "Wrong environment consumed the program")
         log[idx]["generation"] = gen
+        entry = log[idx]
+        reference = expand(cases[entry["case"]][2], capabilities(entry["initial"]))
+        source = entry["canonical"]
+        difference = (first_difference(compile_rcl(source), compile_rcl(reference))
+                      if source else {"fields": ["rejected"]})
+        entry.update(reference=reference, difference=difference, task_pass=entry["passed"] and difference is None)
     return [log[idx] for idx in slots]
 
 
@@ -147,8 +158,14 @@ def main():
     finally:
         for b in benches.values():
             b.close()
-    result = dict(model=MODEL, revision=REVISION, passed=sum(r["passed"] for r in rows), cases=rows)
+    result = dict(model=MODEL, revision=REVISION, passed=sum(r["passed"] for r in rows),
+                  task_pass=sum(r["task_pass"] for r in rows), cases=rows)
     if args.replay:
+        if "task_pass" not in original:
+            # The first two development logs only tracked final geometry.
+            original["task_pass"] = result["task_pass"]
+            for now, old in zip(rows, original["cases"], strict=True):
+                old.update({k: now[k] for k in ("reference", "difference", "task_pass")})
         require(result == original, "Replayed RGB, program, chunk or physics changed")
     else:
         args.out.parent.mkdir(exist_ok=True, parents=True)
@@ -157,7 +174,7 @@ def main():
             file.write("\n")
     for row in rows:
         print(row["case"], row["passed"], row["chunks"], row["generation"]["raw"].replace("\n", " "))
-    print(f"{result['passed']}/{len(rows)} on independent relative-motion fixtures")
+    print(f"{result['passed']}/{len(rows)} endpoints, {result['task_pass']}/{len(rows)} with ordering")
 
 
 if __name__ == "__main__":

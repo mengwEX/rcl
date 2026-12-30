@@ -51,7 +51,7 @@ def catalog(tree):
             if not cap or not cap["enabled"]:
                 continue
             path = node["path"]+"."+verb
-            calls[path] = dict(op=op, args=fields.split(",") if fields else [],
+            calls[path] = dict(op=op, args=fields.split(",") if fields else [], signature=f"{path}({fields})",
                                ms=default_duration(cap, tick), locks=cap["locks"][:])
             if "frame" in cap:
                 calls[path]["frame"] = cap["frame"]

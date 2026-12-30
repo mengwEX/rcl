@@ -1,0 +1,994 @@
+{
+  "model": "Qwen/Qwen3-VL-4B-Instruct",
+  "revision": "ebb281ec70b05090aa6165b016eac8ec08e71b17",
+  "passed": 8,
+  "cases": [
+    {
+      "case": 0,
+      "slot": 2,
+      "instruction": "Raise the left tool by 50 mm.",
+      "expected_mm_pct": {
+        "left": [
+          0,
+          0,
+          50,
+          50
+        ]
+      },
+      "initial": {
+        "left": {
+          "position_m": [
+            -0.2994982059228741,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        },
+        "right": {
+          "position_m": [
+            0.3005017940771259,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        }
+      },
+      "frames": [
+        "790c632a97a31e580a548bbe4ed0a325028f9cfc6e73ba0562ef63b52da246e4",
+        "aba840098e7ef3cd52943b31023c4f694a6c35668545d849adce2d7fa8980aef",
+        "9ecaa445ce5776baa4136ddbbb1460572ce4e8b006ddd97833188e50cc917cd6"
+      ],
+      "chunks": [
+        8,
+        8,
+        4
+      ],
+      "ticks": 20,
+      "after": {
+        "left": {
+          "position_m": [
+            -0.2994981565969693,
+            -0.19753628738919762,
+            1.0885225617527954
+          ],
+          "orientation_xyzw": [
+            0.4998056314727514,
+            -0.49980594747090545,
+            -0.5001942209143599,
+            -0.500194049329569
+          ],
+          "fraction": 0.49999999930304617
+        },
+        "right": {
+          "position_m": [
+            0.3005017940771259,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        }
+      },
+      "errors": {
+        "left": {
+          "mm": 0.20255648973473445,
+          "pp": 6.96953819101509e-08,
+          "ok": true
+        },
+        "right": {
+          "mm": 0.0,
+          "pp": 0.0,
+          "ok": true
+        }
+      },
+      "canonical": "rcl(\"dual_arm/0.3\").left.tool.move(up,50mm,body,800ms)",
+      "history": [],
+      "last_group": {
+        "within_reference": true,
+        "errors": {
+          "left.tool": {
+            "mm": 0.2,
+            "deg": 0.04
+          }
+        }
+      },
+      "passed": true,
+      "generation": {
+        "raw": "left.tool.move_mm(up,50)",
+        "input_tokens": 850,
+        "output_tokens": 10,
+        "seconds": 0.4237
+      }
+    },
+    {
+      "case": 1,
+      "slot": 5,
+      "instruction": "将右侧工具向前移动 45 毫米。",
+      "expected_mm_pct": {
+        "right": [
+          0,
+          45,
+          0,
+          50
+        ]
+      },
+      "initial": {
+        "left": {
+          "position_m": [
+            -0.2994982059228741,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        },
+        "right": {
+          "position_m": [
+            0.3005017940771259,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        }
+      },
+      "frames": [
+        "790c632a97a31e580a548bbe4ed0a325028f9cfc6e73ba0562ef63b52da246e4",
+        "bcda28bef2318d72ecebb3b590220ec316d5115486484399161d9efb6ccf47d0",
+        "cc49ab602c67e41d22b4afb21acfe995e8473e79c6c30cf78e487b96f561c968"
+      ],
+      "chunks": [
+        8,
+        8,
+        4
+      ],
+      "ticks": 20,
+      "after": {
+        "left": {
+          "position_m": [
+            -0.2994982059228741,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        },
+        "right": {
+          "position_m": [
+            0.30050172699930383,
+            -0.15238958175502618,
+            1.038217331812305
+          ],
+          "orientation_xyzw": [
+            0.5001046029690805,
+            -0.5001047451694014,
+            -0.49989549829534546,
+            -0.499895109730266
+          ],
+          "fraction": 0.5000000021197507
+        }
+      },
+      "errors": {
+        "left": {
+          "mm": 0.0,
+          "pp": 0.0,
+          "ok": true
+        },
+        "right": {
+          "mm": 0.13803698773896195,
+          "pp": 2.1197507038550611e-07,
+          "ok": true
+        }
+      },
+      "canonical": "rcl(\"dual_arm/0.3\").right.tool.move(forward,45mm,body,800ms)",
+      "history": [],
+      "last_group": {
+        "within_reference": true,
+        "errors": {
+          "right.tool": {
+            "mm": 0.14,
+            "deg": 0.02
+          }
+        }
+      },
+      "passed": true,
+      "generation": {
+        "raw": "right.tool.move_mm(forward,45)",
+        "input_tokens": 854,
+        "output_tokens": 11,
+        "seconds": 2.1295
+      }
+    },
+    {
+      "case": 2,
+      "slot": 2,
+      "instruction": "Move the right tool 55 mm to the left.",
+      "expected_mm_pct": {
+        "right": [
+          -55,
+          0,
+          0,
+          50
+        ]
+      },
+      "initial": {
+        "left": {
+          "position_m": [
+            -0.2994982059228741,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        },
+        "right": {
+          "position_m": [
+            0.3005017940771259,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        }
+      },
+      "frames": [
+        "790c632a97a31e580a548bbe4ed0a325028f9cfc6e73ba0562ef63b52da246e4",
+        "84f09c8b57d1beba5aeca7099879628a2b288fabed9a899f50768f29990c1962",
+        "96c1bb55ade380ce3303e641cc1b8d513aab54e1d6b3b22a0a6a4866c9f4fcc5"
+      ],
+      "chunks": [
+        8,
+        8,
+        4
+      ],
+      "ticks": 20,
+      "after": {
+        "left": {
+          "position_m": [
+            -0.2994982059228741,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        },
+        "right": {
+          "position_m": [
+            0.24545278342969262,
+            -0.1974466505665421,
+            1.0383231519647456
+          ],
+          "orientation_xyzw": [
+            0.5000745611657355,
+            -0.49997358042239326,
+            -0.5000279219195838,
+            -0.49992392366768473
+          ],
+          "fraction": 0.5000015416875403
+        }
+      },
+      "errors": {
+        "left": {
+          "mm": 0.0,
+          "pp": 0.0,
+          "ok": true
+        },
+        "right": {
+          "mm": 0.05684564869908069,
+          "pp": 0.0001541687540296266,
+          "ok": true
+        }
+      },
+      "canonical": "rcl(\"dual_arm/0.3\").right.tool.move(left,55mm,body,800ms)",
+      "history": [],
+      "last_group": {
+        "within_reference": true,
+        "errors": {
+          "right.tool": {
+            "mm": 0.06,
+            "deg": 0.01
+          }
+        }
+      },
+      "passed": true,
+      "generation": {
+        "raw": "right.tool.move_mm(left,55)",
+        "input_tokens": 852,
+        "output_tokens": 10,
+        "seconds": 0.3975
+      }
+    },
+    {
+      "case": 3,
+      "slot": 5,
+      "instruction": "把左侧夹爪闭合到 75%。",
+      "expected_mm_pct": {
+        "left": [
+          0,
+          0,
+          0,
+          75
+        ]
+      },
+      "initial": {
+        "left": {
+          "position_m": [
+            -0.2994982059228741,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        },
+        "right": {
+          "position_m": [
+            0.3005017940771259,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        }
+      },
+      "frames": [
+        "790c632a97a31e580a548bbe4ed0a325028f9cfc6e73ba0562ef63b52da246e4",
+        "7c47cae20e0cf4328cce1282238e4a38dbf65e7a20802af42fbdaf3184623cdd",
+        "296fc55f852b06f7c3f177fefcba725b0ba746efee6bceaf9d542d6ce2a5f6cc"
+      ],
+      "chunks": [
+        8,
+        8,
+        4
+      ],
+      "ticks": 20,
+      "after": {
+        "left": {
+          "position_m": [
+            -0.2994983312808892,
+            -0.1974328305434195,
+            1.0383484185452756
+          ],
+          "orientation_xyzw": [
+            0.5000000910889866,
+            -0.49999990879875994,
+            -0.5000003568587129,
+            -0.49999964325326984
+          ],
+          "fraction": 0.7423752242808148
+        },
+        "right": {
+          "position_m": [
+            0.3005017940771259,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        }
+      },
+      "errors": {
+        "left": {
+          "mm": 0.0001253583128783217,
+          "pp": 0.7624775719185237,
+          "ok": true
+        },
+        "right": {
+          "mm": 0.0,
+          "pp": 0.0,
+          "ok": true
+        }
+      },
+      "canonical": "rcl(\"dual_arm/0.3\").left.gripper.curl(75%,800ms)",
+      "history": [],
+      "last_group": {
+        "within_reference": true,
+        "errors": {
+          "left.gripper": {
+            "reading_pp": 0.76
+          }
+        }
+      },
+      "passed": true,
+      "generation": {
+        "raw": "left.gripper.curl_pct(75)",
+        "input_tokens": 853,
+        "output_tokens": 11,
+        "seconds": 0.4267
+      }
+    },
+    {
+      "case": 4,
+      "slot": 2,
+      "instruction": "Move the left tool 40 mm to the right and then set the left gripper to 30% closed.",
+      "expected_mm_pct": {
+        "left": [
+          40,
+          0,
+          0,
+          30
+        ]
+      },
+      "initial": {
+        "left": {
+          "position_m": [
+            -0.2994982059228741,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        },
+        "right": {
+          "position_m": [
+            0.3005017940771259,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        }
+      },
+      "frames": [
+        "790c632a97a31e580a548bbe4ed0a325028f9cfc6e73ba0562ef63b52da246e4",
+        "6e7f4bd78273cced1bf9fbe4b67c191a398acccfc42c00e073dbd54ba98be33c",
+        "b1f3f865c2419fd8c0bfde8ef781e3df0cacbcde6244e04a29fd1b03b486d9d2",
+        "f41b6f5d4dda5a72f1039cb359f4a8c1b3e5095c714e8c9a70c864066d13d131",
+        "38222462fa8f307d4a53b868ec00e93115a766f73a31d639ae24c141733e7821",
+        "9932c31fa6b7d3642bd145181c60c2c13ea38e9206abb7c16976e823aa819819"
+      ],
+      "chunks": [
+        8,
+        8,
+        4,
+        8,
+        8,
+        4
+      ],
+      "ticks": 40,
+      "after": {
+        "left": {
+          "position_m": [
+            -0.2594639991301364,
+            -0.19743995454653385,
+            1.038334218220244
+          ],
+          "orientation_xyzw": [
+            0.4999782486972143,
+            -0.500049757955934,
+            -0.4999465107800029,
+            -0.5000254761077467
+          ],
+          "fraction": 0.3060997648972944
+        },
+        "right": {
+          "position_m": [
+            0.3005017940771259,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        }
+      },
+      "errors": {
+        "left": {
+          "mm": 0.037716053069073364,
+          "pp": 0.6099764897294406,
+          "ok": true
+        },
+        "right": {
+          "mm": 0.0,
+          "pp": 0.0,
+          "ok": true
+        }
+      },
+      "canonical": "rcl(\"dual_arm/0.3\").left.tool.move(right,40mm,body,800ms).left.gripper.curl(30%,800ms)",
+      "history": [
+        {
+          "program": "left.tool.move_mm(right,40)\nleft.gripper.curl_pct(30)",
+          "within_reference": true,
+          "errors": {
+            "left.tool": {
+              "mm": 0.04,
+              "deg": 0.01
+            }
+          }
+        }
+      ],
+      "last_group": {
+        "within_reference": true,
+        "errors": {
+          "left.gripper": {
+            "reading_pp": 0.61
+          }
+        }
+      },
+      "passed": true,
+      "generation": {
+        "raw": "left.tool.move_mm(right,40)\nleft.gripper.curl_pct(30)",
+        "input_tokens": 865,
+        "output_tokens": 20,
+        "seconds": 0.6687
+      }
+    },
+    {
+      "case": 5,
+      "slot": 5,
+      "instruction": "同时把左边的工具抬高 30 毫米，右边的工具降低 40 毫米。",
+      "expected_mm_pct": {
+        "left": [
+          0,
+          0,
+          30,
+          50
+        ],
+        "right": [
+          0,
+          0,
+          -40,
+          50
+        ]
+      },
+      "initial": {
+        "left": {
+          "position_m": [
+            -0.2994982059228741,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        },
+        "right": {
+          "position_m": [
+            0.3005017940771259,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        }
+      },
+      "frames": [
+        "790c632a97a31e580a548bbe4ed0a325028f9cfc6e73ba0562ef63b52da246e4",
+        "009e05e4839feb4069cd71f5b8fe3c830d5430ec826ce6215e23e263928541e9",
+        "92ee38cb02c725d35e8d1d6e6e5e1ff7858d1072c238326af3fd17e305d2cf47",
+        "5b8802bb29c4650127749b4f366f8dc9d0602d0e7b185b6ce84ac07f297b867e",
+        "e51320f7ae45718a1e8bb17d1fb044ca690a1940a702ac811207a6e6b2df97a9",
+        "e259dd55d77a23ea296b6479a89ea25ac7ab9a3ac80ed3869a3a371523c3442a"
+      ],
+      "chunks": [
+        8,
+        8,
+        4,
+        8,
+        8,
+        4
+      ],
+      "ticks": 40,
+      "after": {
+        "left": {
+          "position_m": [
+            -0.29949819154350044,
+            -0.1974837688561863,
+            1.0684609591285563
+          ],
+          "orientation_xyzw": [
+            0.49987625953401066,
+            -0.4998765102643329,
+            -0.5001237072667735,
+            -0.5001234618271547
+          ],
+          "fraction": 0.5
+        },
+        "right": {
+          "position_m": [
+            0.3005018802294607,
+            -0.19743303498931508,
+            0.9982014234682689
+          ],
+          "orientation_xyzw": [
+            0.5001659441381132,
+            -0.5001663559429752,
+            -0.499833844085839,
+            -0.4998337453729274
+          ],
+          "fraction": 0.4999999995054879
+        }
+      },
+      "errors": {
+        "left": {
+          "mm": 0.12353166947287554,
+          "pp": 0.0,
+          "ok": true
+        },
+        "right": {
+          "mm": 0.14699521626657872,
+          "pp": 4.945120934962688e-08,
+          "ok": true
+        }
+      },
+      "canonical": "rcl(\"dual_arm/0.3\").left.tool.move(up,30mm,body,800ms).right.tool.move(down,40mm,body,800ms)",
+      "history": [
+        {
+          "program": "left.tool.move_mm(up,30)\nright.tool.move_mm(down,40)",
+          "within_reference": true,
+          "errors": {
+            "left.tool": {
+              "mm": 0.12,
+              "deg": 0.03
+            }
+          }
+        }
+      ],
+      "last_group": {
+        "within_reference": true,
+        "errors": {
+          "right.tool": {
+            "mm": 0.15,
+            "deg": 0.04
+          }
+        }
+      },
+      "passed": true,
+      "generation": {
+        "raw": "left.tool.move_mm(up,30)\nright.tool.move_mm(down,40)",
+        "input_tokens": 868,
+        "output_tokens": 19,
+        "seconds": 0.6263
+      }
+    },
+    {
+      "case": 6,
+      "slot": 2,
+      "instruction": "Set the left gripper to 20% closed and the right one to 80% closed at the same time.",
+      "expected_mm_pct": {
+        "left": [
+          0,
+          0,
+          0,
+          20
+        ],
+        "right": [
+          0,
+          0,
+          0,
+          80
+        ]
+      },
+      "initial": {
+        "left": {
+          "position_m": [
+            -0.2994982059228741,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        },
+        "right": {
+          "position_m": [
+            0.3005017940771259,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        }
+      },
+      "frames": [
+        "790c632a97a31e580a548bbe4ed0a325028f9cfc6e73ba0562ef63b52da246e4",
+        "dd880b941241826e23b992bd76d064b2bb8092a93880a10145a4d24b735c68a8",
+        "683a0708725b9b97ae4fd3acfb85828b23c62a1a37a0ae5c749a39862119e94a",
+        "3ca0771605b8dde73d0fdb6ede5a5cbf2ac0daad490799455d2b54284d5919e5",
+        "408af7e4e831c6ccec725afebf08254b74784b9447294906f43dae7b347672f1",
+        "3955996996c68bebe8de34caac766e7e50e216f79d1ff8e5b62227cb733f4f20"
+      ],
+      "chunks": [
+        8,
+        8,
+        4,
+        8,
+        8,
+        4
+      ],
+      "ticks": 40,
+      "after": {
+        "left": {
+          "position_m": [
+            -0.29949805632086113,
+            -0.1974328311390296,
+            1.0383484184848317
+          ],
+          "orientation_xyzw": [
+            0.4999996156303103,
+            -0.5000003844987467,
+            -0.49999986852325345,
+            -0.5000001313473602
+          ],
+          "fraction": 0.2091497182840939
+        },
+        "right": {
+          "position_m": [
+            0.30050164365370885,
+            -0.19743283048907623,
+            1.0383484185508338
+          ],
+          "orientation_xyzw": [
+            0.500000134360979,
+            -0.4999998655044787,
+            -0.5000004013171753,
+            -0.4999995988170092
+          ],
+          "fraction": 0.790850263153702
+        }
+      },
+      "errors": {
+        "left": {
+          "mm": 0.00014960236694102464,
+          "pp": 0.9149718284093886,
+          "ok": true
+        },
+        "right": {
+          "mm": 0.00015042377432495345,
+          "pp": 0.9149736846297998,
+          "ok": true
+        }
+      },
+      "canonical": "rcl(\"dual_arm/0.3\").left.gripper.curl(20%,800ms).right.gripper.curl(80%,800ms)",
+      "history": [
+        {
+          "program": "left.gripper.curl_pct(20)\nright.gripper.curl_pct(80)",
+          "within_reference": true,
+          "errors": {
+            "left.gripper": {
+              "reading_pp": 0.91
+            }
+          }
+        }
+      ],
+      "last_group": {
+        "within_reference": true,
+        "errors": {
+          "right.gripper": {
+            "reading_pp": 0.91
+          }
+        }
+      },
+      "passed": true,
+      "generation": {
+        "raw": "left.gripper.curl_pct(20)\nright.gripper.curl_pct(80)",
+        "input_tokens": 866,
+        "output_tokens": 21,
+        "seconds": 0.6773
+      }
+    },
+    {
+      "case": 7,
+      "slot": 5,
+      "instruction": "先把右边的工具后移 35 毫米，然后把右侧夹爪闭合到 65%。",
+      "expected_mm_pct": {
+        "right": [
+          0,
+          -35,
+          0,
+          65
+        ]
+      },
+      "initial": {
+        "left": {
+          "position_m": [
+            -0.2994982059228741,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        },
+        "right": {
+          "position_m": [
+            0.3005017940771259,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        }
+      },
+      "frames": [
+        "790c632a97a31e580a548bbe4ed0a325028f9cfc6e73ba0562ef63b52da246e4",
+        "17ea343fcfd0a502fa6ba88262a03880f08697a2d3661a91ad3722865cd98249",
+        "bfbaf01ea0c8a23b60c356f557708b64365b46454832a7afce888479d0e75c16",
+        "10f127a8c811edc51fd6f342bd38098171025de5705cc861b77ea4f72839c3a4",
+        "3bd13823d44605604e0fbc9838fede8c0ceb2fec1047d631644b02c83e084e28",
+        "2bdbe4cc0b2ee792b5d720f93c3c029a96763fcf4e803a682bc422f98aab9c48"
+      ],
+      "chunks": [
+        8,
+        8,
+        4,
+        8,
+        8,
+        4
+      ],
+      "ticks": 40,
+      "after": {
+        "left": {
+          "position_m": [
+            -0.2994982059228741,
+            -0.19743283081522303,
+            1.0383484185174916
+          ],
+          "orientation_xyzw": [
+            0.49999987468409485,
+            -0.5000001253149171,
+            -0.5000001345172994,
+            -0.4999998654836214
+          ],
+          "fraction": 0.5
+        },
+        "right": {
+          "position_m": [
+            0.30050175174410526,
+            -0.23246072186224792,
+            1.038403953502194
+          ],
+          "orientation_xyzw": [
+            0.49993373559676824,
+            -0.49993375548824004,
+            -0.5000664854862121,
+            -0.5000660058723784
+          ],
+          "fraction": 0.6454251391174166
+        }
+      },
+      "errors": {
+        "left": {
+          "mm": 0.0,
+          "pp": 0.0,
+          "ok": true
+        },
+        "right": {
+          "mm": 0.06214536846886414,
+          "pp": 0.45748608825833514,
+          "ok": true
+        }
+      },
+      "canonical": "rcl(\"dual_arm/0.3\").right.tool.move(back,35mm,body,800ms).right.gripper.curl(65%,800ms)",
+      "history": [
+        {
+          "program": "right.tool.move_mm(back,35)\nright.gripper.curl_pct(65)",
+          "within_reference": true,
+          "errors": {
+            "right.tool": {
+              "mm": 0.06,
+              "deg": 0.01
+            }
+          }
+        }
+      ],
+      "last_group": {
+        "within_reference": true,
+        "errors": {
+          "right.gripper": {
+            "reading_pp": 0.46
+          }
+        }
+      },
+      "passed": true,
+      "generation": {
+        "raw": "right.tool.move_mm(back,35)\nright.gripper.curl_pct(65)",
+        "input_tokens": 868,
+        "output_tokens": 20,
+        "seconds": 0.6621
+      }
+    }
+  ]
+}

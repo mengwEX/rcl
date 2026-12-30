@@ -1,7 +1,8 @@
 {
   "model": "Qwen/Qwen3-VL-4B-Instruct",
   "revision": "ebb281ec70b05090aa6165b016eac8ec08e71b17",
-  "passed": 2,
+  "passed": 8,
+  "task_pass": 8,
   "cases": [
     {
       "case": 0,
@@ -46,26 +47,30 @@
         }
       },
       "frames": [
-        "790c632a97a31e580a548bbe4ed0a325028f9cfc6e73ba0562ef63b52da246e4"
+        "790c632a97a31e580a548bbe4ed0a325028f9cfc6e73ba0562ef63b52da246e4",
+        "aba840098e7ef3cd52943b31023c4f694a6c35668545d849adce2d7fa8980aef",
+        "9ecaa445ce5776baa4136ddbbb1460572ce4e8b006ddd97833188e50cc917cd6"
       ],
       "chunks": [
-        8
+        8,
+        8,
+        4
       ],
-      "ticks": 8,
+      "ticks": 20,
       "after": {
         "left": {
           "position_m": [
-            -0.2994982059228741,
-            -0.19743283081522303,
-            1.0383484185174916
+            -0.2994981565969693,
+            -0.19753628738919762,
+            1.0885225617527954
           ],
           "orientation_xyzw": [
-            0.49999987468409485,
-            -0.5000001253149171,
-            -0.5000001345172994,
-            -0.4999998654836214
+            0.4998056314727514,
+            -0.49980594747090545,
+            -0.5001942209143599,
+            -0.500194049329569
           ],
-          "fraction": 0.5
+          "fraction": 0.49999999930304617
         },
         "right": {
           "position_m": [
@@ -84,9 +89,9 @@
       },
       "errors": {
         "left": {
-          "mm": 50.00000000000004,
-          "pp": 0.0,
-          "ok": false
+          "mm": 0.20255648973473445,
+          "pp": 6.96953819101509e-08,
+          "ok": true
         },
         "right": {
           "mm": 0.0,
@@ -94,26 +99,27 @@
           "ok": true
         }
       },
-      "canonical": null,
-      "history": [
-        {
-          "program": "move_mm(forward,50)",
-          "rejected": {
-            "code": "SYNTAX",
-            "message": "Use a dotted path from the action catalog",
-            "line": 1,
-            "column": 8
+      "canonical": "rcl(\"dual_arm/0.3\").left.tool.move(up,50mm,body,800ms)",
+      "history": [],
+      "last_group": {
+        "within_reference": true,
+        "errors": {
+          "left.tool": {
+            "mm": 0.2,
+            "deg": 0.04
           }
         }
-      ],
-      "last_group": null,
-      "passed": false,
+      },
+      "passed": true,
       "generation": {
-        "raw": "move_mm(forward,50)",
-        "input_tokens": 736,
-        "output_tokens": 9,
-        "seconds": 0.3959
-      }
+        "raw": "left.tool.move_mm(up,50)",
+        "input_tokens": 882,
+        "output_tokens": 10,
+        "seconds": 0.4309
+      },
+      "reference": "rcl(\"dual_arm/0.3\").left.tool.move(up,50mm,body,800ms)",
+      "difference": null,
+      "task_pass": true
     },
     {
       "case": 1,
@@ -158,12 +164,16 @@
         }
       },
       "frames": [
-        "790c632a97a31e580a548bbe4ed0a325028f9cfc6e73ba0562ef63b52da246e4"
+        "790c632a97a31e580a548bbe4ed0a325028f9cfc6e73ba0562ef63b52da246e4",
+        "bcda28bef2318d72ecebb3b590220ec316d5115486484399161d9efb6ccf47d0",
+        "cc49ab602c67e41d22b4afb21acfe995e8473e79c6c30cf78e487b96f561c968"
       ],
       "chunks": [
-        8
+        8,
+        8,
+        4
       ],
-      "ticks": 8,
+      "ticks": 20,
       "after": {
         "left": {
           "position_m": [
@@ -181,17 +191,17 @@
         },
         "right": {
           "position_m": [
-            0.3005017940771259,
-            -0.19743283081522303,
-            1.0383484185174916
+            0.30050172699930383,
+            -0.15238958175502618,
+            1.038217331812305
           ],
           "orientation_xyzw": [
-            0.49999987468409485,
-            -0.5000001253149171,
-            -0.5000001345172994,
-            -0.4999998654836214
+            0.5001046029690805,
+            -0.5001047451694014,
+            -0.49989549829534546,
+            -0.499895109730266
           ],
-          "fraction": 0.5
+          "fraction": 0.5000000021197507
         }
       },
       "errors": {
@@ -201,31 +211,32 @@
           "ok": true
         },
         "right": {
-          "mm": 45.000000000000014,
-          "pp": 0.0,
-          "ok": false
+          "mm": 0.13803698773896195,
+          "pp": 2.1197507038550611e-07,
+          "ok": true
         }
       },
-      "canonical": null,
-      "history": [
-        {
-          "program": "move_mm(forward,45)",
-          "rejected": {
-            "code": "SYNTAX",
-            "message": "Use a dotted path from the action catalog",
-            "line": 1,
-            "column": 8
+      "canonical": "rcl(\"dual_arm/0.3\").right.tool.move(forward,45mm,body,800ms)",
+      "history": [],
+      "last_group": {
+        "within_reference": true,
+        "errors": {
+          "right.tool": {
+            "mm": 0.14,
+            "deg": 0.02
           }
         }
-      ],
-      "last_group": null,
-      "passed": false,
+      },
+      "passed": true,
       "generation": {
-        "raw": "move_mm(forward,45)",
-        "input_tokens": 740,
-        "output_tokens": 9,
-        "seconds": 2.9287
-      }
+        "raw": "right.tool.move_mm(forward,45)",
+        "input_tokens": 886,
+        "output_tokens": 11,
+        "seconds": 1.9204
+      },
+      "reference": "rcl(\"dual_arm/0.3\").right.tool.move(forward,45mm,body,800ms)",
+      "difference": null,
+      "task_pass": true
     },
     {
       "case": 2,
@@ -270,12 +281,16 @@
         }
       },
       "frames": [
-        "790c632a97a31e580a548bbe4ed0a325028f9cfc6e73ba0562ef63b52da246e4"
+        "790c632a97a31e580a548bbe4ed0a325028f9cfc6e73ba0562ef63b52da246e4",
+        "84f09c8b57d1beba5aeca7099879628a2b288fabed9a899f50768f29990c1962",
+        "96c1bb55ade380ce3303e641cc1b8d513aab54e1d6b3b22a0a6a4866c9f4fcc5"
       ],
       "chunks": [
-        8
+        8,
+        8,
+        4
       ],
-      "ticks": 8,
+      "ticks": 20,
       "after": {
         "left": {
           "position_m": [
@@ -293,17 +308,17 @@
         },
         "right": {
           "position_m": [
-            0.3005017940771259,
-            -0.19743283081522303,
-            1.0383484185174916
+            0.24545278342969262,
+            -0.1974466505665421,
+            1.0383231519647456
           ],
           "orientation_xyzw": [
-            0.49999987468409485,
-            -0.5000001253149171,
-            -0.5000001345172994,
-            -0.4999998654836214
+            0.5000745611657355,
+            -0.49997358042239326,
+            -0.5000279219195838,
+            -0.49992392366768473
           ],
-          "fraction": 0.5
+          "fraction": 0.5000015416875403
         }
       },
       "errors": {
@@ -313,31 +328,32 @@
           "ok": true
         },
         "right": {
-          "mm": 54.99999999999999,
-          "pp": 0.0,
-          "ok": false
+          "mm": 0.05684564869908069,
+          "pp": 0.0001541687540296266,
+          "ok": true
         }
       },
-      "canonical": null,
-      "history": [
-        {
-          "program": "move_mm(left,55)",
-          "rejected": {
-            "code": "SYNTAX",
-            "message": "Use a dotted path from the action catalog",
-            "line": 1,
-            "column": 8
+      "canonical": "rcl(\"dual_arm/0.3\").right.tool.move(left,55mm,body,800ms)",
+      "history": [],
+      "last_group": {
+        "within_reference": true,
+        "errors": {
+          "right.tool": {
+            "mm": 0.06,
+            "deg": 0.01
           }
         }
-      ],
-      "last_group": null,
-      "passed": false,
+      },
+      "passed": true,
       "generation": {
-        "raw": "move_mm(left,55)",
-        "input_tokens": 738,
-        "output_tokens": 8,
-        "seconds": 0.3803
-      }
+        "raw": "right.tool.move_mm(left,55)",
+        "input_tokens": 884,
+        "output_tokens": 10,
+        "seconds": 0.4128
+      },
+      "reference": "rcl(\"dual_arm/0.3\").right.tool.move(left,55mm,body,800ms)",
+      "difference": null,
+      "task_pass": true
     },
     {
       "case": 3,
@@ -447,10 +463,13 @@
       "passed": true,
       "generation": {
         "raw": "left.gripper.curl_pct(75)",
-        "input_tokens": 739,
+        "input_tokens": 885,
         "output_tokens": 11,
-        "seconds": 0.4903
-      }
+        "seconds": 0.4372
+      },
+      "reference": "rcl(\"dual_arm/0.3\").left.gripper.curl(75%,800ms)",
+      "difference": null,
+      "task_pass": true
     },
     {
       "case": 4,
@@ -495,26 +514,36 @@
         }
       },
       "frames": [
-        "790c632a97a31e580a548bbe4ed0a325028f9cfc6e73ba0562ef63b52da246e4"
+        "790c632a97a31e580a548bbe4ed0a325028f9cfc6e73ba0562ef63b52da246e4",
+        "6e7f4bd78273cced1bf9fbe4b67c191a398acccfc42c00e073dbd54ba98be33c",
+        "b1f3f865c2419fd8c0bfde8ef781e3df0cacbcde6244e04a29fd1b03b486d9d2",
+        "f41b6f5d4dda5a72f1039cb359f4a8c1b3e5095c714e8c9a70c864066d13d131",
+        "38222462fa8f307d4a53b868ec00e93115a766f73a31d639ae24c141733e7821",
+        "9932c31fa6b7d3642bd145181c60c2c13ea38e9206abb7c16976e823aa819819"
       ],
       "chunks": [
-        8
+        8,
+        8,
+        4,
+        8,
+        8,
+        4
       ],
-      "ticks": 8,
+      "ticks": 40,
       "after": {
         "left": {
           "position_m": [
-            -0.2994982059228741,
-            -0.19743283081522303,
-            1.0383484185174916
+            -0.2594639991301364,
+            -0.19743995454653385,
+            1.038334218220244
           ],
           "orientation_xyzw": [
-            0.49999987468409485,
-            -0.5000001253149171,
-            -0.5000001345172994,
-            -0.4999998654836214
+            0.4999782486972143,
+            -0.500049757955934,
+            -0.4999465107800029,
+            -0.5000254761077467
           ],
-          "fraction": 0.5
+          "fraction": 0.3060997648972944
         },
         "right": {
           "position_m": [
@@ -533,9 +562,9 @@
       },
       "errors": {
         "left": {
-          "mm": 39.99999999999998,
-          "pp": 20.0,
-          "ok": false
+          "mm": 0.037716053069073364,
+          "pp": 0.6099764897294406,
+          "ok": true
         },
         "right": {
           "mm": 0.0,
@@ -543,26 +572,37 @@
           "ok": true
         }
       },
-      "canonical": null,
+      "canonical": "rcl(\"dual_arm/0.3\").left.tool.move(right,40mm,body,800ms).left.gripper.curl(30%,800ms)",
       "history": [
         {
-          "program": "move_mm(right,40)\ncurl_pct(30)",
-          "rejected": {
-            "code": "SYNTAX",
-            "message": "Use a dotted path from the action catalog",
-            "line": 1,
-            "column": 8
+          "program": "left.tool.move_mm(right,40)\nleft.gripper.curl_pct(30)",
+          "within_reference": true,
+          "errors": {
+            "left.tool": {
+              "mm": 0.04,
+              "deg": 0.01
+            }
           }
         }
       ],
-      "last_group": null,
-      "passed": false,
+      "last_group": {
+        "within_reference": true,
+        "errors": {
+          "left.gripper": {
+            "reading_pp": 0.61
+          }
+        }
+      },
+      "passed": true,
       "generation": {
-        "raw": "move_mm(right,40)\ncurl_pct(30)",
-        "input_tokens": 751,
-        "output_tokens": 14,
-        "seconds": 0.5778
-      }
+        "raw": "left.tool.move_mm(right,40)\nleft.gripper.curl_pct(30)",
+        "input_tokens": 897,
+        "output_tokens": 20,
+        "seconds": 0.6716
+      },
+      "reference": "rcl(\"dual_arm/0.3\").left.tool.move(right,40mm,body,800ms).left.gripper.curl(30%,800ms)",
+      "difference": null,
+      "task_pass": true
     },
     {
       "case": 5,
@@ -613,74 +653,83 @@
         }
       },
       "frames": [
-        "790c632a97a31e580a548bbe4ed0a325028f9cfc6e73ba0562ef63b52da246e4"
+        "790c632a97a31e580a548bbe4ed0a325028f9cfc6e73ba0562ef63b52da246e4",
+        "59c6a7508c335915f425e92116f0d028e21265a5a7db3079eeec61b653bcfe0a",
+        "ea5aa890c5f1892c52e4ef5dbf7da0753ff3a911a98ec9446ffddf61cafba592"
       ],
       "chunks": [
-        8
+        8,
+        8,
+        4
       ],
-      "ticks": 8,
+      "ticks": 20,
       "after": {
         "left": {
           "position_m": [
-            -0.2994982059228741,
-            -0.19743283081522303,
-            1.0383484185174916
+            -0.299498191637681,
+            -0.19748190930398157,
+            1.068456720615553
           ],
           "orientation_xyzw": [
-            0.49999987468409485,
-            -0.5000001253149171,
-            -0.5000001345172994,
-            -0.4999998654836214
+            0.49988066715485563,
+            -0.4998809180259803,
+            -0.5001193019176029,
+            -0.5001190560734207
           ],
-          "fraction": 0.5
+          "fraction": 0.4999999997525688
         },
         "right": {
           "position_m": [
-            0.3005017940771259,
-            -0.19743283081522303,
-            1.0383484185174916
+            0.3005018802294607,
+            -0.19743303498931508,
+            0.9982014234682689
           ],
           "orientation_xyzw": [
-            0.49999987468409485,
-            -0.5000001253149171,
-            -0.5000001345172994,
-            -0.4999998654836214
+            0.5001659441381132,
+            -0.5001663559429752,
+            -0.499833844085839,
+            -0.4998337453729274
           ],
-          "fraction": 0.5
+          "fraction": 0.4999999995054879
         }
       },
       "errors": {
         "left": {
-          "mm": 30.00000000000003,
-          "pp": 0.0,
-          "ok": false
+          "mm": 0.11890350166164783,
+          "pp": 2.4743116000536247e-08,
+          "ok": true
         },
         "right": {
-          "mm": 40.000000000000036,
-          "pp": 0.0,
-          "ok": false
+          "mm": 0.14699521626657872,
+          "pp": 4.945120934962688e-08,
+          "ok": true
         }
       },
-      "canonical": null,
-      "history": [
-        {
-          "program": "move_mm(forward,30) move_mm(back,40)",
-          "rejected": {
-            "code": "SYNTAX",
-            "message": "Use a dotted path from the action catalog",
-            "line": 1,
-            "column": 8
+      "canonical": "rcl(\"dual_arm/0.3\").parallel(left.tool.move(up,30mm,body,800ms),right.tool.move(down,40mm,body,800ms))",
+      "history": [],
+      "last_group": {
+        "within_reference": true,
+        "errors": {
+          "left.tool": {
+            "mm": 0.12,
+            "deg": 0.03
+          },
+          "right.tool": {
+            "mm": 0.15,
+            "deg": 0.04
           }
         }
-      ],
-      "last_group": null,
-      "passed": false,
+      },
+      "passed": true,
       "generation": {
-        "raw": "move_mm(forward,30) move_mm(back,40)",
-        "input_tokens": 754,
-        "output_tokens": 16,
-        "seconds": 0.6487
-      }
+        "raw": "parallel(left.tool.move_mm(up,30),right.tool.move_mm(down,40))",
+        "input_tokens": 900,
+        "output_tokens": 20,
+        "seconds": 0.6882
+      },
+      "reference": "rcl(\"dual_arm/0.3\").parallel(left.tool.move(up,30mm,body,800ms),right.tool.move(down,40mm,body,800ms))",
+      "difference": null,
+      "task_pass": true
     },
     {
       "case": 6,
@@ -732,35 +781,29 @@
       },
       "frames": [
         "790c632a97a31e580a548bbe4ed0a325028f9cfc6e73ba0562ef63b52da246e4",
-        "dd880b941241826e23b992bd76d064b2bb8092a93880a10145a4d24b735c68a8",
-        "683a0708725b9b97ae4fd3acfb85828b23c62a1a37a0ae5c749a39862119e94a",
-        "3ca0771605b8dde73d0fdb6ede5a5cbf2ac0daad490799455d2b54284d5919e5",
-        "408af7e4e831c6ccec725afebf08254b74784b9447294906f43dae7b347672f1",
-        "3955996996c68bebe8de34caac766e7e50e216f79d1ff8e5b62227cb733f4f20"
+        "127fb72e7e1ba24e95107d217b4ba9a12621a2baf2a650c846feaecf9594f01b",
+        "a257a3b804f9d6c4b238da0c1d9d59444ae5c46bc6b0fec95437b67605ca6aa8"
       ],
       "chunks": [
         8,
         8,
-        4,
-        8,
-        8,
         4
       ],
-      "ticks": 40,
+      "ticks": 20,
       "after": {
         "left": {
           "position_m": [
-            -0.29949805632086113,
-            -0.1974328311390296,
-            1.0383484184848317
+            -0.29949805540637037,
+            -0.1974328311416253,
+            1.0383484184841718
           ],
           "orientation_xyzw": [
-            0.4999996156303103,
-            -0.5000003844987467,
-            -0.49999986852325345,
-            -0.5000001313473602
+            0.49999961487223255,
+            -0.5000003852599191,
+            -0.49999986756987874,
+            -0.5000001322976384
           ],
-          "fraction": 0.2091497182840939
+          "fraction": 0.2091497217595344
         },
         "right": {
           "position_m": [
@@ -779,8 +822,8 @@
       },
       "errors": {
         "left": {
-          "mm": 0.00014960236694102464,
-          "pp": 0.9149718284093886,
+          "mm": 0.00015051686130229918,
+          "pp": 0.9149721759534373,
           "ok": true
         },
         "right": {
@@ -789,21 +832,14 @@
           "ok": true
         }
       },
-      "canonical": "rcl(\"dual_arm/0.3\").left.gripper.curl(20%,800ms).right.gripper.curl(80%,800ms)",
-      "history": [
-        {
-          "program": "left.gripper.curl_pct(20)\nright.gripper.curl_pct(80)",
-          "within_reference": true,
-          "errors": {
-            "left.gripper": {
-              "reading_pp": 0.91
-            }
-          }
-        }
-      ],
+      "canonical": "rcl(\"dual_arm/0.3\").parallel(left.gripper.curl(20%,800ms),right.gripper.curl(80%,800ms))",
+      "history": [],
       "last_group": {
         "within_reference": true,
         "errors": {
+          "left.gripper": {
+            "reading_pp": 0.91
+          },
           "right.gripper": {
             "reading_pp": 0.91
           }
@@ -811,11 +847,14 @@
       },
       "passed": true,
       "generation": {
-        "raw": "left.gripper.curl_pct(20)\nright.gripper.curl_pct(80)",
-        "input_tokens": 752,
-        "output_tokens": 21,
-        "seconds": 0.7747
-      }
+        "raw": "parallel(left.gripper.curl_pct(20),right.gripper.curl_pct(80))",
+        "input_tokens": 898,
+        "output_tokens": 22,
+        "seconds": 0.7385
+      },
+      "reference": "rcl(\"dual_arm/0.3\").parallel(left.gripper.curl(20%,800ms),right.gripper.curl(80%,800ms))",
+      "difference": null,
+      "task_pass": true
     },
     {
       "case": 7,
@@ -860,12 +899,22 @@
         }
       },
       "frames": [
-        "790c632a97a31e580a548bbe4ed0a325028f9cfc6e73ba0562ef63b52da246e4"
+        "790c632a97a31e580a548bbe4ed0a325028f9cfc6e73ba0562ef63b52da246e4",
+        "17ea343fcfd0a502fa6ba88262a03880f08697a2d3661a91ad3722865cd98249",
+        "bfbaf01ea0c8a23b60c356f557708b64365b46454832a7afce888479d0e75c16",
+        "10f127a8c811edc51fd6f342bd38098171025de5705cc861b77ea4f72839c3a4",
+        "3bd13823d44605604e0fbc9838fede8c0ceb2fec1047d631644b02c83e084e28",
+        "2bdbe4cc0b2ee792b5d720f93c3c029a96763fcf4e803a682bc422f98aab9c48"
       ],
       "chunks": [
-        8
+        8,
+        8,
+        4,
+        8,
+        8,
+        4
       ],
-      "ticks": 8,
+      "ticks": 40,
       "after": {
         "left": {
           "position_m": [
@@ -883,17 +932,17 @@
         },
         "right": {
           "position_m": [
-            0.3005017940771259,
-            -0.19743283081522303,
-            1.0383484185174916
+            0.30050175174410526,
+            -0.23246072186224792,
+            1.038403953502194
           ],
           "orientation_xyzw": [
-            0.49999987468409485,
-            -0.5000001253149171,
-            -0.5000001345172994,
-            -0.4999998654836214
+            0.49993373559676824,
+            -0.49993375548824004,
+            -0.5000664854862121,
+            -0.5000660058723784
           ],
-          "fraction": 0.5
+          "fraction": 0.6454251391174166
         }
       },
       "errors": {
@@ -903,31 +952,42 @@
           "ok": true
         },
         "right": {
-          "mm": 35.0,
-          "pp": 15.0,
-          "ok": false
+          "mm": 0.06214536846886414,
+          "pp": 0.45748608825833514,
+          "ok": true
         }
       },
-      "canonical": null,
+      "canonical": "rcl(\"dual_arm/0.3\").right.tool.move(back,35mm,body,800ms).right.gripper.curl(65%,800ms)",
       "history": [
         {
-          "program": "move_mm(back,35)\ncurl_pct(65)",
-          "rejected": {
-            "code": "SYNTAX",
-            "message": "Use a dotted path from the action catalog",
-            "line": 1,
-            "column": 8
+          "program": "right.tool.move_mm(back,35)\nright.gripper.curl_pct(65)",
+          "within_reference": true,
+          "errors": {
+            "right.tool": {
+              "mm": 0.06,
+              "deg": 0.01
+            }
           }
         }
       ],
-      "last_group": null,
-      "passed": false,
+      "last_group": {
+        "within_reference": true,
+        "errors": {
+          "right.gripper": {
+            "reading_pp": 0.46
+          }
+        }
+      },
+      "passed": true,
       "generation": {
-        "raw": "move_mm(back,35)\ncurl_pct(65)",
-        "input_tokens": 754,
-        "output_tokens": 14,
-        "seconds": 0.5555
-      }
+        "raw": "right.tool.move_mm(back,35)\nright.gripper.curl_pct(65)",
+        "input_tokens": 900,
+        "output_tokens": 20,
+        "seconds": 0.6735
+      },
+      "reference": "rcl(\"dual_arm/0.3\").right.tool.move(back,35mm,body,800ms).right.gripper.curl(65%,800ms)",
+      "difference": null,
+      "task_pass": true
     }
   ]
 }

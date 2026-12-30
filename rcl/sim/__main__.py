@@ -26,13 +26,16 @@ def serve(robot, src, dst):
                 reply = robot.catalog()
             elif method == "scene":
                 reply = robot.scene()
-            elif method in ("check", "run"):
+            elif method in ("check", "compare", "run"):
                 snap, code = request["snapshot"], request["source"]
                 if not isinstance(snap, str) or not isinstance(code, str):
                     raise ValueError("Expected strings for snapshot and source")
                 syntax = request.get("syntax", "rcl")
                 if method == "check":
                     reply = robot.check(snap, code, syntax=syntax, preview=request.get("preview", False))
+                elif method == "compare":
+                    reply = robot.compare(snap, code, request["reference"], syntax=syntax,
+                                          reference_syntax=request.get("reference_syntax"))
                 else:
                     reply = robot.run(request["request_id"], snap, code, syntax=syntax)
             else:
