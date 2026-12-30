@@ -2,6 +2,7 @@
 
 import argparse
 import io
+import textwrap
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -14,7 +15,7 @@ from benchmarks.render import ACCENT, BG, FG, FPS, SUB, label
 
 from ..contact.inference import rgb_digest
 from ..report import read, require
-from . import evidence, tasks
+from . import evidence, tasks, transfers
 from .calibration import ROOT
 from .camera import camera
 from .world import World
@@ -68,6 +69,41 @@ def presentation(world):
         v.offwidth, v.offheight, model.vis.quality.offsamples = old
 
 
+def program(draw, row, idx, tick):
+    """Display exact operator text, including failed attempts, beside the observation."""
+    turns = row["turns"]
+    cards, space = [], 265
+    for k in range(idx, -1, -1):
+        turn = turns[k]
+        raw = turn["generation"]["raw"].strip()
+        lines = [line for source in raw.splitlines() for line in textwrap.wrap(
+            source, 28, replace_whitespace=False, drop_whitespace=False)]
+        height = 28+len(lines)*20
+        if height > space:
+            break
+        response = turn["result"] if "result" in turn else turn.get("receipt", turn.get("check"))
+        error = (response.get("error") or {}).get("code")
+        color = ACCENT if k == idx else SUB
+        status = "OK"
+        if k == idx and tick < row["trace"]["used"]:
+            status = "Running"
+        elif error:
+            color, status = WARN, error
+        started = turn["tree"]["scene"]["tick"]*tasks.TICK/1000
+        cards.append((k, started, color, status, lines))
+        space -= height
+    require(cards, "Choose a shorter program for this replay")
+    y = 207
+    for k, start, color, status, lines in reversed(cards):
+        label(draw, (1112, y), f"{k+1:02d}   {start:.2f}s", 14, SUB, True)
+        label(draw, (1388, y), status, 14, color, True, "rt")
+        y += 18
+        for line in lines:
+            label(draw, (1112, y), line, 16, color, True)
+            y += 20
+        y += 10
+
+
 def compose(row, spec, tick, observation, image, idx, state):
     frame = Image.new("RGB", SIZE, BG)
     draw = ImageDraw.Draw(frame)
@@ -89,16 +125,7 @@ def compose(row, spec, tick, observation, image, idx, state):
     draw.rectangle((32, 813, 32+round(671*tick/tasks.HORIZON), 816), fill=ACCENT)
     draw.rounded_rectangle((1092, 144, 1408, 480), radius=12, fill=PANEL)
     label(draw, (1112, 163), "RUA program", 21, FG)
-    turns = row["turns"]
-    first = max(0, idx-6)
-    for k in range(first, idx+1):
-        y = 206+(k-first)*38
-        t = turns[k]
-        raw = t["generation"]["raw"].strip()
-        status = t.get("receipt", t["check"])["status"]
-        color = WARN if k < idx and status != "succeeded" else ACCENT if k == idx else SUB
-        label(draw, (1112, y), f"{k+1:02d}", 16, color, True)
-        label(draw, (1146, y), raw, min(18, int(385/len(raw))), color, True)
+    program(draw, row, idx, tick)
     label(draw, (736, 501), "RUA input at decision "+str(idx+1), 18, SUB)
     mode = "Holding final command" if tick > row["trace"]["used"] else "Simulating"
     if final:
@@ -132,7 +159,7 @@ def render(row, out, still=None):
     require(row["color"], "Use a regular color trial")
     for t in row["turns"]:
         raw = t["generation"]["raw"].strip()
-        require(0 < len(raw) <= 28 and "\n" not in raw and raw.isascii(), "Choose a readable trial")
+        require(0 < len(raw) <= 200 and raw.isascii(), "Choose a readable trial")
     world = World()
     spec = tasks.layout(row["task"], row["seed"])
     tmp = out.with_suffix(".partial.mp4")
@@ -159,8 +186,9 @@ def render(row, out, still=None):
                 for _ in range(51 if tick == tasks.HORIZON else 1):
                     writer.send(image.tobytes())
 
-            evidence.audit(row, row["task"], row["seed"], row["edits"], True,
-                           world=world, render=observe, frames=capture)
+            audit = transfers.audit if "guide" in row else evidence.audit
+            audit(row, row["task"], row["seed"], row["guide"] if "guide" in row else row["edits"], True,
+                  world=world, render=observe, frames=capture)
             require(tick == tasks.HORIZON and idx+1 == len(row["turns"]), "Incomplete video")
     finally:
         writer.close()
@@ -171,10 +199,11 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--seed", type=int, required=True)
     p.add_argument("--method", default="menu")
+    p.add_argument("--study", default="table", choices=("table", "workbench", "transfer", "script"))
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--still", type=Path)
     args = p.parse_args()
-    archive = "table-development" if 12800 <= args.seed < 12896 else "table"
+    archive = args.study+("-development" if 12800 <= args.seed < 12896 else "")
     row = next(v["row"] for v in read(ROOT/(archive+".jsonl.gz"))
                if v["method"] == args.method and v["row"]["seed"] == args.seed)
     render(row, args.output, args.still)
