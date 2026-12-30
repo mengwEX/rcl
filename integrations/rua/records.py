@@ -20,9 +20,11 @@ def directory(study, root=HERE):
     return root/("tabletop" if study in TABLETOP else "contact")
 
 
-def cases(study, root=HERE):
+def cases(study, root=HERE, *, development=False):
     """Yield the condition, device or task, language stratum, observation key and raw episode."""
-    for entry in read(directory(study, root)/f"{study}.jsonl.gz"):
+    require(not development or study != "approach", "No live development split for approach")
+    suffix = "-development" if development else ""
+    for entry in read(directory(study, root)/f"{study}{suffix}.jsonl.gz"):
         if study in LEVER:
             for r in entry["rows"]:
                 require(entry["robot"] == r["robot"], "Different lever robot")

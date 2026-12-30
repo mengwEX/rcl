@@ -1,0 +1,152 @@
+"""Inspect one RUA decision trace or replay its physics and camera checks without a model."""
+
+import argparse
+import contextlib
+import json
+import os
+import re
+import sys
+from dataclasses import asdict
+
+from . import records
+from .inspector import summarize
+from .report import HERE, require
+from .rsi import read_json
+from .scorecard import assess
+
+
+def select(study, key, *, method=None, context=None, language=None, development=False, root=HERE):
+    """A plain seed also finds all its alternatives. Never silently take the first match."""
+    require(re.fullmatch(r"[0-9]+(?:/[0-9]+)?", key), "Use a numeric seed or seed/variant")
+    matches = []
+    for arm, name, lang, item, row in records.cases(study, root, development=development):
+        if key not in (str(item), str(row["seed"])):
+            continue
+        if ((method is None or method == arm) and (context is None or context == name)
+                and (language is None or language == lang)):
+            matches.append((arm, name, lang, item, row))
+    require(matches, "No match in this split. Check the seed or remove filters")
+    if len(matches) != 1:
+        choices = [f"{k} --method {m} --context {c}"+(f" --language {l}" if l else "")
+                   for m, c, l, k, _ in matches]
+        require(len(set(choices)) == len(choices), "Duplicate episode")
+        raise ValueError("Choose one of the following\n  "+"\n  ".join(choices))
+    return matches[0]
+
+
+def details(study, selected):
+    method, context, language, key, row = selected
+    output = ["  ".join(str(k) for k in (study, key, context, language, method) if k != ""), row["instruction"]]
+    score, calls = summarize(study, row, str)
+    if study in records.LEVER:
+        output.append(f"Target holds (ms) {score[2]}  measured {score[3]}")
+    if study in records.SIGNS:
+        output.append(f"Target exit {score[2]}  observed {score[3]}")
+    for i, (raw, status, error, ms, tokens, legs, *extra) in enumerate(calls, 1):
+        output.append(f"\n[{i} at {ms} ms, {tokens} tokens] {raw!r}")
+        if len(extra) > 1:
+            output.append(f"  panel {extra[1]}")
+        if extra and extra[0]:
+            output.append(f"  resolved {extra[0]!r}")
+        output.append("  "+status+("  "+error if error else ""))
+        for leg in legs:
+            output.append(f"  executed {leg!r}")
+    stats = asdict(assess(study, row))
+    del stats["instruction"]
+    output.append("\n"+json.dumps(stats, ensure_ascii=False))
+    summary = {k: v for k, v in row["outcome"].items() if k not in ("samples", "trace_sha256")}
+    output.append(json.dumps(summary, ensure_ascii=False))
+    return "\n".join(output)
+
+
+def job(study, method, row, development, root=HERE):
+    """Pass a singleton batch through the study's own verifier, with RGB checking enabled."""
+    folder = records.directory(study, root)
+    batch = [row]
+    if study in records.TABLETOP:
+        from .tabletop import study as bench
+        from .tabletop import transfer_study
+        runner = bench if study in ("table", "workbench") else transfer_study
+        return runner.replay, (batch, True)
+
+    if study == "approach":
+        from .navigation import approach, junction_study
+        return junction_study.replay, (row["robot"], approach.settings(folder)[method], batch, True)
+
+    policy = read_json(folder/(study+"-policy.json"))
+    if study in records.FETCH:
+        from .contact import fetch_study, interaction
+        task = row["task"]
+        if study == "fetch":
+            return fetch_study.replay_chunk, (task, method, policy["calibration"],
+                                              fetch_study.selected(policy, method), batch, True)
+        if study == "refined":
+            fit = read_json(folder/"interaction-policy.json")["calibration"]
+            policy = policy[task]
+        else:
+            fit = policy["calibration"]
+        if development:
+            edits = {r["method"]: r["edits"] for r in policy["rules"]["rounds"] if "method" in r}
+            args = "menu", ([] if method == "menu" else edits[method])
+        elif study == "refined":
+            args = "menu", policy["arms"][method]
+        else:
+            args = policy["arms"][method]
+        return interaction.replay, (task, batch, fit, *args, True)
+
+    robot = row["robot"]
+    if study in records.PUSH:
+        from .contact import hands_study, push_study
+        if study == "push":
+            return push_study.replay, (robot, method, policy, batch, True)
+        return hands_study.replay, (robot, method, batch, policy["settings"][robot], True)
+    if study in records.MAZE:
+        from .navigation import deadline, route_study
+        from .navigation import study as maze
+        if study == "maze":
+            params = maze.profile(policy["calibration"], method, robot)
+            return maze.replay, (robot, method, params, maze.settings(policy["rules"], method), batch, True)
+        if study == "route":
+            return route_study.replay, (robot, method, batch, policy["params"][robot], policy["rules"], True)
+        options = deadline.options(method, policy["methods"])
+        return deadline.replay, (robot, options, batch, policy["params"][robot], True)
+    if study in records.SIGNS:
+        from .navigation import junction_study
+        return junction_study.replay, (robot, junction_study.profile(policy, robot, method), batch, True)
+    if study in records.LEVER:
+        from .switch import study as lever
+        return lever.replay, (robot, policy["active"], batch, True)
+    raise ValueError(study)
+
+
+def replay(study, selected, development):
+    os.environ.setdefault("MUJOCO_GL", "egl")
+    with contextlib.redirect_stdout(sys.stderr):
+        run, args = job(study, selected[0], selected[-1], development)
+        require(run(args) == 1, "Expected one replay")
+    print("Verified one archived episode with physics and camera checks", file=sys.stderr)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("study", choices=records.STUDIES)
+    p.add_argument("key", help="Seed or seed/variant as shown in the viewer")
+    p.add_argument("--method")
+    p.add_argument("--context", help="Device, task or approach guide")
+    p.add_argument("--language", choices=("en", "zh"))
+    p.add_argument("--development", action="store_true", help="Read that study's discovery archive")
+    p.add_argument("--json", action="store_true", help="Emit the full original row as JSON")
+    p.add_argument("--replay", action="store_true", help="Run that study's simulation verifier for this row")
+    args = p.parse_args()
+    try:
+        selected = select(args.study, args.key, method=args.method, context=args.context,
+                          language=args.language, development=args.development)
+    except (ValueError, FileNotFoundError) as exc:
+        p.error(str(exc))
+    if args.replay:
+        replay(args.study, selected, args.development)
+    print(json.dumps(selected[-1], ensure_ascii=False) if args.json else details(args.study, selected))
+
+
+if __name__ == "__main__":
+    main()

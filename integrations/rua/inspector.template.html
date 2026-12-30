@@ -63,6 +63,9 @@ pre{margin:6px 0}
 article{padding:10px 0;border-top:1px solid var(--line)}
 article .row{font-size:13px;gap:6px}
 article code{display:block;margin-top:6px;font-size:12px;color:var(--sub)}
+details{margin:6px 0;border-top:1px solid var(--line);padding-top:12px;font-size:13px}
+summary{cursor:pointer}
+details pre{user-select:all}
 #delta{font-weight:620}
 #criteria{line-height:1.6}
 #source{overflow-wrap:anywhere}
@@ -361,6 +364,16 @@ function draw(node,g,method,s){
   if(bound!=null)article.append(make("code",(state==="remembered"?tr("Note","记录"):tr("Resolved","绑定后"))+"  "+text[bound]));
   if(legs.length)article.append(make("code",legs.map(k=>text[k]).join(" → ")));
   node.append(article);
+ }
+ if(/^[0-9]+(?:\/[0-9]+)?$/u.test(s)&&[g.study,g.context,method].every(k=>/^[a-z0-9_]+$/u.test(k))&&["","en","zh"].includes(g.language)){
+  const env=isTable(g.study)||["fetch","interaction","refined"].includes(g.study)?".venv-fetch":".venv";
+  const cmd=env+"/bin/python -m integrations.rua.case "+g.study+" "+s+" --method "+method+" --context "+g.context+
+    (g.language?" --language "+g.language:"")+" --replay";
+  const more=make("details","");
+  more.append(make("summary",tr("Replay this episode locally","在本地复现这条记录")),make("pre",cmd),
+   make("small",tr("From the repository root with the simulator installed. Rechecks physics and camera evidence without model inference.",
+                    "装好仿真环境后在仓库根目录运行。复核物理轨迹和相机记录，无需模型推理。")));
+  node.append(more);
  }
 }
 function select(s){

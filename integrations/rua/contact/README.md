@@ -53,6 +53,21 @@ The [device-specific sweep trials](../../../results/rua/contact/push.json) reach
 3. Revise syntax or a calibrated action when the remaining errors point to a missing capability. In case 12858 one program put b on a and tried to pick a from underneath. An optional [pickup column](../../../rcl/handling.py) checks the measured obstruction. [Projection](../../../rcl/projection.py) can flag the second transfer before moving. These checks do not select the desired placement.
 4. Freeze the policy, budgets, arms and fresh seeds. Require the same measured start in each comparison. Replay generated programs against the simulation, matching observation hashes, status reports and task evidence. A replay does not call the model or count as another attempt.
 
+## Inspect one decision or reproduce a failure
+
+The first two commands need only Python 3.10+. In the first case RUA repeated a numbered answer that the guide could not parse. Neither attempt moved the hand. In the second, one call resolves to three transfers. See each executed action and its timing. Add `--json` for the complete row, including observations and receipts.
+
+The last two commands use the [simulator environments](../../../docs/CONTACT.md) to replay one archived trial with camera checks. No model weights are needed.
+
+```bash
+python3 -m integrations.rua.case recall 43520/0 --development --method channels
+python3 -m integrations.rua.case spelling 41600 --development --method opposite --context swap
+.venv/bin/python -m integrations.rua.case finish 20016 --method refresh --context h1hand --replay
+.venv-fetch/bin/python -m integrations.rua.case spelling 41600 --development --method opposite --context swap --replay
+```
+
+Omit `--method` to list matching choices when several records share a seed. The part after `/` identifies a continuation. `--development` reads the discovery file for the named study. Reused controls live in their original archive. The per-case verifier checks one trajectory. Use the full study audit to verify split membership, selection and totals.
+
 ## Run a development case
 
 Run from the repository root on Linux or WSL with the dependencies described in the [setup guide](../../../docs/CONTACT.md). The setup commands install the physics environments and download the pinned model. The last two commands execute a local simulation. Omit `--execute` to inspect the first reply only.

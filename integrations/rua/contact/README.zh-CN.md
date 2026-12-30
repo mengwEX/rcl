@@ -53,6 +53,21 @@ wait_remaining()
 3. 剩余错误暴露出能力缺口时，再调整语法或经过标定的元动作。开发样本 12858 先把 b 放到 a 上，再试图从下面夹起 a。可选的[抓取空间检查](../../../rcl/handling.py)根据实测判断是否有阻挡。[位置预演](../../../rcl/projection.py)还能在运动前指出第二次搬运的冲突。这些检查不会替操作者决定该把物体放到哪里。
 4. 冻结策略、预算、对照条件和新种子，检查配对场景的初始观测一致。把原始程序重新送入仿真，核对画面摘要、状态报告和评分记录。重放不调用模型，也不增加尝试次数。
 
+## 查看一次决策或复现一次失败
+
+前两条命令只需 Python 3.10+。第一例中 RUA 连续两次填了编号和时长，当时的指引无法解析，两次都没有动手。第二例的一条调用展开为三次搬运，可以逐步查看执行动作和计时。加 `--json` 可导出包含观测与回执的完整记录。
+
+后两条命令使用[仿真环境](../../../docs/CONTACT.zh-CN.md)重放一局存档并核对相机画面，不需要模型权重。
+
+```bash
+python3 -m integrations.rua.case recall 43520/0 --development --method channels
+python3 -m integrations.rua.case spelling 41600 --development --method opposite --context swap
+.venv/bin/python -m integrations.rua.case finish 20016 --method refresh --context h1hand --replay
+.venv-fetch/bin/python -m integrations.rua.case spelling 41600 --development --method opposite --context swap --replay
+```
+
+同一种子有多条记录时，省略 `--method` 会列出选项。`/` 后的数字代表分支。`--development` 读取指定实验的开发档案，复用的对照保存在原实验中。单局复现只核对一条轨迹。核对数据划分、选择过程和总分需运行完整的实验审计。
+
 ## 运行一个开发样本
 
 在 Linux 或 WSL 上按[接入说明](../../../docs/CONTACT.zh-CN.md)准备依赖，从仓库根目录运行。前三条命令安装物理仿真环境并下载固定版本的模型。最后两条命令执行本地仿真。去掉 `--execute` 可以只查看第一次回复。
