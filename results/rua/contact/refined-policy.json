@@ -1,0 +1,1239 @@
+{
+  "pick": {
+    "rules": {
+      "reviewer": {
+        "model": "Qwen/Qwen3-VL-4B-Instruct",
+        "revision": "ebb281ec70b05090aa6165b016eac8ec08e71b17",
+        "budget": 144,
+        "sample": false
+      },
+      "role": "You are evaluating user interface designs. Read aggregate measurements from a development set.\nSelect the option most likely to improve task completion while preserving existing successes.\nReply with exactly ONE uppercase letter from the available list, without punctuation or explanation.",
+      "system": "ddfcc725d521c75e33f194ca8607a2ecb246b3c733fa00024a9f7ae1e242ffcf",
+      "initial": {
+        "wins": [],
+        "drops": [],
+        "eligible": 14,
+        "calls": 88,
+        "valid": 88,
+        "errors": {},
+        "input_tokens": 53990,
+        "output_tokens": 580
+      },
+      "options": {
+        "effects": "Approach and reach alone never pick up a free cube. Pick includes moving, closing and lifting. Place opens and releases. To keep a load raised, use reach while holding. For a sideways push or a strike use sweep, which includes contact.",
+        "priority": "Check the complete operations at the top of the menu before low-level arm movements.",
+        "shortlist": "Choose a complete operation when one fits. Pick lifts. Place releases. Reach keeps the load.",
+        "source": "Return only one line from the RCL section. Include its complete dotted name.",
+        "load": "Read the nearby object ID and jaw gap before deciding whether to carry, release or try again.",
+        "history": "Use the entire list of attempted commands to avoid repeating a completed step.",
+        "progress": "Inspect the distance from each object to each target. Do not keep moving an object already in place."
+      },
+      "rounds": [
+        {
+          "prompt": "{\"measurements\":{\"approach or reach issued without a lift\":14,\"dropped\":0,\"evaluated\":14,\"failed\":14,\"failed motions\":56,\"no lift\":14,\"no physical contact\":0,\"raised goal not held\":4,\"same command dispatched at least three times\":10},\"earlier_decisions\":[]}\nAvailable options\nA. Explain which operations actually change the object state and which only position the arm.\nB. List complete operations before low-level motions. Retain all available options.\nC. Show a shorter menu of complete operations with holding and waiting where applicable.\nD. Separate executable lines from explanatory text and numeric metadata.\nE. Show objects near a partly closed gripper to help identify a potential load.\nF. Show the full ordered history of attempts and statuses to reduce repeated steps.\nG. Show distances of all objects to all target points to reveal remaining progress.\nReply with just one available letter.",
+          "user_sha256": "daca207e4c3724ba95812096b039f5c00eda2a46af22a4269a8ce44d7995bfd3",
+          "generation": {
+            "raw": "C",
+            "input_tokens": 253,
+            "output_tokens": 2,
+            "seconds": 1.6428
+          },
+          "choice": "C",
+          "method": "trial1",
+          "edits": [
+            "shortlist"
+          ],
+          "accept": true,
+          "gains": [
+            "16000-en",
+            "16000-zh",
+            "16001-en",
+            "16001-zh",
+            "16003-en",
+            "16003-zh",
+            "16004-zh",
+            "16005-en",
+            "16005-zh",
+            "16006-zh",
+            "16007-zh"
+          ],
+          "losses": [],
+          "new_drops": [],
+          "cost": true,
+          "stats": {
+            "wins": [
+              "16000-en",
+              "16000-zh",
+              "16001-en",
+              "16001-zh",
+              "16003-en",
+              "16003-zh",
+              "16004-zh",
+              "16005-en",
+              "16005-zh",
+              "16006-zh",
+              "16007-zh"
+            ],
+            "drops": [],
+            "eligible": 14,
+            "calls": 48,
+            "valid": 48,
+            "errors": {},
+            "input_tokens": 27562,
+            "output_tokens": 283
+          }
+        },
+        {
+          "prompt": "{\"measurements\":{\"approach or reach issued without a lift\":0,\"dropped\":0,\"evaluated\":14,\"failed\":3,\"failed motions\":0,\"no lift\":0,\"no physical contact\":0,\"raised goal not held\":0,\"same command dispatched at least three times\":0,\"successful\":11},\"earlier_decisions\":[{\"choice\":\"C\",\"kept\":true,\"wins\":11,\"regressions\":0,\"extra_drops\":0,\"within_cost\":true,\"valid\":true}]}\nAvailable options\nB. List complete operations before low-level motions. Retain all available options.\nD. Separate executable lines from explanatory text and numeric metadata.\nE. Show objects near a partly closed gripper to help identify a potential load.\nF. Show the full ordered history of attempts and statuses to reduce repeated steps.\nG. Show distances of all objects to all target points to reveal remaining progress.\nA. Explain which operations actually change the object state and which only position the arm.\nReply with just one available letter.",
+          "user_sha256": "97b0ca46bd8d5e26e6ccab20fda2e651c9104f14b9c8f0023df120f3c62d4ff4",
+          "generation": {
+            "raw": "E",
+            "input_tokens": 270,
+            "output_tokens": 2,
+            "seconds": 0.0913
+          },
+          "choice": "E",
+          "method": "trial2",
+          "edits": [
+            "shortlist",
+            "load"
+          ],
+          "accept": true,
+          "gains": [
+            "16004-en",
+            "16006-en",
+            "16007-en"
+          ],
+          "losses": [],
+          "new_drops": [],
+          "cost": true,
+          "stats": {
+            "wins": [
+              "16000-en",
+              "16000-zh",
+              "16001-en",
+              "16001-zh",
+              "16003-en",
+              "16003-zh",
+              "16004-en",
+              "16004-zh",
+              "16005-en",
+              "16005-zh",
+              "16006-en",
+              "16006-zh",
+              "16007-en",
+              "16007-zh"
+            ],
+            "drops": [],
+            "eligible": 14,
+            "calls": 48,
+            "valid": 48,
+            "errors": {},
+            "input_tokens": 28900,
+            "output_tokens": 280
+          }
+        }
+      ],
+      "selected": [
+        "shortlist",
+        "load"
+      ],
+      "final": {
+        "wins": [
+          "16000-en",
+          "16000-zh",
+          "16001-en",
+          "16001-zh",
+          "16003-en",
+          "16003-zh",
+          "16004-en",
+          "16004-zh",
+          "16005-en",
+          "16005-zh",
+          "16006-en",
+          "16006-zh",
+          "16007-en",
+          "16007-zh"
+        ],
+        "drops": [],
+        "eligible": 14,
+        "calls": 48,
+        "valid": 48,
+        "errors": {},
+        "input_tokens": 28900,
+        "output_tokens": 280
+      }
+    },
+    "arms": {
+      "menu": [],
+      "shortlist": [
+        "shortlist"
+      ],
+      "reviewed": [
+        "shortlist",
+        "load"
+      ]
+    },
+    "chosen": "reviewed",
+    "test": [
+      [
+        "pick",
+        23100,
+        "en"
+      ],
+      [
+        "pick",
+        23100,
+        "zh"
+      ],
+      [
+        "pick",
+        23101,
+        "en"
+      ],
+      [
+        "pick",
+        23101,
+        "zh"
+      ],
+      [
+        "pick",
+        23102,
+        "en"
+      ],
+      [
+        "pick",
+        23102,
+        "zh"
+      ],
+      [
+        "pick",
+        23103,
+        "en"
+      ],
+      [
+        "pick",
+        23103,
+        "zh"
+      ],
+      [
+        "pick",
+        23104,
+        "en"
+      ],
+      [
+        "pick",
+        23104,
+        "zh"
+      ],
+      [
+        "pick",
+        23105,
+        "en"
+      ],
+      [
+        "pick",
+        23105,
+        "zh"
+      ],
+      [
+        "pick",
+        23106,
+        "en"
+      ],
+      [
+        "pick",
+        23106,
+        "zh"
+      ],
+      [
+        "pick",
+        23107,
+        "en"
+      ],
+      [
+        "pick",
+        23107,
+        "zh"
+      ],
+      [
+        "pick",
+        23108,
+        "en"
+      ],
+      [
+        "pick",
+        23108,
+        "zh"
+      ],
+      [
+        "pick",
+        23109,
+        "en"
+      ],
+      [
+        "pick",
+        23109,
+        "zh"
+      ],
+      [
+        "pick",
+        23110,
+        "en"
+      ],
+      [
+        "pick",
+        23110,
+        "zh"
+      ],
+      [
+        "pick",
+        23111,
+        "en"
+      ],
+      [
+        "pick",
+        23111,
+        "zh"
+      ],
+      [
+        "pick",
+        23112,
+        "en"
+      ],
+      [
+        "pick",
+        23112,
+        "zh"
+      ],
+      [
+        "pick",
+        23113,
+        "en"
+      ],
+      [
+        "pick",
+        23113,
+        "zh"
+      ],
+      [
+        "pick",
+        23114,
+        "en"
+      ],
+      [
+        "pick",
+        23114,
+        "zh"
+      ],
+      [
+        "pick",
+        23115,
+        "en"
+      ],
+      [
+        "pick",
+        23115,
+        "zh"
+      ],
+      [
+        "pick",
+        23116,
+        "en"
+      ],
+      [
+        "pick",
+        23116,
+        "zh"
+      ],
+      [
+        "pick",
+        23117,
+        "en"
+      ],
+      [
+        "pick",
+        23117,
+        "zh"
+      ],
+      [
+        "pick",
+        23118,
+        "en"
+      ],
+      [
+        "pick",
+        23118,
+        "zh"
+      ],
+      [
+        "pick",
+        23119,
+        "en"
+      ],
+      [
+        "pick",
+        23119,
+        "zh"
+      ],
+      [
+        "pick",
+        23120,
+        "en"
+      ],
+      [
+        "pick",
+        23120,
+        "zh"
+      ],
+      [
+        "pick",
+        23121,
+        "en"
+      ],
+      [
+        "pick",
+        23121,
+        "zh"
+      ],
+      [
+        "pick",
+        23122,
+        "en"
+      ],
+      [
+        "pick",
+        23122,
+        "zh"
+      ],
+      [
+        "pick",
+        23123,
+        "en"
+      ],
+      [
+        "pick",
+        23123,
+        "zh"
+      ]
+    ],
+    "baseline": "03c20dfdffb7d5aa801dda3c67651df6bed9d6199f5c7a199703c95946adda2c",
+    "dev": "7a02ddee3143610824d655892c2ccbd24b9be436094e36034103af0223862f02"
+  },
+  "push": {
+    "rules": {
+      "reviewer": {
+        "model": "Qwen/Qwen3-VL-4B-Instruct",
+        "revision": "ebb281ec70b05090aa6165b016eac8ec08e71b17",
+        "budget": 144,
+        "sample": false
+      },
+      "role": "You are evaluating user interface designs. Read aggregate measurements from a development set.\nSelect the option most likely to improve task completion while preserving existing successes.\nReply with exactly ONE uppercase letter from the available list, without punctuation or explanation.",
+      "system": "ddfcc725d521c75e33f194ca8607a2ecb246b3c733fa00024a9f7ae1e242ffcf",
+      "initial": {
+        "wins": [
+          "16032-en",
+          "16032-zh",
+          "16033-en",
+          "16033-zh",
+          "16034-en",
+          "16034-zh",
+          "16035-en",
+          "16035-zh",
+          "16036-en",
+          "16036-zh",
+          "16037-en",
+          "16037-zh",
+          "16039-en",
+          "16039-zh"
+        ],
+        "drops": [],
+        "eligible": 14,
+        "calls": 48,
+        "valid": 48,
+        "errors": {},
+        "input_tokens": 25230,
+        "output_tokens": 352
+      },
+      "options": {
+        "effects": "Approach and reach alone never pick up a free cube. Pick includes moving, closing and lifting. Place opens and releases. To keep a load raised, use reach while holding. For a sideways push or a strike use sweep, which includes contact.",
+        "priority": "Check the complete operations at the top of the menu before low-level arm movements.",
+        "shortlist": "Choose a complete operation when one fits. Pick lifts. Place releases. Reach keeps the load.",
+        "source": "Return only one line from the RCL section. Include its complete dotted name.",
+        "load": "Read the nearby object ID and jaw gap before deciding whether to carry, release or try again.",
+        "history": "Use the entire list of attempted commands to avoid repeating a completed step.",
+        "progress": "Inspect the distance from each object to each target. Do not keep moving an object already in place."
+      },
+      "rounds": [],
+      "selected": [],
+      "final": {
+        "wins": [
+          "16032-en",
+          "16032-zh",
+          "16033-en",
+          "16033-zh",
+          "16034-en",
+          "16034-zh",
+          "16035-en",
+          "16035-zh",
+          "16036-en",
+          "16036-zh",
+          "16037-en",
+          "16037-zh",
+          "16039-en",
+          "16039-zh"
+        ],
+        "drops": [],
+        "eligible": 14,
+        "calls": 48,
+        "valid": 48,
+        "errors": {},
+        "input_tokens": 25230,
+        "output_tokens": 352
+      }
+    },
+    "arms": {
+      "menu": [],
+      "shortlist": [
+        "shortlist"
+      ]
+    },
+    "chosen": "menu",
+    "test": [
+      [
+        "push",
+        23140,
+        "en"
+      ],
+      [
+        "push",
+        23140,
+        "zh"
+      ],
+      [
+        "push",
+        23141,
+        "en"
+      ],
+      [
+        "push",
+        23141,
+        "zh"
+      ],
+      [
+        "push",
+        23142,
+        "en"
+      ],
+      [
+        "push",
+        23142,
+        "zh"
+      ],
+      [
+        "push",
+        23143,
+        "en"
+      ],
+      [
+        "push",
+        23143,
+        "zh"
+      ],
+      [
+        "push",
+        23144,
+        "en"
+      ],
+      [
+        "push",
+        23144,
+        "zh"
+      ],
+      [
+        "push",
+        23145,
+        "en"
+      ],
+      [
+        "push",
+        23145,
+        "zh"
+      ],
+      [
+        "push",
+        23146,
+        "en"
+      ],
+      [
+        "push",
+        23146,
+        "zh"
+      ],
+      [
+        "push",
+        23147,
+        "en"
+      ],
+      [
+        "push",
+        23147,
+        "zh"
+      ],
+      [
+        "push",
+        23148,
+        "en"
+      ],
+      [
+        "push",
+        23148,
+        "zh"
+      ],
+      [
+        "push",
+        23149,
+        "en"
+      ],
+      [
+        "push",
+        23149,
+        "zh"
+      ],
+      [
+        "push",
+        23150,
+        "en"
+      ],
+      [
+        "push",
+        23150,
+        "zh"
+      ],
+      [
+        "push",
+        23151,
+        "en"
+      ],
+      [
+        "push",
+        23151,
+        "zh"
+      ],
+      [
+        "push",
+        23152,
+        "en"
+      ],
+      [
+        "push",
+        23152,
+        "zh"
+      ],
+      [
+        "push",
+        23153,
+        "en"
+      ],
+      [
+        "push",
+        23153,
+        "zh"
+      ],
+      [
+        "push",
+        23154,
+        "en"
+      ],
+      [
+        "push",
+        23154,
+        "zh"
+      ],
+      [
+        "push",
+        23155,
+        "en"
+      ],
+      [
+        "push",
+        23155,
+        "zh"
+      ],
+      [
+        "push",
+        23156,
+        "en"
+      ],
+      [
+        "push",
+        23156,
+        "zh"
+      ],
+      [
+        "push",
+        23157,
+        "en"
+      ],
+      [
+        "push",
+        23157,
+        "zh"
+      ],
+      [
+        "push",
+        23158,
+        "en"
+      ],
+      [
+        "push",
+        23158,
+        "zh"
+      ],
+      [
+        "push",
+        23159,
+        "en"
+      ],
+      [
+        "push",
+        23159,
+        "zh"
+      ],
+      [
+        "push",
+        23160,
+        "en"
+      ],
+      [
+        "push",
+        23160,
+        "zh"
+      ],
+      [
+        "push",
+        23161,
+        "en"
+      ],
+      [
+        "push",
+        23161,
+        "zh"
+      ],
+      [
+        "push",
+        23162,
+        "en"
+      ],
+      [
+        "push",
+        23162,
+        "zh"
+      ],
+      [
+        "push",
+        23163,
+        "en"
+      ],
+      [
+        "push",
+        23163,
+        "zh"
+      ]
+    ],
+    "baseline": "bfb799067504b7388ba2406dba84e1f40ed8d5f75ab7744e20595d8ad131c34d",
+    "dev": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "slide": {
+    "rules": {
+      "reviewer": {
+        "model": "Qwen/Qwen3-VL-4B-Instruct",
+        "revision": "ebb281ec70b05090aa6165b016eac8ec08e71b17",
+        "budget": 144,
+        "sample": false
+      },
+      "role": "You are evaluating user interface designs. Read aggregate measurements from a development set.\nSelect the option most likely to improve task completion while preserving existing successes.\nReply with exactly ONE uppercase letter from the available list, without punctuation or explanation.",
+      "system": "ddfcc725d521c75e33f194ca8607a2ecb246b3c733fa00024a9f7ae1e242ffcf",
+      "initial": {
+        "wins": [
+          "16064-en",
+          "16067-en",
+          "16069-en",
+          "16070-en",
+          "16071-en"
+        ],
+        "drops": [
+          "16065-zh",
+          "16066-zh",
+          "16067-zh",
+          "16071-zh"
+        ],
+        "eligible": 16,
+        "calls": 48,
+        "valid": 48,
+        "errors": {},
+        "input_tokens": 25099,
+        "output_tokens": 336
+      },
+      "options": {
+        "effects": "Approach and reach alone never pick up a free cube. Pick includes moving, closing and lifting. Place opens and releases. To keep a load raised, use reach while holding. For a sideways push or a strike use sweep, which includes contact.",
+        "priority": "Check the complete operations at the top of the menu before low-level arm movements.",
+        "shortlist": "Choose a complete operation when one fits. Pick lifts. Place releases. Reach keeps the load.",
+        "source": "Return only one line from the RCL section. Include its complete dotted name.",
+        "load": "Read the nearby object ID and jaw gap before deciding whether to carry, release or try again.",
+        "history": "Use the entire list of attempted commands to avoid repeating a completed step.",
+        "progress": "Inspect the distance from each object to each target. Do not keep moving an object already in place."
+      },
+      "rounds": [
+        {
+          "prompt": "{\"measurements\":{\"dropped\":4,\"evaluated\":16,\"failed\":11,\"failed motions\":10,\"no physical contact\":0,\"same command dispatched at least three times\":0,\"successful\":5},\"earlier_decisions\":[]}\nAvailable options\nA. Explain which operations actually change the object state and which only position the arm.\nB. List complete operations before low-level motions. Retain all available options.\nC. Show a shorter menu of complete operations with holding and waiting where applicable.\nD. Separate executable lines from explanatory text and numeric metadata.\nF. Show the full ordered history of attempts and statuses to reduce repeated steps.\nG. Show distances of all objects to all target points to reveal remaining progress.\nReply with just one available letter.",
+          "user_sha256": "945e548d29e74659d41cb901823f3ccedd6d909a50ea3f9b45efbe9f6b29263c",
+          "generation": {
+            "raw": "C",
+            "input_tokens": 214,
+            "output_tokens": 2,
+            "seconds": 0.0752
+          },
+          "choice": "C",
+          "method": "trial1",
+          "edits": [
+            "shortlist"
+          ],
+          "accept": true,
+          "gains": [
+            "16064-zh",
+            "16067-zh",
+            "16069-zh",
+            "16070-zh",
+            "16071-zh"
+          ],
+          "losses": [],
+          "new_drops": [],
+          "cost": true,
+          "stats": {
+            "wins": [
+              "16064-en",
+              "16064-zh",
+              "16067-en",
+              "16067-zh",
+              "16069-en",
+              "16069-zh",
+              "16070-en",
+              "16070-zh",
+              "16071-en",
+              "16071-zh"
+            ],
+            "drops": [],
+            "eligible": 16,
+            "calls": 32,
+            "valid": 32,
+            "errors": {},
+            "input_tokens": 16330,
+            "output_tokens": 256
+          }
+        },
+        {
+          "prompt": "{\"measurements\":{\"dropped\":0,\"evaluated\":16,\"failed\":6,\"failed motions\":6,\"no physical contact\":0,\"same command dispatched at least three times\":0,\"successful\":10},\"earlier_decisions\":[{\"choice\":\"C\",\"kept\":true,\"wins\":5,\"regressions\":0,\"extra_drops\":0,\"within_cost\":true,\"valid\":true}]}\nAvailable options\nB. List complete operations before low-level motions. Retain all available options.\nD. Separate executable lines from explanatory text and numeric metadata.\nF. Show the full ordered history of attempts and statuses to reduce repeated steps.\nG. Show distances of all objects to all target points to reveal remaining progress.\nA. Explain which operations actually change the object state and which only position the arm.\nReply with just one available letter.",
+          "user_sha256": "d6678c6b250843fe48023577dc275f066278fe274f40bff516715689daff428f",
+          "generation": {
+            "raw": "F",
+            "input_tokens": 229,
+            "output_tokens": 2,
+            "seconds": 0.0777
+          },
+          "choice": "F",
+          "method": "trial2",
+          "edits": [
+            "shortlist",
+            "history"
+          ],
+          "accept": false,
+          "gains": [],
+          "losses": [],
+          "new_drops": [],
+          "cost": true,
+          "stats": {
+            "wins": [
+              "16064-en",
+              "16064-zh",
+              "16067-en",
+              "16067-zh",
+              "16069-en",
+              "16069-zh",
+              "16070-en",
+              "16070-zh",
+              "16071-en",
+              "16071-zh"
+            ],
+            "drops": [],
+            "eligible": 16,
+            "calls": 32,
+            "valid": 32,
+            "errors": {},
+            "input_tokens": 17038,
+            "output_tokens": 256
+          }
+        },
+        {
+          "prompt": "{\"measurements\":{\"dropped\":0,\"evaluated\":16,\"failed\":6,\"failed motions\":6,\"no physical contact\":0,\"same command dispatched at least three times\":0,\"successful\":10},\"earlier_decisions\":[{\"choice\":\"C\",\"kept\":true,\"wins\":5,\"regressions\":0,\"extra_drops\":0,\"within_cost\":true,\"valid\":true},{\"choice\":\"F\",\"kept\":false,\"wins\":0,\"regressions\":0,\"extra_drops\":0,\"within_cost\":true,\"valid\":true}]}\nAvailable options\nD. Separate executable lines from explanatory text and numeric metadata.\nG. Show distances of all objects to all target points to reveal remaining progress.\nA. Explain which operations actually change the object state and which only position the arm.\nB. List complete operations before low-level motions. Retain all available options.\nReply with just one available letter.",
+          "user_sha256": "02f9065bcf9b2d806249cb1c2126654fb32536f92e4488ca7cc0d57c8411e3b3",
+          "generation": {
+            "raw": "B",
+            "input_tokens": 246,
+            "output_tokens": 2,
+            "seconds": 0.0751
+          },
+          "choice": "B",
+          "method": "trial3",
+          "edits": [
+            "shortlist",
+            "priority"
+          ],
+          "accept": false,
+          "gains": [],
+          "losses": [],
+          "new_drops": [],
+          "cost": true,
+          "stats": {
+            "wins": [
+              "16064-en",
+              "16064-zh",
+              "16067-en",
+              "16067-zh",
+              "16069-en",
+              "16069-zh",
+              "16070-en",
+              "16070-zh",
+              "16071-en",
+              "16071-zh"
+            ],
+            "drops": [],
+            "eligible": 16,
+            "calls": 32,
+            "valid": 32,
+            "errors": {},
+            "input_tokens": 16842,
+            "output_tokens": 256
+          }
+        },
+        {
+          "prompt": "{\"measurements\":{\"dropped\":0,\"evaluated\":16,\"failed\":6,\"failed motions\":6,\"no physical contact\":0,\"same command dispatched at least three times\":0,\"successful\":10},\"earlier_decisions\":[{\"choice\":\"C\",\"kept\":true,\"wins\":5,\"regressions\":0,\"extra_drops\":0,\"within_cost\":true,\"valid\":true},{\"choice\":\"F\",\"kept\":false,\"wins\":0,\"regressions\":0,\"extra_drops\":0,\"within_cost\":true,\"valid\":true},{\"choice\":\"B\",\"kept\":false,\"wins\":0,\"regressions\":0,\"extra_drops\":0,\"within_cost\":true,\"valid\":true}]}\nAvailable options\nA. Explain which operations actually change the object state and which only position the arm.\nD. Separate executable lines from explanatory text and numeric metadata.\nG. Show distances of all objects to all target points to reveal remaining progress.\nReply with just one available letter.",
+          "user_sha256": "2be4bafc1c2513da442e73470c1176ec099fbc860800225038887cdfe42cc933",
+          "generation": {
+            "raw": "G",
+            "input_tokens": 263,
+            "output_tokens": 2,
+            "seconds": 0.0896
+          },
+          "choice": "G",
+          "method": "trial4",
+          "edits": [
+            "shortlist",
+            "progress"
+          ],
+          "accept": false,
+          "gains": [],
+          "losses": [],
+          "new_drops": [],
+          "cost": true,
+          "stats": {
+            "wins": [
+              "16064-en",
+              "16064-zh",
+              "16067-en",
+              "16067-zh",
+              "16069-en",
+              "16069-zh",
+              "16070-en",
+              "16070-zh",
+              "16071-en",
+              "16071-zh"
+            ],
+            "drops": [],
+            "eligible": 16,
+            "calls": 32,
+            "valid": 32,
+            "errors": {},
+            "input_tokens": 17468,
+            "output_tokens": 256
+          }
+        }
+      ],
+      "selected": [
+        "shortlist"
+      ],
+      "final": {
+        "wins": [
+          "16064-en",
+          "16064-zh",
+          "16067-en",
+          "16067-zh",
+          "16069-en",
+          "16069-zh",
+          "16070-en",
+          "16070-zh",
+          "16071-en",
+          "16071-zh"
+        ],
+        "drops": [],
+        "eligible": 16,
+        "calls": 32,
+        "valid": 32,
+        "errors": {},
+        "input_tokens": 16330,
+        "output_tokens": 256
+      }
+    },
+    "arms": {
+      "menu": [],
+      "shortlist": [
+        "shortlist"
+      ]
+    },
+    "chosen": "shortlist",
+    "test": [
+      [
+        "slide",
+        23180,
+        "en"
+      ],
+      [
+        "slide",
+        23180,
+        "zh"
+      ],
+      [
+        "slide",
+        23181,
+        "en"
+      ],
+      [
+        "slide",
+        23181,
+        "zh"
+      ],
+      [
+        "slide",
+        23182,
+        "en"
+      ],
+      [
+        "slide",
+        23182,
+        "zh"
+      ],
+      [
+        "slide",
+        23183,
+        "en"
+      ],
+      [
+        "slide",
+        23183,
+        "zh"
+      ],
+      [
+        "slide",
+        23184,
+        "en"
+      ],
+      [
+        "slide",
+        23184,
+        "zh"
+      ],
+      [
+        "slide",
+        23185,
+        "en"
+      ],
+      [
+        "slide",
+        23185,
+        "zh"
+      ],
+      [
+        "slide",
+        23186,
+        "en"
+      ],
+      [
+        "slide",
+        23186,
+        "zh"
+      ],
+      [
+        "slide",
+        23187,
+        "en"
+      ],
+      [
+        "slide",
+        23187,
+        "zh"
+      ],
+      [
+        "slide",
+        23188,
+        "en"
+      ],
+      [
+        "slide",
+        23188,
+        "zh"
+      ],
+      [
+        "slide",
+        23189,
+        "en"
+      ],
+      [
+        "slide",
+        23189,
+        "zh"
+      ],
+      [
+        "slide",
+        23190,
+        "en"
+      ],
+      [
+        "slide",
+        23190,
+        "zh"
+      ],
+      [
+        "slide",
+        23191,
+        "en"
+      ],
+      [
+        "slide",
+        23191,
+        "zh"
+      ],
+      [
+        "slide",
+        23192,
+        "en"
+      ],
+      [
+        "slide",
+        23192,
+        "zh"
+      ],
+      [
+        "slide",
+        23193,
+        "en"
+      ],
+      [
+        "slide",
+        23193,
+        "zh"
+      ],
+      [
+        "slide",
+        23194,
+        "en"
+      ],
+      [
+        "slide",
+        23194,
+        "zh"
+      ],
+      [
+        "slide",
+        23195,
+        "en"
+      ],
+      [
+        "slide",
+        23195,
+        "zh"
+      ],
+      [
+        "slide",
+        23196,
+        "en"
+      ],
+      [
+        "slide",
+        23196,
+        "zh"
+      ],
+      [
+        "slide",
+        23197,
+        "en"
+      ],
+      [
+        "slide",
+        23197,
+        "zh"
+      ],
+      [
+        "slide",
+        23198,
+        "en"
+      ],
+      [
+        "slide",
+        23198,
+        "zh"
+      ],
+      [
+        "slide",
+        23199,
+        "en"
+      ],
+      [
+        "slide",
+        23199,
+        "zh"
+      ],
+      [
+        "slide",
+        23200,
+        "en"
+      ],
+      [
+        "slide",
+        23200,
+        "zh"
+      ],
+      [
+        "slide",
+        23201,
+        "en"
+      ],
+      [
+        "slide",
+        23201,
+        "zh"
+      ],
+      [
+        "slide",
+        23202,
+        "en"
+      ],
+      [
+        "slide",
+        23202,
+        "zh"
+      ],
+      [
+        "slide",
+        23203,
+        "en"
+      ],
+      [
+        "slide",
+        23203,
+        "zh"
+      ]
+    ],
+    "baseline": "d1b9281b9015ef18b479a2abe39b045a143707ce6eb9ad044caddc83967bb866",
+    "dev": "71f1a5c0a9fd5f141fc8e2d1c695928d37db2d2508a1ac8394436f9e13b4f629"
+  }
+}
