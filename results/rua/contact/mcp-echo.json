@@ -1,0 +1,198 @@
+[
+  {
+    "case": "echo-channels-0",
+    "turns": 2,
+    "checks": 2,
+    "executed": 0,
+    "ticks": 0,
+    "programs": [
+      "1 400\n2 1000",
+      "1 400\n2 1000"
+    ],
+    "actions": [],
+    "digest": "f1ad10f85965ba0207ba0e23221b74df380128fa07d8ed3d8c3b40d63fd5285b"
+  },
+  {
+    "case": "echo-channels-1",
+    "turns": 2,
+    "checks": 2,
+    "executed": 0,
+    "ticks": 0,
+    "programs": [
+      "1 400\n2 1000",
+      "1 400\n2 1000"
+    ],
+    "actions": [],
+    "digest": "769f038b215de2c6233c8c1798fb6d9bff08a153142110279ca1b949a1668d21"
+  },
+  {
+    "case": "echo-channels-2",
+    "turns": 2,
+    "checks": 2,
+    "executed": 0,
+    "ticks": 0,
+    "programs": [
+      "1 400\n2 1000",
+      "1 400\n2 1000"
+    ],
+    "actions": [],
+    "digest": "8ce3a4b23787acd8131709c333147b2c6f40b260a22ada95fbfa5ce7325ee5d4"
+  },
+  {
+    "case": "echo-channels-3",
+    "turns": 2,
+    "checks": 2,
+    "executed": 0,
+    "ticks": 0,
+    "programs": [
+      "1 400\n2 1000",
+      "1 400\n2 1000"
+    ],
+    "actions": [],
+    "digest": "5e71e9f7ac19ca4e058c2db162298d03a839c50644b089f31a9befce48b42b84"
+  },
+  {
+    "case": "echo-copy_current-0",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "left.hand.press_ms(lever,400,400)",
+      "left.hand.press_ms(lever,400,1000)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,400,400)",
+      "left.hand.press_ms(lever,400,1000)",
+      "wait_remaining()"
+    ],
+    "digest": "921961cbfc339408e06ce882145aad62ebff58bcd702ead77d4aef2b51964265"
+  },
+  {
+    "case": "echo-copy_current-1",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "left.hand.press_ms(lever,400,400)",
+      "left.hand.press_ms(lever,1000,1000)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,400,400)",
+      "left.hand.press_ms(lever,1000,1000)",
+      "wait_remaining()"
+    ],
+    "digest": "23daf6f07458a3f2afee5a913263c13d48468b9ef1c6a74919dde8fb24453389"
+  },
+  {
+    "case": "echo-copy_current-2",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "left.hand.press_ms(lever,400,400)",
+      "left.hand.press_ms(lever,400,1000)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,400,400)",
+      "left.hand.press_ms(lever,400,1000)",
+      "wait_remaining()"
+    ],
+    "digest": "b86e5195b537d383df40baca094f9ac740e51c8b3893152cf5497528bbb83cf7"
+  },
+  {
+    "case": "echo-copy_current-3",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "left.hand.press_ms(lever,400,400)",
+      "left.hand.press_ms(lever,1000,1000)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,400,400)",
+      "left.hand.press_ms(lever,1000,1000)",
+      "wait_remaining()"
+    ],
+    "digest": "a13905bbdd9dcf03c7ed7b169555fae184879c8bf2140934ee8c16b210690326"
+  },
+  {
+    "case": "echo-copy_channels-0",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "left.hand.press_ms(lever,400,400)",
+      "left.hand.press_ms(lever,1000,1000)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,400,400)",
+      "left.hand.press_ms(lever,1000,1000)",
+      "wait_remaining()"
+    ],
+    "digest": "67d2338820ef42d320141d379aeb0f8e026d9743b0f86aa4265775442fbb4ea3"
+  },
+  {
+    "case": "echo-copy_channels-1",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "left.hand.press_ms(lever,400,400)",
+      "left.hand.press_ms(lever,1000,400)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,400,400)",
+      "left.hand.press_ms(lever,1000,400)",
+      "wait_remaining()"
+    ],
+    "digest": "cc90d21d70e3de7c64f09b37b31eba0d6dd275b8cf727ceef1a84cc363e6de65"
+  },
+  {
+    "case": "echo-copy_channels-2",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "left.hand.press_ms(lever,400,400)",
+      "left.hand.press_ms(lever,1000,1000)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,400,400)",
+      "left.hand.press_ms(lever,1000,1000)",
+      "wait_remaining()"
+    ],
+    "digest": "60a96a10a47141cbec940ec8ce22eb4b1d83c41be2426bf82d12621c678a4fd5"
+  },
+  {
+    "case": "echo-copy_channels-3",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "left.hand.press_ms(lever,400,400)",
+      "left.hand.press_ms(lever,1000,400)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,400,400)",
+      "left.hand.press_ms(lever,1000,400)",
+      "wait_remaining()"
+    ],
+    "digest": "b4b4247aedfba1d12a4eb5c57938564f7146be001b49b7b21b112c7a035966f8"
+  }
+]
