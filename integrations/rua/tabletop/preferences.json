@@ -1,0 +1,12 @@
+{
+  "stack": {
+    "r": "unlabeled"
+  },
+  "transfer": {
+    "r": "x",
+    "s": "y"
+  },
+  "swap": {
+    "temp": "unlabeled"
+  }
+}

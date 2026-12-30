@@ -4,6 +4,7 @@ import unittest
 from copy import deepcopy
 
 from integrations.rua.plan import execute
+from integrations.rua.tabletop import relations, spelling
 from rcl import RCLError, macro
 from rcl.adapter import Adapter
 
@@ -107,3 +108,37 @@ class MacroTests(unittest.TestCase):
         with self.assertRaises(RCLError) as raised:
             macro.menu(self.tree, "tool", slots=7, library=BOOK)
         self.assertEqual(raised.exception.detail["code"], "BUDGET")
+
+    def test_historical_relations_require_consistent_evidence(self):
+        samples = dict(one=[dict(r="x")], two=[dict(r="x", s="y"), dict(r="y", s="y")],
+                       three=[dict(r=None), dict(r=None)])
+        self.assertEqual(relations.learn(samples), dict(one={}, two={"s": "y"}, three={}))
+
+    def test_roles_resolve_same_color_and_keep_both_orders(self):
+        points = self.tree["scene"]["objects"]
+        points.update(upper=dict(role="target", position_m=[.35, -.01, .35],
+                                 anchor=dict(object="other", offset_m=[0, 0, .05])),
+                      leftpad=dict(role="target", position_m=[.42, -.03, .3], tags=["blue"]),
+                      rightpad=dict(role="target", position_m=[.28, -.02, .3], tags=["red"]))
+        options = spelling.offers(self.tree, 18, "semantic")
+        self.assertEqual(len(options), 6)
+        self.assertEqual(options[::-1], spelling.offers(self.tree, 18, "opposite"))
+        self.assertIn("tool.apply(transfer,@red,@blue,@red,@blue)", options)
+        self.assertIn("tool.apply(swap,@blue,@red,goal)", options)
+        self.assertNotIn("tool.apply(transfer,@red,@blue,@blue,@red)", options)
+        self.assertEqual(len(spelling.offers(self.tree, 18, "sources")), 24)
+        points["goal"]["tags"] = ["red"]
+        self.assertEqual(spelling.alias(points, "rightpad"), "rightpad")
+        self.assertEqual(spelling.alias(points, "block"), "@red")
+        for p in points.values():
+            p.pop("tags", None)
+        self.assertEqual(spelling.offers(self.tree, 18, "semantic"),
+                         spelling.offers(self.tree, 18, "sources"))
+
+    def test_menu_cannot_execute_a_partial_copy(self):
+        self.tree["scene"]["remaining_ms"] = 1200
+        src = "wait_remaining() then move"
+        def fail(*args):
+            self.fail("Partial source copy reached the transport")
+        data = execute(spelling.flow(src, self.tree, 1, "sources", 0), fail)
+        self.assertEqual(data["error"]["code"], "NO_CHOICE")

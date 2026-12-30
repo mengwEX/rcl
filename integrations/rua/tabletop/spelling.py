@@ -1,0 +1,90 @@
+"""Only offer executable one-line programs. Show the same alternatives for every request."""
+
+import json
+
+from rcl import macro, script
+from rcl.language import RCLError, check_source
+
+from ..report import require
+from ..rsi import read_json
+from . import patterns, relations
+
+METHODS = ("sources", "consistent", "all_tags", "semantic", "opposite")
+FILTERED = ("consistent", "semantic", "opposite")
+ALIASED = ("all_tags", "semantic", "opposite")
+ROLE = """Operate the robot by copying exactly ONE complete line from available_calls and nothing else.
+Choose the program that satisfies the entire instruction. Check which cube goes first.
+stack takes the bottom cube, top cube and pad.
+transfer takes the first cube, second cube, first destination and second destination.
+swap takes the first cube, second cube and temporary pad.
+Each move picks up, carries, releases and retreats. You will receive a new view after the program.
+After completing the requested moves, select the wait to finish the clock."""
+ALIAS = """An @color in a cube argument selects that cube. In a pad argument it selects a pad of that color."""
+TIMER = "Copy the available wait call exactly. Return only that call."
+
+
+def alias(points, key):
+    tags = points[key].get("tags", [])
+    if len(tags) != 1:
+        return key
+    tag = tags[0]
+    same = [p for p in points.values() if p["role"] == points[key]["role"] and tag in p.get("tags", ())]
+    return "@"+tag if len(same) == 1 else key
+
+
+def preferred(points, spec, prefs, args):
+    form = macro.pattern(spec)
+    variables = dict(zip(form.objects, args))
+    destinations = dict(zip(form.slots, args[len(form.objects):]))
+    return all(relations.relation(points, destinations[slot], variables) == rel for slot, rel in prefs.items())
+
+
+def offers(tree, slots, method):
+    require(method in METHODS, "Unknown spelling")
+    library = patterns.library("named")
+    prefs = read_json(relations.PREFERENCES)
+    menu = macro.menu(tree, "tool", slots=slots, library=library)
+    points = tree["scene"]["objects"]
+    available, suggested = {}, {}
+    wait = []
+    for item in menu.calls:
+        if item == script.REST:
+            wait.append(item)
+            continue
+        source, _ = item.splitlines()
+        name, *args = macro.CALL.fullmatch(source)[2].split(",")
+        shown = source
+        if method in ALIASED:
+            tokens = [name]+[alias(points, k) for k in args]
+            shown = "tool.apply("+",".join(tokens)+")"
+            require(macro.bind(shown, tree, library=library, tags=True) == macro.bind(source, tree, library=library),
+                    "A tag must retain the exact literal meaning")
+        available.setdefault(name, []).append(shown)
+        if method in FILTERED and preferred(points, library[name], prefs[name], args):
+            suggested.setdefault(name, []).append(shown)
+    # Missing evidence cannot suppress an entire family. No instruction has been inspected.
+    programs = [source for name, items in available.items() for source in suggested.get(name, items)]
+    require(len(programs) == len(set(programs)), "Distinct choices must stay addressable")
+    if method == "opposite":
+        programs.reverse()
+    return programs+wait
+
+
+def prompt(tree, text, history, slots, method):
+    calls = offers(tree, slots, method)
+    if calls == [script.REST]:
+        return TIMER, script.REST
+    role = ROLE+("\n"+ALIAS if method in ALIASED else "")
+    data = dict(instruction=text, points=tree["scene"]["objects"], previous=history, available_calls=calls)
+    return role, json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+
+
+def flow(raw, tree, slots, method, index):
+    try:
+        check_source(raw)
+        if raw.strip() not in offers(tree, slots, method):
+            raise RCLError("NO_CHOICE", "Copy one available call exactly")
+    except RCLError as exc:
+        return dict(status="rejected", error=exc.detail, preview=None, legs=[])
+    return (yield from macro.dispatch(raw, tree, slots, f"rua-{index}", library=patterns.library("named"),
+                                     tags=method in ALIASED))

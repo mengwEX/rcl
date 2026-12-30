@@ -9,7 +9,7 @@ from ..contact.evidence import paired
 from ..contact.inference import Inference
 from ..report import read, require, table
 from ..rsi import fingerprint, read_json, save, save_rows
-from . import bindings, lessons, study, transfers
+from . import bindings, lessons, spelling, study, transfers
 from . import transfer_study as common
 from .completion import completion
 from .tasks import TASKS
@@ -50,6 +50,14 @@ def verify(group, arms, seeds):
                     "Incorrect instruction-only contrast")
             tree = turns[0]["tree"]
             require(lessons.support(tree) == (2, 3, 2, 2), "Missing tabletop relations")
+            if arms[name] in spelling.METHODS:
+                offered = spelling.offers(tree, LIMIT, arms[name])
+                require(1 <= len(offered) <= 25 and offered[-1] == "wait_remaining()",
+                        "Missing timer or unexpected alternatives")
+                if name == "opposite" and "semantic" in group:
+                    other = group["semantic"][3*position]["turns"][0]["tree"]
+                    original = spelling.offers(other, LIMIT, "semantic")
+                    require(offered[:-1] == original[:-1][::-1], "Order intervention changed available programs")
             if arms[name] in bindings.METHODS:
                 choices = bindings.options(tree, LIMIT, arms[name])
                 require(len(choices.calls) == len(set(choices.calls)) == 25,
