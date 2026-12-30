@@ -5,10 +5,10 @@ from copy import deepcopy
 
 from rcl import RCLError
 from rcl.adapter import Adapter
-from rcl.projection import project
+from rcl.projection import dispatch, project
 
 from .test_contact import ContactArm
-from .test_handling import TABLE
+from .test_handling import COLUMN, TABLE
 
 
 class ProjectionTests(unittest.TestCase):
@@ -47,6 +47,27 @@ class ProjectionTests(unittest.TestCase):
         self.assertEqual(data["bound"], "tool.transfer(block,goal,b,top)")
         self.assertEqual(data["projected_m"]["b"], [.4, .05, .35])
         self.assertFalse(any(m["already_near"] for m in data["moves"]))
+
+    def test_future_pickup_is_blocked_only_when_the_tool_declares_a_column(self):
+        source = "tool.pick(b)\ntool.place(top)\ntool.pick(block)\ntool.place(goal)"
+        self.assertNotIn("blocked_by", project(source, self.tree)["moves"][1])
+        self.assertEqual(next(dispatch(source, self.tree, 4, "a"))[0], "check")
+        self.tree["nodes"][1]["handling"]["pickup_column"] = dict(COLUMN)
+        before = deepcopy(self.tree)
+        data = project(source, self.tree)
+        self.assertEqual(data["moves"][1]["blocked_by"], ["b"])
+        self.assertIsNone(data["projected_m"])
+        for raw, code in [(source, "PROJECTED_BLOCKED"), ("tool.transfer(b,goal,block,goal)", "PROJECTED_OCCUPIED")]:
+            with self.assertRaises(StopIteration) as end:
+                next(dispatch(raw, self.tree, 4, "b"))
+            result = end.exception.value
+            self.assertEqual(result["legs"], [])
+            self.assertEqual(result["status"], "rejected")
+            self.assertEqual(result["error"]["pair"], 1)
+            self.assertEqual(result["error"]["code"], code)
+        self.assertEqual(self.tree, before)
+        self.assertEqual(next(dispatch("tool.pick(b)", self.tree, 1, "c"))[0], "check")
+        self.assertEqual(next(dispatch("tool.transfer(b,goal,block,y)", self.tree, 4, "d"))[0], "check")
 
     def test_preflight_still_rejects_initial_occupancy_unknown_and_over_budget(self):
         for src, code in (("tool.transfer(b,x)", "OCCUPIED"), ("tool.transfer(b,z)", "NO_REFERENCE"),

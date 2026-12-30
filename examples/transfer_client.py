@@ -40,7 +40,7 @@ async def operate_transfer(agent, task, text, execute, call, observe, log, metho
                 source = raw
                 if method in transfers.REGISTERED:
                     source = item["bound"] = references.bind(raw, tree, tags=method == "aliases")
-                if method in transfers.SCRIPTS+transfers.REGISTERED and (
+                if method in transfers.SCRIPTS+transfers.REGISTERED+transfers.GUARDED and (
                         "\n" in source.strip() or source.strip() == script.REST):
                     item["plan"] = script.prepare(source, tree, slots=slots).preview()
                 elif ".transfer" in source:

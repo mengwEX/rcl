@@ -15,12 +15,14 @@ class LayoutTests(unittest.TestCase):
     def test_balanced_and_disjoint(self):
         from integrations.rua.contact.refinement import TABLE
         from integrations.rua.tabletop import (
+            access_study,
+            draft_study,
             reference_study,
             script_study,
             transfer_study,
         )
         splits = [trials.DEVELOP, trials.CONFIRM, TABLE, transfer_study.CONFIRM,
-                  script_study.CONFIRM, reference_study.CONFIRM]
+                  script_study.CONFIRM, reference_study.CONFIRM, draft_study.CONFIRM, access_study.CONFIRM]
         sets = [set(calibration.SEEDS), *({s for _, s in split} for split in splits)]
         self.assertEqual(len(set.union(*sets)), sum(map(len, sets)))
         for split in splits:
@@ -72,6 +74,36 @@ class SimulationTests(unittest.TestCase):
             self.assertEqual(self.render(color=False), gray)
             color = self.render()
         self.assertNotEqual(color, gray)
+
+    def test_replay_recorded_lower_cube_request_with_measured_and_projected_guards(self):
+        from integrations.rua.plan import execute
+        from integrations.rua.tabletop import transfers
+        from integrations.rua.tabletop.completion import loads
+        from integrations.rua.tabletop.world import Driver, Recorder
+        from rcl.adapter import Adapter
+        from rcl.compact import COMPACT
+        archived = next(item["row"] for item in calibration.read(calibration.ROOT/"script-development.jsonl.gz")
+                        if item["method"] == "stages" and item["row"]["seed"] == 12858)
+        initial = archived["turns"][0]
+        self.assertEqual(loads(archived["trace"])[1], 126)
+        raw = initial["generation"]["raw"]
+        for method, count, code in (("stages", 3, "STALE"), ("column", 2, "BLOCKED"),
+                                    ("preflight", 0, "PROJECTED_BLOCKED")):
+            log = Recorder(self.world, "stack", 12858)
+            driver = Driver(log.start, log.step, **transfers.profile(method))
+            host = Adapter(driver)
+            flow = transfers.flow(raw, host.observe(), trials.LIMIT, method, 0)
+            reply = execute(flow, lambda name, args: getattr(host, name)(**args))
+            self.assertEqual(len(reply["legs"]), count)
+            self.assertEqual(reply["error"]["code"], code)
+            if method == "column":
+                token = host.observe()["snapshot"]
+                receipt = host.run("blocked", token, "tool.pick(a)", syntax=COMPACT)
+                self.assertEqual(receipt["error"]["blocked_by"], ["b"])
+                self.assertEqual(receipt["elapsed_ms"], 0)
+                self.assertEqual(host.observe()["snapshot"], token)
+            trace = log.finish(driver)
+            self.assertEqual(loads(trace)[1], 126 if method == "stages" else 0)
 
     def test_tags_come_from_visible_pixels(self):
         from integrations.rua.tabletop import registration

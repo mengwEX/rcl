@@ -237,3 +237,17 @@ In the [review example](../integrations/rua/tabletop/drafts.py), `--transfer rer
 ```bash
 .venv/bin/python -m examples.contact --task table-swap --seed 12864 --transfer project "Exchange the two cubes. Start with red. Put it on spare and release before moving the other cube. Finish with jaws open, clear of both cubes."
 ```
+
+### Check the pickup column
+
+Development program 12858 placed b on a and then tried to lift a from underneath it. Both cubes rose in the gripper. A tool with a top-down approach can now declare `"pickup_column": {"radius_m": 0.04, "height_m": 0.125}` inside `handling`. These dimensions are simulation-specific. Calibrate both positive distances in the scene frame on each device. Omit the field if this geometric assumption is inappropriate.
+
+- For `pick(x)` the [handling compiler](../rcl/handling.py) checks every other measured `object` center. It blocks the pick if the horizontal distance from x is at most the radius and the difference in Z is between zero and the height, inclusive. Targets never block a pick. `BLOCKED` identifies `target` and sorted `blocked_by` IDs. Reobserve before retrying. `pickup_access(tree, node)` returns the map by object ID, or `None` when uninstrumented.
+- The optional [projection client](../rcl/projection.py) can also check later pairs before issuing any check or run. `dispatch(source, tree, slots, request)` accepts the same literal handling programs as `rcl.script`. `PROJECTED_BLOCKED` describes a pickup and `PROJECTED_OCCUPIED` a destination. `pair` starts at zero. A conflict returns no executed legs. Otherwise each leg still gets its usual measured checks. A conflict first discovered during execution leaves earlier work in effect.
+- This uses registered center points and assumed perfect placements. It can miss other collisions, or reject a motion that would have worked. It does not protect raw motor commands. Apply the robot's independent motion limits and collision checks.
+
+In the tabletop example, `--transfer column` adds the measured guard, `preflight` adds projection, and `access` also explains the observed `blocked_by` map. For a separate MCP host use `--menu --pickup-column` on a tabletop task.
+
+```bash
+.venv/bin/python -m examples.contact --task table-stack --seed 12858 --transfer access "Stack the cubes on base, starting with red on the bottom. Finish open and clear."
+```

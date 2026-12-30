@@ -237,3 +237,17 @@ wait_remaining()
 ```bash
 .venv/bin/python -m examples.contact --task table-swap --seed 12864 --transfer project "Exchange the two cubes. Start with red. Put it on spare and release before moving the other cube. Finish with jaws open, clear of both cubes."
 ```
+
+### 检查抓取上方空间
+
+开发样本 12858 先把 b 放在 a 上，接着又试图从下方抽走 a，结果夹爪同时提起了两块。对于从上向下接近的夹爪，可以在 `handling` 里声明 `"pickup_column": {"radius_m": 0.04, "height_m": 0.125}`。这组尺寸只用于当前仿真。不同设备要在场景坐标系里分别标定半径和高度，数值都必须为正。几何假设不成立时省略该字段。
+
+- 对于 `pick(x)`，[抓取编译器](../rcl/handling.py)检查其余实测 `object` 中心。水平距离不超过半径、Z 坐标相对 x 的增量在零到高度之间时拒绝抓取，包含边界。目标点不参与阻挡判断。`BLOCKED` 返回 `target` 和排序后的 `blocked_by` 标识。重试前重新观测。`pickup_access(tree, node)` 返回每个物体的阻挡列表，未配置时返回 `None`。
+- 可选的[预演客户端](../rcl/projection.py)还能在发出任何检查或执行请求之前检查后续搬运。`dispatch(source, tree, slots, request)` 接受和 `rcl.script` 相同的字面量程序。`PROJECTED_BLOCKED` 表示抓取可能受阻，`PROJECTED_OCCUPIED` 表示目标可能被占用。`pair` 从零开始计数。预演冲突时不会执行任何步骤，预演通过后仍要逐步实测检查。如果执行中才发现冲突，已完成的动作仍然生效。
+- 这种检查只考虑已登记的中心点，并假设放置精确。可能漏掉碰撞，也可能挡住实际能完成的动作。直接控制电机的指令不受该检查保护。仍需在机器人侧独立实施运动限制和碰撞检测。
+
+桌面示例里，`--transfer column` 启用实测检查，`preflight` 增加整段预演，`access` 再向操作者解释当前的 `blocked_by`。单独启动桌面 MCP 服务时用 `--menu --pickup-column`。
+
+```bash
+.venv/bin/python -m examples.contact --task table-stack --seed 12858 --transfer access "Stack the cubes on base, starting with red on the bottom. Finish open and clear."
+```

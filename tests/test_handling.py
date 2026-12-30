@@ -8,6 +8,7 @@ from rcl import RCLError, compile_rcl
 from rcl.adapter import Adapter
 from rcl.compact import COMPACT, catalog, expand
 from rcl.conformance import check_catalog, check_schema, check_tree
+from rcl.handling import pickup_access
 from rcl.usage import examples
 
 from .test_contact import ContactArm
@@ -15,6 +16,7 @@ from .test_contract import Draft202012Validator
 
 SHORT = dict(gripper="tool.gripper", lift_mm=100, delivery="reach", retreat_mm=0, capture_m=.022)
 TABLE = dict(SHORT, delivery="approach", retreat_mm=100)
+COLUMN = dict(radius_m=.04, height_m=.125)
 PICK = "tool.pick(block)"
 PLACE = "tool.place(goal)"
 FETCH = all(importlib.util.find_spec(m) for m in ("gymnasium_robotics", "numpy", "mujoco"))
@@ -85,6 +87,36 @@ class HandlingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             check_tree(self.tree)
 
+    def test_pickup_column_uses_only_registered_objects_in_the_measured_column(self):
+        tool = self.tree["nodes"][1]
+        self.assertIsNone(pickup_access(self.tree, tool))
+        x, y, z = self.points["block"]["position_m"]
+        self.points.update(top=dict(role="object", position_m=[x, y, z+.05]),
+                           tall=dict(role="object", position_m=[x, y, z+.15]),
+                           pad=dict(role="target", position_m=[x, y, z+.02]),
+                           side=dict(role="object", position_m=[x+.041, y, z+.01]))
+        prior = expand(PICK, self.tree)
+        tool["handling"]["pickup_column"] = dict(COLUMN)
+        check_tree(self.tree)
+        check_catalog(self.tree, catalog(self.tree))
+        self.assertEqual(pickup_access(self.tree, tool)["block"], ["top"])
+        with self.assertRaises(RCLError) as caught:
+            expand(PICK, self.tree)
+        self.assertEqual(caught.exception.detail["code"], "BLOCKED")
+        self.assertEqual(caught.exception.detail["target"], "block")
+        self.assertEqual(caught.exception.detail["blocked_by"], ["top"])
+        self.points["top"]["position_m"][2] = z-.01
+        self.assertEqual(pickup_access(self.tree, tool)["block"], [])
+        self.assertEqual(expand(PICK, self.tree), prior)
+
+    def test_pickup_column_validation(self):
+        for col in (None, [], {}, dict(COLUMN, extra=True), dict(COLUMN, radius_m=True),
+                    dict(COLUMN, radius_m=0), dict(COLUMN, height_m=-1),
+                    dict(COLUMN, height_m=float("inf")), dict(COLUMN, radius_m=float("nan"))):
+            self.tree["nodes"][1]["handling"]["pickup_column"] = col
+            with self.assertRaises(ValueError):
+                check_tree(self.tree)
+
     def test_quoting_is_an_opt_in_for_identifiers_only(self):
         quoted = 'tool.sweep("block","goal")'
         with self.assertRaises(RCLError):
@@ -107,6 +139,8 @@ class HandlingTests(unittest.TestCase):
     @unittest.skipUnless(Draft202012Validator, "Install jsonschema")
     def test_published_schemas(self):
         tree = dict(self.tree, quoted_names=True)
+        check_schema(tree, "tree")
+        tree["nodes"][1]["handling"]["pickup_column"] = dict(COLUMN)
         check_schema(tree, "tree")
         check_schema(catalog(tree), "catalog")
         self.occupied()

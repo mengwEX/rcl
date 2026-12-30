@@ -16,8 +16,13 @@ def capabilities(tree, node):
     spec = node["handling"]
     tool = node["path"]
     if (tree["profile"] != CONTACT_PROFILE or node["role"] != "tool" or
-            tool not in tree["scene"]["sites"] or not isinstance(spec, dict) or set(spec) != FIELDS):
+            tool not in tree["scene"]["sites"] or not isinstance(spec, dict) or set(spec)-{"pickup_column"} != FIELDS):
         raise ValueError("Handling requires a measured contact-arm tool and explicit calibration")
+    if "pickup_column" in spec:
+        column = spec["pickup_column"]
+        if (not isinstance(column, dict) or set(column) != {"radius_m", "height_m"} or
+                not all(type(v) in (int, float) and math.isfinite(v) and v > 0 for v in column.values())):
+            raise ValueError("Pickup column requires a positive radius and height in metres")
     grip = next((n for n in tree["nodes"] if n["path"] == spec["gripper"]), None)
     if grip is None or grip["role"] != "gripper" or not grip["path"].startswith(tool+"."):
         raise ValueError("Unknown or unrelated gripper")
@@ -60,6 +65,24 @@ def nearby(tree, node):
                   math.dist(obj["position_m"], xyz) <= node["handling"]["capture_m"])
 
 
+def obstructions(positions, name, column):
+    """Other object centers in a closed vertical cylinder starting at this object."""
+    p = positions[name]
+    return sorted(k for k, q in positions.items()
+                  if k != name and 0 <= q[2]-p[2] <= column["height_m"]
+                  and math.dist(q[:2], p[:2]) <= column["radius_m"])
+
+
+def pickup_access(tree, node):
+    """None means uninstrumented. An empty list for an ID means no observed point blocks this pick."""
+    capabilities(tree, node)
+    column = node["handling"].get("pickup_column")
+    if column is None:
+        return None
+    positions = {k: obj["position_m"] for k, obj in tree["scene"]["objects"].items() if obj["role"] == "object"}
+    return {k: obstructions(positions, k, column) for k in sorted(positions)}
+
+
 def calls(tree, node):
     grip, caps, times, stages = capabilities(tree, node)
     gap = grip["state"]["gap_m"]
@@ -89,6 +112,10 @@ def lower(tree, node, verb, args, duration):
         raise RCLError("NO_REFERENCE", f"Unknown scene object {ref}")
     if obj["role"] != VERBS[verb]:
         raise RCLError("ROLE", f"{verb} needs a named {VERBS[verb]}", target=tool)
+    if verb == "pick" and "pickup_column" in node["handling"]:
+        blockers = pickup_access(tree, node)[ref]
+        if blockers:
+            raise RCLError("BLOCKED", "Another object is in the pickup column", target=ref, blocked_by=blockers)
     if verb == "place" and obj.get("anchor", {}).get("object") in nearby(tree, node):
         raise RCLError("SELF_REFERENCE", "Cannot place a load on a point attached to itself", target=ref)
     return _geometry(tree, node, verb, ref)

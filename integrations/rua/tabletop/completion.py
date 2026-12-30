@@ -7,7 +7,19 @@ from pathlib import Path
 from ..report import read, require, table
 from ..rsi import fingerprint, read_json
 from .calibration import ROOT
-from .tasks import HORIZON, TASKS, TICK
+from .tasks import CUBES, HORIZON, TASKS, TICK, Z
+
+
+def loads(trace):
+    """Compress changes in simultaneous bilateral lifts for display, leaving the task score untouched."""
+    events, previous, multiple = [], (), 0
+    for t in trace["ticks"]:
+        raised = tuple(k for k in CUBES if all(t["touch"][k]) and t["objects"][k][2] > Z+.040)
+        if raised and raised != previous:
+            events.append("+".join(raised))
+        previous = raised
+        multiple += len(raised) > 1
+    return events, multiple
 
 
 def completion(row):
@@ -28,8 +40,10 @@ def completion(row):
                     last["status"] == "succeeded" and receipt["status"] == "succeeded" and
                     receipt["elapsed_ms"] >= 400)
     clean = all(r["status"] in ("succeeded", "previewed") for r in results)
+    _, multiple = loads(row["trace"])
     return dict(strict=int(o["strict"]), active_wait=int(explicit), strict_wait=int(o["strict"] and explicit),
                 clean_wait=int(o["strict"] and explicit and clean),
+                multi_load=int(bool(multiple)), multi_load_ticks=multiple,
                 strict_with_remaining_time=int(o["strict"] and bool(elapsed)),
                 strict_after_rejection=int(o["strict"] and any(r["status"] == "rejected" for r in results)))
 
@@ -60,7 +74,7 @@ def summary(root, studies, dev):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--studies", nargs="+", default=["table", "workbench", "transfer", "script",
-                                                   "references", "drafts"])
+                                                   "references", "drafts", "access"])
     p.add_argument("--root", type=Path, default=ROOT)
     p.add_argument("--dev", action="store_true")
     p.add_argument("--write", action="store_true")

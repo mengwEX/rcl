@@ -5,7 +5,7 @@ import json
 import math
 from collections import Counter
 
-from rcl import references, script
+from rcl import handling, projection, references, script
 from rcl.adapter import Adapter
 from rcl.compact import catalog
 from rcl.conformance import check_catalog, check_tree
@@ -25,6 +25,7 @@ from . import drafts, evidence, registration, tasks, trials
 
 METHODS = ("separate", "pair", "plan")
 SCRIPTS = ("lines", "stages", "moves")
+GUARDED = ("column", "preflight", "access")
 REFERENCES = ("linked", "attributes", "aliases")
 REGISTERED = REFERENCES+drafts.METHODS
 BASE = """Operate the simulated gripper with RCL. Read the requested order and colors from the instruction.
@@ -64,10 +65,21 @@ tool.transfer(x,r,y,s)
 wait_remaining()"""
 TAGS = """You may also use @ followed by a unique color in place of a cube or target ID.
 In a cube position it selects a cube. In a target position it selects a pad. Use only listed color tags."""
+ACCESS = """blocked_by lists other cubes in the pickup column above each cube. Empty means none measured.
+A cube placed on another prevents picking up the lower cube. Move a support before putting a load on it.
+If a projected conflict is reported, no part of that program ran. Check actual attempts before retrying."""
+
+
+def profile(method):
+    settings = trials.profile(["menu"])
+    if method in GUARDED:
+        column = dict(radius_m=.040, height_m=.125)
+        settings["handling"] = dict(settings["handling"], pickup_column=column)
+    return settings
 
 
 def limit(method):
-    return MAX_PAIRS if method == "plan" or method in SCRIPTS+REGISTERED else 1
+    return MAX_PAIRS if method == "plan" or method in SCRIPTS+REGISTERED+GUARDED else 1
 
 
 def offers(tree, slots, method):
@@ -98,7 +110,7 @@ def prompt(tree, text, history, slots, method):
         return linked_prompt(tree, text, history, slots, method)
     if method == "lines":
         return prompt(tree, text, history, slots, "separate")
-    if method in ("stages", "moves"):
+    if method in ("stages", "moves")+GUARDED:
         return script_prompt(tree, text, history, slots, method)
     require(method in METHODS, "Unknown transfer guide")
     calls, capacity, ms = offers(tree, slots, method)
@@ -131,7 +143,12 @@ def script_prompt(tree, text, history, slots, method):
     data = dict(instruction=text, cubes_mm=points("object"), targets_mm=points("target"),
                 remaining_ms=scene["remaining_ms"], slots_left=slots, ms_per_transfer=ms,
                 max_transfers=capacity, attempts=history)
-    return WRITE+"\n"+(STAGES if method == "stages" else MOVES), json.dumps(
+    role = WRITE+"\n"+(MOVES if method == "moves" else STAGES)
+    if method == "access":
+        tool = next(n for n in tree["nodes"] if n["path"] == "tool")
+        data["blocked_by"] = handling.pickup_access(tree, tool)
+        role += "\n"+ACCESS
+    return role, json.dumps(
         data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
 
@@ -162,8 +179,12 @@ def linked_prompt(tree, text, history, slots, method):
 def feedback(raw, result):
     if result["status"] == "previewed":
         return dict(program=raw, status="previewed", effect=result.get("effect"))
-    return dict(program=raw, status=result["status"], error=(result.get("error") or {}).get("code"),
+    error = result.get("error") or {}
+    item = dict(program=raw, status=result["status"], error=error.get("code"),
                 attempts=[[l["source"], l["receipt"]["status"]] for l in result["legs"] if "receipt" in l])
+    if "blocked_by" in error or "occupied_by" in error:
+        item.update({k: error[k] for k in ("pair", "target", "blocked_by", "occupied_by") if k in error})
+    return item
 
 
 def flow(raw, tree, slots, method, index):
@@ -171,7 +192,9 @@ def flow(raw, tree, slots, method, index):
         return drafts.propose(raw, tree, slots, method)
     if method in REGISTERED:
         return references.dispatch(raw, tree, slots, f"rua-{index}", tags=method == "aliases")
-    if method in SCRIPTS:
+    if method in ("preflight", "access"):
+        return projection.dispatch(raw, tree, slots, f"rua-{index}")
+    if method in SCRIPTS or method == "column":
         return script.dispatch(raw, tree, slots, f"rua-{index}")
     # The separate control reserves no client-level pair syntax.
     return dispatch(raw, tree, slots, f"rua-{index}", max_pairs=0 if method == "separate" else limit(method))
@@ -181,7 +204,7 @@ def episode(world, render, agent, task, seed, method, color, images=None):
     from .world import Driver, Recorder
     log = Recorder(world, task, seed)
     observed = registration.observe(render, color) if method in REGISTERED else None
-    driver = Driver(log.start, log.step, registration=observed, **trials.profile(["menu"]))
+    driver = Driver(log.start, log.step, registration=observed, **profile(method))
     host = Adapter(driver)
     text = tasks.instruction(task, world.spec)
     history, turns, slots = [], [], trials.LIMIT
@@ -219,7 +242,7 @@ def audit(row, task, seed, method, color, *, world=None, render=None, frames=Non
     text = tasks.instruction(task, spec)
     require((row["task"], row["seed"], row["instruction"], row["guide"], row["color"], row["operator"]) ==
             (task, seed, text, method, color, checkpoint()), "Unexpected transfer trial")
-    profile = trials.profile(["menu"])
+    params = profile(method)
     require(("registration" in row) == (method in REGISTERED), "Wrong observation mode")
     observed = row.get("registration")
     if method in REGISTERED:
@@ -234,7 +257,7 @@ def audit(row, task, seed, method, color, *, world=None, render=None, frames=Non
         log = Recorder(world, task, seed, frames=frames)
         if observed is not None and render:
             require(registration.observe(render, color) == observed, "Image registration drift")
-        driver = Driver(log.start, log.step, registration=observed, **profile)
+        driver = Driver(log.start, log.step, registration=observed, **params)
         host = Adapter(driver)
     history, states, slots = [], [], trials.LIMIT
     tree = row["turns"][0]["tree"]
@@ -265,7 +288,7 @@ def audit(row, task, seed, method, color, *, world=None, render=None, frames=Non
             (not slots or not tree["scene"]["remaining_ms"] or repeated(history)), "Invalid stop")
     evidence.check_trace(dict(row, turns=states), spec)
     for t in states:
-        check_profile(t["tree"], profile, robot="tabletop")
+        check_profile(t["tree"], params, robot="tabletop")
     if host:
         require(host.last_fault is None and log.finish(driver) == row["trace"], "Trajectory mismatch")
 

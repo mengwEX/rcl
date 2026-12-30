@@ -246,6 +246,39 @@ class ContactMCPTests(unittest.TestCase):
         asyncio.run(test())
 
     @unittest.skipUnless(HAS_FETCH, "Install the Fetch stack")
+    def test_projected_obstruction_is_reported_to_next_turn_without_a_dispatch(self):
+        import json
+
+        from mcp import Client
+
+        from examples.contact import operate, parameters
+        from integrations.rua.tabletop.tasks import instruction, layout
+
+        def agent(role, user, png):
+            data = json.loads(user)
+            self.assertEqual(data["blocked_by"], {"a": [], "b": []})
+            if not data["attempts"]:
+                return dict(raw="tool.transfer(b,top_a,a,top_b)\nwait_remaining()")
+            attempt, = data["attempts"]
+            self.assertEqual(attempt["blocked_by"], ["b"])
+            self.assertEqual(attempt["target"], "a")
+            self.assertEqual(attempt["attempts"], [])
+            return dict(raw="tool.transfer(a,base,b,top_a)\nwait_remaining()")
+
+        async def test():
+            with tempfile.TemporaryDirectory() as tmp:
+                text = instruction("stack", layout("stack", 12832))
+                server = parameters("table-stack", "h1hand", 12832, tmp, menu=True, pickup_column=True)
+                async with Client(server) as client:
+                    result = await operate(client, agent, "table-stack", text, menu=True, transfer="access",
+                                           execute=True)
+                    self.assertEqual(result["final_scene"]["tick"], 210)
+                    a, b = result["turns"]
+                    self.assertEqual(a["result"]["error"]["code"], "PROJECTED_BLOCKED")
+                    self.assertEqual(b["result"]["status"], "succeeded")
+        asyncio.run(test())
+
+    @unittest.skipUnless(HAS_FETCH, "Install the Fetch stack")
     def test_inspect_then_revise_over_mcp(self):
         import json
 

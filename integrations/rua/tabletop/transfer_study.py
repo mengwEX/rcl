@@ -7,12 +7,14 @@ from contextlib import nullcontext
 from pathlib import Path
 
 from ..contact import review
+from ..contact.evidence import paired
 from ..contact.fetch_improve import save_record
 from ..contact.inference import Inference
 from ..report import read, require, table
 from ..rsi import fingerprint, read_json, save, save_rows
 from . import study, transfers
 from .calibration import ROOT
+from .completion import completion, loads
 from .tasks import TASKS
 from .trials import DEVELOP
 
@@ -36,7 +38,7 @@ def generate(agent, folder, name, method, split):
             r = read_json(file)
             transfers.audit(r, task, seed, method, color)
             o = r["outcome"]
-            print(name, task, seed, len(r["turns"]), o["used"], o["lifts"], o["stages"],
+            print(name, task, seed, len(r["turns"]), o["used"], loads(r["trace"])[0], o["stages"],
                   o["stable"], int(o["strict"]), flush=True)
 
 
@@ -51,6 +53,11 @@ def check(group, methods, split):
 
 def verify_views(group):
     """Registration enriches the tree. Require identical pixels, coordinates, roles and all other state."""
+    if "column" in group:
+        controls = [k for k in ("stages", "column", "preflight") if k in group]
+        for rows in zip(*(group[k] for k in controls)):
+            for key in ("user_sha256", "role_sha256", "rgb"):
+                require(len({r["turns"][0][key] for r in rows}) == 1, "Different first pickup prompts")
     if not any(r.get("registration") for rows in group.values() for r in rows):
         return review.verify_views(group)
 
@@ -76,12 +83,21 @@ def verify_views(group):
                         a["rgb"] == b["rgb"] and not a["result"]["legs"], "Motion during review")
 
 
+def metrics(group, rows):
+    result = transfers.metrics(rows)
+    if "column" in group:
+        detail = [completion(r) for r in rows]
+        for key in ("multi_load", "multi_load_ticks", "strict_wait", "clean_wait"):
+            result[key] = sum(t[key] for t in detail)
+    return result
+
+
 def selection(group):
-    scores = {k: transfers.metrics(rows) for k, rows in group.items()}
+    scores = {k: metrics(group, rows) for k, rows in group.items()}
 
     def rank(k):
         s = scores[k]
-        return (-s["strict"], s["drops"], s["calls"], s["output_tokens"], s["input_tokens"], k)
+        return (s.get("multi_load", 0), -s["strict"], s["drops"], s["calls"], s["output_tokens"], s["input_tokens"], k)
     return min(scores, key=rank), scores
 
 
@@ -119,6 +135,13 @@ def compare(groups, old, new):
                                    not result["lost"] and not result["drops"]["gained"] and
                                    b["output_tokens"] <= a["output_tokens"])
         result["supported"] |= result["cost_only"]
+    if "column" in groups:
+        by_seed = {k: [dict(seed=r["seed"], outcome=completion(r)) for r in groups[k]] for k in (old, new)}
+        conflict = paired(by_seed, old, new, lambda o: o["multi_load"])
+        result["multi_load"] = conflict
+        result["fewer_conflicts"] = (len(conflict["lost"]) >= 3 and not conflict["gained"]
+                                     and not result["drops"]["gained"] and not result["lost"])
+        result["supported"] &= not conflict["gained"]
     return result
 
 
@@ -128,7 +151,7 @@ def report(groups, policy, split=CONFIRM, pairs=None):
     for name, rows in groups.items():
         for task in (*TASKS, "all"):
             part = [r for r in rows if task == "all" or r["task"] == task]
-            item = dict(method=name, task=task, **transfers.metrics(part))
+            item = dict(method=name, task=task, **metrics(groups, part))
             if "project" in groups:
                 item.setdefault("drafts", 0)
                 item.setdefault("revised", 0)

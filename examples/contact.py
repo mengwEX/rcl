@@ -21,11 +21,14 @@ TASKS = ("push", "maze", "junction", "fetch-pick", "fetch-push", "fetch-slide", 
          "table-swap")
 
 
-def parameters(task, robot, seed, temp, calibrated=False, *, menu=False, both=False, references=False, variant=None):
+def parameters(task, robot, seed, temp, calibrated=False, *, menu=False, both=False, references=False, variant=None,
+               pickup_column=False):
     if variant is not None and (task != "junction" or type(variant) is not int or variant not in (0, 1, 2)):
         raise ValueError("Only a junction has variants 0, 1 and 2")
     if references and not (task.startswith("table-") and menu):
         raise ValueError("Registered references require the tabletop menu")
+    if pickup_column and not (task.startswith("table-") and menu):
+        raise ValueError("Pickup columns require the tabletop menu")
     if menu and not task.startswith(("table-", "fetch-")):
         raise ValueError("The arm menu requires a Fetch or tabletop task")
     if both and (task != "push" or calibrated):
@@ -47,6 +50,8 @@ def parameters(task, robot, seed, temp, calibrated=False, *, menu=False, both=Fa
         cmd.append("--menu")
     if references:
         cmd.append("--references")
+    if pickup_column:
+        cmd.append("--pickup-column")
     env = {"MUJOCO_GL": os.getenv("MUJOCO_GL", "egl")}
     if variant is not None:
         cmd.extend(["--variant", str(variant)])
@@ -146,8 +151,13 @@ async def main():
     p.add_argument("--route-guide", choices=("refresh", "focus"), help="Try a revised Maze interface")
     p.add_argument("--menu", action="store_true", help="Offer preflighted arm calls in Fetch and tabletop scenes")
     p.add_argument("--reviewed", action="store_true", help="Use the Fetch menu chosen on development failures")
-    from integrations.rua.tabletop.transfers import METHODS, REGISTERED, SCRIPTS
-    p.add_argument("--transfer", choices=(*METHODS, *SCRIPTS, *REGISTERED),
+    from integrations.rua.tabletop.transfers import (
+        GUARDED,
+        METHODS,
+        REGISTERED,
+        SCRIPTS,
+    )
+    p.add_argument("--transfer", choices=(*METHODS, *SCRIPTS, *REGISTERED, *GUARDED),
                    help="Offer separate handling, transfers or a checked handling script on the tabletop")
     p.add_argument("--calibrated", action="store_true", help="Use the device-specific Push candidate")
     p.add_argument("--two-hands", action="store_true", help="Let RUA select a hand on the calibrated Push policy")
@@ -187,7 +197,8 @@ async def main():
         p.error("--out must be a new directory")
     with tempfile.TemporaryDirectory() as temp:
         server = parameters(args.task, args.robot or "h1hand", args.seed, temp, args.calibrated, menu=args.menu,
-                            both=args.two_hands, references=args.transfer in REGISTERED, variant=args.variant)
+                            both=args.two_hands, references=args.transfer in REGISTERED, variant=args.variant,
+                            pickup_column=args.transfer in GUARDED)
         with Inference(args.model) as agent:
             async with Client(server) as client:
                 result = await operate(client, agent, args.task, args.instruction, execute=args.execute,
