@@ -24,7 +24,7 @@ def cases(seeds):
     return [(seed, v) for seed in seeds for v in range(3)]
 
 
-def generate(agent, folder, robot, name, method, seeds, params):
+def generate(agent, folder, robot, name, method, seeds, params, *, advice=""):
     from rcl.sim.backend import maze_environment
     out, images = folder/robot/name, folder/"images"
     out.mkdir(parents=True, exist_ok=True)
@@ -33,9 +33,11 @@ def generate(agent, folder, robot, name, method, seeds, params):
         for seed, v in cases(seeds):
             file = out/f"{seed}-{v}.json"
             if not file.exists():
-                record = live.episode(env, agent, robot, seed, v, params, method, name != "gray", images)
+                record = live.episode(env, agent, robot, seed, v, params, method, name != "gray", images,
+                                      advice=advice)
                 save_record(file, record)
             r = read_json(file)
+            require(r.get("advice", "") == advice, "Wrong interface note")
             live.audit(r, robot, seed, v, params, method, name != "gray")
             print(robot, name, seed, v, len(r["turns"]), r["outcome"]["ticks"],
                   r["score"]["stations"], r["outcome"]["wall_ticks"], int(r["score"]["strict"]), flush=True)
@@ -65,24 +67,25 @@ def metrics(rows):
                 **{k: sum(t["generation"][k] for t in turns) for k in ("input_tokens", "output_tokens")})
 
 
-def examine(rows, robot, seeds, methods, params, steering=None):
+def examine(rows, robot, seeds, methods, params, steering=None, *, advice=""):
     require(list(rows) == list(methods), "Missing or extra guide")
     for name, method in methods.items():
         group = rows[name]
         require([(r["seed"], r["variant"]) for r in group] == cases(seeds), "Incomplete triples")
         for i, r in enumerate(group):
+            require(r.get("advice") == (advice if method in live.ADVISED else None), "Changed interface note")
             live.audit(r, robot, r["seed"], r["variant"], steering if name == "steer" else params,
                        method, name != "gray")
             first = r["turns"][0]
             initial = group[3*(i//3)]["turns"][0]
-            base = rows["raw"][i]["turns"][0]
+            base = rows[next(iter(rows))][i]["turns"][0]
             require(first["tree"]["scene"] == initial["tree"]["scene"] and
                     all(first[k] == initial[k] for k in ("user_sha256", "role_sha256", "rgb")) and
                     (first["rgb"] == base["rgb"]) == (name != "gray"), "Changed starting observation")
             if name == "guard":
                 require(all(first[k] == base[k] for k in ("user_sha256", "role_sha256")), "Different guard input")
             if name == "steer":
-                control = rows["visit"][i]["turns"][0]
+                control = rows[method][i]["turns"][0]
                 require(all(first[k] == control[k] for k in ("user_sha256", "role_sha256", "rgb")) and
                         first["tree"]["scene"] == control["tree"]["scene"], "Different controller input")
     return {k: metrics(v) for k, v in rows.items()}
@@ -180,7 +183,7 @@ def replay(job):
     return len(rows)
 
 
-def main():
+def parser():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("mode", choices=("fit", "seal", "confirm", "pack", "audit", "replay"))
     p.add_argument("--model", type=Path)
@@ -189,7 +192,11 @@ def main():
     p.add_argument("--resume", action="store_true")
     p.add_argument("--workers", type=int, default=3)
     p.add_argument("--pixels", action="store_true")
-    args = p.parse_args()
+    return p
+
+
+def main():
+    args = parser().parse_args()
     root, folder = args.root, args.folder
     os.environ.setdefault("MUJOCO_GL", "egl")
     settings = read_json(root/"junction-calibration.json")["settings"]

@@ -20,6 +20,8 @@ from . import junction, routes, trials
 from .deadline import UPDATES
 
 METHODS = ("raw", "guard", "index", "visit")
+REVISIONS = ("tokens", "scoped", "advice", "combined")
+ADVISED = ("advice", "combined")
 UPDATE = UPDATES["refresh"]
 INDEX = """observed_signs lists the color tags currently measured at each ID. Use the current IDs.
 A sign change can interrupt a route. Resume from the last verified arrival with the remaining visits only."""
@@ -30,7 +32,7 @@ The robot checks the current sign for each tag at the start of that leg. Each le
 After all requested visits use the remaining hold in a new turn."""
 
 
-def prompt(method, tree, text, history, slots):
+def prompt(method, tree, text, history, slots, *, advice=""):
     """No variant, target sequence, reward, stage, future lamp value or scorer is available here."""
     system = routes.current_role(tree, True, UPDATE)
     user = routes.message(tree, text, history, slots, True, UPDATE)
@@ -41,12 +43,19 @@ def prompt(method, tree, text, history, slots):
     data["observed_signs"] = {k: v.get("tags", []) for k, v in sorted(s["objects"].items())}
     if method == "index":
         system += "\n"+INDEX
-    elif method == "visit":
+    elif method == "visit" or method in REVISIONS:
         system = VISIT
         data["available_calls"] = {
             "body.visit(@color1,@color2,...)": dict(min_tags=1, max_tags=min(slots, s["remaining_ms"]//6000),
                                                     ms_per_tag=6000),
             **{k: v for k, v in data["available_calls"].items() if k.startswith("wait_ms(")}}
+        if method in ("tokens", "scoped", "combined"):
+            data["visit_arguments"] = visit.options(tree, slots=slots)
+        if method in ("scoped", "combined"):
+            del data["ids"], data["observed_signs"]
+        if method in ADVISED:
+            require(advice, "A frozen interface note is required")
+            system += "\n"+advice
     else:
         raise ValueError("Unknown junction guide")
     return system, json.dumps(data, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
@@ -54,7 +63,7 @@ def prompt(method, tree, text, history, slots):
 
 def flow(method, raw, tree, slots, i):
     request = f"rua-{i}"
-    if method == "visit" and "body.visit" in raw:
+    if (method == "visit" or method in REVISIONS) and "body.visit" in raw:
         return visit.dispatch(raw, tree, slots, request)
     return routes.dispatch(raw, tree, slots, True, request)
 
@@ -78,7 +87,7 @@ def open_session(env, robot, seed, variant, params, method, color, *, replay=Non
         yield Adapter(driver), reader, record
 
 
-def episode(env, agent, robot, seed, variant, params, method, color, images=None):
+def episode(env, agent, robot, seed, variant, params, method, color, images=None, *, advice=""):
     text = junction.request(seed)
     turns, history, slots = [], [], trials.LIMIT
     with open_session(env, robot, seed, variant, params, method, color) as (host, reader, record):
@@ -86,7 +95,7 @@ def episode(env, agent, robot, seed, variant, params, method, color, images=None
             tree = host.observe()
             if not tree["scene"]["remaining_ms"]:
                 break
-            role, user = prompt(method, tree, text, history, slots)
+            role, user = prompt(method, tree, text, history, slots, advice=advice)
             png = reader.png
             rgb = rgb_digest(png)
             if images and not (images/(rgb+".png")).exists():
@@ -104,6 +113,7 @@ def episode(env, agent, robot, seed, variant, params, method, color, images=None
         outcome = record.outcome()
         readings = reader.log
     return dict(seed=seed, variant=variant, robot=robot, instruction=text, method=method, color=color,
+                **({"advice": advice} if advice else {}),
                 operator=checkpoint(), calibration=fingerprint(params), turns=turns,
                 end=final, signs=readings, outcome=outcome,
                 score=junction.score(outcome, junction.exit_index(seed, variant)))
@@ -146,7 +156,7 @@ def audit(row, robot, seed, variant, params, method, color, *, host=None):
         require(tree == t["tree"] and slots > 0 and tree["scene"]["remaining_ms"] > 0 and not repeated(history),
                 "Inconsistent call history")
         require(t["rgb"] == check_frame(row, tree, frames), "Changed input image")
-        role, user = prompt(method, tree, text, history, slots)
+        role, user = prompt(method, tree, text, history, slots, advice=row.get("advice", ""))
         gen = t["generation"]
         require(t["role_sha256"] == fingerprint(role) and
                 hashlib.sha256(user.encode()).hexdigest() == t["user_sha256"] and

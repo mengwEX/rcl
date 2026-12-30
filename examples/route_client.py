@@ -66,11 +66,17 @@ async def run_steps(flow, call, observe, observation, tree, png):
 
 
 async def operate_route(agent, text, execute, learned, call, observe, log, *, hold=False, guide=None,
-                        junction=False):
+                        junction=False, sign_guide=None):
     if junction:
         from integrations.rua.navigation import junction_trials
         if learned or hold or guide:
             raise ValueError("Junction has its own guide")
+        method, advice = sign_guide or "visit", ""
+        if method in junction_trials.ADVISED:
+            from integrations.rua.navigation.selector_study import note
+            advice = read_json(ROOT/"selectors-policy.json")["review"]["advice"]
+            if not advice or note(advice) != advice:
+                raise ValueError("No accepted documentation sentence")
     edits = read_json(ROOT/"route-policy.json")["rules"]["selected"] if learned else []
     if hold:
         edits = ["exact", "deadline"]
@@ -84,7 +90,7 @@ async def operate_route(agent, text, execute, learned, call, observe, log, *, ho
     while slots and tree["scene"]["remaining_ms"] and not repeated(history):
         check_catalog(tree, await call("rcl_catalog"))
         if junction:
-            system, user = junction_trials.prompt("visit", tree, text, history, slots)
+            system, user = junction_trials.prompt(method, tree, text, history, slots, advice=advice)
         else:
             system = routes.current_role(tree, True, edits)
             user = routes.message(tree, text, history, slots, True, edits)
@@ -97,7 +103,7 @@ async def operate_route(agent, text, execute, learned, call, observe, log, *, ho
             turns.append(item)
             break
         if junction:
-            flow = junction_trials.flow("visit", raw, tree, slots, len(turns))
+            flow = junction_trials.flow(method, raw, tree, slots, len(turns))
         else:
             flow = routes.dispatch(raw, tree, slots, True, f"rua-{len(turns)}", allow_hold=hold)
         result, observation, tree, png = await run_steps(flow, call, observe, observation, tree, png)

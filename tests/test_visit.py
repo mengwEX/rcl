@@ -5,7 +5,7 @@ from copy import deepcopy
 
 from integrations.rua.navigation import junction, routes
 from integrations.rua.plan import execute
-from rcl import RCLError, visit
+from rcl import RCLError, references, visit
 from rcl.adapter import Adapter
 from rcl.compact import COMPACT
 
@@ -44,6 +44,21 @@ class VisitTests(unittest.TestCase):
 
     def switch(self, d):
         d.tags["b"], d.tags["c"] = d.tags["c"], d.tags["b"]
+
+    def test_role_scoped_arguments_never_expose_ambiguous_unavailable_or_guessed_tags(self):
+        self.assertEqual(references.selectors(self.tree, "object"), {"@blue": "crate"})
+        self.assertEqual(visit.options(self.tree, slots=1),
+                         dict(tokens=["@blue", "@green", "@red"], max_tags=1, ms_per_tag=4800))
+        self.assertFalse(visit.options(self.tree, slots=0)["tokens"])
+        with self.assertRaises(RCLError):
+            visit.options(self.tree, slots=True)
+        with self.assertRaises(ValueError):
+            references.selectors(self.tree, "body")
+        self.tree["scene"]["objects"]["a"]["tags"].append("red")
+        self.assertEqual(visit.options(self.tree)["tokens"], ["@blue", "@green"])
+        self.tree["scene"]["remaining_ms"] = 4700
+        self.assertFalse(visit.options(self.tree)["tokens"])
+        self.assertEqual(self.driver.tick, 0)
 
     def test_preview_and_actual_binding(self):
         self.driver.change = self.switch
@@ -158,3 +173,42 @@ class JunctionTests(unittest.TestCase):
         for changed in [dict(last=[a]+[c]*49), dict(wall_ticks=1), dict(terminated=True),
                         dict(ticks=999), dict(samples=samples[1:])]:
             self.assertFalse(junction.score({**out, **changed}, 2)["strict"])
+
+
+class NamespaceReviewTests(unittest.TestCase):
+    def test_review_gets_aggregate_counts_only(self):
+        import json
+
+        from integrations.rua.contact.evidence import ROOT
+        from integrations.rua.navigation import selector_study as study
+        from integrations.rua.navigation.junction_trials import prompt
+        _, records = study.reference(ROOT)
+        rows = records["visit"]
+        self.assertEqual(study.symptoms(rows), dict(programs=36, unknown=36, id_in_tag_position=36,
+                                                    repeated_rejections=18))
+        note = "The selector takes a color name after the at sign."
+        def respond(index, user):
+            self.assertNotIn("seed", user)
+            self.assertFalse(any(r["instruction"] in user for r in rows))
+            return dict(raw="body.visit(@red)" if not index else note, seconds=.02, output_tokens=10, input_tokens=55)
+        ledger = study.review(rows, respond)
+        self.assertEqual(ledger["advice"], note)
+        self.assertEqual([r["accepted"] for r in ledger["rounds"]], [False, True])
+        first = rows[0]
+        args = first["turns"][0]["tree"], first["instruction"], [], 6
+        role, user = prompt("combined", *args, advice=note)
+        self.assertTrue(role.endswith(note))
+        self.assertEqual(prompt("scoped", *args)[1], user)
+        data = json.loads(user)
+        self.assertNotIn("ids", data)
+        self.assertNotIn("observed_signs", data)
+        self.assertEqual(data["visit_arguments"]["tokens"], sorted("@"+c for c in junction.COLORS))
+        self.assertEqual(prompt("visit", *args)[1], prompt("advice", *args, advice=note)[1])
+        self.assertTrue(set(study.TEST).isdisjoint(study.study.TEST))
+
+    def test_disallowed_suggestions_do_not_create_arms(self):
+        from integrations.rua.navigation import selector_study as study
+        for bad in ("Go to the red tag.", "Use the first color.", "Compile tool.transfer(x,y)",
+                    "Use an ID instead.", "Try tags\nbody.go(y)", "Color 1 is your goal."):
+            self.assertFalse(study.note(bad))
+        self.assertEqual(study.methods({"advice": ""}), dict(tokens="tokens", scoped="scoped"))

@@ -22,13 +22,15 @@ TASKS = ("push", "maze", "junction", "fetch-pick", "fetch-push", "fetch-slide", 
 
 
 def parameters(task, robot, seed, temp, calibrated=False, *, menu=False, both=False, references=False, variant=None,
-               pickup_column=False):
+               pickup_column=False, heading=False):
     if variant is not None and (task != "junction" or type(variant) is not int or variant not in (0, 1, 2)):
         raise ValueError("Only a junction has variants 0, 1 and 2")
     if references and not (task.startswith("table-") and menu):
         raise ValueError("Registered references require the tabletop menu")
     if pickup_column and not (task.startswith("table-") and menu):
         raise ValueError("Pickup columns require the tabletop menu")
+    if heading and task != "junction":
+        raise ValueError("Heading calibration requires a junction")
     if menu and not task.startswith(("table-", "fetch-")):
         raise ValueError("The arm menu requires a Fetch or tabletop task")
     if both and (task != "push" or calibrated):
@@ -55,6 +57,8 @@ def parameters(task, robot, seed, temp, calibrated=False, *, menu=False, both=Fa
     env = {"MUJOCO_GL": os.getenv("MUJOCO_GL", "egl")}
     if variant is not None:
         cmd.extend(["--variant", str(variant)])
+    if heading:
+        cmd.append("--heading")
     if task in ("maze", "junction"):
         cmd.extend(["--robot", robot])
         if "RCL_HB_PATH" in os.environ:
@@ -63,7 +67,10 @@ def parameters(task, robot, seed, temp, calibrated=False, *, menu=False, both=Fa
 
 
 async def operate(client, agent, task, text, *, execute=False, learned=False, out=None, route=False,
-                  route_hold=False, menu=False, both=False, route_guide=None, transfer=None, reviewed=False):
+                  route_hold=False, menu=False, both=False, route_guide=None, transfer=None, reviewed=False,
+                  sign_guide=None):
+    if sign_guide and task != "junction":
+        raise ValueError("Sign guides require a changing junction")
     if (route or route_hold or route_guide) and task != "maze":
         raise ValueError("Route plans require the Maze base driver")
     if transfer and (not task.startswith("table-") or not menu or learned):
@@ -101,7 +108,7 @@ async def operate(client, agent, task, text, *, execute=False, learned=False, ou
     if route or route_hold or route_guide or task == "junction":
         from .route_client import operate_route
         return await operate_route(agent, text, execute, learned, call, observe, log,
-                                   hold=route_hold, guide=route_guide, junction=task == "junction")
+                                   hold=route_hold, guide=route_guide, junction=task == "junction", sign_guide=sign_guide)
     system, view, feedback, limit, stop_repeat = interface(task, learned, menu=menu, both=both, reviewed=reviewed)
     tree, png = await observe(0)
     turns, history = [], []
@@ -143,6 +150,9 @@ async def main():
     p.add_argument("--robot", choices=("h1", "h1hand"))
     p.add_argument("--seed", type=int, default=9004)
     p.add_argument("--variant", type=int, choices=(0, 1, 2), help="Junction light change at 12 s, default 1")
+    p.add_argument("--heading", action="store_true", help="Junction controller with heading calibration")
+    p.add_argument("--sign-guide", choices=("visit", "tokens", "scoped", "advice", "combined"),
+                   help="Choose how the junction client presents observed tags")
     p.add_argument("--model", type=Path, help="Local pinned Qwen3-VL-4B-Instruct directory")
     p.add_argument("--out", type=Path, help="New directory for PNG frames and exact protocol events")
     p.add_argument("--learned", action="store_true", help="Use the study's selected interface changes")
@@ -165,6 +175,8 @@ async def main():
     args = p.parse_args()
     if args.variant is not None and args.task != "junction":
         p.error("--variant requires --task junction")
+    if (args.heading or args.sign_guide) and args.task != "junction":
+        p.error("--heading and --sign-guide require --task junction")
     if args.task == "junction" and args.learned:
         p.error("Junction already has a travel guide")
     if args.reviewed:
@@ -198,13 +210,13 @@ async def main():
     with tempfile.TemporaryDirectory() as temp:
         server = parameters(args.task, args.robot or "h1hand", args.seed, temp, args.calibrated, menu=args.menu,
                             both=args.two_hands, references=args.transfer in REGISTERED, variant=args.variant,
-                            pickup_column=args.transfer in GUARDED)
+                            pickup_column=args.transfer in GUARDED, heading=args.heading)
         with Inference(args.model) as agent:
             async with Client(server) as client:
                 result = await operate(client, agent, args.task, args.instruction, execute=args.execute,
                                        learned=args.learned, out=args.out, route=args.route, route_hold=args.route_hold,
                                        menu=args.menu, both=args.two_hands, transfer=args.transfer,
-                                       reviewed=args.reviewed)
+                                       reviewed=args.reviewed, sign_guide=args.sign_guide)
     result["operator"] = checkpoint()
     print(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2))
     if args.out:

@@ -159,11 +159,16 @@ class ContactMCPTests(unittest.TestCase):
         def operator(role, user, png):
             self.assertNotIn("variant", user)
             self.assertNotIn("seed", user)
+            if "visit_arguments" in user:
+                self.assertNotIn("observed_signs", user)
+                self.assertNotIn('"ids"', user)
+                for tag in tags:
+                    self.assertIn(tag, user)
             return dict(raw=src if "body.visit" in role else "wait_ms(2000)")
 
         async def test():
             with tempfile.TemporaryDirectory() as tmp:
-                server = parameters("junction", "h1hand", seed, tmp, variant=variant)
+                server = parameters("junction", "h1hand", seed, tmp, variant=variant, heading=True)
                 async with Client(server) as client:
                     args = client, operator, "junction", junction.request(seed)
                     a = await operate(*args)
@@ -171,7 +176,7 @@ class ContactMCPTests(unittest.TestCase):
                     preview = a["turns"][0]["check"]
                     self.assertEqual(preview["first_check"]["status"], "valid")
                     self.assertEqual(preview["initial_calls"], [f"body.go({labels[i]})" for i in order])
-                    b = await operate(*args, execute=True)
+                    b = await operate(*args, execute=True, sign_guide="scoped")
                     self.assertEqual(b["final_scene"]["tick"], 1000)
                     legs = b["turns"][0]["result"]["legs"]
                     self.assertEqual([r["selector"] for r in legs], tags)

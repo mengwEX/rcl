@@ -10,7 +10,7 @@ from .compact import COMPACT, catalog, expand
 from .conformance import check_tree
 from .language import NAME, RCLError, check_source, compile_rcl
 from .profiles import MOBILE_PROFILE
-from .references import resolve
+from .references import resolve, selectors
 from .route import MAX_LEGS
 
 CALL = re.compile(r"body\.visit\(([^()\n]+)\)")
@@ -102,6 +102,25 @@ def prepare(source, tree, *, slots=MAX_LEGS):
         raise RCLError("BUDGET", "Visit exceeds dispatch slots or the remaining clock")
     calls = tuple(_binding(tree, k, ms)[0] for k in selectors)
     return Visit(selectors, calls, ms, device, _encode(tree), (tree["snapshot"],))
+
+
+def options(tree, *, slots=MAX_LEGS):
+    """Advertise exact argument tokens that resolve to one currently valid visit target."""
+    _device(tree)
+    if type(slots) is not int or slots < 0:
+        raise RCLError("BUDGET", "Expected a nonnegative dispatch budget")
+    remaining = tree["scene"]["remaining_ms"]
+    ms = catalog(tree)["calls"]["body.go"]["ms"]
+    limit = min(MAX_LEGS, slots, (remaining or 0)//ms)
+    accepted = []
+    if limit:
+        for token in selectors(tree, "target"):
+            try:
+                _binding(tree, token, ms)
+            except RCLError:
+                continue
+            accepted.append(token)
+    return dict(tokens=accepted, max_tags=limit if accepted else 0, ms_per_tag=ms)
 
 
 def dispatch(raw, tree, slots, request):

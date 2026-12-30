@@ -25,6 +25,19 @@ def unique(token, candidates):
     return candidates[0]
 
 
+def selectors(tree, role):
+    """Return only the role's unambiguous tag spellings, in lexical order and independent of task."""
+    check_tree(tree)
+    if role not in ("object", "target"):
+        raise ValueError("Expected object or target")
+    matches = {}
+    for name, point in tree["scene"]["objects"].items():
+        if point["role"] == role:
+            for tag in point.get("tags", []):
+                matches.setdefault("@"+tag, []).append(name)
+    return {key: names[0] for key, names in sorted(matches.items()) if len(names) == 1}
+
+
 def resolve(token, role, points, tags):
     """Always require exactly one match. Never choose by distance, task or iteration order."""
     if NAME.fullmatch(token):

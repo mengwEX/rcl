@@ -251,3 +251,15 @@ wait_remaining()
 ```bash
 .venv/bin/python -m examples.contact --task table-stack --seed 12858 --transfer access "Stack the cubes on base, starting with red on the bottom. Finish open and clear."
 ```
+
+### 让 RUA 看见可写的参数
+
+`rcl.references.selectors(tree, role)` 返回从 `@tag` 写法到标识的排序映射。它会在指定的 `object` 或 `target` 角色内排除歧义。同一个颜色在物体和目标两个参数位上可以各有一个唯一匹配。映射只对当前观测有效。
+
+对于会变色的路标，`rcl.visit.options(tree, slots=6)` 返回 `tokens`、`max_tags` 和 `ms_per_tag`。它只列出当前唯一、有效的目标参数，不提供行走顺序。如果剩余时间或名额不足一段，或者没有可用标签，返回空列表，容量为零。实际程序仍需调用 `prepare`，每段行走都要核对新观测。
+
+`--sign-guide tokens` 添加可写的参数列表。`--sign-guide scoped` 只展示该列表，省略重复的编号映射。`--heading` 启用专门为这个仿真路口标定的行走修正。
+
+```bash
+.venv/bin/python -m examples.contact --task junction --seed 30240 --variant 1 --sign-guide scoped --heading "Walk to pink, yellow, then blue. Follow the current lights and stay at the end."
+```

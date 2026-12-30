@@ -251,3 +251,15 @@ In the tabletop example, `--transfer column` adds the measured guard, `preflight
 ```bash
 .venv/bin/python -m examples.contact --task table-stack --seed 12858 --transfer access "Stack the cubes on base, starting with red on the bottom. Finish open and clear."
 ```
+
+### Which arguments can RUA write?
+
+For tag references, `rcl.references.selectors(tree, role)` returns a sorted mapping from exact `@tag` spellings to IDs. It excludes ambiguous matches within `object` or `target`. The same spelling can unambiguously name a load and a destination in different argument positions. This mapping belongs to the current observation.
+
+For changing signs, `rcl.visit.options(tree, slots=6)` returns `tokens`, `max_tags` and `ms_per_tag`. Its vocabulary lists only uniquely resolved, currently valid target arguments. It suggests no order. With no remaining leg or no eligible tags it lists no tokens and reports zero capacity. Call `prepare` on the actual program and check each new observation during travel.
+
+Use `--sign-guide tokens` to add this vocabulary, or `--sign-guide scoped` to show it without repeating the ID map. `--heading` applies the separately calibrated movement correction on this simulated junction.
+
+```bash
+.venv/bin/python -m examples.contact --task junction --seed 30240 --variant 1 --sign-guide scoped --heading "Walk to pink, yellow, then blue. Follow the current lights and stay at the end."
+```

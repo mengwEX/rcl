@@ -33,7 +33,7 @@ def maze(robot, seed):
             "Inspect the measured base before choosing the next destination.")).run(transport="stdio")
 
 
-def junction(robot, seed, variant):
+def junction(robot, seed, variant, *, heading=False):
     from integrations.rua.navigation.camera import overhead
     from integrations.rua.navigation.junction import lights
     from integrations.rua.navigation.junction_sim import Recorder, Signs
@@ -41,7 +41,10 @@ def junction(robot, seed, variant):
     from integrations.rua.rsi import read_json
     from rcl.sim.backend import maze_environment
 
-    params = read_json(ROOT/"junction-calibration.json")["settings"][robot]
+    settings = "heading-calibration.json" if heading else "junction-calibration.json"
+    params = read_json(ROOT/settings)["settings"][robot]
+    if heading and not params["accept"]:
+        raise ValueError("No accepted heading calibration for this robot")
     with maze_environment(robot) as env:
         record = Recorder(env, seed)
 
@@ -116,6 +119,7 @@ if __name__ == "__main__":
     p.add_argument("--robot", choices=("h1", "h1hand"), default="h1hand")
     p.add_argument("--seed", type=int, required=True)
     p.add_argument("--variant", type=int, choices=(0, 1, 2), help="Choose the junction light change")
+    p.add_argument("--heading", action="store_true", help="Enable junction heading calibration")
     args = p.parse_args()
     if args.references and not (args.menu and args.task.startswith("table-")):
         p.error("--references requires the tabletop menu")
@@ -126,11 +130,13 @@ if __name__ == "__main__":
     os.environ.setdefault("MUJOCO_GL", "egl")
     if args.variant is not None and args.task != "junction":
         p.error("--variant requires a changing junction")
+    if args.heading and args.task != "junction":
+        p.error("--heading requires a changing junction")
     if args.task in ("maze", "junction"):
         if args.menu:
             p.error("--menu requires a Fetch or tabletop task")
         if args.task == "junction":
-            junction(args.robot, args.seed, 1 if args.variant is None else args.variant)
+            junction(args.robot, args.seed, 1 if args.variant is None else args.variant, heading=args.heading)
         else:
             maze(args.robot, args.seed)
     elif args.task.startswith("table-"):
