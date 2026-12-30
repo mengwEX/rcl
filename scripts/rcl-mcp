@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 case "${1:-}" in
-    fetch-pick|fetch-push|fetch-slide)
+    fetch-pick|fetch-push|fetch-slide|table-match|table-stack|table-swap)
         [[ -x .venv-fetch/bin/python ]] || { echo "Run bash scripts/setup-contact.sh first." >&2; exit 1; }
         exec .venv-fetch/bin/python -m examples.contact_host "$@"
         ;;

@@ -4,7 +4,7 @@ import json
 import unittest
 from copy import deepcopy
 
-from integrations.rua.contact import choices, review
+from integrations.rua.contact import choices, interaction, review
 from integrations.rua.tabletop import study
 from rcl.adapter import Adapter
 from rcl.compact import COMPACT, catalog
@@ -26,6 +26,19 @@ def case(seed, *, passed=False, dropped=False, cost=10):
 
 
 class ReviewerTests(unittest.TestCase):
+    def test_both_languages_are_paired_and_holdout_is_isolated(self):
+        earlier = {seed for _, seed in interaction.fetch_study.TEST}
+        for split, size in [(interaction.DEVELOP, 48), (interaction.CONFIRM, 192)]:
+            self.assertEqual(len(split), size)
+            self.assertEqual(len(set(split)), size)
+            self.assertEqual([(t, s) for t, s, lang in split if lang == "en"],
+                             [(t, s) for t, s, lang in split if lang == "zh"])
+            self.assertTrue(earlier.isdisjoint({s for _, s, _ in split}))
+            earlier.update(s for _, s, _ in split)
+        with self.assertRaisesRegex(ValueError, "Wrong language split"):
+            interaction.check([dict(task=t, seed=s, language=lang) for t, s, lang in interaction.CONFIRM],
+                              "menu", [], interaction.DEVELOP, {})
+
     def test_reject_loss_drop_or_overspend(self):
         a = [case(1, passed=True), case(2)]
         for b in ([case(1), case(2, passed=True)], [case(1, passed=True), case(2, passed=True, dropped=True)],

@@ -1,4 +1,4 @@
-"""Expose exactly one local Maze or Fetch episode through the standard RCL tools."""
+"""Expose one local Maze, Fetch or two-cube episode through the standard RCL tools."""
 
 import argparse
 import os
@@ -33,10 +33,12 @@ def maze(robot, seed):
             "Inspect the measured base before choosing the next destination.")).run(transport="stdio")
 
 
-def fetch(task, seed):
+def fetch(task, seed, menu=False):
     from integrations.rua.contact.fetch import Driver, Recorder, environment, image
     from integrations.rua.contact.fetch_calibration import choose
-    cal = choose(list(read(ROOT/"fetch-calibration.jsonl.gz")))["profiles"][task]
+    from integrations.rua.contact.fetch_improve import settings
+    fit = choose(list(read(ROOT/"fetch-calibration.jsonl.gz")))
+    cal = settings(task, "menu" if menu else "contact", fit, [])
     # Gymnasium caches its offscreen OpenGL context. Create, use and close it on one thread.
     with ThreadPoolExecutor(max_workers=1) as render:
         env = environment(task)
@@ -54,9 +56,32 @@ def fetch(task, seed):
             render.submit(env.close).result()
 
 
+def tabletop(task, seed, menu=False):
+    from integrations.rua.tabletop.camera import camera
+    from integrations.rua.tabletop.trials import profile
+    from integrations.rua.tabletop.world import Driver, Recorder, World
+
+    world = World()
+    log = Recorder(world, task, seed)
+    host = Adapter(Driver(log.start, log.step, **profile(["menu"] if menu else [])))
+    with ThreadPoolExecutor(max_workers=1) as render:
+        session = camera(world)
+        capture = render.submit(session.__enter__).result()
+        try:
+            def image():
+                return render.submit(capture).result()
+            server_for(host, name="RCL Tabletop", camera=image, instructions=(
+                "Read rcl://camera/{snapshot} for cube and pad colors. Observe each load before release. "
+                "Check and run ordinary compact batches on the same snapshot.")).run(transport="stdio")
+        finally:
+            render.submit(session.__exit__, None, None, None).result()
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("task", choices=("maze", "fetch-pick", "fetch-push", "fetch-slide"))
+    p.add_argument("task", choices=("maze", "fetch-pick", "fetch-push", "fetch-slide",
+                                    "table-match", "table-stack", "table-swap"))
+    p.add_argument("--menu", action="store_true", help="Enable quoted IDs and available handling sequences")
     p.add_argument("--robot", choices=("h1", "h1hand"), default="h1hand")
     p.add_argument("--seed", type=int, required=True)
     args = p.parse_args()
@@ -64,6 +89,10 @@ if __name__ == "__main__":
         p.error("Seed must be in 0..4294967295")
     os.environ.setdefault("MUJOCO_GL", "egl")
     if args.task == "maze":
+        if args.menu:
+            p.error("--menu requires a Fetch or tabletop task")
         maze(args.robot, args.seed)
+    elif args.task.startswith("table-"):
+        tabletop(args.task.split("-")[1], args.seed, args.menu)
     else:
-        fetch(args.task.split("-")[1], args.seed)
+        fetch(args.task.split("-")[1], args.seed, args.menu)

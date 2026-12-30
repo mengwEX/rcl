@@ -67,6 +67,37 @@ class ContactMCPTests(unittest.TestCase):
                    if e["guide"] == "contact" and e["task"] == "pick")
         self.check_record("fetch-pick", row["seed"], row, False, False)
 
+    @unittest.skipUnless(HAS_FETCH, "Install the Fetch stack")
+    def test_menu_uses_only_the_advertised_pick_and_delivery_options(self):
+        import json
+
+        from mcp import Client
+
+        from examples.contact import operate, parameters
+        from integrations.rua.tabletop.tasks import instruction, layout, route
+
+        async def test(task, seed, text, script):
+            with tempfile.TemporaryDirectory() as tmp:
+                args = parameters(task, "h1hand", seed, tmp, menu=True)
+                def choose(role, user, png):
+                    data = json.loads(user)
+                    self.assertNotIn("palette", data)
+                    self.assertNotIn("seed", data)
+                    self.assertIn("menu", data)
+                    options = [call for opt in data["menu"] for call in opt["calls"]]
+                    src = next(script, f'wait_ms({data["remaining_ms"]})')
+                    self.assertIn(src, options)
+                    return dict(raw=src)
+                async with Client(args) as client:
+                    result = await operate(client, choose, task, text, execute=True, menu=True)
+                self.assertEqual(result["final_scene"]["remaining_ms"], 0)
+                self.assertTrue(all(t["receipt"]["status"] == "succeeded" for t in result["turns"]))
+        seed = 12000
+        spec = layout("swap", seed)
+        calls = [cmd for a, b in route("swap", spec) for cmd in (f"tool.pick({a})", f"tool.place({b})")]
+        asyncio.run(test("table-swap", seed, instruction("swap", spec), iter(calls)))
+        asyncio.run(test("fetch-pick", 9701, "Grasp and hold", iter(["tool.pick(block)", "tool.reach(goal)"])))
+
     @unittest.skipUnless((ARCHIVES/"maze-development.jsonl.gz").exists(), "No Maze development records")
     def test_maze(self):
         row = next(e for e in read(ARCHIVES/"maze-development.jsonl.gz") if e["method"] == "travel")

@@ -19,10 +19,12 @@ from rcl.conformance import check_catalog, check_tree
 
 from .vision import LAUNCH, params, read_image
 
-TASKS = ("push", "maze", "fetch-pick", "fetch-push", "fetch-slide")
+TASKS = ("push", "maze", "fetch-pick", "fetch-push", "fetch-slide", "table-match", "table-stack", "table-swap")
 
 
-def parameters(task, robot, seed, temp, calibrated=False):
+def parameters(task, robot, seed, temp, calibrated=False, *, menu=False):
+    if menu and not task.startswith(("table-", "fetch-")):
+        raise ValueError("The arm menu requires a Fetch or tabletop task")
     if task == "push":
         server = params(robot, task, seed)
         file = LAUNCH.parents[1]/"examples/sim"/f"sweep-{robot}.json"
@@ -32,6 +34,8 @@ def parameters(task, robot, seed, temp, calibrated=False):
         server.args.extend(["--sweep-calibration", str(file)])
         return server
     cmd = [task, "--seed", str(seed)]
+    if menu:
+        cmd.append("--menu")
     env = {"MUJOCO_GL": os.getenv("MUJOCO_GL", "egl")}
     if task == "maze":
         cmd.extend(["--robot", robot])
@@ -40,7 +44,23 @@ def parameters(task, robot, seed, temp, calibrated=False):
     return StdioServerParameters(command=str(LAUNCH), args=cmd, env=env)
 
 
-def interface(task, learned=False):
+def interface(task, learned=False, *, menu=False):
+    if task.startswith("table-"):
+        from integrations.rua.tabletop import trials as tabletop
+        from integrations.rua.tabletop.calibration import ROOT as TABLE_ROOT
+        if learned and not menu:
+            raise ValueError("Tabletop review changes require --menu")
+        edits = ["menu"] if menu else []
+        if learned:
+            edits.extend(read_json(TABLE_ROOT/"table-policy.json")["rules"]["selected"])
+        return (tabletop.role(edits), lambda *items: tabletop.message(*items, edits=edits),
+                fetch_trials.feedback, tabletop.LIMIT, True)
+    if menu:
+        if not task.startswith("fetch-"):
+            raise ValueError("The arm menu requires a Fetch or tabletop task")
+        edits = read_json(ROOT/"interaction-policy.json")["rules"]["selected"] if learned else []
+        return (fetch_trials.role("menu", edits), lambda *items: fetch_trials.message("menu", *items, edits=edits),
+                fetch_trials.feedback, fetch_trials.LIMIT, True)
     study = "fetch" if task.startswith("fetch-") else task
     edits = read_json(ROOT/f"{study}-policy.json")["rules"]["selected"] if learned else []
     if task == "push":
@@ -55,7 +75,7 @@ def interface(task, learned=False):
 
 
 async def operate(client, agent, task, text, *, execute=False, learned=False, out=None, route=False,
-                  route_hold=False):
+                  route_hold=False, menu=False):
     if (route or route_hold) and task != "maze":
         raise ValueError("Route plans require the Maze base driver")
     if out:
@@ -86,15 +106,15 @@ async def operate(client, agent, task, text, *, execute=False, learned=False, ou
     if route or route_hold:
         from .route_client import operate_route
         return await operate_route(agent, text, execute, learned, call, observe, log, hold=route_hold)
-    system, view, feedback, limit, stop_repeat = interface(task, learned)
+    system, view, feedback, limit, stop_repeat = interface(task, learned, menu=menu)
     tree, png = await observe(0)
     turns, history = [], []
     for i in range(limit):
         if not tree["scene"]["remaining_ms"] or (stop_repeat and push.repeated(history)):
             break
-        menu = await call("rcl_catalog")
-        check_catalog(tree, menu)
-        user = view(tree, menu, text, history)
+        catalog = await call("rcl_catalog")
+        check_catalog(tree, catalog)
+        user = view(tree, catalog, text, history)
         reply = await asyncio.to_thread(agent, system, user, png)
         log("generation", system=system, user=user, generation=reply)
         raw = reply["raw"]
@@ -131,13 +151,18 @@ async def main():
     p.add_argument("--learned", action="store_true", help="Use the study's selected interface changes")
     p.add_argument("--route", action="store_true", help="Offer client-side route plans in Maze")
     p.add_argument("--route-hold", action="store_true", help="Offer explicit arrival and hold plans in Maze")
+    p.add_argument("--menu", action="store_true", help="Offer preflighted arm calls in Fetch and tabletop scenes")
     p.add_argument("--calibrated", action="store_true", help="Use the device-specific Push candidate")
     p.add_argument("--execute", action="store_true", help="Enable simulation steps. Default is one preflight.")
     args = p.parse_args()
     if not 0 <= args.seed < 2**32 or not args.instruction.strip():
         p.error("Supply an instruction and a seed in 0..4294967295")
-    if args.robot and args.task.startswith("fetch-"):
-        p.error("--robot selects a humanoid, use a Fetch task alone")
+    if args.robot and args.task.startswith(("fetch-", "table-")):
+        p.error("--robot selects a humanoid")
+    if args.menu and not args.task.startswith(("fetch-", "table-")):
+        p.error("--menu requires a Fetch or tabletop task")
+    if args.learned and args.task.startswith("table-") and not args.menu:
+        p.error("Tabletop review changes require --menu")
     if args.calibrated and args.task != "push":
         p.error("--calibrated is for humanoid Push")
     if (args.route or args.route_hold) and args.task != "maze":
@@ -147,11 +172,12 @@ async def main():
     if args.out and args.out.exists():
         p.error("--out must be a new directory")
     with tempfile.TemporaryDirectory() as temp:
-        server = parameters(args.task, args.robot or "h1hand", args.seed, temp, args.calibrated)
+        server = parameters(args.task, args.robot or "h1hand", args.seed, temp, args.calibrated, menu=args.menu)
         with Inference(args.model) as agent:
             async with Client(server) as client:
                 result = await operate(client, agent, args.task, args.instruction, execute=args.execute,
-                                       learned=args.learned, out=args.out, route=args.route, route_hold=args.route_hold)
+                                       learned=args.learned, out=args.out, route=args.route, route_hold=args.route_hold,
+                                       menu=args.menu)
     result["operator"] = checkpoint()
     print(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2))
     if args.out:
