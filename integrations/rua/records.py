@@ -9,10 +9,15 @@ PANELS = ("pressure", "panels", "timers")
 MEMORY = ("echo", "recall", "numbered", "lookup", "rows")
 LEVER = PANELS+MEMORY
 FETCH = ("fetch", "interaction", "refined")
-SHARED = ("shared", "patterns", "bindings", "spelling", "prefixes")
+SHARED = ("shared", "patterns", "bindings", "spelling", "prefixes", "updates")
 TABLETOP = ("table", "workbench", "transfer", "script", "references", "drafts", "access", "selection",
             "lessons", "filtering", *SHARED)
 STUDIES = PUSH+MAZE+SIGNS+LEVER+FETCH+TABLETOP
+
+
+def tabletop_tasks(study):
+    require(study in TABLETOP, "Expected a tabletop comparison")
+    return ("stop" if study == "updates" else "match", "stack", "swap")
 
 
 def directory(study, root=HERE):

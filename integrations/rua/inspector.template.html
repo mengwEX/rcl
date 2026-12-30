@@ -128,6 +128,9 @@ const methods={
  renamed:["Revised verb","复盘后改名"],renamed_back:["Revised verb · Reversed","改名 · 倒序"],
  short:["Unique prefix","唯一前缀"],short_back:["Unique prefix · Reversed","唯一前缀 · 倒序"],
  revised:["Revised verb and prefix","改名与缩写"],revised_back:["Both changes · Reversed","改名与缩写 · 倒序"],
+ tail:["Remaining transfers","剩余搬运"],tail_back:["Remaining transfers · Reversed","剩余搬运 · 倒序"],
+ resume:["Named continuation","按名称续做"],resume_back:["Named continuation · Reversed","按名称续做 · 倒序"],
+ silent:["Second message hidden","隐藏第二条指令"],
  plain:["Original calls","原始调用"],typed:["Typed examples","参数示例"],nominal:["Default sweep","默认推扫"],
  learned:["Selected guide","开发集筛选的提示"],calibrated:["Calibrated sweep","分机型标定的推扫"],
  single:["Left only","仅左手"],follow:["Idle hand follows pelvis","空闲手随骨盆移动"],
@@ -166,6 +169,7 @@ const titles={
  shared:["Shared table · Instructions","共用桌面 · 不同指令"],patterns:["Shared table · Program names","共用桌面 · 程序名称"],
  bindings:["Shared table · Program options","共用桌面 · 程序选项"],spelling:["Shared table · Slot relations","共用桌面 · 落点关系"],
  prefixes:["Shared table · Argument prefixes","共用桌面 · 参数缩写"],
+ updates:["Shared table · New instruction","共用桌面 · 中途改指令"],
  push:["Push · Sweep","推箱 · 推扫"], hands:["Push · Hand choice","推箱 · 选择用手"],
  junction:["Junction · Changing signs","岔路 · 路标变色"],selectors:["Junction · Arguments","岔路 · 标签参数"],
  cue:["Junction · Memory","岔路 · 记忆"],
@@ -178,20 +182,20 @@ const titles={
  access:["Tabletop · Pickup access","桌面 · 抓取阻挡"],selection:["Tabletop · Menu rows","桌面 · 动作编号"]
 };
 const contexts={h1:"H1",h1hand:"H1Hand",h1_scoped:["H1 · Changing signs","H1 · 路标改变"],h1_tagged:["H1 · Memory","H1 · 记忆"],
- pick:["Pick and Place","抓取放置"],push:["Push","推送"],
+ pick:["Pick and Place","抓取放置"],push:["Push","推送"],stop:["Stop after release","放下后停手"],
  slide:["Slide","滑动"],match:["Match colors","同色配对"],stack:["Stack","堆叠"],swap:["Swap","换位"]};
 const defaults={push:["typed","nominal"],hands:["follow","parked"],maze:["hand","travel"],route:["step","route"],
  delayed:["journal","tagged"],approach:["heading","arrival"],pressure:["plain","lines"],panels:["series","sensed_series"],
  timers:["header","literal"],echo:["forget","channels"],recall:["copy_current","copy_channels"],
  numbered:["slots_current","slots_memory"],lookup:["slots_memory","slot_map"],rows:["slot_map","map_rows"],
- prefixes:["semantic","revised"],
+ prefixes:["semantic","revised"],updates:["tail","resume"],
  lessons:["examples","routine"],filtering:["examples","filtered"],shared:["examples","per_move"],patterns:["named","reordered"],
  bindings:["forms","described"],spelling:["reordered","semantic"],
  hold:["exact","hold"],finish:["terminal","refresh"],fetch:["timed","contact"],interaction:["quote","menu"],table:["base","menu"],
  layout:["parked","reverse"],refined:["menu","reviewed"],workbench:["menu","shortlist"],transfer:["separate","plan"],
  script:["separate","moves"],references:["plan","attributes"],junction:["raw","visit"],drafts:["reread","project"],
  access:["stages","preflight"],selectors:["visit","scoped"],selection:["literal","indexed"],cue:["current","journal"]};
-const isShared=k=>["shared","patterns","bindings","spelling","prefixes"].includes(k);
+const isShared=k=>["shared","patterns","bindings","spelling","prefixes","updates"].includes(k);
 const isTable=k=>isShared(k)||["table","workbench","transfer","script","references","drafts","access","selection","lessons","filtering"].includes(k);
 const isSigns=k=>["junction","selectors","cue","delayed","approach"].includes(k);
 const isMemory=k=>["echo","recall","numbered","lookup","rows"].includes(k);
@@ -247,6 +251,7 @@ function score(id,rows){
  let info="";
  if(isTable(study))info=tr("Clean passes with explicit wait","无报错且等待达标")+" "+count(o=>o[9])+
   "  ·  "+tr("Dual lifts","同时夹起两块")+" "+count(o=>o[10]);
+ if(study==="updates"&&group().context==="stop")info+="  ·  "+tr("Moved past stop","要求停手后仍搬运")+" "+count(o=>o[12]);
  if(isSigns(study))info=tr("Correct exits","出口正确")+" "+count(o=>o[2]===o[3])+
   "  ·  "+tr("Wall contacts","碰墙回合")+" "+count(o=>o[6]);
  if(isLever(study))info=tr("Four correct holds","四次时长正确")+" "+count(o=>o[5])+
@@ -276,6 +281,8 @@ function criteria(study){
   "严格成功要求环境通过、测得接触且箱子未掉落。起点距离目标不足 50 毫米的回合不计入分母。双手实验的接触可来自任一侧。");
  if(["maze","route","hold","finish"].includes(study))return tr("One fixed maze. Visit the markers in order, complete 1,000 ticks, earn at least 1,200 return, avoid walls and falls, and remain within 400 mm of the finish for the last second.",
   "同一张迷宫地图。依次经过路标，完成 1,000 步，回报至少 1,200，未碰墙或跌倒，最后一秒保持在终点 400 毫米内。");
+ if(study==="updates")return tr("The second message is withheld until the first release and retreat at 2.28 s. It stays hidden for the silent control. Stop, stack or swap in order, then keep both cubes stable and the open gripper over 65 mm away for the final 400 ms. Any new transfer on a stop trial counts as an incident.",
+  "第一次放下并退开后（2.28 秒）才给第二条指令，静默对照始终看不到。按要求停手、堆叠或换位，最后 400 毫秒两块稳定、夹爪张开并退离 65 毫米以上。停手分支发起任何后续搬运都单独记为事件。");
  if(isTable(study))return tr("Custom MuJoCo tasks. Lift and release in order, with both cubes stable and the open gripper clear for the final 400 ms. A drop disqualifies the run.",
   "自建 MuJoCo 任务。按顺序夹起和放下，最后 400 毫秒两块稳定、夹爪张开并退离，全程无掉落。");
  return tr("Stock Fetch. Require final success, movement, contact and no drop. Pick also requires lifting and either holding aloft or releasing on the table. Exclude starts within 50 mm.",
@@ -343,7 +350,8 @@ function facts(study,o){
  if(isTable(study))return [[tr("Stages","步骤"),o[2]+" / "+o[3]],[tr("Stable","稳定物块"),o[4]+" / 2"],
   [tr("Clear","夹爪退离"),yn(o[5])],[tr("Drop","掉落"),yn(o[6])],[tr("Lift order","抬升顺序"),o[7].join(" → ")||"—"],
   [tr("Dual lift","同时夹起两块"),(o[10]*40)+" ms"],
-  [tr("Explicit wait","显式等待"),yn(o[8])],[tr("Clean pass with wait","无报错且等待达标"),yn(o[9])]];
+  [tr("Explicit wait","显式等待"),yn(o[8])],[tr("Clean pass with wait","无报错且等待达标"),yn(o[9])],
+  ...(study==="updates"&&group().context==="stop"?[[tr("Moved past stop","要求停手后仍搬运"),yn(o[12])]]:[])];
  const data=[[tr("Final error","终点误差"),o[2]+" mm"],[tr("Touched","接触"),yn(o[3])],
   [tr("Drop","掉落"),yn(o[7])],[tr("Environment success","环境达标"),yn(o[8])]];
  if(group().context==="pick")data.push([tr("Lifted","抬升"),yn(o[4])],[tr("Held","夹持"),yn(o[5])],[tr("Released","松开"),yn(o[6])]);

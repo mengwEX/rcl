@@ -4,11 +4,11 @@ import argparse
 from collections import defaultdict
 from pathlib import Path
 
-from ..records import TABLETOP
+from ..records import TABLETOP, tabletop_tasks
 from ..report import read, require, table
 from ..rsi import fingerprint, read_json
 from .calibration import ROOT
-from .tasks import CUBES, HORIZON, TASKS, TICK, Z
+from .tasks import CUBES, HORIZON, TICK, Z
 
 
 def loads(trace):
@@ -65,7 +65,7 @@ def summary(root, studies, dev):
                 report = report["results"]["table"]
             require(fingerprint(list(hashes.items())) == report["records"], "Changed confirmation traces")
         for method, records in data.items():
-            for task in (*TASKS, "all"):
+            for task in (*tabletop_tasks(study), "all"):
                 part = [v for k, v in records if k == task or task == "all"]
                 result.append(dict(study=study, method=method, task=task, n=len(part),
                                    **{k: sum(v[k] for v in part) for k in part[0]}))

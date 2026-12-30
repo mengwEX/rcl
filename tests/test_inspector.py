@@ -61,3 +61,13 @@ class InspectorTests(unittest.TestCase):
         self.assertEqual(blocks["swap", ""]["joint"], {"one": 1})
         with self.assertRaisesRegex(ValueError, "CSV mismatch"):
             inspector.shared_totals("spelling", blocks, [dict(summary, all_clean=3)])
+
+    def test_stop_dispatches_are_checked_separately(self):
+        blocks = {}
+        for task in ("stop", "stack", "swap"):
+            rows = {s: ([1, 0]+[0]*10+[int(task == "stop" and s == 2)], []) for s in range(4)}
+            blocks[task, ""] = dict(seeds=dict.fromkeys(rows), arms=dict(one=rows))
+        summary = dict(method="one", episodes=12, resets=4, stop=0, after_stop=1)
+        inspector.shared_totals("updates", blocks, [summary])
+        with self.assertRaisesRegex(ValueError, "CSV mismatch"):
+            inspector.shared_totals("updates", blocks, [dict(summary, after_stop=0)])

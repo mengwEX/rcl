@@ -64,6 +64,8 @@ CONTRASTS = {
                  ("renamed", "revised"), ("renamed_back", "revised_back"), ("semantic", "revised"),
                  ("opposite", "revised_back"), ("semantic", "opposite"), ("renamed", "renamed_back"),
                  ("short", "short_back"), ("revised", "revised_back")),
+    "updates": (("tail", "resume"), ("tail_back", "resume_back"), ("tail", "tail_back"),
+                ("resume", "resume_back"), ("gray", "resume"), ("silent", "resume")),
 }
 
 
@@ -96,6 +98,9 @@ def assess(study, row):
     elif study in sets.TABLETOP:
         detail = completion(row)
         strict, incident = o["strict"], o["dropped"] or detail["multi_load"]
+        if study == "updates":
+            from .tabletop.update_study import moved_after_stop
+            incident = incident or moved_after_stop(row)
     else:
         raise ValueError(study)
     primary = detail["clean_wait"] if study in sets.TABLETOP else strict

@@ -18,10 +18,12 @@ from .records import (
     cases,
     directory,
     repetitions,
+    tabletop_tasks,
 )
 from .report import HERE, require
 from .switch import echo, guides, numbered, panel
 from .tabletop.completion import completion, loads
+from .tabletop.update_study import moved_after_stop
 
 DEFAULT = HERE/"inspector.html"
 
@@ -55,9 +57,12 @@ def result(study, row):
                 int(o["in_window"]), o["starts_ms"]]
     if study in TABLETOP:
         detail = completion(row)
-        return [1, int(o["strict"]), o["stages"], o["required"], o["stable"], int(o["clear"]),
-                int(o["dropped"]), loads(row["trace"])[0], detail["active_wait"], detail["clean_wait"],
-                detail["multi_load_ticks"], detail["strict_wait"]]
+        facts = [1, int(o["strict"]), o["stages"], o["required"], o["stable"], int(o["clear"]),
+                 int(o["dropped"]), loads(row["trace"])[0], detail["active_wait"], detail["clean_wait"],
+                 detail["multi_load_ticks"], detail["strict_wait"]]
+        if study == "updates":
+            facts.append(int(moved_after_stop(row)))
+        return facts
     if study in ("fetch", "interaction", "refined"):
         return [int(o["initial_m"] >= .05), int(o["strict"]), round(o["final_m"]*1000), int(o["touched"]),
                 int(o["lifted"]), int(o["held"]), int(o["released"]), int(o["dropped"]), int(o["success"])]
@@ -112,6 +117,8 @@ def stats(study, records):
                      multi_load=sum(bool(x[0][10]) for x in records.values()),
                      multi_load_ticks=sum(x[0][10] for x in records.values()),
                      strict_wait=sum(x[0][11] for x in records.values()))
+    if study == "updates":
+        facts.update(after_stop=sum(x[0][12] for x in records.values()))
     return facts
 
 
@@ -121,7 +128,7 @@ def validate(summary, count, facts):
 
 
 def shared_totals(study, by_key, rows):
-    contexts = ("match", "stack", "swap")
+    contexts = tabletop_tasks(study)
     require(set(by_key) == {(k, "") for k in contexts}, "Missing shared task")
     groups = [by_key[k, ""] for k in contexts]
     require(len(rows) == len(groups[0]["arms"]) and all(
