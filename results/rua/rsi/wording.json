@@ -1,0 +1,65 @@
+{
+  "previous": "7693eceafe5f84c90d259daf4fe7983fb9d2f0d769e6c8cecf08ff9275792565",
+  "wrong_targets": [
+    [
+      1,
+      2206
+    ],
+    [
+      1,
+      2208
+    ],
+    [
+      1,
+      2214
+    ],
+    [
+      1,
+      2242
+    ],
+    [
+      1,
+      2268
+    ],
+    [
+      1,
+      2286
+    ],
+    [
+      1,
+      2298
+    ],
+    [
+      1,
+      2306
+    ],
+    [
+      2,
+      2298
+    ]
+  ],
+  "card": "Write a robot program for the humanoid in the photograph. Output only executable calls.\nUse exactly the requested actions, directions, quantities and order, once each. Use complete part paths.\nAvailable directions: up, down, forward, back, left, right. Positive distances use bare millimetres.\nClosure is an absolute percentage. Use bare numbers. An explicit duration ends in ms. Use default\ndurations unless requested. Individual syntax examples:\nbody.stand(1000ms)\nright.hand.move_mm(up,40)\nleft.hand.index.curl_pct(30)\nEach newline or dot between complete calls means AFTER completion.\nFor simultaneous actions on independent parts use a single line with parallel(...). Example:\nparallel(left.hand.move_mm(up,30),right.hand.move_mm(down,40))\nKeep other actions on separate lines. Never include a header, code fence or explanation.\nOne after another, in order, 按顺序 or 逐个: put each action on its own line. Do not use parallel\nfor an ordered list, even if different parts could move together.\nSimultaneously or 同时: put only the actions requested together in one parallel group.\nActions after the group stay on separate lines in the order requested.",
+  "card_sha256": "59bec60b368167f26284f9bf4175fdd2dd2d6d94985156210080d5165b0ce221",
+  "records_sha256": "37ecfd9b48fca7a15639d4f2a2dae80f1eff3187d4722e4d693a89d87d4db266",
+  "stats": {
+    "n": 120,
+    "passed": 117,
+    "outcomes": {
+      "pass": 117,
+      "reject.SYNTAX": 3
+    },
+    "input_tokens": 80082,
+    "output_tokens": 4187
+  },
+  "gained": [
+    2234,
+    2254,
+    2284,
+    2296,
+    2304,
+    2314
+  ],
+  "lost": [],
+  "cost_ok": true,
+  "accept": true
+}
