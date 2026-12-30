@@ -27,7 +27,7 @@ METHODS = ("separate", "pair", "plan")
 SCRIPTS = ("lines", "stages", "moves")
 GUARDED = ("column", "preflight", "access")
 REFERENCES = ("linked", "attributes", "aliases")
-LEARNED = lessons.METHODS+lessons.FILTERED
+LEARNED = lessons.METHODS+lessons.FILTERED+("per_move",)
 REGISTERED = REFERENCES+drafts.METHODS+menus.METHODS+LEARNED
 COLUMNS = GUARDED+menus.METHODS+LEARNED
 BASE = """Operate the simulated gripper with RCL. Read the requested order and colors from the instruction.
@@ -212,9 +212,9 @@ def flow(raw, tree, slots, method, index):
     return dispatch(raw, tree, slots, f"rua-{index}", max_pairs=0 if method == "separate" else limit(method))
 
 
-def episode(world, render, agent, task, seed, method, color, images=None):
+def episode(world, render, agent, task, seed, method, color, images=None, *, shared=False):
     from .world import Driver, Recorder
-    log = Recorder(world, task, seed)
+    log = Recorder(world, "shared" if shared else task, seed)
     observed = registration.observe(render, color) if method in REGISTERED else None
     driver = Driver(log.start, log.step, registration=observed, **profile(method))
     host = Adapter(driver)
@@ -246,11 +246,15 @@ def episode(world, render, agent, task, seed, method, color, images=None):
                operator=checkpoint(), outcome=tasks.score(task, world.spec, trace))
     if observed is not None:
         row["registration"] = observed
+    if shared:
+        row["fixture"] = "shared"
     return row
 
 
-def audit(row, task, seed, method, color, *, world=None, render=None, frames=None):
-    spec = tasks.layout(task, seed)
+def audit(row, task, seed, method, color, *, world=None, render=None, frames=None, shared=False):
+    fixture = "shared" if shared else task
+    require(row.get("fixture", task) == fixture, "Wrong tabletop fixture")
+    spec = tasks.layout(fixture, seed)
     text = tasks.instruction(task, spec)
     require((row["task"], row["seed"], row["instruction"], row["guide"], row["color"], row["operator"]) ==
             (task, seed, text, method, color, checkpoint()), "Unexpected transfer trial")
@@ -266,7 +270,7 @@ def audit(row, task, seed, method, color, *, world=None, render=None, frames=Non
     host = None
     if world is not None:
         from .world import Driver, Recorder
-        log = Recorder(world, task, seed, frames=frames)
+        log = Recorder(world, fixture, seed, frames=frames)
         if observed is not None and render:
             require(registration.observe(render, color) == observed, "Image registration drift")
         driver = Driver(log.start, log.step, registration=observed, **params)

@@ -22,7 +22,7 @@ CONFIRM = tuple((task, 24960+i*64+j) for i, task in enumerate(TASKS) for j in ra
 METHODS = {k: k for k in transfers.METHODS}
 
 
-def generate(agent, folder, name, method, split):
+def generate(agent, folder, name, method, split, *, shared=False):
     from .camera import camera
     from .world import World
     files, images = folder/name, folder/"images"
@@ -34,9 +34,10 @@ def generate(agent, folder, name, method, split):
         for task, seed in split:
             file = files/f"{task}-{seed}.json"
             if not file.exists():
-                save_record(file, transfers.episode(world, render, agent, task, seed, method, color, images))
+                save_record(file, transfers.episode(world, render, agent, task, seed, method, color, images,
+                                                    shared=shared))
             r = read_json(file)
-            transfers.audit(r, task, seed, method, color)
+            transfers.audit(r, task, seed, method, color, shared=shared)
             o = r["outcome"]
             print(name, task, seed, len(r["turns"]), o["used"], loads(r["trace"])[0], o["stages"],
                   o["stable"], int(o["strict"]), flush=True)
@@ -97,11 +98,16 @@ def verify_views(group):
 
 
 def metrics(group, rows):
-    result = transfers.metrics(rows)
     if "column" in group or "indexed" in group or "routine" in group:
-        detail = [completion(r) for r in rows]
-        for key in ("multi_load", "multi_load_ticks", "strict_wait", "clean_wait"):
-            result[key] = sum(t[key] for t in detail)
+        return monitored(rows)
+    return transfers.metrics(rows)
+
+
+def monitored(rows):
+    result = transfers.metrics(rows)
+    detail = [completion(r) for r in rows]
+    for key in ("multi_load", "multi_load_ticks", "strict_wait", "clean_wait"):
+        result[key] = sum(t[key] for t in detail)
     return result
 
 
@@ -187,7 +193,8 @@ def replay(job):
     world = World()
     with (camera(world) if pixels else nullcontext()) as render:
         for r in rows:
-            transfers.audit(r, r["task"], r["seed"], r["guide"], r["color"], world=world, render=render)
+            transfers.audit(r, r["task"], r["seed"], r["guide"], r["color"], world=world, render=render,
+                            shared=r.get("fixture") == "shared")
     return len(rows)
 
 

@@ -26,7 +26,13 @@ def camera(world, width=480, *, angle=180, elevation=-48, distance=0.85):
         pad_ids = {m.site(k).id for k in ("p", "q")}
         with mj.Renderer(m, width, width) as renderer:
             def capture(*, color=True, labels=True, projections=None):
+                shared = world.spec.get("shared")
+                view.elevation = -31 if shared and (angle, elevation) == (180, -48) else elevation
                 renderer.update_scene(world.data, camera=view)
+                if shared:
+                    for geom in renderer.scene.geoms[:renderer.scene.ngeom]:
+                        if geom.objtype == mj.mjtObj.mjOBJ_GEOM and geom.objid == world.table:
+                            geom.rgba[:3] = [.53, .54, .56]
                 if not color:
                     for geom in renderer.scene.geoms[:renderer.scene.ngeom]:
                         if (geom.objtype == mj.mjtObj.mjOBJ_GEOM and geom.objid in cube_ids
@@ -52,7 +58,10 @@ def camera(world, width=480, *, angle=180, elevation=-48, distance=0.85):
                     half = max(pad, round(font.getlength(k)/2)+10)
                     sx, sy = (1 if x >= width/2 else -1), (1 if y >= width/2 else -1)
                     dist = round(width*0.143)
-                    for dx, dy in ((0, sy), (sx, 0), (-sx, 0), (0, -sy), (sx, sy), (-sx, -sy)):
+                    offsets = ((0, sy), (sx, 0), (-sx, 0), (0, -sy), (sx, sy), (-sx, -sy))
+                    if shared and k != "base":
+                        offsets = ((sx, sy), (sx, 0), (0, sy))
+                    for dx, dy in offsets:
                         tx = min(width-half-3, max(half+3, x+dx*dist))
                         ty = min(width-pad-3, max(pad+3, y+dy*dist))
                         if all(abs(tx-a) > half+b+2 or abs(ty-c) > 2*pad+2 for a, c, b in taken):

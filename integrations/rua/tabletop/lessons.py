@@ -114,6 +114,9 @@ def guide(base, method, tree=None):
     compact = method in ORDERS
     samples = read_json(LIBRARY)
     role = base.split("Fictional example")[0]
+    if method == "per_move":
+        role = role.replace("Write ONE tool.transfer call with alternating cube,target pairs in order.",
+                            "Write ONE tool.transfer(cube,target) call per line, in order.")
     if compact:
         role = role.replace("Write ONE tool.transfer call with alternating cube,target pairs in order.",
                             "Write ONE tool.routine call with order, distinct cubes, then targets in order.")
@@ -129,7 +132,11 @@ def guide(base, method, tree=None):
     role += ("Past successful programs with placeholder names follow. Adapt to the current request and measured IDs. "
              "x and y stand for different cubes. r and s stand for different targets. temp is a temporary target. "
              "start_x and start_y mean targets at the initial positions of x and y.\n")
-    return role+"\n\n".join(format_example(v, compact)+"\nwait_remaining()" for v in samples)
+    def display(v):
+        if method == "per_move":
+            return "\n".join(f"tool.transfer({a},{b})" for a, b in zip(v["order"], v["targets"]))
+        return format_example(v, compact)
+    return role+"\n\n".join(display(v)+"\nwait_remaining()" for v in samples)
 
 
 def dispatch(raw, tree, slots, request, method):

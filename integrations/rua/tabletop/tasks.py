@@ -16,7 +16,7 @@ Z = 0.425
 
 
 def layout(task, seed):
-    if task not in TASKS:
+    if task not in TASKS and task != "shared":
         raise ValueError("Unknown task")
     section, index = divmod(seed, len(CASES))
     cases = CASES[:]
@@ -30,9 +30,13 @@ def layout(task, seed):
     left, right = (0.625, 0.875)[::rand.choice([-1, 1])]
     initial = dict(a=point(x0, left), b=point(x0, right))
     palette = dict(a=COLORS[tint], b=COLORS[1-tint])
-    if task == "match":
+    if task in ("match", "shared"):
         destinations = dict(p=point(x1, 0.625), q=point(x1, 0.875))
         palette.update(p=COLORS[pad], q=COLORS[1-pad])
+        if task == "shared":
+            destinations.update(base=point(x1, .75), home_a=initial["a"], home_b=initial["b"])
+            return dict(initial=initial, targets=destinations, palette=palette, color=COLORS[first],
+                        zh=bool(zh), shared=True)
     elif task == "stack":
         destinations = dict(base=point(x1, 0.75))
     else:
@@ -43,7 +47,7 @@ def layout(task, seed):
 def targets(task, spec, objects):
     """Public geometric landmarks. No assignment, phase, solution or score."""
     points = spec["targets"].copy()
-    if task == "stack":
+    if task == "stack" or spec.get("shared"):
         for k, p in objects.items():
             points["top_"+k] = [p[0], p[1], p[2]+0.050]
     return points
@@ -59,6 +63,8 @@ def instruction(task, spec):
             "stack": "在白色圆垫 base 上把两个方块叠起来。先拿的放底下。top_a、top_b 是各方块正上方的堆叠点。",
             "swap": "交换两个方块的位置。home_a 和 home_b 是 a 和 b 的初始位置。第一个方块要先放在 spare 上并松开。",
         }[task]
+        if spec.get("shared"):
+            goal = goal.replace("spare", "白色圆垫 base")
         return goal+f"先搬{color}方块。每次都要用夹爪夹起搬运，最后完全张开夹爪，退至离两块中心都超过 65 毫米并保持 400 毫秒。"
     goal = {
         "match": "Carry the two cubes to the pads of matching color, p and q.",
@@ -67,6 +73,8 @@ def instruction(task, spec):
         "swap": "Exchange the two cubes. home_a and home_b mark the starting points of a and b. "
                 "Set down and release the first cube on the spare pad before moving the other.",
     }[task]
+    if spec.get("shared"):
+        goal = goal.replace("spare pad", "white base pad")
     return (goal+f" Start with the {color} cube. Lift each load in the gripper. "
             "Finish fully open, over 65 mm away from both cube centers for 400 ms.")
 
@@ -75,11 +83,11 @@ def route(task, spec):
     """For grading and mechanical probes only. Never part of RUA input or device logic."""
     first, second = sorted(CUBES, key=lambda k: spec["palette"][k] != spec["color"])
     if task == "match":
-        return [(k, next(p for p in spec["targets"] if spec["palette"][k] == spec["palette"][p]))
+        return [(k, next(p for p in spec["targets"] if spec["palette"][k] == spec["palette"].get(p)))
                 for k in (first, second)]
     if task == "stack":
         return [(first, "base"), (second, "top_"+first)]
-    return [(first, "spare"), (second, "home_"+first), (first, "home_"+second)]
+    return [(first, "base" if spec.get("shared") else "spare"), (second, "home_"+first), (first, "home_"+second)]
 
 
 def score(task, spec, trace):
