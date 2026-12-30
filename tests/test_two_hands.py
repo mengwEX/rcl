@@ -50,6 +50,29 @@ class CalibrationTests(unittest.TestCase):
                          [{"call": "wait_ms(1000)", "ms": 1000}])
         self.assertTrue(set(hands_study.DEVELOP).isdisjoint(hands_study.TEST))
 
+    def test_literal_choices_and_path_estimates_remain_in_the_requested_order(self):
+        from rcl.compact import catalog
+        record = next(x["row"] for x in read(ROOT/"hands-development.jsonl.gz") if x["method"] == "parked")
+        tree = record["turns"][0]["tree"]
+        menu = catalog(tree)
+        for method in ("lines", "paths"):
+            decisions = []
+            for suffix in ("", "_reverse"):
+                text, _, build = hands.interface(record["seed"], method+suffix)
+                state, calls = build(tree, menu, text, []).split("\nRCL\n")
+                decisions.append(calls.splitlines())
+                info = json.loads(state)
+                self.assertNotIn("calls", info)
+                if method == "paths":
+                    self.assertEqual(set(info["previews"]), {"left", "right"})
+                    for key, v in info["previews"].items():
+                        self.assertEqual(set(v), {"approach_mm"})
+                        self.assertEqual(v, hands.estimate(f"{key}.hand.sweep(box,goal)", tree))
+                else:
+                    self.assertNotIn("previews", info)
+            self.assertEqual(decisions[0][:2], decisions[1][:2][::-1])
+            self.assertEqual(decisions[0][-1], "wait_ms(10000)")
+
     def test_calibration_is_bound_to_policy(self):
         profiles = verify(list(read(ROOT/"hands-calibration.jsonl.gz")))["profiles"]
         selected = select(list(read(ROOT/"parking.jsonl.gz")), profiles)

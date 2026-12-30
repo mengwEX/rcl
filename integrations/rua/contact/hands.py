@@ -3,7 +3,9 @@
 import json
 import math
 
-from rcl.compact import catalog
+from rcl.checker import validate
+from rcl.compact import catalog, expand
+from rcl.language import RCLError, compile_rcl
 
 from ..operator import mm
 from ..report import require
@@ -18,6 +20,10 @@ If the box is at the goal or another stroke will not fit, use the offered wait t
 Hand motion alone does not guarantee object motion. Coordinates are in world millimetres."""
 AXIS = """In the body frame, positive Y points to the robot's left and negative Y to its right.
 Use the measured displacement to decide which hand can start behind the box for this push."""
+LINES = """Return only one line from the section headed RCL. Include the complete function name.
+Never copy a JSON object, quotation marks or timing metadata."""
+PATHS = """The approach distances estimate each hand's travel to the position behind the box.
+Prefer a feasible short approach. Inspect the box after moving and reconsider the hand if necessary."""
 
 
 def instruction(seed):
@@ -52,7 +58,36 @@ def message(tree, menu, text, history, *, reverse=False, axis=False):
     return json.dumps(data, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
 
 
+def estimate(source, tree):
+    """Length through the first two via points in the actual device-specific preflight path."""
+    try:
+        program = compile_rcl(expand(source, tree))
+        validate(program, tree)
+    except RCLError as exc:
+        return dict(error=exc.detail["code"])
+    step = program["steps"][0]["do"][0]
+    start = tree["scene"]["sites"][step["target"]]["position_m"]
+    p, q = (point["position_m"] for point in step["points"][:2])
+    return dict(approach_mm=round((math.dist(start, p)+math.dist(p, q))*1000, 1))
+
+
+def lines(tree, menu, text, history, *, reverse, distances):
+    state = json.loads(message(tree, menu, text, history, reverse=reverse))
+    calls = state.pop("calls")
+    state["stroke_ms"] = {k["call"].split("(")[0]: k["ms"] for k in calls if ".sweep(" in k["call"]}
+    if distances:
+        state["previews"] = {k["call"].split(".hand.")[0]: estimate(k["call"], tree)
+                             for k in calls if ".sweep(" in k["call"]}
+    return (json.dumps(state, separators=(",", ":"), ensure_ascii=False, allow_nan=False)+
+            "\nRCL\n"+"\n".join(k["call"] for k in calls))
+
+
 def interface(seed, method):
+    if method in ("lines", "lines_reverse", "paths", "paths_reverse"):
+        distances = method.startswith("paths")
+        def literal(*items):
+            return lines(*items, reverse=method.endswith("_reverse"), distances=distances)
+        return instruction(seed), ROLE+"\n"+LINES+("\n"+PATHS if distances else ""), literal
     def build(*items):
         return message(*items, reverse=method == "reverse", axis=method == "axis")
     return instruction(seed), role(method == "axis"), build

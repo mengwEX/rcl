@@ -84,3 +84,11 @@ The single-call reminder with a reduced terminal menu still left all twelve deve
 ## Live MCP demonstrations
 
 [Nine fixed development requests](mcp_traces.py) exercise the separate client and simulator processes. Replay the same responses into fresh servers. Verify the operator inputs, RGB, generated programs, checks, snapshots, state changes and final decoded transcripts. Remap only random snapshot IDs consistently across a session. This checks the real transport path. It supplies no extra scored episodes.
+
+### Sensitivity to order and output form
+
+With the parked hand on the H1Hand development split, all 15 eligible first dispatches were left. Reversing the two choices produced eight first dispatches to the right, with seven episodes lacking any dispatched hand. The model sometimes copied the entire JSON record. The primary Push metric fell from 9/15 to 2/15. Body-frame displacement text did not change the first side. Keep these controls and study the representation separately.
+
+- `lines` separates executable lines from timing metadata and requests one exact call. `paths` also gives per-device approach distances calculated from the hand position through the first two via points in each validated expansion. A failed preflight gives the error code. The client neither ranks nor executes a stroke on the operator's behalf. These are straight-segment distances from a static plan, with no collision or success prediction.
+- Reuse the two original parked-hand conditions from the development block. Generate both orders of both new presentations on 15000–15015. On fresh 22000–22031 for each robot, collect all three representations in both orders. Keep the controller, clock, feedback, retry budget and final score unchanged. Exclude initially satisfied cases from hand-choice and strict counts.
+- Record same, different and missing first single-side dispatches under the two orders. A missing dispatch never earns consistency credit. Compare the less successful order of each candidate with the less successful order of the original representation. Require at least four more commanded-side strict wins in that order, at least eight more consistent first sides, no decline in total commanded-side wins and no increase in total drops. Report ordinary per-order paired results too. Repeating a constant side is consistent and can still be a poor choice.
