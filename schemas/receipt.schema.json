@@ -72,7 +72,7 @@
           "type": "object",
           "required": ["op", "target", "ms"],
           "properties": {
-            "op": {"enum": ["move", "rotate", "curl", "clamp", "go", "reach", "path", "stand", "step", "pose"]},
+            "op": {"enum": ["move", "rotate", "curl", "clamp", "press", "go", "reach", "path", "stand", "step", "pose"]},
             "target": {"type": "string"},
             "ms": {"type": "integer", "minimum": 1, "maximum": 10000}
           }
@@ -84,9 +84,20 @@
         "tolerance": {},
         "status": {"enum": ["succeeded", "failed", "interrupted"]},
         "gap_samples_m": {"type": "array", "minItems": 2, "maxItems": 10001, "items": {"type": "number", "minimum": 0}},
+        "active_samples": {"type": "array", "minItems": 2, "maxItems": 10001, "items": {"type": "boolean"}},
         "measurements": {"type": "array", "maxItems": 8, "items": {"type": "object"}}
       },
       "allOf": [
+        {
+          "if": {"properties": {"action": {"properties": {"op": {"const": "press"}}}}},
+          "then": {
+            "properties": {"unit": {"const": "ms"}, "goal": {"type": "integer", "minimum": 1},
+              "actual": {"type": ["integer", "null"], "minimum": 0}, "tolerance": {"type": "integer", "minimum": 0}},
+            "if": {"properties": {"actual": {"type": "integer"}}},
+            "then": {"required": ["active_samples"]}
+          },
+          "else": {"not": {"required": ["active_samples"]}}
+        },
         {
           "if": {"properties": {"action": {"properties": {"op": {"const": "clamp"}}}}},
           "then": {

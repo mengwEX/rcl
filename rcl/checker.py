@@ -49,6 +49,15 @@ def check_group(actions, nodes, step, scene=None):
                 if not all(lo <= x <= hi for lo, x, hi in zip(
                         cap["low_m"], point["position_m"], cap["high_m"])):
                     raise RCLError("LIMIT", "Point outside workspace", point=index, **where)
+        elif op == "press":
+            if len(actions) != 1:
+                raise RCLError("CONFLICT", "A measured press occupies its group", **where)
+            if action["ref"] not in cap["refs"]:
+                raise RCLError("NO_REFERENCE", "Switch is not registered for this tool", **where)
+            if node["state"]["switches"][action["ref"]]:
+                raise RCLError("DISABLED", "Cannot press an active switch", **where)
+            if action["hold_ms"] not in cap["holds_ms"] or action["ms"] != cap["overhead_ms"]+action["hold_ms"]:
+                raise RCLError("LIMIT", "Expected an advertised hold and its complete press duration", **where)
         elif op == "go":
             point = action.get("xy_m")
             if "ref" in action:

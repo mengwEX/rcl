@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Protocol
 from uuid import uuid4
 
+from . import press
 from .clamp import measure_stall
 from .conformance import check_tree
 from .language import DIRECTIONS, RCLError
@@ -81,6 +82,8 @@ def _report(step, action, cap, scene, value):
         goal["xyz".index(action["axis"])] = math.sin(half)
     elif op == "curl":
         goal, unit, tolerance = action["fraction"], "fraction", cap["tolerance_fraction"]
+    elif op == "press":
+        return press.report(step, action, cap, scene["tick_ms"], value)
     elif op == "clamp":
         goal, unit, tolerance = cap["settle_ms"], "ms", 0
         if value is not None:
@@ -206,7 +209,15 @@ class Adapter(Session):
             for target, samples in gaps:
                 if samples[0] != self._nodes[target]["state"]["gap_m"]:
                     raise ValueError("Clamp onset does not match the measured aperture")
+            switches = [(r["action"]["target"], r["action"]["ref"], r["active_samples"])
+                        for r in reports if "active_samples" in r]
+            for target, ref, samples in switches:
+                if samples[0] != self._nodes[target]["state"]["switches"][ref]:
+                    raise ValueError("Press onset differs from the switch observation")
             self._refresh(new_token=False)
+            for target, ref, samples in switches:
+                if samples[-1] != self._nodes[target]["state"]["switches"][ref]:
+                    raise ValueError("Press result differs from the switch observation")
             for report in reports:
                 if report["action"]["op"] == "go" and report["actual"] != self._tree["scene"]["body_origin_m"][:2]:
                     raise ValueError("Base feedback differs from the measured body origin")

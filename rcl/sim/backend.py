@@ -66,6 +66,13 @@ def maze_environment(robot):
     return _create(robot, "maze")
 
 
+def door_environment(robot):
+    """Use the standard actuator space with a local standing controller."""
+    if robot not in ("h1", "h1hand"):
+        raise ValueError("Expected h1 or h1hand")
+    return _create(robot, "door")
+
+
 @contextlib.contextmanager
 def _create(robot, task, *, two_hands=False):
     checkout = Path(os.environ.get("RCL_HB_PATH", ROOT / ".external/humanoid-bench")).resolve()
@@ -81,7 +88,7 @@ def _create(robot, task, *, two_hands=False):
         raise RuntimeError("Another HumanoidBench checkout was imported")
     torch.set_num_threads(1)
     args = {}
-    if task != "stand":
+    if task not in ("stand", "door"):
         data = checkout / ("data/reach_two_hands" if two_hands else "data/reach_one_hand")
         args = dict(
             policy_type="reach_double_absolute" if two_hands else "reach_single",
@@ -179,6 +186,7 @@ class StandController:
     def __init__(self, u, balance):
         self.u = u
         self.balance = balance
+        self.lean_m = 0.
         self.control = np.zeros(u.model.nu)
         self.control[[2, 3, 4, 7, 8, 9]] = [-0.1, 0.2, -0.1] * 2
         self.fingers = {}
@@ -227,7 +235,7 @@ class StandController:
         u = self.u
         if self.balance:
             center = (u.data.site("left_foot").xpos[0] + u.data.site("right_foot").xpos[0]) / 2
-            x = u.robot.center_of_mass_position()[0] - center
+            x = u.robot.center_of_mass_position()[0] - center - self.lean_m
             v = u.robot.center_of_mass_velocity()[0]
             self.control[[4, 9]] = u.data.qpos[[11, 16]] + 10 * x + 2.4 * v
         for side, target in self.targets.items():

@@ -64,6 +64,7 @@ The catalog lists complete names, argument names, default milliseconds, locks an
 | `offset_mm(id,dx,dy,dz)` | Add a world displacement in mm to the object's position in this **snapshot** and emit a literal point |
 | `approach(id)` | Visit a world-Z standoff and descend to a snapshot point. Requires `path.approach` |
 | `sweep(object,target)` | Four calibrated waypoints for a horizontal stroke. Requires `path.sweep` and runs alone |
+| `press_ms(id,hold)` | Choose an integer from `holds_ms` for the switch activation. Add `overhead_ms` to get total duration. No duration override. |
 | `clamp()` | Close at the current position and measure a stable gap. Requires `contact_arm/0.2` |
 | `pick(object)`, `place(target)` | Run one [handling sequence](CONTACT.md#pick-and-place) alone, then observe. The tool must advertise `handling` |
 | `body.go(id)`, `body.go_mm(x,y)` | Move the base to a waypoint or world XY. Requires `mobile/0.2` |
@@ -71,7 +72,7 @@ The catalog lists complete names, argument names, default milliseconds, locks an
 
 Each signature permits a final duration, including `stand(2000ms)`. Use `track` when listed for `reach`, otherwise use `linear`. All three point spellings lower to `reach`. For each coordinate of `offset_mm` calculate `1000 × snapshot_m + delta_mm` in decimal, round half to even to six fractional digits of a millimetre and validate the resulting literal against the workspace. On any relevant change the host must invalidate the snapshot. Reobserve after a moving target changes. Offsets never follow a target implicitly.
 
-For `timing="fixed"`, omit the duration or use exactly the listed segment sum. Otherwise use `default_ms` when declared, within the action range and aligned to the device clock. See [contact and mobility](CONTACT.md) for the expansions.
+For `timing="by_hold"`, `ms` reports the total at the default hold. RUA must explicitly select a hold. For `timing="fixed"`, omit the duration or use exactly the listed segment sum. Otherwise use `default_ms` when declared, within the action range and aligned to the device clock. See [contact and mobility](CONTACT.md) for the expansions.
 
 With neither override, let `q` be the tick in ms (1 for a legacy tree without a clock). Choose `min(floor(max_ms/q) × q, ceil(max(800,min_ms)/q) × q)`. Reject an unusable grid. Never silently stretch an explicit time, shorten a requested batch to fit a deadline, change a side, clip a point or invent a gripper.
 

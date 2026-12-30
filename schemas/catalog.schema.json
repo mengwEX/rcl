@@ -14,7 +14,7 @@
     "tick_ms": {"$ref": "#/$defs/ms"},
     "calls": {
       "type": "object",
-      "propertyNames": {"pattern": "^([a-z][a-z0-9_]*[.])+(stand|move_mm|step_mm|rotate_deg|curl_pct|reach|reach_mm|offset_mm|pose_mm|sweep|approach|clamp|pick|place|go|go_mm)$"},
+      "propertyNames": {"pattern": "^([a-z][a-z0-9_]*[.])+(stand|move_mm|step_mm|rotate_deg|curl_pct|reach|reach_mm|offset_mm|pose_mm|sweep|approach|clamp|press_ms|pick|place|go|go_mm)$"},
       "additionalProperties": {"$ref": "#/$defs/call"}
     }
   },
@@ -28,15 +28,29 @@
       "then": {"required": ["steps", "timing", "batch"],
                "properties": {"args": {"enum": [["object"], ["target"]]}}},
       "else": {"not": {"required": ["steps"]}},
+      "allOf": [{
+        "if": {"properties": {"op": {"const": "press"}}},
+        "then": {
+          "required": ["holds_ms", "overhead_ms", "refs", "timing"],
+          "properties": {"timing": {"const": "by_hold"}, "args": {"const": ["id", "hold"]}}
+        },
+        "else": {
+          "not": {"anyOf": [{"required": ["holds_ms"]}, {"required": ["overhead_ms"]}, {"required": ["refs"]}]},
+          "properties": {"timing": {"const": "fixed"}, "args": {"not": {"const": ["id", "hold"]}}}
+        }
+      }],
       "properties": {
-        "op": {"enum": ["stand", "move", "step", "rotate", "curl", "reach", "pose", "path", "clamp", "go", "sequence"]},
+        "op": {"enum": ["stand", "move", "step", "rotate", "curl", "reach", "pose", "path", "clamp", "press", "go", "sequence"]},
         "steps": {"enum": [["curl", "path", "clamp", "move"], ["reach", "curl"], ["path", "curl"],
                            ["reach", "curl", "move"], ["path", "curl", "move"]]},
         "batch": {"const": "alone"},
-        "timing": {"const": "fixed"},
+        "timing": {"enum": ["fixed", "by_hold"]},
+        "holds_ms": {"type": "array", "minItems": 1, "maxItems": 16, "uniqueItems": true, "items": {"$ref": "#/$defs/ms"}},
+        "overhead_ms": {"$ref": "#/$defs/ms"},
+        "refs": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}},
         "args": {
           "enum": [
-            [], ["direction", "distance"], ["axis", "angle"], ["percent"], ["id"], ["object"], ["target"], ["object", "target"], ["x", "y"],
+            [], ["direction", "distance"], ["axis", "angle"], ["percent"], ["id"], ["id", "hold"], ["object"], ["target"], ["object", "target"], ["x", "y"],
             ["x", "y", "z"], ["id", "dx", "dy", "dz"], ["x", "y", "z", "qx", "qy", "qz", "qw"]
           ]
         },

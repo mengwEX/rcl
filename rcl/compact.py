@@ -34,6 +34,7 @@ SIGNATURES = {
     "sweep": ("path", "object,target"),
     "approach": ("path", "id"),
     "clamp": ("clamp", ""),
+    "press_ms": ("press", "id,hold"),
     "go": ("go", "id"),
     "go_mm": ("go", "x,y"),
 }
@@ -80,6 +81,9 @@ def catalog(tree):
                 calls[path].update(batch="alone", timing="fixed")
             if verb == "approach":
                 calls[path].update(timing="fixed")
+            if verb == "press_ms":
+                calls[path].update(timing="by_hold", holds_ms=cap["holds_ms"][:],
+                                   overhead_ms=cap["overhead_ms"], refs=cap["refs"][:])
         if "handling" in node:
             calls.update(handling.calls(tree, node))
     result = dict(syntax=COMPACT, snapshot=tree["snapshot"], profile=tree["profile"],
@@ -165,6 +169,16 @@ class _Compact(_Parser):
             raise RCLError("DISABLED", cap["reason"], target=target, op=op)
         args = self.arguments()
         tick = self.scene.get("tick_ms", 1)
+        if op == "press":
+            if len(args) != 2:
+                self.fail("press_ms requires a switch ID and hold time", "ARITY")
+            ref = self.identifier(args[0])
+            if not NAME.fullmatch(ref) or not re.fullmatch(r"[0-9]{1,6}", args[1]):
+                self.fail("Use a literal switch ID and an integer hold in milliseconds", "UNIT")
+            hold = int(args[1])
+            if hold not in cap["holds_ms"]:
+                self.fail("Use an advertised press hold", "LIMIT")
+            return f"{target}.press({ref},{hold}ms,{cap['overhead_ms']+hold}ms)"
         ms = args.pop() if args and TIME.fullmatch(args[-1]) else f"{_duration(verb, cap, tick)}ms"
         keys = fields.split(",") if fields else []
         if len(args) != len(keys):

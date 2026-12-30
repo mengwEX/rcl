@@ -13,6 +13,7 @@ from .compact import COMPACT, catalog, expand
 from .handling import capabilities as check_handling
 from .language import DIRECTIONS, NAME, RCLError, compile_rcl
 from .pose import unit
+from .press import check_press
 from .profiles import DUAL_PROFILE, PROFILE, SCENE_PROFILE, operations
 from .sweep import check_approach, check_sweep
 
@@ -154,6 +155,8 @@ def check_tree(tree):
             _capability(path, op, cap, paths, tick)
             if op == "clamp":
                 check_clamp(node, cap, tick)
+            if op == "press":
+                check_press(node, cap, scene)
             if op == "go":
                 _require(path in scene["sites"] and scene["sites"][path]["position_m"] == scene["body_origin_m"],
                          f"{path}: go requires a measured body origin")

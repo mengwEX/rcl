@@ -316,3 +316,25 @@ Use `--transfer checked` for projected checks, `examples` for anonymized example
 ```bash
 .venv/bin/python -m examples.contact --task table-swap --seed 12870 --transfer routine "Swap the cubes, starting with red. Set down and release the first on spare. Finish open and clear."
 ```
+
+## Measure a press and release
+
+The optional `press` operation targets a registered switch, such as a spring-return lever. Use the instrument reading to measure how long the switch stayed active. A hand reaching the expected point alone cannot establish a press. This development extension requires a scene and a tool with its own measured site. Omit the operation on devices without switch feedback.
+
+```rclc
+left.hand.press_ms(lever,400)
+left.hand.press_ms(lever,1000)
+```
+
+In the sample fixture the overhead is 2,700 ms per action. The two groups occupy 6,800 ms. Their fully expanded form is
+
+```rcl
+rcl("humanoid/0.2").left.hand.press(lever,400ms,3100ms).left.hand.press(lever,1000ms,3700ms)
+```
+
+- **Discover.** The node lists distinct switch IDs in `actions.press.refs`. Each must have role `target` in the scene and a Boolean reading in `state.switches` keyed by ID. An active switch is disabled for another press. Recheck it before each group.
+- **Budget.** Advertise between one and sixteen strictly increasing positive `holds_ms`. Their closed ±`tolerance_ms` windows must be disjoint and exclude zero. Timings use the device grid. Add `overhead_ms` to each hold to obtain an allowed total. Set `min_ms` and `max_ms` to the extremes and `default_ms` to one valid total. A compact menu shows `timing="by_hold"`, the default total, holds, overhead and refs. RUA supplies the hold. A core program supplies both durations. A press must occupy a group by itself.
+- **Record.** Return a Boolean reading at onset and after every tick in `Feedback.actuals`. The host cross-checks both ends against observations. Report the full `active_samples` in the receipt. The first high sample starts an interval. The first following low sample ends it. For a switch that remains high, count time only until the end of observation.
+- **Verify.** Require an inactive start and end, exactly one high interval, its onset at or after `approach_ms`, its duration within the published tolerance of `hold_ms` and at least `settle_ms` of uninterrupted release at the end. Report the longest interval in milliseconds, zero if absent. The absolute duration error alone does not decide success. An extra pulse, early pulse or late release fails the group and stops the batch. Incomplete or inconsistent measurements trigger the existing feedback fault behavior.
+
+The [fixture](../integrations/rua/switch/device.py) uses a 20 ms clock, 1,700 ms approach, 180 ms tolerance and 200 ms minimum release. A lever angle of 0.75 rad activates the switch and a return to 0.35 rad deactivates it. These thresholds and controller setpoints belong to this simulator. Real device implementers must define and validate their own sensor and motion limits.

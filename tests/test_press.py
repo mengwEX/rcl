@@ -1,0 +1,119 @@
+"""RCL press timing, measurement and capability checks on a deterministic instrument."""
+
+import unittest
+from copy import deepcopy
+
+from rcl import compile_rcl
+from rcl.adapter import Adapter, Feedback
+from rcl.compact import COMPACT, expand
+from rcl.conformance import check_catalog, check_schema, check_tree
+from rcl.usage import examples
+
+from .test_contact import ContactArm
+from .test_contract import Draft202012Validator
+
+SHORT = "tool.press_ms(goal,400)"
+LONG = "tool.press_ms(goal,1200)"
+CAP = dict(enabled=True, locks=["body"], min_ms=1200, max_ms=2000, default_ms=1200, refs=["goal"],
+           holds_ms=[400, 1200], approach_ms=160, overhead_ms=800, settle_ms=200, tolerance_ms=80)
+
+
+class Station(ContactArm):
+    def __init__(self):
+        super().__init__()
+        self.active = False
+        self.samples = None
+        self.calls = 0
+
+    def describe(self):
+        tree = super().describe()
+        tool = tree["nodes"][1]
+        tool["actions"]["press"] = deepcopy(CAP)
+        tool["state"]["switches"] = {"goal": self.active}
+        return tree
+
+    def execute(self, group):
+        self.calls += 1
+        a, = group["do"]
+        n = a["hold_ms"]//40
+        rows = [False]*6+[True]*n+[False]*15 if self.samples is None else self.samples
+        self.tick += a["ms"]//40
+        return Feedback(a["ms"], (rows,))
+
+
+class PressTests(unittest.TestCase):
+    def setUp(self):
+        self.driver = Station()
+        self.host = Adapter(self.driver)
+        self.tree = self.host.observe()
+
+    def send(self, source=SHORT, *, key="try"):
+        return self.host.run(key, self.tree["snapshot"], source, syntax=COMPACT)
+
+    def test_compact_translation_and_reobserved_holds(self):
+        menu = self.host.catalog()
+        check_catalog(self.tree, menu)
+        self.assertEqual(menu["calls"]["tool.press_ms"]["holds_ms"], [400, 1200])
+        self.assertEqual(examples(self.tree)["examples"]["tool.press_ms"], SHORT)
+        source = SHORT+"\n"+LONG
+        p = compile_rcl(expand(source, self.tree))
+        self.assertEqual([s["do"][0]["hold_ms"] for s in p["steps"]], [400, 1200])
+        self.assertEqual([s["do"][0]["ms"] for s in p["steps"]], [1200, 2000])
+        r = self.send(source)
+        self.assertEqual((r["status"], r["elapsed_ms"]), ("succeeded", 3200))
+        self.assertEqual([s["actual"] for s in r["reports"]], [400, 1200])
+        self.assertEqual(r, self.send(source))
+        self.assertEqual(self.driver.calls, 2)
+        if Draft202012Validator:
+            for data, key in ((self.tree, "tree"), (menu, "catalog"), (p, "program"), (r, "receipt")):
+                check_schema(data, key)
+
+    def test_bad_arguments_reject_the_whole_batch(self):
+        for n, raw in enumerate(("tool.press_ms(block,400)", "tool.press_ms(goal,800)", "tool.press_ms(goal,400ms)",
+                                 "tool.press_ms(goal,400.1)", "tool.press_ms(goal,400,1200ms)",
+                                 "parallel("+SHORT+","+LONG+")")):
+            self.assertEqual(self.send(SHORT+"\n"+raw, key=f"bad{n}")["status"], "rejected")
+        r = self.host.run("explicit", self.tree["snapshot"], 'rcl("contact_arm/0.2").tool.press(goal,400ms,2000ms)')
+        self.assertEqual(r["status"], "rejected")
+        self.assertEqual(self.driver.calls, 0)
+
+    def test_one_activation_and_release_before_next_press(self):
+        for a, length, second, expected in [(4, 10, 0, True), (6, 8, 0, True), (6, 12, 0, True),
+                                           (6, 13, 0, False), (6, 0, 0, False), (3, 10, 0, False),
+                                           (6, 10, 1, False), (16, 10, 0, False)]:
+            with self.subTest(a=a, length=length, second=second):
+                driver = Station()
+                samples = [False]*31
+                samples[a:a+length] = [True]*length
+                if second:
+                    samples[18] = True
+                driver.samples = samples
+                host = Adapter(driver)
+                result = host.run("r", host.observe()["snapshot"], SHORT+"\n"+SHORT, syntax=COMPACT)
+                self.assertEqual(result["status"], "succeeded" if expected else "failed")
+                self.assertEqual(driver.calls, 2 if expected else 1)
+                self.assertEqual(result["reports"][0]["active_samples"], samples)
+                self.assertIsNone(host.last_fault)
+
+    def test_invalid_feedback_disables_host(self):
+        for samples in ([False]*30, [0]*31, [True]+[False]*30, [False]*30+[True]):
+            driver = Station()
+            driver.samples = samples
+            host = Adapter(driver)
+            result = host.run("r", host.observe()["snapshot"], SHORT, syntax=COMPACT)
+            self.assertEqual(result["error"]["code"], "FEEDBACK_LOST")
+            self.assertIsNotNone(host.last_fault)
+            self.assertFalse(host.catalog()["calls"])
+
+    def test_ambiguous_windows_and_non_switch_target(self):
+        for edit in (dict(holds_ms=[400, 520, 1200]), dict(holds_ms=[400, 1200, 400]), dict(approach_ms=760),
+                     dict(tolerance_ms=400), dict(holds_ms=[400, 791, 1200]), dict(refs=["block"]),
+                     dict(default_ms=1800), dict(overhead_ms=840), dict(refs=[])):
+            tree = deepcopy(self.tree)
+            tree["nodes"][1]["actions"]["press"].update(edit)
+            with self.assertRaises(ValueError):
+                check_tree(tree)
+        self.driver.active = True
+        self.tree = self.host.observe()
+        self.assertEqual(self.send()["error"]["code"], "DISABLED")
+        self.assertEqual(self.driver.calls, 0)

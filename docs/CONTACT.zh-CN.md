@@ -316,3 +316,25 @@ wait_remaining()
 ```bash
 .venv/bin/python -m examples.contact --task table-swap --seed 12870 --transfer routine "Swap the cubes, starting with red. Set down and release the first on spare. Finish open and clear."
 ```
+
+## 测量按压和复位
+
+可选操作 `press` 面向已登记的开关，例如弹簧复位的门把手。用开关传感器的读数测量实际激活时间。手到达指定位置不足以证明按压成功。这个开发中的扩展需要场景以及带有实测控制点的执行器。没有开关反馈的设备应省略该动作。
+
+```rclc
+left.hand.press_ms(lever,400)
+left.hand.press_ms(lever,1000)
+```
+
+示例装置每次动作还要花 2,700 毫秒完成接近、触发和复位。两组共占 6,800 毫秒。展开后为
+
+```rcl
+rcl("humanoid/0.2").left.hand.press(lever,400ms,3100ms).left.hand.press(lever,1000ms,3700ms)
+```
+
+- **发现能力。** 节点在 `actions.press.refs` 中列出不同的开关 ID。每个 ID 必须对应场景中的 `target`，在 `state.switches` 中按 ID 给出布尔读数。处于激活状态的开关不能再次按压。每个动作组之前都要复查。
+- **计算预算。** `holds_ms` 按严格递增顺序列出一至十六个正整数。每个值加减 `tolerance_ms` 得到的闭区间须互不相交且不含零。时长要对齐设备时钟。各保持时间加上 `overhead_ms` 得到允许的总时长。用最小和最大值填写 `min_ms` 和 `max_ms`，任选一个合法总时长作为 `default_ms`。简写菜单显示 `timing="by_hold"`、默认总时长、保持时间选项、额外耗时和开关 ID。RUA 填保持时间。核心语法同时写出两种时长。一次按压独占当前动作组。
+- **记录读数。** `Feedback.actuals` 要提供动作开始时及此后每个周期结束时的布尔读数。宿主核对首尾观测，在回执中写入完整的 `active_samples`。首个高电平采样开始计时，随后首个低电平采样结束计时。若一直处于高电平，只计算已观测的时长。
+- **判定成功。** 起止时均须未激活，全程恰好一次高电平区间，开始时间不早于 `approach_ms`，持续时间与 `hold_ms` 的差在公布的容差内，末尾连续复位至少 `settle_ms`。以毫秒报告最长激活区间，无激活时为零。还要检查持续时间以外的条件。重复触发、过早触发或复位过晚都会令该组失败并停止余下批次。缺失或矛盾的读数触发现有的反馈故障处理。
+
+[仿真实现](../integrations/rua/switch/device.py)的周期为 20 毫秒，接近用时 1,700 毫秒，容差 180 毫秒，最短复位 200 毫秒。把手转到 0.75 弧度时激活，回到 0.35 弧度时解除。这些阈值和控制参数仅适用于该仿真装置。接入其他设备时，应自行确定并验证传感器阈值和运动限制。

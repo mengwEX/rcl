@@ -235,6 +235,10 @@ class _Parser:
             self.reach(action)
         elif op == "go":
             self.go(action)
+        elif op == "press":
+            action["ref"] = self.name()
+            self.take(",")
+            action["hold_ms"] = self.duration()
         elif op not in ("stand", "clamp"):
             self.fail(f"Unknown operation {op!r}", "OP")
         if op not in ("reach", "stand", "clamp"):

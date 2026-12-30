@@ -22,6 +22,8 @@ def _effect(action):
         out["closed_pct"] = round(100*action["fraction"], 6)
     elif op == "clamp":
         out["effect"] = "close_and_measure_gap"
+    elif op == "press":
+        out.update(switch=action["ref"], hold_ms=action["hold_ms"], effect="press_and_release")
     elif op == "rotate":
         out.update(axis=action["axis"], degrees=round(math.degrees(action["angle_rad"]), 6))
     elif op == "go":

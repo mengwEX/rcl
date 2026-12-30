@@ -14,6 +14,10 @@ def _number(value):
 def _values(verb, node, cap, scene):
     if verb in ("stand", "clamp"):
         yield []
+    elif verb == "press_ms":
+        for k in sorted(cap["refs"]):
+            if not node["state"]["switches"][k]:
+                yield [k, str(cap["default_ms"]-cap["overhead_ms"])]
     elif verb in ("move_mm", "step_mm"):
         directions = cap["directions"]
         direction = "up" if "up" in directions else directions[0]
@@ -64,7 +68,7 @@ def examples(tree):
         node = nodes[path]
         cap = node["handling"] if entry["op"] == "sequence" else node["actions"][entry["op"]]
         for values in _values(verb, node, cap, scene):
-            args = ",".join([*values, f"{entry['ms']}ms"])
+            args = ",".join(values if verb == "press_ms" else [*values, f"{entry['ms']}ms"])
             source = f"{name}({args})"
             try:
                 expand(source, tree)
