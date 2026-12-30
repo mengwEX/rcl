@@ -21,15 +21,25 @@ from ..operator import mm
 from ..plan import Replay, execute
 from ..report import require
 from ..rsi import fingerprint
-from . import drafts, evidence, lessons, menus, patterns, registration, tasks, trials
+from . import (
+    bindings,
+    drafts,
+    evidence,
+    lessons,
+    menus,
+    patterns,
+    registration,
+    tasks,
+    trials,
+)
 
 METHODS = ("separate", "pair", "plan")
 SCRIPTS = ("lines", "stages", "moves")
 GUARDED = ("column", "preflight", "access")
 REFERENCES = ("linked", "attributes", "aliases")
 LEARNED = lessons.METHODS+lessons.FILTERED+("per_move",)+patterns.METHODS
-REGISTERED = REFERENCES+drafts.METHODS+menus.METHODS+LEARNED
-COLUMNS = GUARDED+menus.METHODS+LEARNED
+REGISTERED = REFERENCES+drafts.METHODS+menus.METHODS+LEARNED+bindings.METHODS
+COLUMNS = GUARDED+menus.METHODS+LEARNED+bindings.METHODS
 BASE = """Operate the simulated gripper with RCL. Read the requested order and colors from the instruction.
 Inspect the camera image. The labels beside cubes and pads are their IDs. Keep the same IDs when they move.
 Return just one complete executable line. Do not include prose, quotes or code fences.
@@ -108,6 +118,8 @@ def offers(tree, slots, method):
 
 
 def prompt(tree, text, history, slots, method):
+    if method in bindings.METHODS:
+        return bindings.prompt(tree, text, history, slots, method)
     if method in menus.METHODS:
         return menus.prompt(tree, text, history, slots, method)
     if method in REGISTERED:
@@ -198,6 +210,8 @@ def feedback(raw, result):
 
 
 def flow(raw, tree, slots, method, index):
+    if method in bindings.METHODS:
+        return bindings.flow(raw, tree, slots, method, index)
     if method in patterns.CALLS:
         return patterns.dispatch(raw, tree, slots, f"rua-{index}", method)
     if method in LEARNED:

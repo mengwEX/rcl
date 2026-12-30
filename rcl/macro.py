@@ -3,8 +3,9 @@
 import math
 import re
 from dataclasses import dataclass
+from itertools import permutations
 
-from . import projection, references, routine, script, transfer
+from . import projection, references, routine, script, selection, transfer
 from .conformance import check_tree
 from .language import NAME, RCLError, check_source
 
@@ -111,3 +112,78 @@ def dispatch(source, tree, slots, request, *, library, tags=False):
     result = yield from projection.dispatch(bound, tree, slots, request)
     result["bound"] = bound
     return result
+
+
+@dataclass(frozen=True)
+class ProgramMenu(selection.Menu):
+    """Snapshot-local choices. Each row explicitly includes its final wait."""
+
+    definitions: str
+    expansions: tuple
+
+    def rows(self):
+        return [dict(row, bound=bound) for row, bound in zip(super().rows(), self.expansions)]
+
+    def dispatch(self, answer, tree, slots, request, *, library, literal=False):
+        try:
+            index, source = self.bind(answer, tree, slots=slots, literal=literal)
+            if self != menu(tree, self.tool, slots=slots, library=library, reverse=self.reversed_order):
+                raise RCLError("STALE", "Program choices or library changed")
+        except RCLError as exc:
+            return dict(status="rejected", error=exc.detail, preview=None, legs=[])
+        result = yield from dispatch(source, tree, slots, request, library=library)
+        result.update(selected=index, program=source)
+        return result
+
+
+def menu(tree, tool, *, slots, library, reverse=False):
+    """Offer programs over distinct loads and vacant static pads, without task or reward inputs."""
+    check_tree(tree)
+    if type(slots) is not int or slots < 1:
+        raise RCLError("BUDGET", "A program menu needs at least one slot")
+    if type(tool) is not str or not all(NAME.fullmatch(p) for p in tool.split(".")):
+        raise RCLError("SYNTAX", "Expected a handling tool path")
+    if type(reverse) is not bool or not isinstance(library, dict) or not all(
+            isinstance(k, str) and NAME.fullmatch(k) for k in library):
+        raise RCLError("INPUT", "Expected named patterns and a boolean order flag")
+    if len(library) > selection.MAX_CHOICES:
+        raise RCLError("BUDGET", "Too many programs")
+    _, node, _ = transfer._device(tree, tool, ())
+    radius = node["handling"]["capture_m"]
+    points = tree["scene"]["objects"]
+    loads = sorted(k for k, v in points.items() if v["role"] == "object")
+    pads = sorted(k for k, v in points.items() if v["role"] == "target" and "anchor" not in v and
+                  all(math.dist(points[x]["position_m"], v["position_m"]) > radius for x in loads))
+    entries = []
+    budget = 4*selection.MAX_CHOICES
+    for name in sorted(library):
+        plan = pattern(library[name])
+        m, n = len(plan.objects), len(plan.slots)
+        if 2*len(plan.order)+1 > slots or m > len(loads) or n > len(pads):
+            continue
+        budget -= math.perm(len(loads), m)*math.perm(len(pads), n)
+        if budget < 0:
+            raise RCLError("BUDGET", "Too many program bindings to inspect")
+        for objects in permutations(loads, m):
+            for targets in permutations(pads, n):
+                args = ",".join((name, *objects, *targets))
+                source = f"{tool}.apply({args})\n"+script.REST
+                try:
+                    bound = bind(source, tree, library=library)
+                    effect = projection.project(bound, tree, slots=slots)
+                except RCLError:
+                    continue
+                if effect["projected_m"] is not None:
+                    entries.append((source, bound))
+    try:
+        script.prepare(script.REST, tree, slots=slots)
+    except RCLError:
+        pass
+    else:
+        entries.append((script.REST, script.REST))
+    if len(entries) > selection.MAX_CHOICES:
+        raise RCLError("BUDGET", "Too many choices for a single menu")
+    if reverse:
+        entries.reverse()
+    return ProgramMenu(tree["snapshot"], tool, slots, reverse, tuple(s for s, _ in entries),
+                       transfer._encode(tree), transfer._encode(library), tuple(b for _, b in entries))

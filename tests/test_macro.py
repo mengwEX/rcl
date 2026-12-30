@@ -71,3 +71,39 @@ class MacroTests(unittest.TestCase):
                 macro.pattern(dict(order=order, targets=targets))
         with self.assertRaises(RCLError):
             macro.pattern(dict(BOOK["two"], after="wait_remaining()"))
+
+    def test_offers_have_no_unbound_parameters_or_implicit_waits(self):
+        options = macro.menu(self.tree, "tool", slots=7, library=BOOK)
+        rows = options.rows()
+        self.assertIn(SWAP+"\nwait_remaining()", options.calls)
+        self.assertTrue(all(r["source"].endswith("\nwait_remaining()") for r in rows))
+        self.assertTrue(all("temp" not in r["source"] and "transfer" in r["bound"] for r in rows))
+        self.assertEqual(options.calls[::-1], macro.menu(
+            self.tree, "tool", slots=7, library=BOOK, reverse=True).calls)
+        self.assertNotIn(SWAP+"\nwait_remaining()", macro.menu(self.tree, "tool", slots=6, library=BOOK).calls)
+        for i, row in enumerate(rows, 1):
+            self.assertEqual(options.bind(f"select({i})", self.tree, slots=7), (i, row["source"]))
+            self.assertEqual(row["bound"], macro.bind(row["source"], self.tree, library=BOOK))
+        self.tree["scene"]["remaining_ms"] = 400
+        self.assertEqual(macro.menu(self.tree, "tool", slots=1, library=BOOK).calls, ("wait_remaining()",))
+
+    def test_never_reinterpret_an_old_menu(self):
+        menu = macro.menu(self.tree, "tool", slots=7, library=BOOK)
+        changed = deepcopy(self.tree)
+        changed["scene"]["objects"]["block"]["tags"] = ["green"]
+        def fail(*args):
+            self.fail("Stale choice reached the transport")
+        for tree, slots, book in ((changed, 7, BOOK), (self.tree, 6, BOOK),
+                                  (self.tree, 7, dict(BOOK, one=BOOK["two"]))):
+            result = execute(menu.dispatch("select(1)", tree, slots, "test", library=book), fail)
+            self.assertEqual((result["error"]["code"], result["legs"]), ("STALE", []))
+        with self.assertRaises(RCLError):
+            menu.bind("select(129)", self.tree, slots=7)
+
+    def test_limit_expansion_before_filtering(self):
+        points = self.tree["scene"]["objects"]
+        for i in range(40):
+            points[f"goal{i}"] = dict(role="target", position_m=[.42, .1, .3])
+        with self.assertRaises(RCLError) as raised:
+            macro.menu(self.tree, "tool", slots=7, library=BOOK)
+        self.assertEqual(raised.exception.detail["code"], "BUDGET")

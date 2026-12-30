@@ -9,10 +9,11 @@ from ..contact.evidence import paired
 from ..contact.inference import Inference
 from ..report import read, require, table
 from ..rsi import fingerprint, read_json, save, save_rows
-from . import lessons, study, transfers
+from . import bindings, lessons, study, transfers
 from . import transfer_study as common
 from .completion import completion
 from .tasks import TASKS
+from .trials import LIMIT
 
 DEVELOP = tuple(range(41600, 41632))
 CONFIRM = tuple(range(41728, 41792))
@@ -41,7 +42,7 @@ def verify(group, arms, seeds):
         require([(r["seed"], r["task"]) for r in rows] == list(product(seeds, TASKS)), "Missing shared request")
         for row in rows:
             transfers.audit(row, row["task"], row["seed"], arms[name], name != "gray", shared=True)
-        for chunk in triple(rows):
+        for position, chunk in enumerate(triple(rows)):
             turns = [r["turns"][0] for r in chunk]
             require(len({r["instruction"] for r in chunk}) == 3 and
                     len({fingerprint(dict(t["tree"], snapshot=None)) for t in turns}) == 1
@@ -49,6 +50,14 @@ def verify(group, arms, seeds):
                     "Incorrect instruction-only contrast")
             tree = turns[0]["tree"]
             require(lessons.support(tree) == (2, 3, 2, 2), "Missing tabletop relations")
+            if arms[name] in bindings.METHODS:
+                choices = bindings.options(tree, LIMIT, arms[name])
+                require(len(choices.calls) == len(set(choices.calls)) == 25,
+                        "Missing or duplicate program bindings")
+                if name == "backwards" and "described" in group:
+                    other = group["described"][3*position]["turns"][0]["tree"]
+                    require(choices.calls == bindings.options(other, LIMIT, "described").calls[::-1],
+                            "Program menu order drift")
             for k, method in zip(("examples", "routine"), lessons.FILTERED):
                 require(lessons.guide(transfers.LINKED, k, tree) == lessons.guide(transfers.LINKED, method, tree),
                         "Filter removed an example on the common fixture")

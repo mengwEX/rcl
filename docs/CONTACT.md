@@ -386,3 +386,9 @@ wait_remaining()
 - Run the bound source through the same [conflict check](../rcl/projection.py), preflight and separate pick and place receipts as literal transfers. A move still consumes two dispatch slots. Always show the expansion in previews. The optional final wait remains the caller's decision. Drivers implement only the advertised underlying actions.
 
 The [RUA experiment](../integrations/rua/tabletop/pattern_study.py) derives shapes from measured successful trajectories and asks the model to propose names. These are local vocabulary choices. A robot can offer the underlying motions without adopting any of these names.
+
+### Offer complete programs
+
+`macro.menu(tree, "tool", slots=slots, library=library)` lists complete bindings from a single observation. A row has a local `id`, the `source` with a final `wait_remaining()` and the literal RCL expansion in `bound`. Show the wait to the operator. A standalone wait can also be offered. Never add a wait to a free-form call. Retain the menu and use `menu.dispatch("select(3)", tree, slots, request, library=library)` for the reply. The client checks the observation, slots, definitions and order again before issuing the same measured transfers.
+
+The optional generator considers distinct loads and clear static pads. It skips ambiguous or obstructed projections. It accepts no task, score or requested color. It inspects at most 512 assignments and offers at most 128 rows. An oversized menu fails as a whole. A feasible projection guarantees neither reachability nor successful handling. Device implementations need only the underlying handling operations, observations and ordinary wait.
