@@ -45,7 +45,9 @@ class Station:
         self.ticks = 0
         self.terminated = self.truncated = False
         self.lever = self.u.model.body("door_hatch").id
-        self.hand = descendants(self.u.model, "left_elbow_link")
+        # H1 has no collision geometry at its hand site. Its terminal link is the forearm.
+        tip = "lh_wrist" if robot == "h1hand" else "left_elbow_link"
+        self.hand = descendants(self.u.model, tip)
         self.servo = backend.StandController(self.u, True)
         self.active = False
         self.angle = [self.position("door_hatch_hinge")]
