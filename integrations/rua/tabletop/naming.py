@@ -10,7 +10,7 @@ from ..contact import review
 from ..contact.inference import Inference, checkpoint
 from ..report import read, require
 from ..rsi import fingerprint, read_json, save
-from . import lesson_study, lessons
+from . import lessons
 from .calibration import ROOT
 
 ROLE = """Name a verified parameterized robot action for another operator.
@@ -21,6 +21,7 @@ NAMES = Path(__file__).with_name("names.json")
 
 
 def histories(root):
+    from . import lesson_study
     controls = lesson_study.reference(root)
     programs = review.collect(read(root/"script-development.jsonl.gz"))["moves"]
     templates, sources = lessons.derive(programs, controls["attributes"])

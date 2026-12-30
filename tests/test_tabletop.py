@@ -17,15 +17,21 @@ class LayoutTests(unittest.TestCase):
         from integrations.rua.tabletop import (
             access_study,
             draft_study,
+            filter_study,
+            lesson_study,
+            pattern_study,
             reference_study,
             script_study,
             selection_study,
+            shared,
+            shared_calibration,
             transfer_study,
         )
         splits = [trials.DEVELOP, trials.CONFIRM, TABLE, transfer_study.CONFIRM,
                   script_study.CONFIRM, reference_study.CONFIRM, draft_study.CONFIRM, access_study.CONFIRM,
-                  selection_study.CONFIRM]
-        sets = [set(calibration.SEEDS), *({s for _, s in split} for split in splits)]
+                  selection_study.CONFIRM, lesson_study.CONFIRM, filter_study.CONFIRM]
+        extra = [shared_calibration.SEEDS, shared.DEVELOP, shared.CONFIRM, pattern_study.TEST]
+        sets = [set(calibration.SEEDS), *map(set, extra), *({s for _, s in split} for split in splits)]
         self.assertEqual(len(set.union(*sets)), sum(map(len, sets)))
         for split in splits:
             for name in tasks.TASKS:
@@ -34,6 +40,21 @@ class LayoutTests(unittest.TestCase):
                                   r["palette"].get("p")) for r in data)
                 self.assertEqual(len(counts), 32 if name == "match" else 16)
                 self.assertEqual(len(set(counts.values())), 1)
+
+    def test_all_three_tasks_share_one_reset(self):
+        from integrations.rua.tabletop.shared import DEVELOP
+        for seed in DEVELOP:
+            spec = tasks.layout("shared", seed)
+            args = [(k, spec) for k in tasks.TASKS]
+            self.assertEqual(len({tasks.instruction(*a) for a in args}), 3)
+            routes = [tasks.route(*a) for a in args]
+            self.assertEqual([len(r) for r in routes], [2, 2, 3])
+            self.assertEqual(len({r[0][0] for r in routes}), 1)
+            self.assertEqual(routes[1][0], routes[2][0])
+            targets = [tasks.targets(*a, spec["initial"]) for a in args]
+            self.assertEqual(targets[0], targets[1])
+            self.assertEqual(targets[1], targets[2])
+            self.assertEqual(set(targets[0]), {"base", "p", "q", "home_a", "home_b", "top_a", "top_b"})
 
     def test_calibration_is_not_an_agent_run(self):
         rows = list(calibration.read(calibration.ROOT/"probes.jsonl.gz"))

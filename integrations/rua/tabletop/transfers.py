@@ -21,13 +21,13 @@ from ..operator import mm
 from ..plan import Replay, execute
 from ..report import require
 from ..rsi import fingerprint
-from . import drafts, evidence, lessons, menus, registration, tasks, trials
+from . import drafts, evidence, lessons, menus, patterns, registration, tasks, trials
 
 METHODS = ("separate", "pair", "plan")
 SCRIPTS = ("lines", "stages", "moves")
 GUARDED = ("column", "preflight", "access")
 REFERENCES = ("linked", "attributes", "aliases")
-LEARNED = lessons.METHODS+lessons.FILTERED+("per_move",)
+LEARNED = lessons.METHODS+lessons.FILTERED+("per_move",)+patterns.METHODS
 REGISTERED = REFERENCES+drafts.METHODS+menus.METHODS+LEARNED
 COLUMNS = GUARDED+menus.METHODS+LEARNED
 BASE = """Operate the simulated gripper with RCL. Read the requested order and colors from the instruction.
@@ -173,7 +173,9 @@ def linked_prompt(tree, text, history, slots, method):
             item["observed_tags"] = point["tags"]
         dest[f"on({parent})" if parent else key] = item
     role = LINKED+("\n"+TAGS if method == "aliases" else "")
-    if method in LEARNED:
+    if method in patterns.METHODS:
+        role = patterns.guide(role, method)
+    elif method in LEARNED:
         role = lessons.guide(role, method, tree)
     if method in drafts.METHODS:
         revision = drafts.revision(data, method)
@@ -196,6 +198,8 @@ def feedback(raw, result):
 
 
 def flow(raw, tree, slots, method, index):
+    if method in patterns.CALLS:
+        return patterns.dispatch(raw, tree, slots, f"rua-{index}", method)
     if method in LEARNED:
         return lessons.dispatch(raw, tree, slots, f"rua-{index}", method)
     if method in menus.METHODS:

@@ -54,7 +54,7 @@ def check(group, methods, split):
 
 def verify_views(group):
     """Registration enriches the tree. Require identical pixels, coordinates, roles and all other state."""
-    if "routine" in group or "filtered" in group:
+    if "routine" in group or "filtered" in group or "named" in group:
         for rows in zip(*(group[k] for k in ("attributes", *transfers.LEARNED) if k in group)):
             turns = [r["turns"][0] for r in rows]
             require(len({t["user_sha256"] for t in turns}) == 1, "Different initial scene descriptions")

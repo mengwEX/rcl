@@ -356,3 +356,33 @@ left.hand.press_ms(lever,400,1000)
 ```
 
 This compiles to the same two core operations as the example above. The first argument stays fixed. The host checks **every** duration and the total time before motion. Each hold consumes one item, one approach and release, its own measurements and an independent success check before the next press. No parallel form, duration override, implicit grouping across requests or cutoff of the last hold. A parse error, invalid hold or time overrun rejects the entire batch. The existing compact single-hold form is unchanged.
+
+## Reuse a measured transfer pattern
+
+The optional [client library](../rcl/macro.py) accepts a map from names to data. It cannot run code stored in a pattern. Offer only reviewed entries. A caller selects one entry and supplies every distinct load, followed by every free target in order of first use. For example, a client could register this entry under `exchange`.
+
+```json
+{"order":"xyx","targets":["temp","start_x","start_y"]}
+```
+
+If the observation contains distinct objects `a` and `b`, a free target `base`, and uniquely occupied static targets `home_a` and `home_b`, then the following program
+
+```rcl
+tool.apply(exchange,a,b,base)
+wait_remaining()
+```
+
+expands to
+
+```rcl
+tool.transfer(a,base)
+tool.transfer(b,home_a)
+tool.transfer(a,home_b)
+wait_remaining()
+```
+
+- `start_x` binds once, before any motion. Require exactly one unanchored target within the handling capture radius of load `x`, occupied by just that load. Competing or absent candidates fail the entire program. This refers to the current invocation, so an earlier session’s start position is never silently reused.
+- `on(x)` binds the one registered point vertically above `x`. Keep the target ID and remeasure its position after each leg. Reject an unknown variable, a self-placement or an ambiguous anchor. Any other target symbol is a required argument. Distinct symbols require distinct IDs. A library entry has at most three moves and contains neither waits nor nested calls.
+- Run the bound source through the same [conflict check](../rcl/projection.py), preflight and separate pick and place receipts as literal transfers. A move still consumes two dispatch slots. Always show the expansion in previews. The optional final wait remains the caller's decision. Drivers implement only the advertised underlying actions.
+
+The [RUA experiment](../integrations/rua/tabletop/pattern_study.py) derives shapes from measured successful trajectories and asks the model to propose names. These are local vocabulary choices. A robot can offer the underlying motions without adopting any of these names.
