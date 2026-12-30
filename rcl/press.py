@@ -24,6 +24,19 @@ def check_press(node, cap, scene):
             or cap["min_ms"] != overhead+holds[0] or cap["max_ms"] != overhead+holds[-1]
             or cap.get("default_ms") not in [overhead+v for v in holds]):
         raise ValueError("Invalid press timings or overlapping hold windows")
+    if "contact_window_ms" in cap:
+        window = cap["contact_window_ms"]
+        if (not isinstance(window, list) or len(window) != 2 or
+                not all(type(v) is int and v >= 0 and v % tick == 0 for v in window) or
+                window[0] > approach or window[1] >= holds[0]-tolerance):
+            raise ValueError("Expected an on-grid contact window around switch activation")
+
+
+def _samples(values, count):
+    if (not isinstance(values, (list, tuple)) or len(values) != count or
+            not all(type(x) is bool for x in values)):
+        raise ValueError("Expected a Boolean reading at onset and after every press tick")
+    return list(values)
 
 
 def report(step, action, cap, tick, samples):
@@ -33,9 +46,13 @@ def report(step, action, cap, tick, samples):
                   tolerance=tolerance, status="failed")
     if samples is None:
         return result
-    if (not isinstance(samples, (list, tuple)) or len(samples) != 1+action["ms"]//tick
-            or not all(type(x) is bool for x in samples)):
-        raise ValueError("Expected a switch sample at onset and after every press tick")
+    count = 1+action["ms"]//tick
+    if "contact_window_ms" in cap:
+        if not isinstance(samples, dict) or set(samples) != {"active_samples", "contact_samples"}:
+            raise ValueError("Expected aligned switch and contact readings")
+        contacts = _samples(samples["contact_samples"], count)
+        samples = samples["active_samples"]
+    samples = _samples(samples, count)
     starts = [i for i, high in enumerate(samples) if high and (i == 0 or not samples[i-1])]
     ends = [i for i, high in enumerate(samples) if not high and i and samples[i-1]]
     if samples[-1]:
@@ -44,7 +61,14 @@ def report(step, action, cap, tick, samples):
     valid = (not samples[0] and not samples[-1] and len(starts) == 1
              and starts[0]*tick >= cap["approach_ms"]
              and action["ms"]-ends[0]*tick >= cap["settle_ms"])
+    if "contact_window_ms" in cap:
+        before, after = [v//tick for v in cap["contact_window_ms"]]
+        # Exclude both a stale sample at onset and any contact after release.
+        verified = (len(starts) == 1 and
+                    any(contacts[max(1, starts[0]-before):min(ends[0], starts[0]+after+1)]))
+        result.update(contact_verified=verified, contact_samples=contacts)
+        valid = valid and verified
     passed = valid and abs(goal-actual) <= tolerance
-    result.update(actual=actual, error=abs(goal-actual), active_samples=list(samples),
+    result.update(actual=actual, error=abs(goal-actual), active_samples=samples,
                   status="succeeded" if passed else "failed")
     return result

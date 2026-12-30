@@ -85,9 +85,20 @@
         "status": {"enum": ["succeeded", "failed", "interrupted"]},
         "gap_samples_m": {"type": "array", "minItems": 2, "maxItems": 10001, "items": {"type": "number", "minimum": 0}},
         "active_samples": {"type": "array", "minItems": 2, "maxItems": 10001, "items": {"type": "boolean"}},
+        "contact_samples": {"type": "array", "minItems": 2, "maxItems": 10001, "items": {"type": "boolean"}},
+        "contact_verified": {"type": "boolean"},
         "measurements": {"type": "array", "maxItems": 8, "items": {"type": "object"}}
       },
       "allOf": [
+        {
+          "if": {"anyOf": [{"required": ["contact_verified"]}, {"required": ["contact_samples"]}]},
+          "then": {
+            "required": ["contact_verified", "contact_samples", "active_samples"],
+            "properties": {"actual": {"type": "integer"}},
+            "if": {"properties": {"status": {"const": "succeeded"}}},
+            "then": {"properties": {"contact_verified": {"const": true}}}
+          }
+        },
         {
           "if": {"properties": {"action": {"properties": {"op": {"const": "press"}}}}},
           "then": {

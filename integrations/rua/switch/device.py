@@ -38,10 +38,11 @@ def descendants(model, name):
 
 
 class Station:
-    def __init__(self, env, robot, seed, calibration, *, lead=None, frames=None):
+    def __init__(self, env, robot, seed, calibration, *, lead=None, frames=None, monitored=False):
         backend.reset(env, seed)
         self.env, self.robot, self.u = env, robot, env.unwrapped
         self.frames = frames
+        self.monitored = monitored
         self.ticks = 0
         self.terminated = self.truncated = False
         self.lever = self.u.model.body("door_hatch").id
@@ -92,14 +93,22 @@ class Station:
             self.frames(self)
         return self.terminated or self.truncated
 
+    def lost_posture(self):
+        return self.head_min < 1.55 or self.door_max >= .1
+
     def describe(self):
         pos = self.u.robot.left_hand_position().tolist()
         base = self.u.data.body("pelvis").xpos.tolist()
         point = self.u.data.geom("door_hatch_inside").xpos.tolist()
+        cap = capability()
+        if self.monitored:
+            cap["contact_window_ms"] = [100, 20]
+            if self.lost_posture():
+                cap.update(enabled=False, reason="POSTURE")
         nodes = [dict(path="body", role="body", state=dict(position_m=base), actions={}),
                  dict(path="left", role="side", state={}, actions={}),
                  dict(path="left.hand", role="hand", state=dict(position_m=pos, switches={"lever": self.active}),
-                      actions=dict(press=capability()))]
+                      actions=dict(press=cap))]
         remaining = 0 if self.terminated or self.truncated else (HORIZON-self.ticks)*TICK
         rotation = backend.horizontal_frame(self.u)
         scene = dict(frame="world", tick=self.ticks, tick_ms=TICK, remaining_ms=remaining, body_origin_m=base,
@@ -143,6 +152,10 @@ class Station:
         elapsed = (self.ticks-start)*TICK
         if duration != elapsed:
             return Feedback(elapsed, fault="ABORTED")
+        if self.monitored:
+            fault = "ABORTED" if self.lost_posture() else None
+            values = dict(active_samples=samples, contact_samples=self.contact[start:])
+            return Feedback(elapsed, (values,) if press else (), fault)
         return Feedback(elapsed, (samples,) if press else ())
 
     def trace(self):

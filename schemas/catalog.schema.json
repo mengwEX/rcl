@@ -35,7 +35,8 @@
           "properties": {"timing": {"const": "by_hold"}, "args": {"const": ["id", "hold"]}}
         },
         "else": {
-          "not": {"anyOf": [{"required": ["holds_ms"]}, {"required": ["overhead_ms"]}, {"required": ["refs"]}]},
+          "not": {"anyOf": [{"required": ["holds_ms"]}, {"required": ["overhead_ms"]}, {"required": ["refs"]},
+                            {"required": ["contact_window_ms"]}]},
           "properties": {"timing": {"const": "fixed"}, "args": {"not": {"const": ["id", "hold"]}}}
         }
       }],
@@ -47,6 +48,8 @@
         "timing": {"enum": ["fixed", "by_hold"]},
         "holds_ms": {"type": "array", "minItems": 1, "maxItems": 16, "uniqueItems": true, "items": {"$ref": "#/$defs/ms"}},
         "overhead_ms": {"$ref": "#/$defs/ms"},
+        "contact_window_ms": {"type": "array", "minItems": 2, "maxItems": 2,
+                              "items": {"type": "integer", "minimum": 0, "maximum": 10000}},
         "refs": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}},
         "args": {
           "enum": [

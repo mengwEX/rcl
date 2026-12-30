@@ -84,6 +84,8 @@ def catalog(tree):
             if verb == "press_ms":
                 calls[path].update(timing="by_hold", holds_ms=cap["holds_ms"][:],
                                    overhead_ms=cap["overhead_ms"], refs=cap["refs"][:])
+                if "contact_window_ms" in cap:
+                    calls[path]["contact_window_ms"] = cap["contact_window_ms"][:]
         if "handling" in node:
             calls.update(handling.calls(tree, node))
     result = dict(syntax=COMPACT, snapshot=tree["snapshot"], profile=tree["profile"],

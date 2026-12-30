@@ -23,12 +23,15 @@ class Station(ContactArm):
         super().__init__()
         self.active = False
         self.samples = None
+        self.contact_window = None
         self.calls = 0
 
     def describe(self):
         tree = super().describe()
         tool = tree["nodes"][1]
         tool["actions"]["press"] = deepcopy(CAP)
+        if self.contact_window is not None:
+            tool["actions"]["press"]["contact_window_ms"] = self.contact_window
         tool["state"]["switches"] = {"goal": self.active}
         return tree
 
@@ -105,10 +108,46 @@ class PressTests(unittest.TestCase):
             self.assertIsNotNone(host.last_fault)
             self.assertFalse(host.catalog()["calls"])
 
+    def test_contact_must_be_measured_near_first_activation(self):
+        for i in (0, 3, 4, 5, 6, 7, 8, 16, None):
+            with self.subTest(contact=i):
+                d = Station()
+                d.contact_window = [80, 40]
+                touches = [j == i for j in range(31)]
+                d.samples = dict(active_samples=[False]*6+[True]*10+[False]*15, contact_samples=touches)
+                h = Adapter(d)
+                tree = h.observe()
+                menu = h.catalog()
+                check_catalog(tree, menu)
+                self.assertEqual(menu["calls"]["tool.press_ms"]["contact_window_ms"], [80, 40])
+                r = h.run("p", tree["snapshot"], SHORT+"\n"+SHORT, syntax=COMPACT)
+                ok = i in (4, 5, 6, 7)
+                self.assertEqual(r["status"], "succeeded" if ok else "failed")
+                self.assertEqual(d.calls, 2 if ok else 1)
+                self.assertIsNone(h.last_fault)
+                self.assertEqual(r["reports"][0]["contact_verified"], ok)
+                self.assertEqual(r["reports"][0]["contact_samples"], touches)
+                if Draft202012Validator and i in (4, None):
+                    for data, key in ((tree, "tree"), (menu, "catalog"), (r, "receipt")):
+                        check_schema(data, key)
+
+    def test_missing_or_misaligned_contact_is_feedback_loss(self):
+        for contact in (None, [False]*30, [1]*31, [False]*32):
+            driver = Station()
+            driver.contact_window = [80, 40]
+            if contact is not None:
+                driver.samples = dict(active_samples=[False]*31, contact_samples=contact)
+            host = Adapter(driver)
+            r = host.run("r", host.observe()["snapshot"], SHORT, syntax=COMPACT)
+            self.assertEqual(r["error"]["code"], "FEEDBACK_LOST")
+            self.assertFalse(host.catalog()["calls"])
+
     def test_ambiguous_windows_and_non_switch_target(self):
         for edit in (dict(holds_ms=[400, 520, 1200]), dict(holds_ms=[400, 1200, 400]), dict(approach_ms=760),
                      dict(tolerance_ms=400), dict(holds_ms=[400, 791, 1200]), dict(refs=["block"]),
-                     dict(default_ms=1800), dict(overhead_ms=840), dict(refs=[])):
+                     dict(default_ms=1800), dict(overhead_ms=840), dict(refs=[]),
+                     *(dict(contact_window_ms=w) for w in (None, [0], [False, 0], [-40, 40], [200, 0],
+                                                           [0, 320], [80, 17], [0, 40, 80]))):
             tree = deepcopy(self.tree)
             tree["nodes"][1]["actions"]["press"].update(edit)
             with self.assertRaises(ValueError):
