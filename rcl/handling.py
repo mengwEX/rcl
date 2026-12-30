@@ -89,6 +89,8 @@ def lower(tree, node, verb, args, duration):
         raise RCLError("NO_REFERENCE", f"Unknown scene object {ref}")
     if obj["role"] != VERBS[verb]:
         raise RCLError("ROLE", f"{verb} needs a named {VERBS[verb]}", target=tool)
+    if verb == "place" and obj.get("anchor", {}).get("object") in nearby(tree, node):
+        raise RCLError("SELF_REFERENCE", "Cannot place a load on a point attached to itself", target=ref)
     return _geometry(tree, node, verb, ref)
 
 

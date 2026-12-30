@@ -168,7 +168,21 @@
             "type": "object",
             "additionalProperties": false,
             "required": ["role", "position_m"],
-            "properties": {"role": {"enum": ["target", "object"]}, "position_m": {"$ref": "#/$defs/xyz"}}
+            "properties": {
+              "role": {"enum": ["target", "object"]},
+              "position_m": {"$ref": "#/$defs/xyz"},
+              "anchor": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["object", "offset_m"],
+                "properties": {
+                  "object": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+                  "offset_m": {"$ref": "#/$defs/xyz"}
+                }
+              }
+            },
+            "if": {"required": ["anchor"]},
+            "then": {"properties": {"role": {"const": "target"}}}
           }
         }
       }

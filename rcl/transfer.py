@@ -34,8 +34,11 @@ def _device(tree, tool, pairs):
                 raise RCLError("NO_REFERENCE", f"Missing point {name}")
             if obj["role"] != role:
                 raise RCLError("ROLE", f"Expected {role} ID in transfer", target=tool)
+        if scene["objects"][pair[1]].get("anchor", {}).get("object") == pair[0]:
+            raise RCLError("SELF_REFERENCE", "Cannot move a load to its own attached target", target=pair[1])
     identity = [tree["robot"], tree["profile"], scene["frame"], scene["tick_ms"],
-                scene["sites"][tool]["site"], node["actions"], node["handling"], grip["actions"]]
+                scene["sites"][tool]["site"], node["actions"], node["handling"], grip["actions"],
+                {k: obj["anchor"] for k, obj in scene["objects"].items() if "anchor" in obj}]
     return _encode(identity), node, grip
 
 

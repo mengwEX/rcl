@@ -118,6 +118,16 @@ def check_tree(tree):
         for name, obj in scene["objects"].items():
             _require(NAME.fullmatch(name) and obj["role"] in ("object", "target")
                      and _xyz(obj["position_m"]), f"Invalid scene reference {name}")
+            if "anchor" in obj:
+                anchor = obj["anchor"]
+                _require(obj["role"] == "target" and isinstance(anchor, dict)
+                         and set(anchor) == {"object", "offset_m"} and isinstance(anchor["object"], str)
+                         and _xyz(anchor["offset_m"]), f"Invalid target anchor {name}")
+                parent = scene["objects"].get(anchor["object"])
+                _require(parent is not None and parent.get("role") == "object" and _xyz(parent.get("position_m")),
+                         f"Unknown anchor object for {name}")
+                expected = [x+d for x, d in zip(parent["position_m"], anchor["offset_m"])]
+                _require(math.dist(expected, obj["position_m"]) <= 1e-6, f"Inconsistent anchored point {name}")
         for name, obj in scene["sites"].items():
             _require(name in paths and NAME.fullmatch(obj["site"]) and _xyz(obj["position_m"]),
                      f"Invalid scene site {name}")
