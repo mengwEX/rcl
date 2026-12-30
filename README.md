@@ -6,7 +6,7 @@
 
 [Compact syntax](docs/COMPACT.md) · [Core specification](SPEC.md) · [Implement a robot](docs/ADAPTER.md) · [Contact and mobility](docs/CONTACT.md) · [Dual arms](docs/DUAL-ARM.md) · [RUA experiments](integrations/rua/README.md) · [RoboDojo](integrations/robodojo/README.md) · [Apache-2.0](LICENSE)
 
-**In development.** The [0.2.1 alpha 1 preview](https://github.com/mengwEX/rcl/releases/tag/v0.2.1-alpha.1) follows [0.2.0](https://github.com/mengwEX/rcl/releases/tag/v0.2.0). Python spells the preview `0.2.1a1`. The core, robot profiles and optional syntax have independent identifiers so existing programs and recorded sessions can be replayed across builds.
+**In development.** The [dev/contact branch](https://github.com/mengwEX/rcl/tree/dev/contact) includes unreleased language experiments. The published [0.2.1 alpha 1 preview](https://github.com/mengwEX/rcl/releases/tag/v0.2.1-alpha.1) follows [0.2.0](https://github.com/mengwEX/rcl/releases/tag/v0.2.0). Python still reports `0.2.1a1`. Record the Git revision alongside the core and profile identifiers when reproducing a run.
 
 ## Stand, raise both hands together and curl the left index finger
 
@@ -22,7 +22,9 @@ Send [these three lines](examples/sim/gesture.rclc) as one batch with `syntax="c
 
 ## What happens when a model writes RCL?
 
-**[Follow RUA through a physical task](integrations/rua/contact/README.md).** Watch the operator [push a box](media/push-contact.mp4), [walk a maze](media/maze.mp4), [stack two cubes](media/cube-stack.mp4) or [exchange them](media/cube-swap.mp4) in simulation. The report separates model decisions, measured motion and task success. It includes the failures that motivated new actions and observation checks.
+**[Follow RUA in simulation](integrations/rua/contact/README.md).** Watch RUA [operate a spring lever](media/spring-lever.mp4), [push a box](media/push-contact.mp4), [follow changing signs](media/junction.mp4) or [handle three requests at the same table](media/shared-table.mp4). Each replay shows a selected case. The report separates model decisions, measured motion and task success.
+
+For example, RUA crossed all three markers in [69 of 72 H1Hand maze trials](results/rua/contact/finish.csv) but failed to finish the clock in every trial. Refreshing the available actions as time ran out brought **56/72** strict passes. Fifteen trials still involved a wall contact. [Inspect a failure](docs/RSI.md#did-the-next-reply-fix-the-problem) or run `bash scripts/verify-contact.sh audit finish` from this checkout to recalculate the comparison.
 
 [![RUA directing two X5 arms to track the blue inspection point after it moves](media/rua.gif)](media/rua.mp4)
 
@@ -34,7 +36,7 @@ The [30-second replay](media/rua.mp4) shows the model's source, simulated motion
 | Compact | 37/80 | 61/80 | 42.81 |
 | Compact with `offset_mm` signature and example | 55/80 | **78/80** | **30.03** |
 
-Shorter syntax reduced generation cost. A call such as `left.tool.offset_mm(a,5,-20,15)` lets the host compute the target from a named point in the current snapshot. This reduced coordinate errors. Offset tasks improved from 2/20 to 18/20. Overall, 17 scenes gained a pass, none lost one and output tokens fell 71.3%. The interface changes included syntax guidance, signatures and examples. The tasks covered unloaded pointing and gripper closure. Grasping and physical hardware remain untested.
+Shorter syntax reduced generation cost. A call such as `left.tool.offset_mm(a,5,-20,15)` lets the host compute the target from a named point in the current snapshot. This reduced coordinate errors. Offset tasks improved from 2/20 to 18/20. Overall, 17 scenes gained a pass, none lost one and output tokens fell 71.3%. The interface changes included syntax guidance, signatures and examples. This X5 study covered unloaded pointing and gripper closure. Separate [Fetch trials](results/rua/contact/refined.csv) test grasping, lifting and release. Physical hardware remains untested.
 
 The [operator report](integrations/rua/README.md) shows how we use failures to improve RCL, test on new scenes and retain regressions. RUA selects actions at inference time in our [RoboDojo Agent integration](integrations/robodojo/README.md). All design iterations use independent simulations. Isaac Sim lacked an RTX camera renderer on this WSL host. There is no official RoboDojo score.
 
@@ -98,7 +100,7 @@ python3 -m examples.arm run examples/arm.rcl --model counts
 Tested on x86_64 with Python 3.12 and a CPU. Install Git and preferably uv. Allow several GB for the pinned [HumanoidBench checkout](https://github.com/carlosferrazza/humanoid-bench/tree/cb1189039151c8aadaaa987b442da54383c87fab), its policies and Python dependencies.
 
 ```bash
-git clone https://github.com/mengwEX/rcl.git
+git clone --branch dev/contact https://github.com/mengwEX/rcl.git
 cd rcl
 bash scripts/setup-sim.sh
 source .venv/bin/activate

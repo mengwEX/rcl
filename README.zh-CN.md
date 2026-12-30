@@ -6,7 +6,7 @@
 
 [简写语法](docs/COMPACT.zh-CN.md) · [核心规范](SPEC.zh-CN.md) · [适配新机器人](docs/ADAPTER.zh-CN.md) · [接触与移动](docs/CONTACT.zh-CN.md) · [双臂扩展](docs/DUAL-ARM.zh-CN.md) · [RUA 实验](integrations/rua/README.zh-CN.md) · [RoboDojo](integrations/robodojo/README.zh-CN.md) · [Apache-2.0](LICENSE)
 
-**项目处于开发阶段。** 在 [0.2.0](https://github.com/mengwEX/rcl/releases/tag/v0.2.0) 基础上提供 [0.2.1 alpha 1 预览版](https://github.com/mengwEX/rcl/releases/tag/v0.2.1-alpha.1)，Python 包版本写作 `0.2.1a1`。核心协议、机型规格和可选语法各有独立标识，便于不同构建版本重放已有脚本和操作记录。
+**项目处于开发阶段。** [dev/contact 分支](https://github.com/mengwEX/rcl/tree/dev/contact)包含尚未发版的语言实验。已发布的 [0.2.1 alpha 1 预览版](https://github.com/mengwEX/rcl/releases/tag/v0.2.1-alpha.1)基于 [0.2.0](https://github.com/mengwEX/rcl/releases/tag/v0.2.0)，Python 包版本仍为 `0.2.1a1`。复现实验时请一并记录 Git 提交、核心协议和机型规格标识。
 
 ## 让机器人站稳、同时抬起双手，再弯曲左手食指
 
@@ -22,7 +22,9 @@ left.hand.index.curl_pct(70)
 
 ## 让模型实际写 RCL
 
-**[看 RUA 怎样完成物理任务](integrations/rua/contact/README.zh-CN.md)。** 仿真回放包括[推箱](media/push-contact.mp4)、[走迷宫](media/maze.mp4)、[叠放方块](media/cube-stack.mp4)和[交换位置](media/cube-swap.mp4)。报告分别列出模型决策、实测运动和任务结果，以及哪些失败促使我们新增动作和观测检查。
+**[看 RUA 怎样操作仿真机器人](integrations/rua/contact/README.zh-CN.md)。** 可以看它[按压弹簧把手](media/spring-lever.mp4)、[推箱](media/push-contact.mp4)、[跟随变化的路标](media/junction.mp4)，或[在同一张桌面上分别执行三条指令](media/shared-table.mp4)。视频展示选取的案例，报告分别列出模型决策、实测运动和任务结果。
+
+例如，在 [H1Hand 迷宫实验](results/rua/contact/finish.csv)中，RUA 有 69/72 次经过全部三个路标，但没有一次走满规定时间。临近截止时按剩余时长刷新可用动作，**严格通过达到 56/72**，仍有 15 次碰墙。可以[查看一次失败](docs/RSI.zh-CN.md#下一次回答修好了吗)，或在仓库根目录运行 `bash scripts/verify-contact.sh audit finish` 重算整组对照。
 
 [![模型通过 RCL 操控两台 X5 追踪移动后的蓝色检测点](media/rua.gif)](media/rua.mp4)
 
@@ -34,7 +36,7 @@ left.hand.index.curl_pct(70)
 | 简写 | 37/80 | 61/80 | 42.81 |
 | 简写加 `offset_mm` 签名与示例 | 55/80 | **78/80** | **30.03** |
 
-简写先降低了生成成本。加入 `left.tool.offset_mm(a,5,-20,15)` 这样的调用后，宿主根据当前快照中的命名点计算目标，减少模型手算坐标的错误。偏移任务从 2/20 提高到 18/20。整体新增通过 17 个，回退 0 个，平均输出 token 减少 71.3%。实验同时改变了语法说明、动作目录和示例。任务限于空载指向和夹爪开合，未测试抓取或真机。
+简写先降低了生成成本。加入 `left.tool.offset_mm(a,5,-20,15)` 这样的调用后，宿主根据当前快照中的命名点计算目标，减少模型手算坐标的错误。偏移任务从 2/20 提高到 18/20。整体新增通过 17 个，回退 0 个，平均输出 token 减少 71.3%。实验同时改变了语法说明、动作目录和示例。这组 X5 任务限于空载指向和夹爪开合，另有 [Fetch 仿真实验](results/rua/contact/refined.csv)测试抓取、抬升和释放。尚未验证真机。
 
 [RUA 实验报告](integrations/rua/README.zh-CN.md)解释如何从失败中改进语法、用新场景验证、保留回退案例。RUA 由模型在推理时选择动作，按 [RoboDojo Agent 方向](integrations/robodojo/README.zh-CN.md)接入。所有改进使用独立仿真。WSL 的 Isaac Sim 相机没有可用的 RTX 渲染，尚无 RoboDojo 正式成绩。
 
@@ -98,7 +100,7 @@ python3 -m examples.arm run examples/arm.rcl --model counts
 在 x86_64、Python 3.12、CPU 环境验证。需要 Git，推荐安装 uv。脚本下载固定版本的 [HumanoidBench](https://github.com/carlosferrazza/humanoid-bench/tree/cb1189039151c8aadaaa987b442da54383c87fab) 和 CPU 依赖，首次运行请预留数 GB 空间。
 
 ```bash
-git clone https://github.com/mengwEX/rcl.git
+git clone --branch dev/contact https://github.com/mengwEX/rcl.git
 cd rcl
 bash scripts/setup-sim.sh
 source .venv/bin/activate
