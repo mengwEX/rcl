@@ -1,0 +1,346 @@
+{
+  "settings": {
+    "h1hand": {
+      "single": {
+        "approach_m": 0.3,
+        "stop_m": 0.16,
+        "lift_m": 0.14,
+        "offset_m": [
+          0,
+          0,
+          0.04
+        ],
+        "plane_tolerance_m": 0.03,
+        "segments_ms": [
+          300,
+          1000,
+          500,
+          1300
+        ]
+      },
+      "both": {
+        "robot": "h1hand",
+        "policy": "reach_double_absolute",
+        "sweep": {
+          "route": "flank",
+          "approach_m": 0.23,
+          "stop_m": 0.16,
+          "offset_m": [
+            0.0,
+            0.0,
+            0.055
+          ],
+          "lift_m": 0.13,
+          "plane_tolerance_m": 0.03,
+          "segments_ms": [
+            920,
+            580,
+            420,
+            1380
+          ]
+        },
+        "park_m": [
+          0.35,
+          0.61,
+          1.13
+        ]
+      }
+    },
+    "h1": {
+      "single": {
+        "approach_m": 0.23,
+        "stop_m": 0.16,
+        "lift_m": 0.18,
+        "offset_m": [
+          0,
+          0,
+          0.0
+        ],
+        "plane_tolerance_m": 0.03,
+        "segments_ms": [
+          760,
+          720,
+          360,
+          1260
+        ],
+        "route": "flank"
+      },
+      "both": {
+        "robot": "h1",
+        "policy": "reach_double_absolute",
+        "sweep": {
+          "route": "flank",
+          "approach_m": 0.23,
+          "stop_m": 0.16,
+          "offset_m": [
+            0.0,
+            0.0,
+            0.02
+          ],
+          "lift_m": 0.13,
+          "plane_tolerance_m": 0.03,
+          "segments_ms": [
+            760,
+            720,
+            360,
+            1260
+          ]
+        },
+        "park_m": [
+          0.35,
+          0.19,
+          0.96
+        ]
+      }
+    }
+  },
+  "methods": [
+    "parked",
+    "reverse",
+    "lines",
+    "lines_reverse",
+    "paths",
+    "paths_reverse"
+  ],
+  "test": [
+    22000,
+    22001,
+    22002,
+    22003,
+    22004,
+    22005,
+    22006,
+    22007,
+    22008,
+    22009,
+    22010,
+    22011,
+    22012,
+    22013,
+    22014,
+    22015,
+    22016,
+    22017,
+    22018,
+    22019,
+    22020,
+    22021,
+    22022,
+    22023,
+    22024,
+    22025,
+    22026,
+    22027,
+    22028,
+    22029,
+    22030,
+    22031
+  ],
+  "dev": "c18221d90e05bcc46d7a47bb9356b18edb92d5a386737a7cd67c1a7559116382",
+  "scores": {
+    "parked": {
+      "episodes": 16,
+      "env_pass": 10,
+      "eligible": 15,
+      "strict": 9,
+      "contacts": 15,
+      "drops": 1,
+      "later_wins": 8,
+      "ticks": 4825,
+      "calls": 48,
+      "valid": 32,
+      "input_tokens": 29281,
+      "output_tokens": 432,
+      "left_first": 15,
+      "right_first": 0,
+      "switched": 0,
+      "left_contact": 15,
+      "right_contact": 0,
+      "matched_contact": 15,
+      "matched_wins": 9
+    },
+    "reverse": {
+      "episodes": 16,
+      "env_pass": 3,
+      "eligible": 15,
+      "strict": 2,
+      "contacts": 8,
+      "drops": 1,
+      "later_wins": 0,
+      "ticks": 1951,
+      "calls": 50,
+      "valid": 14,
+      "input_tokens": 31283,
+      "output_tokens": 650,
+      "left_first": 0,
+      "right_first": 8,
+      "switched": 0,
+      "left_contact": 0,
+      "right_contact": 8,
+      "matched_contact": 8,
+      "matched_wins": 2
+    },
+    "lines": {
+      "episodes": 16,
+      "env_pass": 10,
+      "eligible": 15,
+      "strict": 9,
+      "contacts": 15,
+      "drops": 1,
+      "later_wins": 8,
+      "ticks": 4954,
+      "calls": 42,
+      "valid": 34,
+      "input_tokens": 26389,
+      "output_tokens": 377,
+      "left_first": 15,
+      "right_first": 0,
+      "switched": 0,
+      "left_contact": 15,
+      "right_contact": 0,
+      "matched_contact": 15,
+      "matched_wins": 9
+    },
+    "lines_reverse": {
+      "episodes": 16,
+      "env_pass": 6,
+      "eligible": 15,
+      "strict": 5,
+      "contacts": 15,
+      "drops": 1,
+      "later_wins": 2,
+      "ticks": 4941,
+      "calls": 48,
+      "valid": 38,
+      "input_tokens": 31049,
+      "output_tokens": 429,
+      "left_first": 0,
+      "right_first": 15,
+      "switched": 0,
+      "left_contact": 0,
+      "right_contact": 15,
+      "matched_contact": 15,
+      "matched_wins": 5
+    },
+    "paths": {
+      "episodes": 16,
+      "env_pass": 10,
+      "eligible": 15,
+      "strict": 9,
+      "contacts": 15,
+      "drops": 1,
+      "later_wins": 8,
+      "ticks": 4825,
+      "calls": 44,
+      "valid": 32,
+      "input_tokens": 30333,
+      "output_tokens": 407,
+      "left_first": 15,
+      "right_first": 0,
+      "switched": 0,
+      "left_contact": 15,
+      "right_contact": 0,
+      "matched_contact": 15,
+      "matched_wins": 9
+    },
+    "paths_reverse": {
+      "episodes": 16,
+      "env_pass": 5,
+      "eligible": 15,
+      "strict": 4,
+      "contacts": 15,
+      "drops": 1,
+      "later_wins": 1,
+      "ticks": 4867,
+      "calls": 56,
+      "valid": 35,
+      "input_tokens": 39694,
+      "output_tokens": 517,
+      "left_first": 0,
+      "right_first": 15,
+      "switched": 0,
+      "left_contact": 0,
+      "right_contact": 15,
+      "matched_contact": 15,
+      "matched_wins": 4
+    }
+  },
+  "order": {
+    "parked": {
+      "same": [],
+      "different": [
+        15001,
+        15003,
+        15005,
+        15006,
+        15009,
+        15011,
+        15013,
+        15015
+      ],
+      "missing": [
+        15000,
+        15002,
+        15004,
+        15007,
+        15008,
+        15010,
+        15014
+      ],
+      "min_wins": 2,
+      "wins": 11,
+      "drops": 2,
+      "rejected": 52
+    },
+    "lines": {
+      "same": [],
+      "different": [
+        15000,
+        15001,
+        15002,
+        15003,
+        15004,
+        15005,
+        15006,
+        15007,
+        15008,
+        15009,
+        15010,
+        15011,
+        15013,
+        15014,
+        15015
+      ],
+      "missing": [],
+      "min_wins": 5,
+      "wins": 14,
+      "drops": 2,
+      "rejected": 18
+    },
+    "paths": {
+      "same": [],
+      "different": [
+        15000,
+        15001,
+        15002,
+        15003,
+        15004,
+        15005,
+        15006,
+        15007,
+        15008,
+        15009,
+        15010,
+        15011,
+        15013,
+        15014,
+        15015
+      ],
+      "missing": [],
+      "min_wins": 4,
+      "wins": 13,
+      "drops": 2,
+      "rejected": 33
+    }
+  }
+}
