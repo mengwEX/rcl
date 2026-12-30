@@ -65,13 +65,14 @@ def metrics(rows):
                 **{k: sum(t["generation"][k] for t in turns) for k in ("input_tokens", "output_tokens")})
 
 
-def examine(rows, robot, seeds, methods, params):
+def examine(rows, robot, seeds, methods, params, steering=None):
     require(list(rows) == list(methods), "Missing or extra guide")
     for name, method in methods.items():
         group = rows[name]
         require([(r["seed"], r["variant"]) for r in group] == cases(seeds), "Incomplete triples")
         for i, r in enumerate(group):
-            live.audit(r, robot, r["seed"], r["variant"], params, method, name != "gray")
+            live.audit(r, robot, r["seed"], r["variant"], steering if name == "steer" else params,
+                       method, name != "gray")
             first = r["turns"][0]
             initial = group[3*(i//3)]["turns"][0]
             base = rows["raw"][i]["turns"][0]
@@ -80,6 +81,10 @@ def examine(rows, robot, seeds, methods, params):
                     (first["rgb"] == base["rgb"]) == (name != "gray"), "Changed starting observation")
             if name == "guard":
                 require(all(first[k] == base[k] for k in ("user_sha256", "role_sha256")), "Different guard input")
+            if name == "steer":
+                control = rows["visit"][i]["turns"][0]
+                require(all(first[k] == control[k] for k in ("user_sha256", "role_sha256", "rgb")) and
+                        first["tree"]["scene"] == control["tree"]["scene"], "Different controller input")
     return {k: metrics(v) for k, v in rows.items()}
 
 
@@ -92,7 +97,10 @@ def delta(rows, before, after, scores, *, dev):
     minimum = 3 if dev else 12
     ok = (len(gained)-len(lost) >= minimum and b["changed_exit"]-a["changed_exit"] >= minimum and
           b["wall_episodes"] <= a["wall_episodes"] and b["falls"] <= a["falls"])
-    if dev:
+    if after == "steer":
+        ok = (len(gained)-len(lost) >= 8 and len(lost) <= 2 and b["wall_episodes"] < a["wall_episodes"] and
+              b["falls"] <= a["falls"] and b["exit"] >= a["exit"])
+    elif dev:
         ok = ok and not lost
     else:
         ok = ok and b["all_exits"] >= a["all_exits"]+4 and b["unchanged"] >= a["unchanged"]
@@ -103,6 +111,8 @@ def comparisons(rows, scores, control=None):
     candidates = [("raw", k) for k in live.METHODS[1:]]+[("guard", "index"), ("index", "visit")]
     if control:
         candidates.append(("gray", control))
+    if "steer" in rows:
+        candidates.append(("visit", "steer"))
     return [delta(rows, a, b, scores, dev=not control) for a, b in candidates]
 
 
@@ -122,7 +132,9 @@ def development(root, settings, folder=None):
         r = scores[key]
         return -r["strict"], -r["all_exits"], r["output_tokens"], r["calls"], key
     selected = min(eligible, key=rank, default=None)
-    policy = dict(settings=settings, scores=scores, changes=changes, selected=selected, dev=fingerprint(data),
+    steering = read_json(root/"heading-calibration.json")["settings"]
+    policy = dict(settings=settings, steering=steering, scores=scores, changes=changes,
+                  selected=selected, dev=fingerprint(data),
                   methods=dict(methods, gray=selected or "visit"), test=list(TEST))
     file = root/"junction-policy.json"
     if folder is not None:
@@ -134,11 +146,23 @@ def development(root, settings, folder=None):
     return policy, data
 
 
+def arms(policy, robot):
+    methods = dict(policy["methods"])
+    if policy["steering"][robot]["accept"]:
+        methods["steer"] = "visit"
+    return methods
+
+
+def profile(policy, robot, name):
+    return policy["steering" if name == "steer" else "settings"][robot]
+
+
 def report(data, policy):
     require(list(data) == list(ROBOTS), "Incomplete device comparison")
     table_rows, changes = [], {}
     for robot, rows in data.items():
-        scores = examine(rows, robot, TEST, policy["methods"], policy["settings"][robot])
+        scores = examine(rows, robot, TEST, arms(policy, robot), policy["settings"][robot],
+                         policy["steering"][robot])
         changes[robot] = comparisons(rows, scores, policy["methods"]["gray"])
         table_rows.extend(dict(robot=robot, method=name, **s) for name, s in scores.items())
     return table(table_rows), dict(changes=changes, records=fingerprint(data), policy=fingerprint(policy))
@@ -182,11 +206,11 @@ def main():
         folder.mkdir(parents=True, exist_ok=args.resume)
         with Inference(args.model) as agent:
             for robot in ROBOTS:
-                for name, method in policy["methods"].items():
-                    generate(agent, folder, robot, name, method, TEST, settings[robot])
+                for name, method in arms(policy, robot).items():
+                    generate(agent, folder, robot, name, method, TEST, profile(policy, robot, name))
     archive = root/"junction.jsonl.gz"
     if args.mode in ("confirm", "pack"):
-        data = {r: load(folder, r, policy["methods"], TEST) for r in ROBOTS}
+        data = {r: load(folder, r, arms(policy, r), TEST) for r in ROBOTS}
         csv, results = report(data, policy)
         save_rows(archive, pack(data))
         save(root/"junction.json", results)
@@ -197,8 +221,8 @@ def main():
     require(results == read_json(root/"junction.json") and csv == (root/"junction.csv").read_text(), "Report drift")
     print(csv)
     if args.mode == "replay":
-        jobs = [(robot, settings[robot], records[i:i+12], args.pixels)
-                for block in (dev, data) for robot, arms in block.items() for records in arms.values()
+        jobs = [(robot, profile(policy, robot, name), records[i:i+12], args.pixels)
+                for block in (dev, data) for robot, group in block.items() for name, records in group.items()
                 for i in range(0, len(records), 12)]
         with ProcessPoolExecutor(max_workers=args.workers) as pool:
             print(sum(pool.map(replay, jobs)), "junction episodes replayed")

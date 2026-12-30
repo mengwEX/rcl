@@ -11,7 +11,7 @@ from rcl.compact import COMPACT, catalog
 from rcl.conformance import check_tree
 from rcl.session import Session
 
-from ..navigation import routes
+from ..navigation import junction, junction_trials, routes
 from ..navigation.deadline import UPDATES
 from ..navigation.trials import LIMIT as ROUTE_SLOTS
 from ..navigation.trials import registration
@@ -48,7 +48,9 @@ GUIDES = {
     **{f"{method}-{task}": (f"table-{task}", 12800+32*i, dict(menu=True, transfer=method))
        for method in transfers.SCRIPTS+transfers.REFERENCES for i, task in enumerate(tasks.TASKS)},
 }
-CASES = {**ORIGINAL, **PLANS, **GUIDES}
+SIGNS = {f"lights-{seed}-{v}": ("junction", seed, dict(variant=v))
+         for seed in (30240, 30241) for v in range(3)}
+CASES = {**ORIGINAL, **PLANS, **GUIDES, **SIGNS}
 
 
 def request(case, scene):
@@ -57,6 +59,8 @@ def request(case, scene):
         return (hands if flags.get("both") else push).instruction(seed)
     if name == "maze":
         return registration(seed)[2]
+    if name == "junction":
+        return junction.request(seed)
     task = name.split("-")[1]
     if name.startswith("table-"):
         return tasks.instruction(task, tasks.layout(task, seed))
@@ -97,7 +101,7 @@ def inspect(row):
     generations, actions, issued, checks = [], [], set(), 0
     sent, received, planned = [], [], []
     method = flags.get("transfer")
-    client_plan = task == "maze" or method is not None
+    client_plan = task in ("maze", "junction") or method is not None
     turn_tree, slots = None, trials.LIMIT if method else ROUTE_SLOTS
     if not client_plan:
         role, view, feedback, slots, stop_repeat = interface(task, **flags)
@@ -130,6 +134,8 @@ def inspect(row):
                 text = summary["instruction"]
                 if method:
                     role, user = transfers.prompt(current, text, history, slots, method)
+                elif task == "junction":
+                    role, user = junction_trials.prompt("visit", current, text, history, slots)
                 else:
                     edits = UPDATES[flags["route_guide"]] if "route_guide" in flags else ["exact", "deadline"]
                     role = routes.current_role(current, True, edits)
@@ -168,6 +174,8 @@ def inspect(row):
             raw = generations[-1][0]["generation"]["raw"]
             if method:
                 flow = transfers.flow(raw, turn_tree, slots, method, len(generations)-1)
+            elif task == "junction":
+                flow = junction_trials.flow("visit", raw, turn_tree, slots, len(generations)-1)
             else:
                 flow = routes.dispatch(raw, turn_tree, slots, True, f"rua-{len(generations)-1}",
                                        allow_hold=flags.get("route_hold", False))
@@ -216,12 +224,14 @@ async def operate(case, root, agent):
     from examples.contact import parameters
     task, seed, flags = CASES[case]
     with tempfile.TemporaryDirectory(dir=root) as temp:
+        options = dict(flags)
         server = parameters(task, "h1hand", seed, temp, menu=flags.get("menu", False),
-                            both=flags.get("both", False), references=flags.get("transfer") in transfers.REFERENCES)
+                            both=flags.get("both", False), references=flags.get("transfer") in transfers.REFERENCES,
+                            variant=options.pop("variant", None))
         path = Path(temp)/case
         async with Client(server) as client:
             tree = (await client.call_tool("rcl_observe", {})).structured_content
-            summary = await run(client, agent, task, request(case, tree["scene"]), execute=True, out=path, **flags)
+            summary = await run(client, agent, task, request(case, tree["scene"]), execute=True, out=path, **options)
         save(path/"summary.json", summary)
         path.rename(root/case)
     row = load(case, root)
@@ -249,11 +259,15 @@ async def main():
     groups = p.add_mutually_exclusive_group()
     groups.add_argument("--plans", action="store_true", help="Exercise the revised route and transfer clients")
     groups.add_argument("--guides", action="store_true", help="Exercise reviewed menus, scripts and references")
+    groups.add_argument("--signs", action="store_true", help="Exercise a sign change after the second leg")
     p.add_argument("--model", type=Path)
     p.add_argument("--root", type=Path, default=ROOT)
     p.add_argument("--resume", action="store_true")
     args = p.parse_args()
-    stem, cases = ("mcp-plans", PLANS) if args.plans else ("mcp-guides", GUIDES) if args.guides else ("mcp", ORIGINAL)
+    stem, cases = "mcp", ORIGINAL
+    for group, examples in (("plans", PLANS), ("guides", GUIDES), ("signs", SIGNS)):
+        if getattr(args, group):
+            stem, cases = "mcp-"+group, examples
     args.folder = args.folder or Path("runs")/("contact-"+stem)
     os.environ.setdefault("MUJOCO_GL", "egl")
     if args.mode == "run":
