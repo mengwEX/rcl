@@ -1,5 +1,7 @@
 """Optional, real MuJoCo regressions. Set up with bash scripts/setup-sim.sh."""
 
+import asyncio
+import ctypes.util
 import importlib.util
 import io
 import json
@@ -253,3 +255,61 @@ class PhysicsTests(unittest.TestCase):
             self.assertEqual(record["batches"][0]["source"], raw)
             self.assertEqual(record["batches"][0]["syntax"], "compact/0.4")
             self.assertEqual(replay(record)["ticks"], 180)
+
+    @unittest.skipUnless(importlib.util.find_spec("mcp") and ctypes.util.find_library("EGL")
+                         and (ROOT / ".venv/bin/python").is_file(), "Run setup-sim.sh with EGL and MCP")
+    def test_camera_freshness_and_operator_gate_over_stdio(self):
+        from mcp import Client, MCPError
+
+        from benchmarks.replay import from_mcp, replay
+        from examples.vision import operate, params, read_image
+        from integrations.rua.operator import Generation
+
+        source = (SCRIPTS / "gesture.rclc").read_text()
+        ref = source+"// hidden marker for the trusted reference"
+        seen = []
+
+        class Stub:
+            def __init__(self, raw=source):
+                self.raw = raw
+
+            def generate(self, messages):
+                content = messages[1]["content"]
+                seen.append((content[0]["image"].size, str(messages)))
+                return Generation(self.raw, 100, 25, 0.1)
+
+        async def trial(path):
+            async with Client(params("h1hand", "stand", 805)) as client:
+                async def observe():
+                    return (await client.call_tool("rcl_observe", {})).structured_content
+
+                initial = await observe()
+                dry = await operate(client, Stub(), "Test gesture", reference=ref)
+                self.assertEqual(dry["status"], "valid")
+                bad = await operate(client, Stub("parallel(left.hand.move_mm(up,30))"), "Test gesture",
+                                    reference=ref, execute=True)
+                self.assertEqual(bad["check"]["diagnostic"]["rule"], "PARALLEL_WIDTH")
+                other = await operate(client, Stub(source.replace("index", "middle")), "Test gesture",
+                                      reference=ref, execute=True)
+                self.assertEqual(other["status"], "different")
+                for blocked in (dry, bad, other):
+                    self.assertFalse(blocked["dispatched"])
+                self.assertEqual(initial, await observe())
+                done = await operate(client, Stub(), "Test gesture", execute=True, reference=ref,
+                                     frames=path.parent/"frames", log=path)
+                self.assertEqual(done["status"], "succeeded")
+                self.assertEqual(dry["rgb_sha256"], done["rgb_sha256"])
+                self.assertNotEqual(done["rgb_sha256"], done["after_rgb_sha256"])
+                with self.assertRaisesRegex(MCPError, "STALE"):
+                    await read_image(client, initial["snapshot"])
+                self.assertEqual((await observe())["scene"]["tick"], 180)
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)/"operator.jsonl"
+            asyncio.run(asyncio.wait_for(trial(path), timeout=90))
+            self.assertEqual(len(seen), 4)
+            for size, prompt in seen:
+                self.assertEqual(size, (480, 480))
+                self.assertIn("Test gesture", prompt)
+                self.assertNotIn("hidden marker", prompt)
+            self.assertEqual(replay(from_mcp(path))["ticks"], 180)

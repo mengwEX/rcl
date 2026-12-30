@@ -4,11 +4,24 @@ from threading import Lock
 from typing import Any
 
 from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ResourceNotFoundError
 
 
-def server_for(robot, *, name="RCL", instructions=None):
+def server_for(robot, *, name="RCL", instructions=None, camera=None):
     server = MCPServer(name, instructions=instructions, log_level="WARNING")
     lock = Lock()
+
+    if camera is not None:
+        @server.resource("rcl://camera/{snapshot}", name="Snapshot camera", mime_type="image/png")
+        def image(snapshot: str) -> bytes:
+            """Read a PNG from the current observation without advancing time."""
+            with lock:
+                if robot.observe()["snapshot"] != snapshot:
+                    raise ResourceNotFoundError("STALE: observe before requesting a camera frame")
+                png = camera()
+                if robot.observe()["snapshot"] != snapshot:
+                    raise ResourceNotFoundError("STALE: the observation changed during capture")
+                return png
 
     @server.tool()
     def rcl_observe() -> dict[str, Any]:

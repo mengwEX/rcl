@@ -1,6 +1,7 @@
 """Run an RCL simulation session over MCP stdio. No hardware or TCP endpoints."""
 
 import argparse
+import os
 
 from ..mcp_server import server_for
 from .backend import ROBOTS, TASKS, supported
@@ -29,13 +30,23 @@ def main():
     parser.add_argument("--task", choices=TASKS, default="reach")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--compensate", action="store_true")
+    parser.add_argument("--camera", action="store_true", help="Expose rcl://camera/{snapshot} as a PNG")
     args = parser.parse_args()
     if not 0 <= args.seed < 2**32:
         parser.error("Seed must be in 0..4294967295")
     if not supported(args.robot, args.task):
         parser.error("G1 supports --task stand only")
+    if args.camera:
+        os.environ.setdefault("MUJOCO_GL", "egl")
     with Humanoid(args.task, args.robot, args.seed, compensate=args.compensate) as robot:
-        server_for(robot, name="RCL simulation", instructions=INSTRUCTIONS).run(transport="stdio")
+        instructions, camera = INSTRUCTIONS, None
+        if args.camera:
+            from functools import partial
+
+            from .camera import capture
+            camera = partial(capture, robot)
+            instructions += "\nRead rcl://camera/{snapshot} with the token from the current observation for RGB."
+        server_for(robot, name="RCL simulation", instructions=instructions, camera=camera).run(transport="stdio")
 
 
 if __name__ == "__main__":

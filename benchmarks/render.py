@@ -65,7 +65,11 @@ def caption(plans):
     a = p["action"]
     op = a["op"]
     if len(plans) > 1:
-        return ".parallel", f'Both hands  /  {a["direction"]}  {a["distance_m"]*100:.0f} cm'
+        actions = [item["action"] for item in plans]
+        if (len(actions) == 2 and all(item["op"] == "move" for item in actions)
+                and len({(item["direction"], item["distance_m"]) for item in actions}) == 1):
+            return ".parallel", f'Both hands  /  {a["direction"]}  {a["distance_m"]*100:.0f} cm'
+        return ".parallel", f"{len(actions)} simultaneous actions"
     key = f'.{a["target"]}.{op}'
     if op == "path":
         return key, f'Point {p["index"]+1} / {len(a["points"])}   linear'

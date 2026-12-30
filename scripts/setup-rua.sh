@@ -17,7 +17,7 @@ uv pip install --python "$python" -e . numpy==1.26.4 scipy==1.13.1 PyYAML==6.0.5
 if [[ "${1:-}" == --model ]]; then
     uv pip install --python "$python" torch==2.8.0 torchvision==0.23.0 \
         --index-url "${RCL_TORCH_INDEX:-https://download.pytorch.org/whl/cu128}"
-    uv pip install --python "$python" -r integrations/rua/requirements-model.txt
+    uv pip install --python "$python" -r integrations/rua/requirements-model.txt mcp==2.4.1
 fi
 uv pip check --python "$python"
 echo "Ready. Run source .venv-rua/bin/activate"
