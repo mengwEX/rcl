@@ -106,3 +106,17 @@ The last two commands require the [simulation setup](SIMULATION.md) for MCP. See
 Use `--emit-catalog` to create a reference result in a new file. For an independent implementation, pass its actual `rcl_catalog` response to `--catalog` along with the matching `rcl_observe` result from the **same session and snapshot**. Separate CLI processes start fresh sessions. Add `--schema` for the [JSON Schema](../schemas/catalog.schema.json) checks. The offline checker never dispatches motion.
 
 The `calls` map must have exactly one entry for each applicable compact spelling of every enabled tree action. Omit disabled and unavailable actions. Omit `path` and the standalone `wait_ms`, which have no catalog spelling bound to a node. Include the Core `op`, ordered `args` without duration, complete `signature` without spaces, default integer `ms`, set of `locks` without duplicates, and `frame` if the capability declares one. Copy `profile` and `snapshot` exactly and include `syntax` and `tick_ms`. See [catalog tests](../tests/test_catalog.py) for missing names, altered units, incorrect timing and stale observations.
+
+## Generate examples for this device
+
+A client can turn the public tree into [checked call examples](../rcl/usage.py) without loading a driver. Run the following after saving `arm-tree.json` above.
+
+```bash
+python3 -m rcl.conformance arm-tree.json --emit-examples arm-examples.json
+```
+
+`rcl.usage.examples(tree)` returns `syntax`, `profile`, `snapshot` and a map named `examples`. Each key is a full catalog path. For instance, `tool.offset_mm` can map to `tool.offset_mm(goal,5,-20,15,800ms)`. Each value is an **individual illustration** that passes public expansion and validation for that snapshot. The helper never dispatches motion, calls driver preflight or receives a user instruction. Keep it separate from the normative catalog.
+
+An implementation may choose different example values. The reference uses an advertised direction and limit, an observed object ID or site when available, and an explicit default duration on the device time grid. Only samples passing all public checks appear. An empty scene omits point-name examples. A tight clock may remove a sample even when the capability is available for a shorter, explicitly timed request. Missing examples do not disable capabilities. Recompute after observing a new snapshot. The operator must choose the actual arguments from the request, preflight the **whole** program and keep any required independent comparison. Never concatenate the examples and execute them.
+
+The [visual operator](VISION.md) accepts `--guide examples` for Reach and Push. Its optional `--retry-examples` asks for one new draft on a rejected call. This is distinct from retrying a transport timeout, which requires an identical request.

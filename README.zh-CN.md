@@ -79,6 +79,8 @@ rcl("humanoid/0.2").left.hand.reach(goal, 10000ms)
 
 厂商实现三个方法。用 `describe()` 公布本机能力与测量，用 `preflight()` 检查本地约束，再用 `execute()` 执行一组动作并报告实测值。RCL 宿主负责解析、冲突检查、请求去重和误差验收。[适配指南](docs/ADAPTER.zh-CN.md)逐项说明了控制点、坐标系和验收标准。
 
+开发者可用 `python3 -m rcl.conformance tree.json --emit-examples calls.json` 从保存的观测中[为当前设备生成调用示例](docs/COMPACT.zh-CN.md#为当前设备生成调用示例)。每个示例都针对这份快照通过了公开检查，命令不会下发动作。
+
 例如，下面的[机械臂脚本](examples/arm.rcl)先抬高工具中心点 5 cm，再移到场景目标，最后把夹爪闭合至 60%。两套[内存驱动](examples/arm.py)分别用毫米和编码器计数，坐标轴顺序也不同。用 Python 3.10+ 在仓库根目录直接试用，无需安装仿真依赖。
 
 ```bash

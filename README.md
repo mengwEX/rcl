@@ -79,6 +79,8 @@ rcl("humanoid/0.2").left.hand.reach(goal, 10000ms)
 
 A driver implements three methods. `describe()` advertises capabilities and measurements, `preflight()` checks local constraints, and `execute()` dispatches a group and returns measured effects. The RCL host handles parsing, lock conflicts, request deduplication and error checks. The [adapter guide](docs/ADAPTER.md) defines the control point, frame and acceptance criteria for each action.
 
+Developers can [generate examples for their own device](docs/COMPACT.md#generate-examples-for-this-device) with `python3 -m rcl.conformance tree.json --emit-examples calls.json`. Use a saved observation. Each sample passes the public checks for that snapshot. The command never dispatches a motion.
+
 For example, [one arm program](examples/arm.rcl) raises the tool center point 5 cm, reaches a named target and closes the gripper to 60%. The two [in-memory drivers](examples/arm.py) use different axis orders and encode positions in millimetres or encoder counts. Try them from the project root with Python 3.10+ and no dependencies.
 
 ```bash

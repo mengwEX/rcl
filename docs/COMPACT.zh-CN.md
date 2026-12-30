@@ -106,3 +106,17 @@ python3 -m examples.arm check examples/arm.rclc --syntax compact/0.4 --preview
 `--emit-catalog` 将参考实现的结果写入新文件。测试独立实现时，请把它实际返回的 `rcl_catalog` 传给 `--catalog`，同时提供**同一会话、同一快照**的 `rcl_observe`。单独启动两次 CLI 会产生两个会话。加 `--schema` 可以校验 [JSON Schema](../schemas/catalog.schema.json)。离线检查不会下发运动。
 
 `calls` 应完整列出树中每项已启用能力的每种适用简写，省略禁用或缺失的能力。`path` 没有简写，`wait_ms` 不绑定部位，两者都不进目录。每条记录必须给出对应的核心动作 `op`、不含时长的有序参数名 `args`、不含空格的完整签名 `signature`、整数默认时长 `ms` 和无重复的资源锁 `locks`。能力声明了 `frame` 时一并给出。原样保留 `profile` 和 `snapshot`，提供 `syntax` 和 `tick_ms`。[目录测试](../tests/test_catalog.py)覆盖了缺失名称、签名错误、时长错误和过期快照。
+
+## 为当前设备生成调用示例
+
+客户端可直接从公开的能力树生成[已检查的调用示例](../rcl/usage.py)，无需加载驱动。保存上文的 `arm-tree.json` 后执行下列命令。
+
+```bash
+python3 -m rcl.conformance arm-tree.json --emit-examples arm-examples.json
+```
+
+`rcl.usage.examples(tree)` 返回 `syntax`、`profile`、`snapshot` 和 `examples` 映射。键是动作目录中的完整路径。例如，`tool.offset_mm` 可以对应 `tool.offset_mm(goal,5,-20,15,800ms)`。每条都是**独立的写法示例**，已经针对这个快照通过公开的展开和校验规则。该函数不会下发动作、调用驱动预检或接收用户指令。示例与规范要求的动作目录分开提供。
+
+不同实现可选择不同的示例值。参考实现使用设备声明的方向与限制、可用的目标名称或实测控制点，并显式写出符合设备时间网格的默认时长。只有通过全部公开检查的示例才会出现。场景中没有对象时省略引用名称的示例。剩余时间很短时，即便显式选用更短时长仍可执行，也可能缺少默认时长的示例。缺少示例不代表能力被禁用。更新观测后需要重新生成。操作者应从用户要求中确定实际参数，预检**整批**程序并保留必要的独立比对。不要把示例拼在一起执行。
+
+[视觉操作端](VISION.zh-CN.md)在 Reach 和 Push 中支持 `--guide examples`。可选的 `--retry-examples` 只在特定预检错误后让模型再写一次草稿。遇到通信超时，请原样重发同一个请求。

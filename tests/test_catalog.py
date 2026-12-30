@@ -118,6 +118,12 @@ class CatalogTests(unittest.TestCase):
                 done = subprocess.run([*cmd, flag, str(path)], text=True, capture_output=True, cwd=ROOT)
                 self.assertEqual(done.returncode, code, done.stderr)
             self.assertEqual(json.loads(path.read_text()), self.menu)
+            sample_path = Path(tmp)/"examples.json"
+            for expected in (0, 2):
+                result = subprocess.run([*cmd, "--emit-examples", str(sample_path)],
+                                        text=True, capture_output=True, cwd=ROOT)
+                self.assertEqual(result.returncode, expected, result.stderr)
+                self.assertEqual(json.loads(sample_path.read_text()), examples(self.tree))
             path.write_text(json.dumps(dict(self.menu, snapshot="old")))
             done = subprocess.run([*cmd, "--catalog", str(path)], text=True, capture_output=True, cwd=ROOT)
             self.assertEqual(done.returncode, 2)
