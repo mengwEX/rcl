@@ -17,13 +17,13 @@ from rcl.conformance import check_catalog, check_tree
 
 from .vision import LAUNCH, params, read_image
 
-TASKS = ("push", "maze", "junction", "fetch-pick", "fetch-push", "fetch-slide", "table-match", "table-stack",
+TASKS = ("push", "maze", "junction", "cue", "fetch-pick", "fetch-push", "fetch-slide", "table-match", "table-stack",
          "table-swap")
 
 
 def parameters(task, robot, seed, temp, calibrated=False, *, menu=False, both=False, references=False, variant=None,
                pickup_column=False, heading=False):
-    if variant is not None and (task != "junction" or type(variant) is not int or variant not in (0, 1, 2)):
+    if variant is not None and (task not in ("junction", "cue") or type(variant) is not int or variant not in (0, 1, 2)):
         raise ValueError("Only a junction has variants 0, 1 and 2")
     if references and not (task.startswith("table-") and menu):
         raise ValueError("Registered references require the tabletop menu")
@@ -59,7 +59,7 @@ def parameters(task, robot, seed, temp, calibrated=False, *, menu=False, both=Fa
         cmd.extend(["--variant", str(variant)])
     if heading:
         cmd.append("--heading")
-    if task in ("maze", "junction"):
+    if task in ("maze", "junction", "cue"):
         cmd.extend(["--robot", robot])
         if "RCL_HB_PATH" in os.environ:
             env["RCL_HB_PATH"] = str(Path(os.environ["RCL_HB_PATH"]).resolve())
@@ -68,7 +68,9 @@ def parameters(task, robot, seed, temp, calibrated=False, *, menu=False, both=Fa
 
 async def operate(client, agent, task, text, *, execute=False, learned=False, out=None, route=False,
                   route_hold=False, menu=False, both=False, route_guide=None, transfer=None, reviewed=False,
-                  sign_guide=None):
+                  sign_guide=None, memory=None):
+    if memory and task != "cue":
+        raise ValueError("Tag history requires the cue task")
     if sign_guide and task != "junction":
         raise ValueError("Sign guides require a changing junction")
     if (route or route_hold or route_guide) and task != "maze":
@@ -105,10 +107,11 @@ async def operate(client, agent, task, text, *, execute=False, learned=False, ou
     if transfer:
         from .transfer_client import operate_transfer
         return await operate_transfer(agent, task, text, execute, call, observe, log, transfer)
-    if route or route_hold or route_guide or task == "junction":
+    if route or route_hold or route_guide or task in ("junction", "cue"):
         from .route_client import operate_route
         return await operate_route(agent, text, execute, learned, call, observe, log,
-                                   hold=route_hold, guide=route_guide, junction=task == "junction", sign_guide=sign_guide)
+                                   hold=route_hold, guide=route_guide, junction=task in ("junction", "cue"),
+                                   sign_guide=sign_guide, memory=(memory or "journal") if task == "cue" else None)
     system, view, feedback, limit, stop_repeat = interface(task, learned, menu=menu, both=both, reviewed=reviewed)
     tree, png = await observe(0)
     turns, history = [], []
@@ -149,7 +152,9 @@ async def main():
     p.add_argument("--task", choices=TASKS, required=True)
     p.add_argument("--robot", choices=("h1", "h1hand"))
     p.add_argument("--seed", type=int, default=9004)
-    p.add_argument("--variant", type=int, choices=(0, 1, 2), help="Junction light change at 12 s, default 1")
+    p.add_argument("--variant", type=int, choices=(0, 1, 2), help="Junction light change or initial cue, default 1")
+    p.add_argument("--memory", choices=("current", "recent", "journal", "remember"),
+                   help="Show current tags, the previous scan, past scans or operator-selected notes")
     p.add_argument("--heading", action="store_true", help="Junction controller with heading calibration")
     p.add_argument("--sign-guide", choices=("visit", "tokens", "scoped", "advice", "combined"),
                    help="Choose how the junction client presents observed tags")
@@ -174,11 +179,13 @@ async def main():
     p.add_argument("--two-hands", action="store_true", help="Let RUA select a hand on the calibrated Push policy")
     p.add_argument("--execute", action="store_true", help="Enable simulation steps. Default is one preflight.")
     args = p.parse_args()
-    if args.variant is not None and args.task != "junction":
-        p.error("--variant requires --task junction")
+    if args.variant is not None and args.task not in ("junction", "cue"):
+        p.error("--variant requires --task junction or cue")
+    if args.memory and args.task != "cue":
+        p.error("--memory requires --task cue")
     if (args.heading or args.sign_guide) and args.task != "junction":
         p.error("--heading and --sign-guide require --task junction")
-    if args.task == "junction" and args.learned:
+    if args.task in ("junction", "cue") and args.learned:
         p.error("Junction already has a travel guide")
     if args.reviewed:
         if not args.task.startswith("fetch-") or args.learned:
@@ -217,7 +224,7 @@ async def main():
                 result = await operate(client, agent, args.task, args.instruction, execute=args.execute,
                                        learned=args.learned, out=args.out, route=args.route, route_hold=args.route_hold,
                                        menu=args.menu, both=args.two_hands, transfer=args.transfer,
-                                       reviewed=args.reviewed, sign_guide=args.sign_guide)
+                                       reviewed=args.reviewed, sign_guide=args.sign_guide, memory=args.memory)
     result["operator"] = checkpoint()
     print(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2))
     if args.out:

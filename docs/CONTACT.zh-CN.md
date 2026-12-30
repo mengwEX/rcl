@@ -277,3 +277,17 @@ wait_remaining()
 ```bash
 .venv/bin/python -m examples.contact --task table-swap --seed 12870 --transfer indexed "Swap the cubes, starting with red. Release the first cube on spare before moving the other."
 ```
+
+### 取回过去的观测
+
+有些任务需要在提示消失前记下它。[观测记录](../rcl/memory.py)归当前客户端和当前回合所有。它只保存当时测得的标签，不授予执行权限，不占用设备资源，也不能替代当前的标签解析。
+
+- 使用 `memory.scan(tree)` 从校验过的树中复制可见的点标识、角色和标签。一次空观测也占一个位置。`memory.recall(readings, tree, window=8)` 按时间顺序返回最多八次观测，包含快照、时钟步数以及经过的毫秒数 `age_ms`。窗口为一时只取上一次观测，即使当时所有灯都熄灭。窗口为零时不返回历史。
+- 手动记录需要客户端显式开放单行 `remember(id)`，由客户端调用 `memory.scan(tree, source=answer)`。未知点返回 `NO_REFERENCE`，没有实测标签时返回 `NO_TAG`。成功后追加该条记录，报告 `remembered`，占用一次决策机会。设备不执行检查、运动或等待，仿真时间不推进。下一次物理动作仍依据当前观测进行常规检查。
+- 重置、断开连接或设备身份改变时清空历史。读取时会检查设备、配置、坐标系、时钟分辨率和时间顺序。同一设备重新启动未必能靠这些检查识别。历史和当前测量须明确分开。路标改变后，重新观测再决定去向。
+
+提示灯仿真里，`--memory current` 只展示当前标签，`recent` 补充上一次观测，`journal` 提供最近八次，`remember` 让 RUA 自己决定记录什么。最初的提示灯在出发后熄灭，三个出口灯在第 12 秒才亮起。
+
+```bash
+.venv/bin/python -m examples.contact --task cue --seed 35400 --variant 0 --memory remember "Remember the lamp at e. Walk to e, then a. Choose the exit matching the initial lamp and stay until time runs out."
+```

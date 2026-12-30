@@ -145,6 +145,47 @@ class ContactMCPTests(unittest.TestCase):
                     self.assertEqual(b["final_scene"]["tick"], 1000)
         asyncio.run(test())
 
+    def test_save_cue_then_resolve_it_from_the_current_camera(self):
+        import json
+
+        from mcp import Client
+
+        from examples.contact import operate, parameters
+        from integrations.rua.navigation import cue, junction
+        seed = 35400
+        labels = junction.signs(seed)[0]
+
+        def operator(role, user, png):
+            data = json.loads(user)
+            self.assertNotIn("seed", data)
+            self.assertNotIn("variant", data)
+            ms = data["remaining_ms"]
+            if ms == 2000:
+                return dict(raw="wait_ms(2000)")
+            if not data["earlier_measurements"]:
+                return dict(raw=f"remember({labels[0]})")
+            earlier, = data["earlier_measurements"]
+            self.assertEqual(earlier["age_ms"], 20000-ms)
+            if ms > 8000:
+                return dict(raw=f"body.go({labels[int(ms == 14000)]})")
+            tags = earlier["points"][0]["tags"]
+            dest, = [p["id"] for p in data["current_lamps"] if p["tags"] == tags]
+            return dict(raw=f"body.go({dest})")
+
+        async def test():
+            with tempfile.TemporaryDirectory() as tmp:
+                async with Client(parameters("cue", "h1hand", seed, tmp, variant=0)) as client:
+                    args = client, operator, "cue", cue.request(seed)
+                    preview = await operate(*args, memory="remember")
+                    self.assertEqual(preview["turns"][0]["check"]["status"], "previewed")
+                    self.assertEqual(preview["final_scene"]["tick"], 0)
+                    actual = await operate(*args, memory="remember", execute=True)
+                    self.assertEqual(actual["final_scene"]["tick"], 1000)
+                    self.assertEqual(actual["turns"][0]["result"]["status"], "remembered")
+                    self.assertEqual(actual["turns"][3]["generation"]["raw"],
+                                     f"body.go({labels[junction.exit_index(seed, 0)]})")
+        asyncio.run(test())
+
     def test_junction_preview_then_tag_change(self):
         from mcp import Client
 

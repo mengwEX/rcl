@@ -16,7 +16,7 @@ from ..contact.push import repeated
 from ..plan import Replay, execute
 from ..report import require
 from ..rsi import fingerprint
-from . import junction, routes, trials
+from . import cue, junction, routes, trials
 from .deadline import UPDATES
 
 METHODS = ("raw", "guard", "index", "visit")
@@ -34,6 +34,8 @@ After all requested visits use the remaining hold in a new turn."""
 
 def prompt(method, tree, text, history, slots, *, advice=""):
     """No variant, target sequence, reward, stage, future lamp value or scorer is available here."""
+    if method in cue.METHODS:
+        return cue.prompt(method, tree, text, history, slots)
     system = routes.current_role(tree, True, UPDATE)
     user = routes.message(tree, text, history, slots, True, UPDATE)
     if system == routes.IDLE or method in ("raw", "guard"):
@@ -62,6 +64,8 @@ def prompt(method, tree, text, history, slots, *, advice=""):
 
 
 def flow(method, raw, tree, slots, i):
+    if method in cue.METHODS:
+        return cue.flow(method, raw, tree, slots, i)
     request = f"rua-{i}"
     if (method == "visit" or method in REVISIONS) and "body.visit" in raw:
         return visit.dispatch(raw, tree, slots, request)
@@ -81,14 +85,17 @@ def open_session(env, robot, seed, variant, params, method, color, *, replay=Non
     from .junction_sim import Recorder, Signs
     record = Recorder(env, seed, frames)
     with overhead(record.u) as camera:
-        reader = Signs(camera if replay is None else None, lambda tick: junction.lights(seed, variant, tick),
-                       color=color, replay=replay)
+        def paint(tick):
+            if method in cue.METHODS:
+                return cue.lights(seed, variant, tick, hidden=method == "masked")
+            return junction.lights(seed, variant, tick)
+        reader = Signs(camera if replay is None else None, paint, color=color, replay=replay)
         driver = device(record, robot, seed, params, method, reader)
         yield Adapter(driver), reader, record
 
 
 def episode(env, agent, robot, seed, variant, params, method, color, images=None, *, advice=""):
-    text = junction.request(seed)
+    text = cue.request(seed) if method in cue.METHODS else junction.request(seed)
     turns, history, slots = [], [], trials.LIMIT
     with open_session(env, robot, seed, variant, params, method, color) as (host, reader, record):
         while slots and not repeated(history):
@@ -105,7 +112,8 @@ def episode(env, agent, robot, seed, variant, params, method, color, images=None
             result = execute(flow(method, raw, tree, slots, len(turns)),
                              lambda name, args: getattr(host, name)(**args))
             require(host.last_fault is None, "Junction driver fault")
-            history.append(routes.feedback(raw, result))
+            history.append(cue.feedback(method, tree, raw, result) if method in cue.METHODS
+                           else routes.feedback(raw, result))
             turns.append(dict(tree=tree, generation=gen, rgb=rgb, role_sha256=fingerprint(role),
                               user_sha256=hashlib.sha256(user.encode()).hexdigest(), result=result))
             slots -= max(1, len(result["legs"]))
@@ -143,7 +151,7 @@ def check_frame(row, tree, seen):
 
 
 def audit(row, robot, seed, variant, params, method, color, *, host=None):
-    text = junction.request(seed)
+    text = cue.request(seed) if method in cue.METHODS else junction.request(seed)
     require((row["robot"], row["seed"], row["variant"], row["method"], row["color"]) ==
             (robot, seed, variant, method, color) and row["instruction"] == text and
             row["operator"] == checkpoint() and row["calibration"] == fingerprint(params), "Changed trial setup")
@@ -177,7 +185,8 @@ def audit(row, robot, seed, variant, params, method, color, *, host=None):
                     if tick < end:
                         frames.add(str(tick))
                 tick = end
-        history.append(routes.feedback(raw, result))
+        history.append(cue.feedback(method, tree, raw, result) if method in cue.METHODS
+                       else routes.feedback(raw, result))
         slots -= max(1, len(result["legs"]))
         tree = replay.tree
     require(tree == row["end"] and slots >= 0 and frames == set(row["signs"]) and

@@ -66,12 +66,14 @@ async def run_steps(flow, call, observe, observation, tree, png):
 
 
 async def operate_route(agent, text, execute, learned, call, observe, log, *, hold=False, guide=None,
-                        junction=False, sign_guide=None):
+                        junction=False, sign_guide=None, memory=None):
     if junction:
-        from integrations.rua.navigation import junction_trials
+        from integrations.rua.navigation import cue, junction_trials
         if learned or hold or guide:
             raise ValueError("Junction has its own guide")
-        method, advice = sign_guide or "visit", ""
+        if memory and (sign_guide or memory not in cue.METHODS or memory == "masked"):
+            raise ValueError("Unknown or conflicting cue guide")
+        method, advice = memory or sign_guide or "visit", ""
         if method in junction_trials.ADVISED:
             from integrations.rua.navigation.selector_study import note
             advice = read_json(ROOT/"selectors-policy.json")["review"]["advice"]
@@ -99,18 +101,24 @@ async def operate_route(agent, text, execute, learned, call, observe, log, *, ho
         item = dict(generation=reply)
         raw = reply["raw"]
         if not execute:
-            item["check"] = await preview(call, tree, raw, slots, allow_hold=hold, junction=junction)
+            if memory:
+                from .transfer_client import preview as preview_flow
+                check = await preview_flow(cue.flow(memory, raw, tree, slots, len(turns)), call)
+                item["check"] = dict(check, status="previewed") if check["status"] == "remembered" else check
+            else:
+                item["check"] = await preview(call, tree, raw, slots, allow_hold=hold, junction=junction)
             turns.append(item)
             break
         if junction:
             flow = junction_trials.flow(method, raw, tree, slots, len(turns))
         else:
             flow = routes.dispatch(raw, tree, slots, True, f"rua-{len(turns)}", allow_hold=hold)
+        before = tree
         result, observation, tree, png = await run_steps(flow, call, observe, observation, tree, png)
         item["result"] = result
         log("route_decision", result=result)
         turns.append(item)
-        history.append(routes.feedback(raw, result))
+        history.append(cue.feedback(memory, before, raw, result) if memory else routes.feedback(raw, result))
         slots -= max(1, len(result["legs"]))
         if result["status"] == "rejected":
             # A rejected call must leave the current observation unchanged.
@@ -118,5 +126,5 @@ async def operate_route(agent, text, execute, learned, call, observe, log, *, ho
             next_tree, png = await observe(observation)
             if next_tree != tree:
                 raise RuntimeError("State changed after rejection")
-    return dict(task="junction" if junction else "maze", instruction=text, execute=execute,
+    return dict(task="cue" if memory else "junction" if junction else "maze", instruction=text, execute=execute,
                 turns=turns, final_scene=tree["scene"])

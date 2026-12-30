@@ -33,9 +33,12 @@ def maze(robot, seed):
             "Inspect the measured base before choosing the next destination.")).run(transport="stdio")
 
 
-def junction(robot, seed, variant, *, heading=False):
+def junction(robot, seed, variant, *, heading=False, cue=False):
     from integrations.rua.navigation.camera import overhead
-    from integrations.rua.navigation.junction import lights
+    if cue:
+        from integrations.rua.navigation.cue import lights
+    else:
+        from integrations.rua.navigation.junction import lights
     from integrations.rua.navigation.junction_sim import Recorder, Signs
     from integrations.rua.navigation.junction_trials import device
     from integrations.rua.rsi import read_json
@@ -111,7 +114,7 @@ def tabletop(task, seed, menu=False, references=False, pickup_column=False):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("task", choices=("maze", "junction", "fetch-pick", "fetch-push", "fetch-slide",
+    p.add_argument("task", choices=("maze", "junction", "cue", "fetch-pick", "fetch-push", "fetch-slide",
                                     "table-match", "table-stack", "table-swap"))
     p.add_argument("--menu", action="store_true", help="Enable quoted IDs and available handling sequences")
     p.add_argument("--references", action="store_true", help="Register initial color samples and target anchors")
@@ -128,15 +131,16 @@ if __name__ == "__main__":
     if not 0 <= args.seed < 2**32:
         p.error("Seed must be in 0..4294967295")
     os.environ.setdefault("MUJOCO_GL", "egl")
-    if args.variant is not None and args.task != "junction":
+    if args.variant is not None and args.task not in ("junction", "cue"):
         p.error("--variant requires a changing junction")
     if args.heading and args.task != "junction":
         p.error("--heading requires a changing junction")
-    if args.task in ("maze", "junction"):
+    if args.task in ("maze", "junction", "cue"):
         if args.menu:
             p.error("--menu requires a Fetch or tabletop task")
-        if args.task == "junction":
-            junction(args.robot, args.seed, 1 if args.variant is None else args.variant, heading=args.heading)
+        if args.task in ("junction", "cue"):
+            junction(args.robot, args.seed, 1 if args.variant is None else args.variant,
+                     heading=args.heading or args.task == "cue", cue=args.task == "cue")
         else:
             maze(args.robot, args.seed)
     elif args.task.startswith("table-"):

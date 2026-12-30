@@ -277,3 +277,17 @@ The tabletop example offers `--transfer literal` for an exact source, `indexed` 
 ```bash
 .venv/bin/python -m examples.contact --task table-swap --seed 12870 --transfer indexed "Swap the cubes, starting with red. Release the first cube on spare before moving the other."
 ```
+
+### Recall a past measurement
+
+A controller may need to read a cue before it disappears. The [observation history](../rcl/memory.py) belongs to one client and one episode. A note captures only tags measured on that observation. It grants no action permission, reserves no resource and cannot resolve a current tag reference.
+
+- Use `memory.scan(tree)` to copy the visible point IDs, roles and tags from a validated tree. Empty scans count. `memory.recall(readings, tree, window=8)` returns up to eight scans in time order, including their snapshot, tick and `age_ms`. A window of one retains the previous scan even if all lights were off. A window of zero returns no history.
+- For manual recording, explicitly offer `remember(id)` as a standalone client line. Call `memory.scan(tree, source=answer)`. An unknown point returns `NO_REFERENCE` and an untagged point returns `NO_TAG`. On success, append the reading, record `remembered`, and consume one operator decision. No device check, motion, wait or clock advancement occurs. The next physical operation requires the usual current observation and checks.
+- Discard all readings on reset, disconnect or change of identity. Recall checks device, profile, frame, clock resolution and timestamp ordering. These checks cannot distinguish every restart of the same device. Keep old measurements explicitly separate from current facts. For a changed landmark, reobserve before deciding where to go.
+
+In the cue simulation, `--memory current` exposes only current tags, `recent` adds the previous scan, `journal` includes up to eight recent scans, and `remember` leaves recording to RUA. The initial cue goes dark after departure. Three exit lights become visible at 12 s.
+
+```bash
+.venv/bin/python -m examples.contact --task cue --seed 35400 --variant 0 --memory remember "Remember the lamp at e. Walk to e, then a. Choose the exit matching the initial lamp and stay until time runs out."
+```
