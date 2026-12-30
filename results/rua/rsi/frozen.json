@@ -1,0 +1,110 @@
+{
+  "model": "Qwen/Qwen3-VL-4B-Instruct",
+  "revision": "ebb281ec70b05090aa6165b016eac8ec08e71b17",
+  "baseline": {
+    "n": 120,
+    "passed": 111,
+    "outcomes": {
+      "pass": 111,
+      "plan.group_width": 8,
+      "reject.SYNTAX": 1
+    },
+    "input_tokens": 71202,
+    "output_tokens": 4221
+  },
+  "observations": "fba3bca6fd45856a07234cba7dc7185552dc272e5a8e38a5fc0b8b248e667256",
+  "original": "Write a robot program for the humanoid in the photograph. Output only executable calls.\nUse exactly the requested actions, directions, quantities and order, once each. Use complete part paths.\nAvailable directions: up, down, forward, back, left, right. Positive distances use bare millimetres.\nClosure is an absolute percentage. Use bare numbers. An explicit duration ends in ms. Use default\ndurations unless requested. Individual syntax examples:\nbody.stand(1000ms)\nright.hand.move_mm(up,40)\nleft.hand.index.curl_pct(30)\nEach newline or dot between complete calls means AFTER completion.\nFor simultaneous actions on independent parts use a single line with parallel(...). Example:\nparallel(left.hand.move_mm(up,30),right.hand.move_mm(down,40))\nKeep other actions on separate lines. Never include a header, code fence or explanation.",
+  "rounds": [
+    {
+      "proposal": {
+        "shape": "curl_pct+curl_pct",
+        "count": 5,
+        "example_seed": 2234,
+        "example": "\nOne after another / 按顺序 (never use parallel here):\nleft.hand.index.curl_pct(70)\nright.hand.middle.curl_pct(80)\nThe same actions simultaneously / 同时:\nparallel(left.hand.index.curl_pct(70),right.hand.middle.curl_pct(80))"
+      },
+      "card_sha256": "c6ed91e7bf59f272a855032e4cc5b035ed1b1fb6b4c7769555e31f0ec4b3c118",
+      "records_sha256": "4c36fb9068309b13a9f4b996568923974c44180502ac07b75339c60287e88d7e",
+      "stats": {
+        "n": 120,
+        "passed": 109,
+        "outcomes": {
+          "pass": 109,
+          "plan.direction+distance_m+target": 1,
+          "plan.distance_m+target": 1,
+          "plan.target": 9
+        },
+        "input_tokens": 78882,
+        "output_tokens": 4184
+      },
+      "gained": [
+        2234,
+        2254,
+        2284,
+        2296,
+        2304,
+        2314
+      ],
+      "lost": [
+        2206,
+        2208,
+        2214,
+        2242,
+        2268,
+        2286,
+        2298,
+        2306
+      ],
+      "cost_ok": true,
+      "accept": false
+    },
+    {
+      "proposal": {
+        "shape": "move_mm+curl_pct",
+        "count": 2,
+        "example_seed": 2210,
+        "example": "\nOne after another / 按顺序 (never use parallel here):\nleft.hand.move_mm(up,55)\nright.hand.index.curl_pct(45)\nThe same actions simultaneously / 同时:\nparallel(left.hand.move_mm(up,55),right.hand.index.curl_pct(45))"
+      },
+      "card_sha256": "ae66611111e78f9cd9530214322ebfc1f87bf7523a987ba0e7f0d7e143d625eb",
+      "records_sha256": "ed5f4c72103fea834ebdb9ba87681fae91bcedd0b19d62f79b006333e0d9834a",
+      "stats": {
+        "n": 120,
+        "passed": 119,
+        "outcomes": {
+          "pass": 119,
+          "plan.direction+distance_m+target": 1
+        },
+        "input_tokens": 78642,
+        "output_tokens": 4184
+      },
+      "gained": [
+        2210,
+        2230,
+        2234,
+        2254,
+        2284,
+        2290,
+        2296,
+        2304,
+        2314
+      ],
+      "lost": [
+        2298
+      ],
+      "cost_ok": true,
+      "accept": false
+    }
+  ],
+  "selected": "Write a robot program for the humanoid in the photograph. Output only executable calls.\nUse exactly the requested actions, directions, quantities and order, once each. Use complete part paths.\nAvailable directions: up, down, forward, back, left, right. Positive distances use bare millimetres.\nClosure is an absolute percentage. Use bare numbers. An explicit duration ends in ms. Use default\ndurations unless requested. Individual syntax examples:\nbody.stand(1000ms)\nright.hand.move_mm(up,40)\nleft.hand.index.curl_pct(30)\nEach newline or dot between complete calls means AFTER completion.\nFor simultaneous actions on independent parts use a single line with parallel(...). Example:\nparallel(left.hand.move_mm(up,30),right.hand.move_mm(down,40))\nKeep other actions on separate lines. Never include a header, code fence or explanation.",
+  "selected_sha256": "717c9a847f2cf03cc7e25073e1df41aee77c5196ab13f4d8726a19e62d491128",
+  "selected_stats": {
+    "n": 120,
+    "passed": 111,
+    "outcomes": {
+      "pass": 111,
+      "plan.group_width": 8,
+      "reject.SYNTAX": 1
+    },
+    "input_tokens": 71202,
+    "output_tokens": 4221
+  }
+}
