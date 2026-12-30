@@ -1,0 +1,102 @@
+{
+  "settings": {
+    "h1": {
+      "pose": [
+        0.05,
+        1.57,
+        0.0,
+        0.71,
+        0.265,
+        1.11
+      ],
+      "lead": null,
+      "candidate": 5,
+      "accept": false,
+      "strict": {
+        "start": "fixed",
+        "candidate": "feedback",
+        "gained": [
+          40274,
+          40285
+        ],
+        "lost": [],
+        "sign_test": 0.5
+      },
+      "stable": {
+        "start": "fixed",
+        "candidate": "feedback",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0
+      },
+      "scores": {
+        "fixed": {
+          "episodes": 32,
+          "strict": 23,
+          "unstable": 6,
+          "timing": 32,
+          "contact": 28,
+          "receipt": 32,
+          "total_error_ms": 10580
+        },
+        "feedback": {
+          "episodes": 32,
+          "strict": 25,
+          "unstable": 6,
+          "timing": 32,
+          "contact": 30,
+          "receipt": 32,
+          "total_error_ms": 8360
+        }
+      }
+    },
+    "h1hand": {
+      "pose": [
+        0.025,
+        1.57,
+        0.78,
+        0.5,
+        0.315,
+        1.11
+      ],
+      "lead": null,
+      "candidate": 7,
+      "accept": false,
+      "strict": {
+        "start": "fixed",
+        "candidate": "feedback",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0
+      },
+      "stable": {
+        "start": "fixed",
+        "candidate": "feedback",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0
+      },
+      "scores": {
+        "fixed": {
+          "episodes": 32,
+          "strict": 32,
+          "unstable": 0,
+          "timing": 32,
+          "contact": 32,
+          "receipt": 32,
+          "total_error_ms": 2560
+        },
+        "feedback": {
+          "episodes": 32,
+          "strict": 32,
+          "unstable": 0,
+          "timing": 32,
+          "contact": 32,
+          "receipt": 32,
+          "total_error_ms": 2260
+        }
+      }
+    }
+  },
+  "records": "c38d5d49d38948e8aba393385861a5125b421845e8ed191e5de1b3190d8c4059"
+}

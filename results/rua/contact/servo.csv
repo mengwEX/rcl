@@ -1,0 +1,13 @@
+robot,split,lead,episodes,strict,unstable,timing,contact,receipt,total_error_ms
+h1,fit,fixed,16,11,4,16,14,16,5140
+h1,fit,5,16,12,4,16,16,16,4140
+h1,fit,7,16,10,4,16,14,16,1560
+h1,fit,9,16,9,6,16,15,16,1120
+h1,check,fixed,32,23,6,32,28,32,10580
+h1,check,5,32,25,6,32,30,32,8360
+h1hand,fit,fixed,16,16,0,16,16,16,1320
+h1hand,fit,5,16,16,0,16,16,16,1980
+h1hand,fit,7,16,16,0,16,16,16,1040
+h1hand,fit,9,16,16,0,16,16,16,3420
+h1hand,check,fixed,32,32,0,32,32,32,2560
+h1hand,check,7,32,32,0,32,32,32,2260
