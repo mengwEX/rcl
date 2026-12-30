@@ -1,0 +1,243 @@
+{
+  "settings": {
+    "h1": {
+      "controller": {
+        "lookahead_m": 1.0,
+        "arm_gain": 0.5,
+        "forward_m": 0.02,
+        "lateral_m": 0.08,
+        "damping_s": 0.12,
+        "height_m": 1.2,
+        "negative_x_gain": true
+      },
+      "offset_mm": [
+        0,
+        320
+      ],
+      "candidate_mm": [
+        0,
+        320
+      ],
+      "added_hazards": 0,
+      "accept": true,
+      "original": {
+        "episodes": 48,
+        "strict": 20,
+        "west": 0,
+        "north": 11,
+        "east": 9,
+        "wall_ticks": 409,
+        "falls": 2,
+        "error_mm": 31621.85
+      },
+      "candidate": {
+        "episodes": 48,
+        "strict": 31,
+        "west": 11,
+        "north": 11,
+        "east": 9,
+        "wall_ticks": 31,
+        "falls": 0,
+        "error_mm": 9903.78
+      }
+    },
+    "h1hand": {
+      "controller": {
+        "lookahead_m": 1.0,
+        "arm_gain": 0.6,
+        "forward_m": 0.02,
+        "lateral_m": 0.08,
+        "damping_s": 0.18,
+        "height_m": 1.2,
+        "negative_x_gain": true
+      },
+      "offset_mm": [
+        0,
+        300
+      ],
+      "candidate_mm": [
+        0,
+        300
+      ],
+      "added_hazards": 0,
+      "accept": true,
+      "original": {
+        "episodes": 48,
+        "strict": 20,
+        "west": 0,
+        "north": 11,
+        "east": 9,
+        "wall_ticks": 357,
+        "falls": 0,
+        "error_mm": 10799.942
+      },
+      "candidate": {
+        "episodes": 48,
+        "strict": 30,
+        "west": 10,
+        "north": 11,
+        "east": 9,
+        "wall_ticks": 35,
+        "falls": 0,
+        "error_mm": 8320.966
+      }
+    }
+  },
+  "dev": "005b4920da7c0254fd2b8fceddc6784b8df7ba3ef5cd24a05381a20fa4fa0498",
+  "test": [
+    38400,
+    38401,
+    38402,
+    38403,
+    38404,
+    38405,
+    38406,
+    38407,
+    38408,
+    38409,
+    38410,
+    38411,
+    38412,
+    38413,
+    38414,
+    38415,
+    38416,
+    38417,
+    38418,
+    38419,
+    38420,
+    38421,
+    38422,
+    38423
+  ],
+  "scores": {
+    "journal": {
+      "episodes": 18,
+      "resets": 6,
+      "strict": 0,
+      "prefix": 18,
+      "exit": 0,
+      "all_exits": 0,
+      "all_strict": 0,
+      "same_first": 6,
+      "wall_episodes": 18,
+      "falls": 0,
+      "calls": 72,
+      "rejected": 0,
+      "input_tokens": 32121,
+      "output_tokens": 432,
+      "clean_prefix_sets": 6,
+      "same_fork_prompt": 0,
+      "different_fork_answers": 0,
+      "notes": 0
+    },
+    "attend": {
+      "episodes": 18,
+      "resets": 6,
+      "strict": 0,
+      "prefix": 18,
+      "exit": 0,
+      "all_exits": 0,
+      "all_strict": 0,
+      "same_first": 6,
+      "wall_episodes": 18,
+      "falls": 0,
+      "calls": 72,
+      "rejected": 0,
+      "input_tokens": 33255,
+      "output_tokens": 432,
+      "clean_prefix_sets": 6,
+      "same_fork_prompt": 0,
+      "different_fork_answers": 0,
+      "notes": 0
+    },
+    "lit": {
+      "episodes": 18,
+      "resets": 6,
+      "strict": 9,
+      "prefix": 18,
+      "exit": 9,
+      "all_exits": 0,
+      "all_strict": 0,
+      "same_first": 6,
+      "wall_episodes": 0,
+      "falls": 0,
+      "calls": 72,
+      "rejected": 0,
+      "input_tokens": 30861,
+      "output_tokens": 432,
+      "clean_prefix_sets": 6,
+      "same_fork_prompt": 0,
+      "different_fork_answers": 0,
+      "notes": 0
+    },
+    "tagged": {
+      "episodes": 18,
+      "resets": 6,
+      "strict": 16,
+      "prefix": 18,
+      "exit": 16,
+      "all_exits": 4,
+      "all_strict": 4,
+      "same_first": 6,
+      "wall_episodes": 0,
+      "falls": 0,
+      "calls": 72,
+      "rejected": 0,
+      "input_tokens": 30915,
+      "output_tokens": 450,
+      "clean_prefix_sets": 6,
+      "same_fork_prompt": 0,
+      "different_fork_answers": 4,
+      "notes": 0
+    },
+    "blind_id": {
+      "episodes": 18,
+      "resets": 6,
+      "strict": 4,
+      "prefix": 18,
+      "exit": 4,
+      "all_exits": 0,
+      "all_strict": 0,
+      "same_first": 6,
+      "wall_episodes": 0,
+      "falls": 0,
+      "calls": 72,
+      "rejected": 12,
+      "input_tokens": 31221,
+      "output_tokens": 408,
+      "clean_prefix_sets": 6,
+      "same_fork_prompt": 6,
+      "different_fork_answers": 0,
+      "notes": 0
+    },
+    "blind_tag": {
+      "episodes": 18,
+      "resets": 6,
+      "strict": 5,
+      "prefix": 18,
+      "exit": 5,
+      "all_exits": 0,
+      "all_strict": 0,
+      "same_first": 6,
+      "wall_episodes": 0,
+      "falls": 0,
+      "calls": 72,
+      "rejected": 6,
+      "input_tokens": 30738,
+      "output_tokens": 441,
+      "clean_prefix_sets": 6,
+      "same_fork_prompt": 6,
+      "different_fork_answers": 0,
+      "notes": 0
+    }
+  },
+  "methods": {
+    "journal": "journal",
+    "attend": "attend",
+    "lit": "lit",
+    "tagged": "tagged",
+    "blind_id": "blind_id",
+    "blind_tag": "blind_tag"
+  }
+}
