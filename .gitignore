@@ -18,3 +18,4 @@ MUJOCO_LOG.TXT
 integrations/robodojo/policy/*/data/
 integrations/robodojo/policy/*/checkpoints/
 .venv-rua/
+.venv-fetch/
