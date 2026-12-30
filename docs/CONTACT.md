@@ -94,6 +94,7 @@ Report actual world XY at group end. It must equal `scene.body_origin_m[:2]` in 
 Install the [local operator](../integrations/rua/README.md) and whichever simulator you need. Run from the repository root. The first invocation only checks a proposed batch. `--execute` allows simulated motion. Choose a new output directory per run. Add `--model /path/to/pinned/checkpoint` to use a local copy. [Model hashes](../integrations/rua/contact/operator.sha256) identify the tested files.
 
 ```bash
+bash scripts/setup-sim.sh
 bash scripts/setup-rua.sh --model
 bash scripts/setup-contact.sh
 .venv/bin/python -m examples.contact --task push --seed 9004 "Push box to goal with the left hand."
@@ -102,6 +103,8 @@ bash scripts/setup-contact.sh
 ```
 
 The [client](../examples/contact.py) records the exact generated text, observations, camera hashes, previews and receipts. It can stop on a rejection, depleted call budget or episode boundary. Inspect the final observation for your own instruction. The separate studies run dedicated scoring and replay. For an existing MCP client, use [scripts/rcl-mcp](../scripts/rcl-mcp) with `maze --seed 11006`, `fetch-pick --seed 9701`, `fetch-push --seed 9701` or `fetch-slide --seed 9701`. The standard humanoid server supports `--task push --camera --sweep-calibration examples/sim/sweep-h1hand.json`. All examples run locally in simulation.
+
+For large HumanoidBench replays use the [simulation pool](../integrations/rua/sim_pool.py) and open at most one environment per job. In the pinned Linux setup, repeatedly creating H1Hand environments retained native mesh file descriptors after close. The pool periodically replaces workers, with shorter lifetimes for lower file limits. This leaves the underlying simulator and physics checks unchanged.
 
 ## A route spans several observations
 
@@ -408,7 +411,7 @@ programs = [
     "wait_remaining()",
 ]
 menu = shortcuts.offer(tree, "tool", programs, slots=slots, library=library, tags=True)
-print(menu.rows())  # Each entry contains call, program and bound.
+print(menu.rows())  # call, program, bound
 index, program = menu.bind("tool.choose(exchange,@red)", tree, slots=slots, library=library)
 ```
 

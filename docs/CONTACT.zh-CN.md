@@ -94,6 +94,7 @@ body.go(a)
 先安装[本地模型运行环境](../integrations/rua/README.zh-CN.md)和要使用的仿真器。下面的命令从仓库根目录运行。第一条调用仅预检，`--execute` 允许仿真执行。每次指定一个新的输出目录。要使用本地权重，可加 `--model /path/to/pinned/checkpoint`。[文件摘要](../integrations/rua/contact/operator.sha256)记录了实验使用的模型文件。
 
 ```bash
+bash scripts/setup-sim.sh
 bash scripts/setup-rua.sh --model
 bash scripts/setup-contact.sh
 .venv/bin/python -m examples.contact --task push --seed 9004 "Push box to goal with the left hand."
@@ -102,6 +103,8 @@ bash scripts/setup-contact.sh
 ```
 
 [客户端](../examples/contact.py)保存模型原始文本、观测、相机摘要、预览和回执。它会因请求被拒绝、决策预算耗尽或回合结束而停止。对自定义指令，请结合最后一次观测核对结果。正式实验另有评分和回放工具。现有 MCP 客户端可直接使用 [scripts/rcl-mcp](../scripts/rcl-mcp)，参数为 `maze --seed 11006`、`fetch-pick --seed 9701`、`fetch-push --seed 9701` 或 `fetch-slide --seed 9701`。原有人形仿真服务支持 `--task push --camera --sweep-calibration examples/sim/sweep-h1hand.json`。所有示例均在本地仿真中执行。
+
+批量重放 HumanoidBench 时建议使用[仿真进程池](../integrations/rua/sim_pool.py)，每个作业最多创建一个环境。在这套固定版本的 Linux 环境中，反复创建 H1Hand 后，即使关闭环境，底层仍会保留部分网格文件句柄。进程池会定期更换工作进程，文件句柄上限较低时会更频繁地更换。仿真器和物理核验规则保持原样。
 
 ## 跨多次观察的路线
 
@@ -408,7 +411,7 @@ programs = [
     "wait_remaining()",
 ]
 menu = shortcuts.offer(tree, "tool", programs, slots=slots, library=library, tags=True)
-print(menu.rows())  # 每一项包含 call、program、bound。
+print(menu.rows())  # call, program, bound
 index, program = menu.bind("tool.choose(exchange,@red)", tree, slots=slots, library=library)
 ```
 
