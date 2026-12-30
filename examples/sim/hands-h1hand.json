@@ -1,0 +1,27 @@
+{
+  "robot": "h1hand",
+  "policy": "reach_double_absolute",
+  "sweep": {
+    "route": "flank",
+    "approach_m": 0.23,
+    "stop_m": 0.16,
+    "offset_m": [
+      0.0,
+      0.0,
+      0.055
+    ],
+    "lift_m": 0.13,
+    "plane_tolerance_m": 0.03,
+    "segments_ms": [
+      920,
+      580,
+      420,
+      1380
+    ]
+  },
+  "park_m": [
+    0.35,
+    0.61,
+    1.13
+  ]
+}

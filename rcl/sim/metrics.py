@@ -4,7 +4,7 @@ import numpy as np
 
 
 class Episode:
-    def __init__(self, task, u, obs, seed, limit):
+    def __init__(self, task, u, obs, seed, limit, *, two_hands=False):
         self.seed, self.task, self.limit = seed, task, limit
         self.threshold = u.task.unwrapped.success_bar
         self.total = 0.0
@@ -16,6 +16,8 @@ class Episode:
         self.distance = self.best = self.initial_distance = None
         self.dropped = False
         self.contacts = self._indices(u)
+        self.two_hands = two_hands
+        self.left_ticks = self.right_ticks = 0
         if task == "reach":
             self.goal = obs[-3:].copy()
             self.distance = float(np.linalg.norm(obs[-6:-3] - self.goal))
@@ -34,6 +36,8 @@ class Episode:
                 ids[i] = name.split("_")[0]
             elif name.startswith(("lh_", "left_elbow", "left_hand")):
                 ids[i] = "hand"
+            elif name.startswith(("rh_", "right_elbow", "right_hand")):
+                ids[i] = "right_hand"
             elif name == "object":
                 ids[i] = "box"
             elif u.model.geom(i).name == "floor":
@@ -64,7 +68,10 @@ class Episode:
         if self.task == "push":
             self.box = obs[-6:-3].copy()
             self.dropped |= bool(self.box[2] < 0.85)
-            self.hand_contacts += int("hand" in self.touching(u, "box"))
+            touched = self.touching(u, "box")
+            self.left_ticks += int("hand" in touched)
+            self.right_ticks += int("right_hand" in touched)
+            self.hand_contacts += int("hand" in touched or (self.two_hands and "right_hand" in touched))
         key = "hand_dist" if self.task == "reach" else "target_dist"
         self.distance = float(info[key])
         self.best = min(self.best, self.distance)
@@ -97,4 +104,6 @@ class Episode:
                 box_travel_m=float(np.linalg.norm(self.box - self.initial_box)),
                 hand_contact_ticks=self.hand_contacts, dropped=self.dropped,
             )
+            if self.two_hands:
+                data.update(left_contact_ticks=self.left_ticks, right_contact_ticks=self.right_ticks)
         return data

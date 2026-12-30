@@ -1,0 +1,66 @@
+"""Native two-hand policy integration. Shared root lock and side-specific measurements."""
+
+import json
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+from integrations.rua.contact.hands_calibration import ROOT, read, verify
+from integrations.rua.contact.parking import select
+from rcl.compact import COMPACT
+from rcl.sim.calibration import push_settings
+
+from .test_physics import ENABLED
+
+DEMOS = Path(__file__).resolve().parents[1]/"examples/sim"
+
+
+def settings(robot, filename=None):
+    return SimpleNamespace(robot=robot, two_hands=DEMOS/(filename or f"hands-{robot}.json"),
+                           task="push", sweep_calibration=None, compensate=False)
+
+
+class CalibrationTests(unittest.TestCase):
+    def test_calibration_is_bound_to_policy(self):
+        profiles = verify(list(read(ROOT/"hands-calibration.jsonl.gz")))["profiles"]
+        selected = select(list(read(ROOT/"parking.jsonl.gz")), profiles)
+        for name in ("h1", "h1hand"):
+            args = settings(name)
+            self.assertEqual(selected["profiles"][name], json.loads(args.two_hands.read_text()))
+            self.assertTrue(push_settings(args)["two_hands"])
+            self.assertEqual(push_settings(args)["sweep"], profiles[name])
+            for wrong in ("sweep-"+name+".json", "hands-h1hand.json" if name == "h1" else "hands-h1.json"):
+                with self.assertRaises(ValueError):
+                    push_settings(settings(name, wrong))
+            for key, value in [("task", "stand"), ("compensate", True), ("sweep_calibration", "both")]:
+                invalid = settings(name)
+                setattr(invalid, key, value)
+                with self.assertRaises(ValueError):
+                    push_settings(invalid)
+
+
+@unittest.skipUnless(ENABLED, "Run bash scripts/setup-sim.sh")
+class HandTests(unittest.TestCase):
+    def test_measured_side_and_body_lock(self):
+        from rcl.sim import Humanoid
+        for robot in ("h1", "h1hand"):
+            args = settings(robot)
+            with Humanoid("push", robot, 9000, **push_settings(args)) as sim:
+                t = sim.observe()["snapshot"]
+                self.assertIn("right.hand.sweep", sim.catalog()["calls"])
+                pair = "parallel(left.hand.move_mm(up,10),right.hand.move_mm(up,10))"
+                self.assertEqual(sim.check(t, pair, syntax=COMPACT)["status"], "rejected")
+                self.assertEqual(sim.episode.ticks, 0)
+                raw = (DEMOS/"right-sweep.rclc").read_text()
+                r = sim.run("stroke", t, raw, syntax=COMPACT)
+                self.assertGreater(r["elapsed_ms"], 0)
+                last = r["reports"][0]["measurements"][-1]["actual_m"]
+                self.assertEqual(last, sim.observe()["scene"]["sites"]["right.hand"]["position_m"])
+                self.assertNotEqual(last, sim.observe()["scene"]["sites"]["left.hand"]["position_m"])
+                e = r["episode"]
+                self.assertLessEqual(e["hand_contact_ticks"], e["left_contact_ticks"]+e["right_contact_ticks"])
+                self.assertGreaterEqual(e["hand_contact_ticks"], max(e["left_contact_ticks"], e["right_contact_ticks"]))
+                self.assertEqual(sim.run("stroke", t, raw, syntax=COMPACT), r)
+            with Humanoid("push", robot, 9000) as sim:
+                self.assertNotIn("right.hand.reach", sim.catalog()["calls"])
+                self.assertNotIn("right_contact_ticks", sim.episode.summary())

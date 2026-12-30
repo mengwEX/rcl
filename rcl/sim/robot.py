@@ -18,10 +18,16 @@ def _cap(lock, **options):
 
 class Humanoid(Session):
     def __init__(self, task="reach", robot="h1hand", seed=0, profile=SCENE_PROFILE,
-                 compensate=False, balance=True, on_tick=None, sweep=None):
+                 compensate=False, balance=True, on_tick=None, sweep=None, two_hands=False, park_m=None):
         if profile not in (PROFILE, SCENE_PROFILE):
             raise ValueError("Unsupported profile")
         self.task, self.robot, self.profile = task, robot, profile
+        if two_hands and (profile != SCENE_PROFILE or compensate):
+            raise ValueError("Two-hand Push requires humanoid/0.2 without compensation")
+        self.two_hands = two_hands
+        if park_m is not None and not two_hands:
+            raise ValueError("Parking an inactive hand requires the two-hand policy")
+        self.park_m = None if park_m is None else tuple(park_m)
         if sweep is not None:
             from copy import deepcopy
 
@@ -33,19 +39,22 @@ class Humanoid(Session):
         self.sweep = sweep
         self.compensate, self.balance, self.on_tick = compensate, balance, on_tick
         with ExitStack() as stack:
-            self.env = stack.enter_context(backend.create(robot, task))
+            self.env = stack.enter_context(backend.create(robot, task, two_hands=two_hands))
             self.u = self.env.unwrapped
             self.reset(seed)
             self._resources = stack.pop_all()
 
     def reset(self, seed):
         obs = backend.reset(self.env, seed)
-        self.episode = Episode(self.task, self.u, obs, seed, self.env.spec.max_episode_steps)
+        self.episode = Episode(self.task, self.u, obs, seed, self.env.spec.max_episode_steps,
+                               two_hands=self.two_hands)
         if self.robot == "g1":
             from .g1 import G1StandController
             self.controller = G1StandController(self.u, self.balance)
         elif self.task == "stand":
             self.controller = backend.StandController(self.u, self.balance)
+        elif self.two_hands:
+            self.controller = backend.TwoHandController(self.u, self.park_m)
         else:
             self.controller = backend.ReachController(self.u, self.compensate)
         self._bind(self._capabilities())
@@ -78,12 +87,12 @@ class Humanoid(Session):
             hand = f"{side}.hand"
             add(hand, "hand")
             actions = nodes[-1]["actions"]
-            if pose or side == "left":
+            if pose or self.two_hands or side == "left":
                 actions["move"] = _cap(
                     hand if pose else "body", directions=list(DIRECTIONS), frame="body",
                     max_m=0.18 if pose else 4.0, tolerance_m=0.015 if pose else 0.05,
                 )
-            if new and not pose and side == "left":
+            if new and not pose and (self.two_hands or side == "left"):
                 actions["reach"] = _cap(
                     "body", frame="world", modes=["track", "linear"],
                     low_m=self.controller.low.tolist(), high_m=self.controller.high.tolist(),
@@ -188,6 +197,8 @@ class Humanoid(Session):
             target = c.target
             if plans:
                 p = plans[0]  # Whole-body policy owns the root lock.
+                if self.two_hands:
+                    c.side = p["side"]
                 target = p["target"]
                 if p["action"].get("mode") == "linear":
                     f = (i + 1) * 20 / p["action"]["ms"]
@@ -228,9 +239,10 @@ class Humanoid(Session):
         # endpoint semantics. Each via point has a separate deviation limit.
         measurements = []
         points = plan["action"]["points"]
+        hand = self.u.robot.left_hand_position if plan["side"] == "left" else self.u.robot.right_hand_position
         stopped = None
         for index, point in enumerate(points):
-            start = self.u.robot.left_hand_position().copy()
+            start = hand().copy()
             end = np.array(point["position_m"])
             count = point["ms"] // 20
             for i in range(count):
@@ -239,7 +251,7 @@ class Humanoid(Session):
                 result["elapsed_ms"] += 20
                 if self.episode.done:
                     break
-            actual = self.u.robot.left_hand_position().copy()
+            actual = hand().copy()
             error = float(np.linalg.norm(actual - end))
             measurements.append(dict(index=index, actual_m=actual.tolist(),
                                      error_m=error, elapsed_ms=(i + 1) * 20))

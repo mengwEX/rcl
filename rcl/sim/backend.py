@@ -50,10 +50,12 @@ def _stand_defaults(robot, task):
 
 
 @contextlib.contextmanager
-def create(robot, task):
+def create(robot, task, *, two_hands=False):
     if not supported(robot, task):
         raise ValueError(f"Unsupported robot/task pair {robot}/{task}")
-    with _create(robot, task) as env:
+    if two_hands and (robot not in ("h1hand", "h1") or task != "push"):
+        raise ValueError("The two-hand policy is available for H1 and H1Hand Push")
+    with _create(robot, task, two_hands=two_hands) as env:
         yield env
 
 
@@ -65,7 +67,7 @@ def maze_environment(robot):
 
 
 @contextlib.contextmanager
-def _create(robot, task):
+def _create(robot, task, *, two_hands=False):
     checkout = Path(os.environ.get("RCL_HB_PATH", ROOT / ".external/humanoid-bench")).resolve()
     if not (checkout / "humanoid_bench/env.py").is_file():
         raise FileNotFoundError("Run bash scripts/setup-sim.sh or set RCL_HB_PATH")
@@ -80,9 +82,9 @@ def _create(robot, task):
     torch.set_num_threads(1)
     args = {}
     if task != "stand":
-        data = checkout / "data/reach_one_hand"
+        data = checkout / ("data/reach_two_hands" if two_hands else "data/reach_one_hand")
         args = dict(
-            policy_type="reach_single",
+            policy_type="reach_double_absolute" if two_hands else "reach_single",
             policy_path=str(data / "torch_model.pt"),
             mean_path=str(data / "mean.npy"),
             var_path=str(data / "var.npy"),
@@ -139,6 +141,33 @@ class ReachController:
         setpoint = np.clip(target + correction, self.low, self.high)
         delta = (setpoint - self.policy.last_target) / self.policy.max_delta
         return np.clip(delta, -1, 1).astype(np.float32)
+
+
+class TwoHandController:
+    """One selected hand plus a neutral target for the other. The policy owns the whole body."""
+
+    def __init__(self, u, park_m=None):
+        self.u, self.policy = u, u.task
+        self.low, self.high = u.task.target_low.copy(), u.task.target_high.copy()
+        self.side = "left"
+        self.target = np.clip(u.robot.left_hand_position(), self.low, self.high)
+        self.follow = park_m is None
+        self.guard = np.array([.30, .40, 1.12] if self.follow else park_m, dtype=float)
+        if (self.guard.shape != (3,) or not np.isfinite(self.guard).all() or self.guard[1] < 0 or
+                np.any(self.guard < self.low) or np.any(self.guard > self.high)):
+            raise ValueError("Expected a finite, reachable positive-side parking target")
+
+    def command(self, target):
+        self.target = target
+        rest = self.guard.copy()
+        if self.side == "left":
+            rest[1] *= -1
+        if self.follow:
+            rest[:2] += self.u.data.body("pelvis").xpos[:2]
+        desired = (target, rest) if self.side == "left" else (rest, target)
+        previous = [self.policy.last_target_left, self.policy.last_target_right]
+        delta = (np.clip(desired, self.low, self.high)-previous)/self.policy.max_delta
+        return np.clip(delta.ravel(), -1, 1).astype(np.float32)
 
 
 class StandController:

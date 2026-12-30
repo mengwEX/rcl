@@ -134,3 +134,14 @@ An optional `handling` field on a `contact_arm/0.2` tool combines existing opera
 - A catalog `sequence` entry lists Core `steps` in order, the union of locks, `batch="alone"`, `timing="fixed"` and the total duration. There is no new Core opcode. The [compiler](../rcl/handling.py) expands the operations before checking clocks, roles and workspace. A failed check dispatches nothing. A failed measurement stops before the next operation. Earlier motion remains in effect. Never infer a grasp or a completed task from motion success alone.
 
 The short Fetch variant uses `delivery="reach"` and `retreat_mm=0`. It spends 1,240 ms picking and 680 ms delivering within a 2,000 ms episode. The [two-cube testbed](../integrations/rua/tabletop/PROTOCOL.md) uses the longer delivery above. These device timings are specific to the simulators.
+
+## Select a hand for humanoid Push
+
+HumanoidBench also provides a two-hand reaching policy. The optional [H1Hand](../examples/sim/hands-h1hand.json) and [H1](../examples/sim/hands-h1.json) profiles expose reach, translation and an individual sweep on each hand. Both use the `body` lock. The selected hand follows the path while the other requests a fixed world point. Its positive Y coordinate is mirrored for the right side. The same physical arm supplies each via measurement and its final report. The episode logs left and right contact counts and their union in control ticks.
+
+```bash
+.venv/bin/python -m rcl.sim check examples/sim/right-sweep.rclc --task push --robot h1hand --seed 9000 --syntax compact/0.4 --two-hands examples/sim/hands-h1hand.json --preview
+scripts/rcl-mcp --task push --robot h1hand --seed 9000 --two-hands examples/sim/hands-h1hand.json --camera
+```
+
+Replace `check` by `run` and remove `--preview` to try the command locally. The single-hand and two-hand calibration files bind different controllers. The loader rejects a controller or robot mismatch. The [search](../integrations/rua/contact/hands_calibration.py) and [parking comparison](../integrations/rua/contact/parking.py) use fixed RCL programs. Their scores measure device behavior only.

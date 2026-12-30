@@ -134,3 +134,14 @@ bash scripts/setup-contact.sh
 - 目录的 `sequence` 项列出展开后的有序核心动作 `steps`、资源锁并集、`batch="alone"`、`timing="fixed"` 和总时长。核心操作码保持不变。[编译器](../rcl/handling.py)先展开，再预检时间、角色和工作空间。预检失败时不启动。运行中实测失败会阻止后续动作，已完成的动作保留。需另外确认是否抓稳、任务是否完成。
 
 Fetch 的短方案使用 `delivery="reach"`、`retreat_mm=0`，抓取 1,240 毫秒，放置 680 毫秒，能在 2,000 毫秒的回合内完成。[双物体工作台](../integrations/rua/tabletop/PROTOCOL.md)使用上面的较长方案。这些时长只针对相应仿真器。
+
+## 人形推箱时选择用哪只手
+
+HumanoidBench 另有双手到达控制器。选用 [H1Hand](../examples/sim/hands-h1hand.json) 或 [H1](../examples/sim/hands-h1.json) 的双手参数后，两只手都能调用到达、平移和推扫，仍然共用 `body` 锁。选中的手执行路径，另一只手以固定世界点待机。待机点取正 Y，右手待机时镜像到负 Y。途经点和终点均读取执行动作的那只手。回合记录分别统计左、右手接触的控制周期数，并给出两者并集。
+
+```bash
+.venv/bin/python -m rcl.sim check examples/sim/right-sweep.rclc --task push --robot h1hand --seed 9000 --syntax compact/0.4 --two-hands examples/sim/hands-h1hand.json --preview
+scripts/rcl-mcp --task push --robot h1hand --seed 9000 --two-hands examples/sim/hands-h1hand.json --camera
+```
+
+把 `check` 改成 `run` 并去掉 `--preview` 即可本地执行。单手与双手参数文件分别绑定控制器，机型或控制器不匹配会被拒绝。[推扫参数搜索](../integrations/rua/contact/hands_calibration.py)和[待机点对照](../integrations/rua/contact/parking.py)使用固定 RCL 程序，只衡量设备表现。
