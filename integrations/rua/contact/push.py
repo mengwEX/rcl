@@ -32,7 +32,15 @@ For a horizontal push, first aim to the side of the object away from the destina
 Move across the object toward the destination at object height. Observe before trying again.
 Reconsider a program that was rejected or did not help. Use only the next short batch."""
 
-GUIDES = {"plain": SYSTEM, "typed": TYPED}
+STROKE = TYPED+"""
+When available, sweep(object,target) is a horizontal stroke. It approaches from behind the object,
+lowers the tool and moves it toward the target. Supply only the two point IDs. It must run alone.
+Example with fictional IDs: left.hand.sweep(p,q)
+Only the observed object position tells you if the stroke worked. Use a new stroke if needed."""
+
+GUIDES = {"plain": SYSTEM, "typed": TYPED, "stroke": STROKE}
+NOMINAL = dict(approach_m=0.23, stop_m=0.10, lift_m=0.14, offset_m=[0, 0, 0.04],
+               plane_tolerance_m=0.03, segments_ms=[300, 1000, 500, 1300])
 
 
 def instruction(seed):
@@ -42,7 +50,7 @@ def instruction(seed):
             "push, observe the result and reposition for another push if needed. Keep the box on the table.")
 
 
-def view(tree, menu, request, history):
+def view(tree, menu, request, history, edits=()):
     s = tree["scene"]
     state = dict(instruction=request,
                  calls_ms={v["signature"]: v["ms"] for v in menu["calls"].values()},
@@ -52,6 +60,14 @@ def view(tree, menu, request, history):
                  left_hand_mm=mm(s["sites"]["left.hand"]["position_m"]),
                  objects_mm={k: mm(o["position_m"]) for k, o in s["objects"].items()},
                  previous=history[-2:])
+    if "single" in edits:
+        state["must_run_alone_with_no_other_calls"] = [
+            v["signature"] for v in menu["calls"].values() if v.get("batch") == "alone"]
+    if "clock" in edits:
+        state["calls_ms"] = {v["signature"]: v["ms"] for v in menu["calls"].values()
+                             if v.get("timing") != "fixed" or v["ms"] <= s["remaining_ms"]}
+        state["fixed_duration_calls"] = [v["signature"] for v in menu["calls"].values()
+                                         if v.get("timing") == "fixed" and v["ms"] <= s["remaining_ms"]]
     return json.dumps(state, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
 
@@ -61,14 +77,19 @@ def feedback(raw, result):
                 hand_error_mm=[round(r["error"]*1000, 2) for r in result.get("reports", []) if r["unit"] == "m"])
 
 
-def episode(sim, agent, seed, images=None, guide="plain"):
+def repeated(history):
+    return (len(history) >= 2 and history[-1]["status"] == "rejected"
+            and history[-1] == history[-2])
+
+
+def episode(sim, agent, seed, images=None, guide="plain", edits=()):
     from rcl.sim.camera import capture
     sim.reset(seed)
     turns, history = [], []
     request = instruction(seed)
     for i in range(LIMIT):
         tree = sim.observe()
-        if not tree["scene"]["remaining_ms"]:
+        if not tree["scene"]["remaining_ms"] or ("repeat" in edits and repeated(history)):
             break
         menu = sim.catalog()
         check_tree(tree)
@@ -79,7 +100,7 @@ def episode(sim, agent, seed, images=None, guide="plain"):
             frame = images/(digest+".png")
             if not frame.exists():
                 frame.write_bytes(rgb)
-        user = view(tree, menu, request, history)
+        user = view(tree, menu, request, history, edits)
         generation = agent(GUIDES[guide], user, rgb)
         raw = generation["raw"]
         check = sim.check(tree["snapshot"], raw, syntax=COMPACT, preview=True)
@@ -101,6 +122,7 @@ def main():
     p.add_argument("--start", type=int, default=9000)
     p.add_argument("--count", type=int, default=4)
     p.add_argument("--guide", choices=GUIDES, default="plain")
+    p.add_argument("--calibration", type=Path)
     p.add_argument("--resume", action="store_true")
     args = p.parse_args()
     os.environ.setdefault("MUJOCO_GL", "egl")
@@ -108,7 +130,13 @@ def main():
     args.folder.mkdir(parents=True, exist_ok=args.resume)
     images = args.folder/"images"
     images.mkdir(exist_ok=args.resume)
-    with Inference(args.model) as agent, Humanoid("push", args.robot, args.start) as sim:
+    if args.guide == "stroke":
+        spec = read_json(args.calibration) if args.calibration else NOMINAL
+    else:
+        if args.calibration:
+            p.error("A sweep calibration requires --guide stroke")
+        spec = None
+    with Inference(args.model) as agent, Humanoid("push", args.robot, args.start, sweep=spec) as sim:
         for seed in range(args.start, args.start+args.count):
             path = args.folder/f"{seed}.json"
             if path.exists() and args.resume:

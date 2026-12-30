@@ -190,6 +190,20 @@
       },
       "unevaluatedProperties": false
     },
+    "sweep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["approach_m", "stop_m", "lift_m", "offset_m", "plane_tolerance_m", "segments_ms"],
+      "properties": {
+        "route": {"enum": ["over", "flank"]},
+        "approach_m": {"$ref": "#/$defs/positive"},
+        "stop_m": {"type": "number", "minimum": 0},
+        "lift_m": {"$ref": "#/$defs/positive"},
+        "offset_m": {"$ref": "#/$defs/xyz"},
+        "plane_tolerance_m": {"type": "number", "minimum": 0},
+        "segments_ms": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"$ref": "#/$defs/ms"}}
+      }
+    },
     "pathCap": {
       "$ref": "#/$defs/capability",
       "required": ["frame", "low_m", "high_m", "tolerance_m", "max_points", "min_segment_ms", "max_via_error_m"],
@@ -200,7 +214,8 @@
         "tolerance_m": {"$ref": "#/$defs/positive"},
         "max_points": {"type": "integer", "minimum": 2, "maximum": 8},
         "min_segment_ms": {"$ref": "#/$defs/ms"},
-        "max_via_error_m": {"$ref": "#/$defs/positive"}
+        "max_via_error_m": {"$ref": "#/$defs/positive"},
+        "sweep": {"$ref": "#/$defs/sweep"}
       },
       "unevaluatedProperties": false
     }

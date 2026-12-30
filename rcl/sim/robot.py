@@ -18,10 +18,19 @@ def _cap(lock, **options):
 
 class Humanoid(Session):
     def __init__(self, task="reach", robot="h1hand", seed=0, profile=SCENE_PROFILE,
-                 compensate=False, balance=True, on_tick=None):
+                 compensate=False, balance=True, on_tick=None, sweep=None):
         if profile not in (PROFILE, SCENE_PROFILE):
             raise ValueError("Unsupported profile")
         self.task, self.robot, self.profile = task, robot, profile
+        if sweep is not None:
+            from copy import deepcopy
+
+            from ..sweep import check_sweep
+            if task != "push" or profile != SCENE_PROFILE:
+                raise ValueError("A sweep calibration is available only for humanoid/0.2 Push")
+            check_sweep(sweep, dict(max_points=8, min_segment_ms=100, min_ms=100, max_ms=10000), 20)
+            sweep = deepcopy(sweep)
+        self.sweep = sweep
         self.compensate, self.balance, self.on_tick = compensate, balance, on_tick
         with ExitStack() as stack:
             self.env = stack.enter_context(backend.create(robot, task))
@@ -85,6 +94,8 @@ class Humanoid(Session):
                     low_m=self.controller.low.tolist(), high_m=self.controller.high.tolist(),
                     max_via_error_m=0.18, tolerance_m=0.05,
                 )
+                if self.sweep:
+                    actions["path"]["sweep"] = self.sweep
             if pose:
                 for path in self.controller.fingers:
                     if path.startswith(hand + "."):

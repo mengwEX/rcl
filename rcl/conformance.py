@@ -12,6 +12,7 @@ from .compact import COMPACT, catalog, expand
 from .language import DIRECTIONS, NAME, RCLError, compile_rcl
 from .pose import unit
 from .profiles import DUAL_PROFILE, PROFILE, SCENE_PROFILE, operations
+from .sweep import check_sweep
 
 PATH = re.compile(r"[a-z][a-z0-9_]*(?:[.][a-z][a-z0-9_]*)*")
 
@@ -124,6 +125,9 @@ def check_tree(tree):
         for op, cap in node["actions"].items():
             _require(op in ops, f"{path}: unsupported operation {op}")
             _capability(path, op, cap, paths, tick)
+            if op == "path" and "sweep" in cap:
+                _require(path in scene["sites"], f"{path}: sweep requires a measured site")
+                check_sweep(cap["sweep"], cap, tick)
 
 
 def check_catalog(tree, reported):

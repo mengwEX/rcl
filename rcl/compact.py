@@ -13,6 +13,7 @@ from .language import (
     check_source,
     compile_rcl,
 )
+from .sweep import stroke
 
 COMPACT = "compact/0.4"
 NUMBER = re.compile(r"-?[0-9]{1,6}(?:\.[0-9]{1,6})?")
@@ -28,7 +29,16 @@ SIGNATURES = {
     "curl_pct": ("curl", "percent"),
     "stand": ("stand", ""),
     "pose_mm": ("pose", "x,y,z,qx,qy,qz,qw"),
+    "sweep": ("path", "object,target"),
 }
+
+
+def _supports(verb, cap):
+    return bool(cap) and (verb != "sweep" or "sweep" in cap)
+
+
+def _duration(verb, cap, tick):
+    return sum(cap["sweep"]["segments_ms"]) if verb == "sweep" else default_duration(cap, tick)
 
 
 def default_duration(cap, tick):
@@ -48,13 +58,15 @@ def catalog(tree):
     for node in tree["nodes"]:
         for verb, (op, fields) in SIGNATURES.items():
             cap = node["actions"].get(op)
-            if not cap or not cap["enabled"]:
+            if not _supports(verb, cap) or not cap["enabled"]:
                 continue
             path = node["path"]+"."+verb
             calls[path] = dict(op=op, args=fields.split(",") if fields else [], signature=f"{path}({fields})",
-                               ms=default_duration(cap, tick), locks=cap["locks"][:])
+                               ms=_duration(verb, cap, tick), locks=cap["locks"][:])
             if "frame" in cap:
                 calls[path]["frame"] = cap["frame"]
+            if verb == "sweep":
+                calls[path].update(batch="alone", timing="fixed")
     return dict(syntax=COMPACT, snapshot=tree["snapshot"], profile=tree["profile"],
                 tick_ms=tick, calls=calls)
 
@@ -77,6 +89,7 @@ class _Compact(_Parser):
         self.nodes = {node["path"]: node for node in tree["nodes"]}
         self.scene = tree.get("scene", {})
         self.count = 0
+        self.solo = False
 
     def advance(self):
         # The shared lexer skips whitespace and comments. A newline can separate
@@ -111,26 +124,29 @@ class _Compact(_Parser):
         if node is None:
             raise RCLError("NO_TARGET", f"No node {target}", target=target)
         if verb not in SIGNATURES:
-            choices = [v for v, (name, _) in SIGNATURES.items() if name in node["actions"]]
+            choices = [v for v, (name, _) in SIGNATURES.items() if _supports(v, node["actions"].get(name))]
             raise RCLError("OP", f"Use one of {', '.join(choices)} on {target}", target=target)
         op, fields = SIGNATURES[verb]
         cap = node["actions"].get(op)
-        if not cap:
-            raise RCLError("UNSUPPORTED", f"{target} lacks {op}", target=target, op=op)
+        if not _supports(verb, cap):
+            raise RCLError("UNSUPPORTED", f"{target} lacks {verb if verb == 'sweep' else op}", target=target, op=op)
         if not cap["enabled"]:
             raise RCLError("DISABLED", cap["reason"], target=target, op=op)
         args = self.arguments()
         tick = self.scene.get("tick_ms", 1)
-        ms = args.pop() if args and TIME.fullmatch(args[-1]) else f"{default_duration(cap, tick)}ms"
+        ms = args.pop() if args and TIME.fullmatch(args[-1]) else f"{_duration(verb, cap, tick)}ms"
         keys = fields.split(",") if fields else []
         if len(args) != len(keys):
             raise RCLError("ARITY", f"Expected {target}.{verb}({fields}) with optional duration in ms")
         for value, key in zip(args, keys):
-            if key in ("id", "direction", "axis"):
+            if key in ("id", "direction", "axis", "object", "target"):
                 if not NAME.fullmatch(value):
                     raise RCLError("SYNTAX", f"Use an unquoted {key} in {verb}")
             elif not NUMBER.fullmatch(value):
                 raise RCLError("UNIT", f"{verb} takes bare decimal {key}. Units are in the verb.")
+        if verb == "sweep":
+            self.solo = True
+            return stroke(self.scene, target, cap, *args, ms)
         if op == "reach":
             if verb == "offset_mm":
                 obj = self.scene.get("objects", {}).get(args[0])
@@ -178,6 +194,8 @@ class _Compact(_Parser):
         output = [f'rcl("{self.tree["profile"]}")']
         while True:
             output.append("."+self.group())
+            if self.solo and (self.count != 1 or self.token):
+                self.fail("Run one sweep alone and observe again", "BATCH")
             if self.count > MAX_ITEMS:
                 self.fail("Too many actions", "BUDGET")
             if not self.token:

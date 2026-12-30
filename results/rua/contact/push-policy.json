@@ -1,0 +1,184 @@
+{
+  "profiles": {
+    "h1hand": {
+      "approach_m": 0.3,
+      "stop_m": 0.16,
+      "lift_m": 0.14,
+      "offset_m": [
+        0,
+        0,
+        0.04
+      ],
+      "plane_tolerance_m": 0.03,
+      "segments_ms": [
+        300,
+        1000,
+        500,
+        1300
+      ]
+    },
+    "h1": {
+      "approach_m": 0.23,
+      "stop_m": 0.16,
+      "lift_m": 0.18,
+      "offset_m": [
+        0,
+        0,
+        0.0
+      ],
+      "plane_tolerance_m": 0.03,
+      "segments_ms": [
+        760,
+        720,
+        360,
+        1260
+      ],
+      "route": "flank"
+    }
+  },
+  "rules": {
+    "initial": {
+      "wins": [
+        9004,
+        9006,
+        9009,
+        9010,
+        9011,
+        9014
+      ],
+      "drops": [
+        9013
+      ],
+      "calls": 60,
+      "rejected": 26,
+      "input_tokens": 54311,
+      "output_tokens": 818
+    },
+    "rounds": [
+      {
+        "edits": [
+          "repeat"
+        ],
+        "evidence": {
+          "single": 5,
+          "clock": 7,
+          "repeat": 9
+        },
+        "stats": {
+          "wins": [
+            9004,
+            9006,
+            9009,
+            9010,
+            9011,
+            9014
+          ],
+          "drops": [
+            9013
+          ],
+          "calls": 57,
+          "rejected": 23,
+          "input_tokens": 51461,
+          "output_tokens": 777
+        },
+        "gained": [],
+        "lost": [],
+        "new_drops": [],
+        "budget": true,
+        "accept": true
+      },
+      {
+        "edits": [
+          "repeat",
+          "clock"
+        ],
+        "evidence": {
+          "single": 5,
+          "clock": 7,
+          "repeat": 6
+        },
+        "stats": {
+          "wins": [
+            9004,
+            9006,
+            9009,
+            9010,
+            9011,
+            9014
+          ],
+          "drops": [],
+          "calls": 54,
+          "rejected": 22,
+          "input_tokens": 48767,
+          "output_tokens": 563
+        },
+        "gained": [],
+        "lost": [],
+        "new_drops": [],
+        "budget": true,
+        "accept": true
+      },
+      {
+        "edits": [
+          "repeat",
+          "clock",
+          "single"
+        ],
+        "evidence": {
+          "single": 4,
+          "clock": 8,
+          "repeat": 8
+        },
+        "stats": {
+          "wins": [
+            9004,
+            9006,
+            9009,
+            9010,
+            9011,
+            9014
+          ],
+          "drops": [],
+          "calls": 57,
+          "rejected": 25,
+          "input_tokens": 53113,
+          "output_tokens": 749
+        },
+        "gained": [],
+        "lost": [],
+        "new_drops": [],
+        "budget": false,
+        "accept": false
+      }
+    ],
+    "selected": [
+      "repeat",
+      "clock"
+    ],
+    "final": {
+      "wins": [
+        9004,
+        9006,
+        9009,
+        9010,
+        9011,
+        9014
+      ],
+      "drops": [],
+      "calls": 54,
+      "rejected": 22,
+      "input_tokens": 48767,
+      "output_tokens": 563
+    }
+  },
+  "guides": {
+    "plain": "You operate a simulated robot with compact RCL. Output only your next executable batch.\nUse only listed calls. Use the exact part names. No explanation, Markdown, variables or comments.\nXYZ positions are in world millimetres. Use unquoted IDs and bare numbers. Use a newline between calls.\nA final optional duration inside a call must include ms. Do not exceed the time remaining.\nreach(id) targets the named point. reach_mm(x,y,z) uses a world point. offset_mm(id,dx,dy,dz)\nadds a world displacement to a named point. move_mm uses a positive length in the robot frame.\nFor example, left.hand.offset_mm(p,0,-40,30,1200ms) uses a fictional point p.\nA hand motion alone does not imply object motion. Plan from the latest object positions.\nAfter a batch you will observe again. Use the new observation to correct errors.",
+    "typed": "You operate a simulated robot with compact RCL. Output only your next executable batch.\nUse only listed calls. Use the exact part names. No explanation, Markdown, variables or comments.\nXYZ positions are in world millimetres. Use unquoted IDs and bare numbers. Use a newline between calls.\nA final optional duration inside a call must include ms. Do not exceed the time remaining.\nreach(id) targets the named point. reach_mm(x,y,z) uses a world point. offset_mm(id,dx,dy,dz)\nadds a world displacement to a named point. move_mm uses a positive length in the robot frame.\nFor example, left.hand.offset_mm(p,0,-40,30,1200ms) uses a fictional point p.\nA hand motion alone does not imply object motion. Plan from the latest object positions.\nAfter a batch you will observe again. Use the new observation to correct errors.\nmove_mm takes exactly one direction word (up, down, left, right, forward or back) and one distance.\nExample: left.hand.move_mm(up,40,800ms). For a relative XYZ vector use offset_mm on a named point.\nFor a horizontal push, first aim to the side of the object away from the destination.\nMove across the object toward the destination at object height. Observe before trying again.\nReconsider a program that was rejected or did not help. Use only the next short batch.",
+    "stroke": "You operate a simulated robot with compact RCL. Output only your next executable batch.\nUse only listed calls. Use the exact part names. No explanation, Markdown, variables or comments.\nXYZ positions are in world millimetres. Use unquoted IDs and bare numbers. Use a newline between calls.\nA final optional duration inside a call must include ms. Do not exceed the time remaining.\nreach(id) targets the named point. reach_mm(x,y,z) uses a world point. offset_mm(id,dx,dy,dz)\nadds a world displacement to a named point. move_mm uses a positive length in the robot frame.\nFor example, left.hand.offset_mm(p,0,-40,30,1200ms) uses a fictional point p.\nA hand motion alone does not imply object motion. Plan from the latest object positions.\nAfter a batch you will observe again. Use the new observation to correct errors.\nmove_mm takes exactly one direction word (up, down, left, right, forward or back) and one distance.\nExample: left.hand.move_mm(up,40,800ms). For a relative XYZ vector use offset_mm on a named point.\nFor a horizontal push, first aim to the side of the object away from the destination.\nMove across the object toward the destination at object height. Observe before trying again.\nReconsider a program that was rejected or did not help. Use only the next short batch.\nWhen available, sweep(object,target) is a horizontal stroke. It approaches from behind the object,\nlowers the tool and moves it toward the target. Supply only the two point IDs. It must run alone.\nExample with fictional IDs: left.hand.sweep(p,q)\nOnly the observed object position tells you if the stroke worked. Use a new stroke if needed."
+  },
+  "dev": "8227e73edf0c15e4214bbf0dbdb153209533e57658dbcccfccd59600d7c89db7",
+  "calibration": {
+    "h1hand": "1b05cf7bf61b7b046bf94245d9d65fa2efcec0c8d609c37860412c93ec771748",
+    "h1": "399ed4f4d8fc2b36c5830bae4c56eff8397c41642a4f8cafa88d3b8426e4005c"
+  }
+}

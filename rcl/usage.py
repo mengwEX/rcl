@@ -22,6 +22,12 @@ def _values(verb, node, cap, scene):
         yield [cap["axes"][0], _number(min(10, math.degrees(cap["max_rad"])/2))]
     elif verb == "curl_pct":
         yield [_number(50*(cap["min_fraction"]+cap["max_fraction"]))]
+    elif verb == "sweep":
+        objects = scene["objects"]
+        targets = sorted(k for k in objects if objects[k]["role"] == "target")
+        for name in sorted(k for k in objects if objects[k]["role"] == "object"):
+            for dest in targets:
+                yield [name, dest]
     elif verb in ("reach", "offset_mm"):
         for key in sorted(scene.get("objects", {})):
             if verb == "reach":
