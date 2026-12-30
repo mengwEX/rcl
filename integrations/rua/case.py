@@ -44,8 +44,10 @@ def details(study, selected):
         output.append(f"Target exit {score[2]}  observed {score[3]}")
     for i, (raw, status, error, ms, tokens, legs, *extra) in enumerate(calls, 1):
         output.append(f"\n[{i} at {ms} ms, {tokens} tokens] {raw!r}")
-        if len(extra) > 1:
+        if len(extra) > 1 and extra[1]:
             output.append(f"  panel {extra[1]}")
+        if len(extra) > 2:
+            output.append(f"  correction {extra[2]!r}")
         if extra and extra[0]:
             output.append(f"  resolved {extra[0]!r}")
         output.append("  "+status+("  "+error if error else ""))

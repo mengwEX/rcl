@@ -165,6 +165,7 @@ const titles={
  numbered:["Lever · Numbered holds","把手 · 时长表单"],
  lookup:["Lever · Measurement rules","把手 · 读数规则"],
  rows:["Lever · Field choices","把手 · 逐行选择"],
+ remap:["Lever · Correct a form","把手 · 改写表单"],reselect:["Shared table · Correct a call","共用桌面 · 改写调用"],
  lessons:["Tabletop · Learned programs","桌面 · 轨迹学习"],filtering:["Tabletop · Relevant examples","桌面 · 筛选示例"],
  shared:["Shared table · Instructions","共用桌面 · 不同指令"],patterns:["Shared table · Program names","共用桌面 · 程序名称"],
  bindings:["Shared table · Program options","共用桌面 · 程序选项"],spelling:["Shared table · Slot relations","共用桌面 · 落点关系"],
@@ -189,16 +190,17 @@ const defaults={push:["typed","nominal"],hands:["follow","parked"],maze:["hand",
  timers:["header","literal"],echo:["forget","channels"],recall:["copy_current","copy_channels"],
  numbered:["slots_current","slots_memory"],lookup:["slots_memory","slot_map"],rows:["slot_map","map_rows"],
  prefixes:["semantic","revised"],updates:["tail","resume"],
+ remap:["slot_map","chosen"],reselect:["semantic","chosen"],
  lessons:["examples","routine"],filtering:["examples","filtered"],shared:["examples","per_move"],patterns:["named","reordered"],
  bindings:["forms","described"],spelling:["reordered","semantic"],
  hold:["exact","hold"],finish:["terminal","refresh"],fetch:["timed","contact"],interaction:["quote","menu"],table:["base","menu"],
  layout:["parked","reverse"],refined:["menu","reviewed"],workbench:["menu","shortlist"],transfer:["separate","plan"],
  script:["separate","moves"],references:["plan","attributes"],junction:["raw","visit"],drafts:["reread","project"],
  access:["stages","preflight"],selectors:["visit","scoped"],selection:["literal","indexed"],cue:["current","journal"]};
-const isShared=k=>["shared","patterns","bindings","spelling","prefixes","updates"].includes(k);
+const isShared=k=>["shared","patterns","bindings","spelling","prefixes","updates","reselect"].includes(k);
 const isTable=k=>isShared(k)||["table","workbench","transfer","script","references","drafts","access","selection","lessons","filtering"].includes(k);
 const isSigns=k=>["junction","selectors","cue","delayed","approach"].includes(k);
-const isMemory=k=>["echo","recall","numbered","lookup","rows"].includes(k);
+const isMemory=k=>["echo","recall","numbered","lookup","rows","remap"].includes(k);
 const isLever=k=>isMemory(k)||["pressure","panels","timers"].includes(k);
 const isCue=k=>["cue","delayed"].includes(k)||(k==="approach"&&group().context==="h1_tagged");
 const lamps=xs=>xs.map(c=>key(({red:["red","红"],blue:["blue","蓝"],unknown:["unknown","未知"]})[c]||c)).join(" → ");
@@ -207,6 +209,11 @@ const signs={gain:"+",loss:"−",both:"✓",none:"·",excluded:"×"};
 const status={remembered:["Recorded","已记录"],previewed:["Draft only","草稿未执行"],rejected:["Rejected","预检拒绝"],succeeded:["Executed","执行成功"],failed:["Motion stopped","动作失败"],interrupted:["Interrupted","执行中断"]};
 const key=x=>Array.isArray(x)?tr(...x):x;
 const label=k=>{
+ if(["chosen","flipped"].includes(k)){
+  const index=group().formats[k].startsWith("retry_select");
+  const form=index?tr("Retry with IDs","按编号改写"):tr("Retry with text","按原文改写");
+  return form+(k==="flipped"?tr(" · Reversed"," · 倒序"):"");
+ }
  if(k==="plain"&&group()?.study==="pressure")return tr("Original menu","原始菜单");
  if(k==="lines"&&group()?.study==="pressure")return tr("Group two presses","两次按压一组");
  if(k==="literal"&&group()?.study==="timers")return tr("Copy timed wait","复制指定时长等待");
@@ -260,6 +267,8 @@ function score(id,rows){
   const metric=isShared(study)?tr("All three tasks clean","三任务全程无拒绝且达标"):tr("All alternatives passed","所有分支均通过");
   info+="  ·  "+metric+" "+group().joint[$(id).value]+" / "+(group().resets||n);
  }
+ if(group().wait)info+="  ·  "+tr("All with explicit wait","三项均主动等待且达标")+" "+group().wait[$(id).value]+" / "+n;
+ if(group().formats)info+="  ·  "+tr("Correction offered","收到改写选项")+" "+eligible.filter(r=>r[1].some(t=>t.length>=9)).length;
  if(info)track.after(make("small",info,"extra"));
  return pct;
 }
@@ -367,7 +376,7 @@ function draw(node,g,method,s){
  }
  node.replaceChildren(head,data);
  for(const [i,t] of turns.entries()){
-  const [raw,state,error,ms,tokens,legs,bound,readings]=t;
+  const [raw,state,error,ms,tokens,legs,bound,readings,correction]=t;
   const article=make("article","");
   const meta=make("div","","row");
   meta.append(make("span","#"+(i+1)+"  ·  "+(ms/1000).toFixed(2)+" s  ·  "+tokens+" tokens"),
@@ -375,6 +384,7 @@ function draw(node,g,method,s){
   article.append(meta);
   if(readings)article.append(make("code",tr("Lights","灯色读数")+"  "+lamps(readings)));
   article.append(make("pre",text[raw]));
+  if(t.length>=9)article.append(make("code",correction==null?tr("Invalid correction","改写无效"):tr("Selected","选中原文")+"  "+text[correction]));
   if(bound!=null)article.append(make("code",(state==="remembered"?tr("Note","记录"):tr("Resolved","绑定后"))+"  "+text[bound]));
   if(legs.length)article.append(make("code",legs.map(k=>text[k]).join(" → ")));
   node.append(article);

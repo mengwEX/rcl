@@ -89,6 +89,10 @@ def summarize(study, row, code):
             require(t["light_sample"]["rgb"] == t["rgb"], "Panel measurement and image disagree")
             entry += [None]*(7-len(entry))
             entry.append(guides.readings(t["light_sample"]))
+        form = t.get("form", decision)
+        if "repair_fields" in form:
+            entry += [None]*(8-len(entry))
+            entry.append(code(form["repair_source"]) if "repair_source" in form else None)
         turns.append(entry)
     return [result(study, row), turns]
 
@@ -119,6 +123,8 @@ def stats(study, records):
                      strict_wait=sum(x[0][11] for x in records.values()))
     if study == "updates":
         facts.update(after_stop=sum(x[0][12] for x in records.values()))
+    if study in ("remap", "reselect"):
+        facts.update(offered=sum(any(len(t) >= 9 for t in x[1]) for x in records.values()))
     return facts
 
 
@@ -143,9 +149,13 @@ def shared_totals(study, by_key, rows):
             facts[k] = sum(records[k, s][0][1] for s in seeds)
         facts.update(resets=len(seeds), all_three=sum(all(records[k, s][0][1] for k in contexts) for s in seeds),
                      all_clean=sum(all(records[k, s][0][9] for k in contexts) for s in seeds))
+        if study == "reselect":
+            facts.update(all_wait=sum(all(records[k, s][0][11] for k in contexts) for s in seeds))
         validate(summary, len(records), facts)
         for g in groups:
             g.setdefault("joint", {})[method] = facts["all_clean"]
+            if study == "reselect":
+                g.setdefault("wait", {})[method] = facts["all_wait"]
 
 
 def dataset(studies=STUDIES, root=HERE):
@@ -160,6 +170,10 @@ def dataset(studies=STUDIES, root=HERE):
         for method, name, lang, seed, r in cases(study, root):
             key = (name, lang)
             block = by_key.setdefault(key, dict(study=study, context=name, language=lang, arms={}, seeds={}))
+            if study in ("remap", "reselect"):
+                guide = r.get("guide", r.get("method"))
+                require(guide and block.setdefault("formats", {}).setdefault(method, guide) == guide,
+                        "Changed answer format")
             available = block["arms"].setdefault(method, {})
             require(seed not in available, "Duplicate episode")
             utterance = block["seeds"].setdefault(seed, code(r["instruction"]))

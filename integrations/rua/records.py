@@ -6,10 +6,10 @@ PUSH = ("push", "hands", "layout")
 MAZE = ("maze", "route", "hold", "finish")
 SIGNS = ("junction", "selectors", "cue", "delayed", "approach")
 PANELS = ("pressure", "panels", "timers")
-MEMORY = ("echo", "recall", "numbered", "lookup", "rows")
+MEMORY = ("echo", "recall", "numbered", "lookup", "rows", "remap")
 LEVER = PANELS+MEMORY
 FETCH = ("fetch", "interaction", "refined")
-SHARED = ("shared", "patterns", "bindings", "spelling", "prefixes", "updates")
+SHARED = ("shared", "patterns", "bindings", "spelling", "prefixes", "updates", "reselect")
 TABLETOP = ("table", "workbench", "transfer", "script", "references", "drafts", "access", "selection",
             "lessons", "filtering", *SHARED)
 STUDIES = PUSH+MAZE+SIGNS+LEVER+FETCH+TABLETOP

@@ -41,6 +41,8 @@ CONTRASTS = {
     "lookup": (("slots_memory", "slot_map"),),
     "rows": (("slot_map", "map_rows"), ("slot_map", "map_rows_back"), ("map_rows", "map_rows_back"),
              ("slots_memory", "map_rows"), ("hide_past", "map_rows"), ("hide_present", "map_rows")),
+    "remap": (("slot_map", "chosen"), ("slot_map", "flipped"), ("chosen", "flipped"),
+              ("hide_past", "chosen"), ("hide_present", "chosen")),
     "fetch": (("timed", "contact"),),
     "interaction": (("quote", "menu"),),
     "refined": (),  # Per-task choices were recorded before confirmation.
@@ -66,6 +68,7 @@ CONTRASTS = {
                  ("short", "short_back"), ("revised", "revised_back")),
     "updates": (("tail", "resume"), ("tail_back", "resume_back"), ("tail", "tail_back"),
                 ("resume", "resume_back"), ("gray", "resume"), ("silent", "resume")),
+    "reselect": (("semantic", "chosen"), ("semantic", "flipped"), ("chosen", "flipped"), ("gray", "chosen")),
 }
 
 
