@@ -19,10 +19,12 @@ class LayoutTests(unittest.TestCase):
             draft_study,
             reference_study,
             script_study,
+            selection_study,
             transfer_study,
         )
         splits = [trials.DEVELOP, trials.CONFIRM, TABLE, transfer_study.CONFIRM,
-                  script_study.CONFIRM, reference_study.CONFIRM, draft_study.CONFIRM, access_study.CONFIRM]
+                  script_study.CONFIRM, reference_study.CONFIRM, draft_study.CONFIRM, access_study.CONFIRM,
+                  selection_study.CONFIRM]
         sets = [set(calibration.SEEDS), *({s for _, s in split} for split in splits)]
         self.assertEqual(len(set.union(*sets)), sum(map(len, sets)))
         for split in splits:

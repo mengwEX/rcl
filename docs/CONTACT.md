@@ -263,3 +263,17 @@ Use `--sign-guide tokens` to add this vocabulary, or `--sign-guide scoped` to sh
 ```bash
 .venv/bin/python -m examples.contact --task junction --seed 30240 --variant 1 --sign-guide scoped --heading "Walk to pink, yellow, then blue. Follow the current lights and stay at the end."
 ```
+
+### Select one action from the current observation
+
+A [client menu](../rcl/selection.py) can expose a small set of fully specified actions for one turn. Use `rcl.selection.transfers(tree, "tool", slots=remaining)`. Keep this object with the outstanding request. Show `offered.rows()` to the agent. A row has a positive `id` and the exact `source` it names. For example, if row 2 lists `tool.transfer(b,spare)`, the agent can answer `select(2)`. The ID has no meaning in another observation.
+
+- Generate all currently admissible single transfers between distinct positions, followed by `wait_remaining()` if the wait is possible. Scan object IDs, then target IDs, in lexical order. Exclude destinations within `capture_m` of the load and use the normal transfer checks, including declared pickup guards. An in-place grasp may still be useful and remains available separately. Refuse a menu larger than 128 rows. When no row is available, stop or request another interface.
+- `offered.bind(answer, tree, slots=remaining)` returns the selected row number and source. `offered.dispatch(answer, tree, remaining, request_id)` rechecks the original observation, slots and rows before yielding ordinary check, run and observe requests. Reject missing, malformed or out-of-range selections. A changed observation or budget is `STALE`. An answer only authorizes the offered operation. Keep the raw answer, selected row, bound source and receipts. A transfer consumes two ordinary dispatches. A wait consumes one. Discard the menu after the reply.
+- The client cannot determine the user's goal. It never recommends a row. All device checks and measured postconditions still apply. The robot does not accept `select` as a standalone device command.
+
+The tabletop example offers `--transfer literal` for an exact source, `indexed` for a row number or `reverse` for numbered rows in reverse order. The same color observations, geometric relations and row filtering apply to all three.
+
+```bash
+.venv/bin/python -m examples.contact --task table-swap --seed 12870 --transfer indexed "Swap the cubes, starting with red. Release the first cube on spare before moving the other."
+```

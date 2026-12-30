@@ -114,6 +114,38 @@ def guarded(reference):
     return transfer(reference, guard=True)
 
 
+def selection(reference):
+    """Try both row orders at each state, then alternate the actual order used to select the known control."""
+    from rcl.selection import transfers
+
+    from ..plan import execute
+    from .transfers import profile
+    from .world import Driver, Recorder, World
+    if not DEVICE:
+        DEVICE[0] = World()
+    world = DEVICE[0]
+    task, seed = reference["task"], reference["seed"]
+    log = Recorder(world, task, seed)
+    driver = Driver(log.start, log.step, **profile("indexed"))
+    host = Adapter(driver)
+    for i, (item, dest) in enumerate(route(task, world.spec)):
+        slots = 6-2*i
+        src = f"tool.transfer({item},{dest})"
+        tree = host.observe()
+        menus = [transfers(tree, "tool", slots=slots, reverse=flag) for flag in (False, True)]
+        require(menus[0].calls == menus[1].calls[::-1] and src in menus[0].calls, "Missing mechanical transfer")
+        offered = menus[(i+seed)%2]
+        raw = f"select({1+offered.calls.index(src)})"
+        result = execute(offered.dispatch(raw, tree, slots, f"probe-{i}"),
+                         lambda name, args: getattr(host, name)(**args))
+        require(result["status"] == "succeeded" and result["bound"] == src and len(result["legs"]) == 2,
+                "Selection did not execute its two measured stages")
+    trace = log.finish(driver)
+    require(fingerprint(trace) == reference["trace"] and score(task, world.spec, trace) == reference["outcome"],
+            "Different controls, observations or task score")
+    return 1
+
+
 def report(rows):
     require([(r["task"], r["seed"], r["variant"]) for r in rows] == grid(), "Probe grid drift")
     for r in rows:
@@ -135,7 +167,8 @@ def report(rows):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("command", choices=("fit", "audit", "replay", "sequence", "transfer", "guarded"))
+    actions = dict(sequence=sequence, transfer=transfer, guarded=guarded, selection=selection)
+    p.add_argument("command", choices=("fit", "audit", "replay", *actions))
     p.add_argument("--archive", type=Path, default=ROOT/"probes.jsonl.gz")
     p.add_argument("--workers", type=int, default=3)
     args = p.parse_args()
@@ -147,8 +180,8 @@ def main():
     data = list(read(args.archive))
     if args.command == "replay":
         require(data == compute(args.workers), "Mechanical probes drifted")
-    if args.command in ("sequence", "transfer", "guarded"):
-        probe = dict(sequence=sequence, transfer=transfer, guarded=guarded)[args.command]
+    if args.command in actions:
+        probe = actions[args.command]
         with ProcessPoolExecutor(max_workers=args.workers) as pool:
             count = sum(pool.map(probe, (r for r in data if r["variant"] == "clear"), chunksize=4))
         print(count, "mechanical trials matched the long form exactly")

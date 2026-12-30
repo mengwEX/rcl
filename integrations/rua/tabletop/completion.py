@@ -74,7 +74,7 @@ def summary(root, studies, dev):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--studies", nargs="+", default=["table", "workbench", "transfer", "script",
-                                                   "references", "drafts", "access"])
+                                                   "references", "drafts", "access", "selection"])
     p.add_argument("--root", type=Path, default=ROOT)
     p.add_argument("--dev", action="store_true")
     p.add_argument("--write", action="store_true")

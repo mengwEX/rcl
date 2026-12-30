@@ -12,11 +12,11 @@ from ..contact.fetch_improve import save_record
 from ..contact.inference import Inference
 from ..report import read, require, table
 from ..rsi import fingerprint, read_json, save, save_rows
-from . import study, transfers
+from . import menus, study, transfers
 from .calibration import ROOT
 from .completion import completion, loads
 from .tasks import TASKS
-from .trials import DEVELOP
+from .trials import DEVELOP, LIMIT
 
 CONFIRM = tuple((task, 24960+i*64+j) for i, task in enumerate(TASKS) for j in range(64))
 METHODS = {k: k for k in transfers.METHODS}
@@ -58,6 +58,13 @@ def verify_views(group):
         for rows in zip(*(group[k] for k in controls)):
             for key in ("user_sha256", "role_sha256", "rgb"):
                 require(len({r["turns"][0][key] for r in rows}) == 1, "Different first pickup prompts")
+    if "indexed" in group:
+        for records in zip(*(group[k] for k in menus.METHODS)):
+            literal, indexed, reverse = [r["turns"][0] for r in records]
+            require(literal["user_sha256"] == indexed["user_sha256"] and
+                    indexed["role_sha256"] == reverse["role_sha256"], "Menu contrast changed")
+            require(menus.menu(indexed["tree"], LIMIT, "indexed").calls ==
+                    menus.menu(reverse["tree"], LIMIT, "reverse").calls[::-1], "Menu order drift")
     if not any(r.get("registration") for rows in group.values() for r in rows):
         return review.verify_views(group)
 
@@ -85,7 +92,7 @@ def verify_views(group):
 
 def metrics(group, rows):
     result = transfers.metrics(rows)
-    if "column" in group:
+    if "column" in group or "indexed" in group:
         detail = [completion(r) for r in rows]
         for key in ("multi_load", "multi_load_ticks", "strict_wait", "clean_wait"):
             result[key] = sum(t[key] for t in detail)
@@ -135,7 +142,11 @@ def compare(groups, old, new):
                                    not result["lost"] and not result["drops"]["gained"] and
                                    b["output_tokens"] <= a["output_tokens"])
         result["supported"] |= result["cost_only"]
-    if "column" in groups:
+    if "indexed" in groups and old in menus.METHODS and new in menus.METHODS:
+        def first(row):
+            return row["turns"][0]["result"].get("bound")
+        result["changed_first_choice"] = [a["seed"] for a, b in zip(groups[old], groups[new]) if first(a) != first(b)]
+    if "column" in groups or "indexed" in groups:
         by_seed = {k: [dict(seed=r["seed"], outcome=completion(r)) for r in groups[k]] for k in (old, new)}
         conflict = paired(by_seed, old, new, lambda o: o["multi_load"])
         result["multi_load"] = conflict

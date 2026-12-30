@@ -161,6 +161,7 @@ async def main():
     p.add_argument("--route-guide", choices=("refresh", "focus"), help="Try a revised Maze interface")
     p.add_argument("--menu", action="store_true", help="Offer preflighted arm calls in Fetch and tabletop scenes")
     p.add_argument("--reviewed", action="store_true", help="Use the Fetch menu chosen on development failures")
+    from integrations.rua.tabletop import menus
     from integrations.rua.tabletop.transfers import (
         GUARDED,
         METHODS,
@@ -210,7 +211,7 @@ async def main():
     with tempfile.TemporaryDirectory() as temp:
         server = parameters(args.task, args.robot or "h1hand", args.seed, temp, args.calibrated, menu=args.menu,
                             both=args.two_hands, references=args.transfer in REGISTERED, variant=args.variant,
-                            pickup_column=args.transfer in GUARDED, heading=args.heading)
+                            pickup_column=args.transfer in GUARDED+menus.METHODS, heading=args.heading)
         with Inference(args.model) as agent:
             async with Client(server) as client:
                 result = await operate(client, agent, args.task, args.instruction, execute=args.execute,

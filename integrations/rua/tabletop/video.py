@@ -78,6 +78,8 @@ def program(draw, row, idx, tick):
         raw = turn["generation"]["raw"].strip()
         lines = [line for source in raw.splitlines() for line in textwrap.wrap(
             source, 28, replace_whitespace=False, drop_whitespace=False)]
+        if "selected" in turn.get("result", {}) and turn["result"]["bound"] != raw:
+            lines.append("= "+turn["result"]["bound"])
         height = 28+len(lines)*20
         if height > space:
             break
@@ -204,7 +206,7 @@ def main():
     p.add_argument("--seed", type=int, required=True)
     p.add_argument("--method", default="menu")
     p.add_argument("--study", default="table", choices=("table", "workbench", "transfer", "script",
-                                                        "references", "drafts"))
+                                                        "references", "drafts", "access", "selection"))
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--still", type=Path)
     args = p.parse_args()

@@ -3,7 +3,7 @@
 import asyncio
 
 from integrations.rua.contact.push import repeated
-from integrations.rua.tabletop import transfers, trials
+from integrations.rua.tabletop import menus, transfers, trials
 from rcl import references, script
 from rcl.conformance import check_catalog
 
@@ -38,7 +38,11 @@ async def operate_transfer(agent, task, text, execute, call, observe, log, metho
             item["check"] = await preview(flow, call)
             if item["check"]["status"] == "valid":
                 source = raw
-                if method in transfers.REGISTERED:
+                if method in menus.METHODS:
+                    menu = menus.menu(tree, slots, method)
+                    number, source = menu.bind(raw, tree, slots=slots, literal=method == "literal")
+                    item.update(selected=number, bound=source)
+                elif method in transfers.REGISTERED:
                     source = item["bound"] = references.bind(raw, tree, tags=method == "aliases")
                 if method in transfers.SCRIPTS+transfers.REGISTERED+transfers.GUARDED and (
                         "\n" in source.strip() or source.strip() == script.REST):

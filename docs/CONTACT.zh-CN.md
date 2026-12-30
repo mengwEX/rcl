@@ -263,3 +263,17 @@ wait_remaining()
 ```bash
 .venv/bin/python -m examples.contact --task junction --seed 30240 --variant 1 --sign-guide scoped --heading "Walk to pink, yellow, then blue. Follow the current lights and stay at the end."
 ```
+
+### 从当前观测中选一个动作
+
+[客户端菜单](../rcl/selection.py)可以为本轮操作列出一组参数齐全的动作。调用 `rcl.selection.transfers(tree, "tool", slots=remaining)`，把返回的对象和待回复的请求保存在一起。把 `offered.rows()` 展示给 Agent。每一行都有正整数 `id` 和实际执行的 `source`。例如第 2 行是 `tool.transfer(b,spare)` 时，Agent 可以回答 `select(2)`。编号只在本次观测有效。
+
+- 按物体标识、目标标识的字典序列出当前可搬到不同位置的单次搬运，最后在可用时追加 `wait_remaining()`。排除距物体不超过 `capture_m` 的目的地，使用原有的搬运检查，包括设备声明的抓取阻挡检查。需要原地重抓时仍可以单独发出指令。超过 128 行就拒绝生成菜单。没有可选行时停止操作或切换接口。
+- `offered.bind(answer, tree, slots=remaining)` 返回行号和源码。`offered.dispatch(answer, tree, remaining, request_id)` 先核对原观测、剩余名额和各行内容，再按常规发出检查、执行和观测请求。缺少选择、格式有误、行号越界都拒绝。观测或名额改变返回 `STALE`。回复仅授权所选动作。保留原回复、行号、绑定源码和回执。一次搬运消耗两次普通派发，等待消耗一次。收到回复后丢弃旧菜单。
+- 客户端不知道用户的目标，不会推荐某一行。设备检查和实测后置条件继续生效。机器人不接受直接发给设备的 `select` 指令。
+
+桌面示例中，`--transfer literal` 要求原样复制源码，`indexed` 要求选择行号，`reverse` 则把带编号的菜单倒序展示。三者使用相同的颜色观测、几何关系和筛选规则。
+
+```bash
+.venv/bin/python -m examples.contact --task table-swap --seed 12870 --transfer indexed "Swap the cubes, starting with red. Release the first cube on spare before moving the other."
+```

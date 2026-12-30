@@ -284,6 +284,40 @@ class ContactMCPTests(unittest.TestCase):
         asyncio.run(test())
 
     @unittest.skipUnless(HAS_FETCH, "Install the Fetch stack")
+    def test_numbered_table_rows_are_scoped_to_the_latest_observation(self):
+        import json
+
+        from mcp import Client
+
+        from examples.contact import operate, parameters
+        from integrations.rua.tabletop.tasks import instruction, layout
+        calls = ["tool.transfer(a,spare)", "tool.transfer(b,home_a)", "tool.transfer(a,home_b)", "wait_remaining()"]
+
+        def agent(role, user, png):
+            data = json.loads(user)
+            self.assertNotIn("palette", data)
+            self.assertNotIn("seed", data)
+            self.assertNotIn("score", data)
+            want = calls[len(data["previous"])]
+            option, = [r for r in data["current_menu"] if r["source"] == want]
+            return dict(raw=f'select({option["id"]})')
+
+        async def test():
+            with tempfile.TemporaryDirectory() as tmp:
+                seed = 12870
+                server = parameters("table-swap", "h1hand", seed, tmp, menu=True, references=True, pickup_column=True)
+                async with Client(server) as client:
+                    args = client, agent, "table-swap", instruction("swap", layout("swap", seed))
+                    preview = await operate(*args, menu=True, transfer="indexed")
+                    self.assertEqual(preview["final_scene"]["tick"], 0)
+                    self.assertEqual(preview["turns"][0]["bound"], calls[0])
+                    result = await operate(*args, menu=True, transfer="reverse", execute=True)
+                    self.assertEqual(result["final_scene"]["tick"], 210)
+                    self.assertEqual([r["result"]["bound"] for r in result["turns"]], calls)
+                    self.assertTrue(all(t["result"]["status"] == "succeeded" for t in result["turns"]))
+        asyncio.run(test())
+
+    @unittest.skipUnless(HAS_FETCH, "Install the Fetch stack")
     def test_inspect_then_revise_over_mcp(self):
         import json
 
