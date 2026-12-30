@@ -16,6 +16,8 @@ left.hand.index.curl_pct(70)
 
 选择 `syntax="compact/0.4"`，把[这三行](examples/sim/gesture.rclc)作为一批提交。`move_mm` 用毫米，`curl_pct` 按校准行程指定闭合百分比。换行串行，`parallel` 同时开始。省略时长时，宿主按设备能力补全。H1Hand 用 3.6 秒，G1 的手指需要更久，整批用 4.8 秒。H1 缺少独立手指，预检返回 `NO_TARGET`，没有执行任何动作。
 
+**[用一句中文直接操作](docs/VISION.zh-CN.md)。** 本地视觉语言模型通过 MCP 分别为 H1Hand 和 G1 写出了上面的三行程序，可以从只预览开始。在[完整 Reach 回合](media/vision.mp4)里，模型读取两次相机画面并下发两批动作，1,000 个控制周期里有 935 个周期手在目标 5 厘米内。
+
 ## 让模型实际写 RCL
 
 [![模型通过 RCL 操控两台 X5 追踪移动后的蓝色检测点](media/rua.gif)](media/rua.mp4)

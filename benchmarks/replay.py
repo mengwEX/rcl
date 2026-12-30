@@ -117,7 +117,7 @@ def verify_bag(path, record):
 
 
 def from_mcp(path):
-    """Read a single examples.mcp_operator log. Preserve unsuccessful motions."""
+    """Read one human or visual operator log. Preserve unsuccessful motions."""
     with path.open(encoding="utf-8") as src:
         rows = [json.loads(line) for line in src]
     if not rows or rows[0]["tool"] != "rcl_observe":
@@ -126,8 +126,11 @@ def from_mcp(path):
     if first["scene"]["tick"]:
         raise ValueError("Replay requires the original reset")
     batches = []
+    generated = []
     snapshot = first["snapshot"]
     for row in rows:
+        if row["tool"] == "generate":
+            generated.append(row["result"]["raw"])
         if row["tool"] != "rcl_run":
             continue
         args, reply = row["args"], row["result"]
@@ -138,7 +141,10 @@ def from_mcp(path):
         snapshot = reply["after"]
     if not batches:
         raise ValueError("No rcl_run in log")
+    if generated and generated[:len(batches)] != [b["source"] for b in batches]:
+        raise ValueError("The executed source differs from the model output")
     return dict(robot=first["robot"].split("-")[0], variant="manual", profile=first["profile"],
+                generated=bool(generated),
                 initial=first["scene"], batches=batches, stats=batches[-1]["result"]["episode"],
                 compensate=rows[0].get("compensate", False))
 
@@ -177,7 +183,7 @@ def replay(record, bag=None, video=None):
             if video:
                 output = video_writer(video)
                 stack.callback(output.close)
-                recorder = Recorder(sim, variant, output, 20)
+                recorder = Recorder(sim, "rua via mcp" if record.get("generated") else variant, output, 20)
                 stack.callback(recorder.close)
 
             def on_tick(robot, plans):

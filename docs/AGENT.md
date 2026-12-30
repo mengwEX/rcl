@@ -4,6 +4,8 @@
 
 ## RUA 推荐入口
 
+[从中文指令到 MuJoCo 动作](VISION.zh-CN.md)展示了本地模型通过 MCP 读取同一快照的图像和状态、生成程序、复核目标并读取实测回执的过程。先预览，显式传入 `--execute` 才会执行。
+
 在同一会话增加两个只读工具 `rcl_catalog` 与 `rcl_compare`。客户端示例见 [examples/compact.py](../examples/compact.py)，完整语法见[简写规范](COMPACT.zh-CN.md)。选择 `syntax="compact/0.4"` 后可直接写动作。宿主传递快照和请求 ID，模型只接触可用签名、任务指令、观测和本回合回执。
 
 ```text

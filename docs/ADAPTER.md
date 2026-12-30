@@ -131,6 +131,8 @@ To expose a new driver, construct `host = Adapter(your_driver)` and call `server
 
 Verify the physical endpoints of every closure capability. A drive can deliberately command travel beyond the jaw stops. Measure the open and closed gaps independently and publish closure as `(open_gap - measured_gap) / (open_gap - closed_gap)`. Retain actuator-specific command ranges in the driver. For a gap outside calibration or an invalid sample, return a fault. Use a separate contact measurement for grasp claims. See the [X5 sweep](../integrations/rua/calibration.py).
 
+An optional [snapshot camera](VISION.md#mcp-contract) can expose a PNG to a visual operator. Call `server_for(host, camera=read_png)` with a synchronous zero-argument callback that returns the image bytes. Use a frame sampled with the observed state. Invalidate the snapshot when the relevant image or state changes. The server checks the snapshot before and after the callback under the same lock as motion dispatch. This lock alone cannot synchronize a separate live camera. Omit the resource if the adapter cannot establish a coherent observation. The reference simulator pauses its clock between batches.
+
 ## 4. Verify an implementation
 
 1. Validate a recorded tree with the [tree schema](../schemas/tree.schema.json) and `python3 -m rcl.conformance tree.json program.rcl`. The CLI is offline. It checks the declared contract and cannot prove physical feasibility.

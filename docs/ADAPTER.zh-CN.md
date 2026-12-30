@@ -131,6 +131,8 @@ python3 -m examples.arm run examples/arm.rcl --model counts
 
 每个闭合动作都要标定真实行程。驱动器可能允许给出超出夹爪机械止点的目标。分别测量全开和全闭间隙，按 `(全开间隙 - 实测间隙) / (全开间隙 - 全闭间隙)` 发布闭合度。本机指令范围留在驱动内部。读数超出标定范围或采样无效时返回故障。若要声称抓牢，需单独测接触。参见 [X5 行程扫描](../integrations/rua/calibration.py)。
 
+可用[快照相机](VISION.zh-CN.md#mcp-接口约定)向视觉模型提供 PNG。调用 `server_for(host, camera=read_png)`，传入同步、无参并返回图像字节的回调。取与观测状态同步采集的帧，相关图像或状态改变时使快照失效。服务端在回调前后检查快照，并与动作下发共用同一把锁。锁本身无法保证外部实时相机与状态同步。无法保证一致时就不提供该资源。参考仿真器在两批动作之间暂停时钟。
+
 ## 4. 接入验收
 
 1. 用[能力树 Schema](../schemas/tree.schema.json)和 `python3 -m rcl.conformance tree.json program.rcl` 检查导出的树。命令只读取离线数据，不能证明轨迹实际可行。

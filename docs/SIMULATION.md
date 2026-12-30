@@ -46,7 +46,7 @@ with Humanoid("reach", "h1hand", seed=106, compensate=True) as robot:
             break
 ```
 
-The standalone [MCP client](../examples/mcp_operator.py) records observe/check/run messages in a **new** log file. Use the [RUA example](../examples/rua.py) for automatic discovery. The [adapter guide](ADAPTER.md#3-connect-rua) includes a client configuration.
+The standalone [MCP client](../examples/mcp_operator.py) records observe/check/run messages in a **new** log file. Use the [RUA example](../examples/rua.py) for automatic discovery or the [visual operator](VISION.md) to turn a sentence and a current camera frame into a program. The [adapter guide](ADAPTER.md#3-connect-rua) includes a client configuration.
 
 ```bash
 python -m examples.mcp_operator --task push --seed 805 --log runs/operator.jsonl

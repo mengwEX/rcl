@@ -1,0 +1,75 @@
+# 用一句话操控仿真人形机器人
+
+[English](VISION.md) · **简体中文** · [简写语法](COMPACT.zh-CN.md) · [RUA 实验](../integrations/rua/README.zh-CN.md)
+
+本地视觉语言模型和人类操作者使用同一组 MCP 工具。[客户端](../examples/vision.py)启动一个新的 HumanoidBench 回合，读取能力树和相机画面，让模型生成程序，默认只预检。加上 `--execute` 才执行。客户端只控制自己启动的 MuJoCo 仿真。
+
+## 复现双手动作
+
+在 Linux 仓库根目录运行。需要 uv、支持 EGL 的 MuJoCo 渲染环境和支持 BF16 的 CUDA 显卡，实测设备是 12 GB 显存的 RTX 5070。两个脚本分别把 CPU 仿真和模型推理装在 `.venv` 与 `.venv-rua`。第一次启动默认下载[固定版本的 Qwen3-VL-4B-Instruct](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct/tree/ebb281ec70b05090aa6165b016eac8ec08e71b17)。已有本地权重可以传 `--model /path/to/checkpoint`，日志不会写入本地模型路径。
+
+```bash
+bash scripts/setup-sim.sh
+bash scripts/setup-rua.sh --model
+.venv-rua/bin/python -m examples.vision '先站稳 2 秒，同时把左右手各向上移动 100 毫米。双手抬好后，把左手食指弯到 70%。' \
+  --reference examples/sim/gesture.rclc
+```
+
+目标是先站稳两秒，接着双手同时抬高 100 毫米，再把左手食指弯到 70%。参考程序不进入模型上下文。模型在 [H1Hand](../results/manual/vision/h1hand.jsonl) 和 [G1](../results/manual/vision/g1.jsonl) 两次独立会话中分别生成了相同的三行代码。
+
+```rclc
+body.stand(2000ms)
+parallel(left.hand.move_mm(up,100),right.hand.move_mm(up,100))
+left.hand.index.curl_pct(70)
+```
+
+```bash
+.venv-rua/bin/python -m examples.vision '先站稳 2 秒，同时把左右手各向上移动 100 毫米。双手抬好后，把左手食指弯到 70%。' \
+  --robot g1 --seed 805 --reference examples/sim/gesture.rclc --execute \
+  --frames runs/g1-805 --log runs/g1-805.jsonl
+```
+
+| 机器人 | 动作用时 | 左手 / 右手位置误差 | 最终食指弯曲比例 |
+| --- | ---: | ---: | ---: |
+| H1Hand | 3.6 秒 | 4.61 / 4.75 毫米 | 69.56% |
+| G1 | 4.8 秒 | 0.98 / 0.98 毫米 | 69.00% |
+
+两次动作回执都达标。位置误差在抬手结束时计算三维欧氏距离，弯曲比例取下一步动作结束时的读数。G1 的手指至少需要 2,000 毫秒，H1Hand 采用默认的 800 毫秒。完成手势就停止，Stand 的整回合评分尚未结算。
+
+要试自己的指令，替换引号中的文字，去掉 `--reference` 或提供相应的简写参考程序。建议先看预览。没有独立参照时，通过语法检查的程序也可能动错部位。每次启动都会新建会话并重新生成。请选择未用过的日志路径和图片目录。日志里有指令、图片摘要、模型原文、可选参考程序和公开的协议消息。
+
+## 能执行的程序也可能走错方向
+
+指令要求用左手持续跟踪 `goal`，每批十秒直到回合结束。[第一次生成](../results/manual/vision/plain.jsonl)擅自沿三个坐标轴的正负方向分别偏移 100 毫米，共六次。预检通过，结构比较在第零步就发现目标写法和时长有差异，整批没有下发。第二次测试保留原指令、初始画面和测量值。
+
+可选的 `targeting` 说明用两个虚构点名演示调用方式，写明什么情况下才使用偏移。模型两次生成 `left.hand.reach(goal,10000ms)`，每批都在动作组开始时解析目标。第二次生成读取了新图像、剩余时长、当前位置、上一批程序和运动误差。这里的目标是静止的。移动目标需要持续更新观测，并且本地控制器要有相应能力。
+
+```bash
+.venv-rua/bin/python -m examples.vision '用左手持续跟踪名为 goal 的目标点。每批用 10 秒，直到本回合结束。' \
+  --task reach --seed 106 --compensate --guide targeting --batches 2 \
+  --reference examples/sim/reach.rclc --execute \
+  --frames runs/reach-106 --log runs/reach-106.jsonl
+```
+
+[仿真视频](../media/vision.mp4) · [两轮模型输出](../results/manual/vision/targeting.jsonl) · [初始相机](../results/manual/vision/targeting/before.png) · [第二次观测](../results/manual/vision/targeting/between.png) · [结束画面](../results/manual/vision/targeting/after.png)
+
+本地 Reach 完整回合中，左手在 1,000 个控制周期里有 935 个处于目标 5 厘米内。得分 18,555.67，通过门槛为 12,000。这一条是开发案例，无法估算成功率。另有[独立验证方案](../integrations/rua/PROTOCOL.md#named-points-and-timing-in-the-live-humanoid-client)。
+
+## MCP 接口约定
+
+- 以 `scripts/rcl-mcp --task reach --camera` 启动，提供可选的 `rcl://camera/{snapshot}` 资源。先调用 `rcl_observe`，把返回的快照令牌原样填入。模拟器返回 480 × 480 的 RGB PNG。客户端指定 `cache_mode="bypass"`。服务端让读图与执行动作互斥，并在截取前后都检查快照。旧令牌会得到 `STALE`，读图不消耗仿真时间。
+- 核对 `rcl_catalog` 的快照与签名。模型只接收公开观测和任务要求。调用 `rcl_check` 时指定 `syntax="compact/0.4"` 和 `preview=true`，时间线描述意图，实际结果以运动回执为准。
+- 提供 `--reference` 时，客户端要求**每一批**都由 `rcl_compare` 与这个文件比较并返回 `match`。参考、标准答案和测评分数不进入模型上下文。即使完全一致，结果仍取决于这份独立参考本身的质量。
+- 默认生成一次。Reach 和 Push 可加 `--batches 2` 与 `--execute`，允许最多两次。任何预检失败、比较不一致、动作未达标或回合结束都会停止。分别查看 `receipt.episode.passed` 和 `status`，限定批次数不保证任务完成。
+
+## 不下载模型也能回放
+
+先运行 `bash scripts/setup-sim.sh`，再用下列命令核对各动作、误差和回合统计。六次偏移的草稿在下发前就被拦截，没有运动可重放。可用 `python3 -m unittest tests.test_vision` 离线复核预检和拦截决定。
+
+```bash
+.venv/bin/python -m benchmarks.replay --manual results/manual/vision/h1hand.jsonl
+.venv/bin/python -m benchmarks.replay --manual results/manual/vision/g1.jsonl
+.venv/bin/python -m benchmarks.replay --manual results/manual/vision/targeting.jsonl
+```
+
+有 EGL 时加 `--video replay.mp4` 可以从仿真轨迹渲染视频，加 `--bag runs/reach-bag` 可以导出并校验 ROS 2 遥测。回放镜头按任务构图，额外标注控制点与目标。模型实际看到的是上方链接中未加标注的相机 PNG。

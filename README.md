@@ -16,6 +16,8 @@ left.hand.index.curl_pct(70)
 
 Send [these three lines](examples/sim/gesture.rclc) as one batch with `syntax="compact/0.4"`. `move_mm` uses millimetres and `curl_pct` sets a percentage of calibrated travel. Newlines run groups in sequence. `parallel` starts its members together. The host fills in omitted durations from the device's capabilities. H1Hand takes 3.6 seconds. G1 needs longer for its fingers and finishes in 4.8 seconds. A fingerless H1 rejects the whole batch with `NO_TARGET` before moving.
 
+**[Try it from a sentence](docs/VISION.md).** A local vision-language model wrote the three lines above separately for H1Hand and G1 over MCP. Start with a preview. In a [complete Reach episode](media/vision.mp4) the operator read two camera frames and issued two batches. The hand was within 5 cm of the goal for 935 of 1,000 control ticks.
+
 ## What happens when a model writes RCL?
 
 [![RUA directing two X5 arms to track the blue inspection point after it moves](media/rua.gif)](media/rua.mp4)
