@@ -96,10 +96,10 @@ def generate(folder, model):
         print(seed, [len(v["raw"]) for v in answers.values()], flush=True)
 
 
-def evaluate(sim, seed, variant, answer):
+def evaluate(sim, seed, variant, answer, *, scenario=None, allow_keep=True):
     sim.reset(seed)
-    data = task(seed)
-    keep = answer["raw"].strip() == "KEEP"
+    data = task(seed) if scenario is None else scenario
+    keep = allow_keep and answer["raw"].strip() == "KEEP"
     source = data["draft"] if keep else answer["raw"]
     token = sim.observe()["snapshot"]
     check = sim.check(token, source, syntax=COMPACT)

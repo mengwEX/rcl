@@ -1,6 +1,7 @@
 """Expand a validated program into a reviewable schedule of requested effects."""
 
 import math
+from itertools import zip_longest
 
 from .language import DIRECTIONS
 
@@ -47,3 +48,26 @@ def schedule(program):
         out.append(dict(start_ms=clock, duration_ms=duration, actions=actions))
         clock += duration
     return out
+
+
+def first_difference(actual, reference):
+    """Compare two checked IR programs. Keep action order between groups only.
+
+    Display values are rounded, so use the unrounded IR for equality. This is
+    structural agreement, deliberately stricter than equality of end poses.
+    """
+    for step, (a, b) in enumerate(zip_longest(actual["steps"], reference["steps"])):
+        if a is None or b is None:
+            return dict(step=step, fields=["group_count"])
+        if "wait_ms" in a or "wait_ms" in b:
+            if a != b:
+                return dict(step=step, fields=["wait_ms"])
+            continue
+        if len(a["do"]) != len(b["do"]):
+            return dict(step=step, fields=["group_width"])
+        left, right = (sorted(g["do"], key=lambda x: x["target"]) for g in (a, b))
+        for x, y in zip(left, right):
+            if x != y:
+                fields = sorted(k for k in x.keys() | y.keys() if x.get(k) != y.get(k))
+                return dict(step=step, fields=fields, target=x["target"], reference_target=y["target"])
+    return None

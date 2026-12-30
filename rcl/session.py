@@ -7,7 +7,7 @@ from uuid import uuid4
 from .checker import check_group, validate
 from .compact import COMPACT, catalog, expand
 from .language import RCLError, compile_rcl
-from .preview import schedule
+from .preview import first_difference, schedule
 
 
 class Session:
@@ -56,6 +56,20 @@ class Session:
             return reply
         except RCLError as exc:
             return dict(status="rejected", error=exc.detail)
+
+    def compare(self, snapshot, source, reference, *, syntax="rcl", reference_syntax=None):
+        """Preflight two programs against one snapshot without authorizing motion."""
+        side = "source"
+        try:
+            program, ms, _ = self._prepare(snapshot, source, syntax)
+            side = "reference"
+            other, _, _ = self._prepare(snapshot, reference, syntax if reference_syntax is None else reference_syntax)
+        except RCLError as exc:
+            return dict(status="rejected", side=side, error=exc.detail)
+        diff = first_difference(program, other)
+        if diff is not None:
+            return dict(status="different", difference=diff)
+        return dict(status="match", planned_ms=ms)
 
     def run(self, request_id, snapshot, source, *, syntax="rcl"):
         result = dict(

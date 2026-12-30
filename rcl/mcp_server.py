@@ -29,6 +29,13 @@ def server_for(robot, *, name="RCL", instructions=None):
             return robot.check(snapshot, source, syntax=syntax, preview=preview)
 
     @server.tool()
+    def rcl_compare(snapshot: str, source: str, reference: str, syntax: str = "rcl",
+                    reference_syntax: str | None = None) -> dict[str, Any]:
+        """Preflight both plans and compare their actions without dispatch. Agreement cannot verify intent."""
+        with lock:
+            return robot.compare(snapshot, source, reference, syntax=syntax, reference_syntax=reference_syntax)
+
+    @server.tool()
     def rcl_run(request_id: str, snapshot: str, source: str, syntax: str = "rcl") -> dict[str, Any]:
         """Run rcl or compact/0.4 once. Retry only with the same ID, snapshot, syntax and source."""
         with lock:
