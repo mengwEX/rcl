@@ -1,0 +1,58 @@
+{
+  "best": "rear",
+  "constants": [
+    {
+      "split": "check",
+      "robot": "h1hand",
+      "probe": "one",
+      "rule": "right",
+      "n": 47,
+      "wins": 15,
+      "drops": 0,
+      "left": 0,
+      "possible": 20,
+      "exclusive": 15
+    },
+    {
+      "split": "check",
+      "robot": "h1",
+      "probe": "one",
+      "rule": "left",
+      "n": 47,
+      "wins": 17,
+      "drops": 0,
+      "left": 47,
+      "possible": 17,
+      "exclusive": 9
+    }
+  ],
+  "selected": [
+    {
+      "split": "check",
+      "robot": "h1hand",
+      "probe": "one",
+      "rule": "rear",
+      "n": 47,
+      "wins": 14,
+      "drops": 0,
+      "left": 24,
+      "possible": 20,
+      "exclusive": 15
+    },
+    {
+      "split": "check",
+      "robot": "h1",
+      "probe": "one",
+      "rule": "rear",
+      "n": 47,
+      "wins": 12,
+      "drops": 0,
+      "left": 24,
+      "possible": 17,
+      "exclusive": 9
+    }
+  ],
+  "supported": false,
+  "gain": -6,
+  "records": "fa4830f46947258684c40b839fb2d4b7c9ed06e0c0fd17351bac621b490ce9e2"
+}
