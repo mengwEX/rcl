@@ -4,8 +4,8 @@ import unittest
 from copy import deepcopy
 
 from integrations.rua.plan import execute
-from integrations.rua.tabletop import relations, spelling
-from rcl import RCLError, macro
+from integrations.rua.tabletop import purpose, relations, spelling
+from rcl import RCLError, macro, shortcuts
 from rcl.adapter import Adapter
 
 from .test_contact import ContactArm
@@ -142,3 +142,53 @@ class MacroTests(unittest.TestCase):
             self.fail("Partial source copy reached the transport")
         data = execute(spelling.flow(src, self.tree, 1, "sources", 0), fail)
         self.assertEqual(data["error"]["code"], "NO_CHOICE")
+
+    def test_shorthand_still_requires_the_verb_and_first_load(self):
+        programs = [SWAP, "tool.apply(three,other,block,goal)", "tool.apply(one,block,other,goal)"]
+        menu = shortcuts.offer(self.tree, "tool", programs, slots=7, library=BOOK)
+        self.assertEqual(menu.calls, ("tool.choose(three,block)", "tool.choose(three,other)",
+                                      "tool.choose(one,block)"))
+        reversed_menu = shortcuts.offer(self.tree, "tool", programs[::-1], slots=7, library=BOOK)
+        self.assertEqual(reversed_menu.rows(), menu.rows()[::-1])
+        for call, source in zip(menu.calls, programs):
+            self.assertEqual(menu.bind(call, self.tree, slots=7, library=BOOK)[1], source)
+        for raw in ["tool.choose(three)", "tool.choose(three,other) + wait_remaining()", SWAP]:
+            with self.assertRaises(RCLError):
+                menu.bind(raw, self.tree, slots=7, library=BOOK)
+
+    def test_shorthand_compares_resolved_references(self):
+        self.tree["scene"]["objects"]["spare"] = dict(role="target", position_m=[.41, .18, .3])
+        alias = "tool.apply(three,@red,@blue,goal)"
+        with self.assertRaises(RCLError) as raised:
+            shortcuts.offer(self.tree, "tool", [SWAP, alias], slots=7, library=BOOK, tags=True)
+        self.assertEqual(raised.exception.detail["code"], "AMBIGUOUS")
+        menu = shortcuts.offer(self.tree, "tool", [SWAP, alias.replace("goal", "spare")],
+                               slots=7, library=BOOK, tags=True)
+        self.assertEqual(menu.calls, ("tool.choose(three,block,other,goal)", "tool.choose(three,@red,@blue,spare)"))
+        with self.assertRaises(RCLError):
+            menu.bind("tool.choose(three,@red)", self.tree, slots=7, library=BOOK)
+        with self.assertRaises(RCLError):
+            shortcuts.offer(self.tree, "tool", [SWAP+"\nwait_remaining()"], slots=7, library=BOOK)
+
+    def test_changed_choice_cannot_reach_transport(self):
+        menu = shortcuts.offer(self.tree, "tool", [SWAP], slots=7, library=BOOK)
+        changed = deepcopy(self.tree)
+        changed["scene"]["objects"]["block"]["tags"] = ["green"]
+        def fail(*args):
+            self.fail("Stale shorthand reached transport")
+        for tree, slots, book in ((changed, 7, BOOK), (self.tree, 6, BOOK),
+                                  (self.tree, 7, dict(BOOK, three=BOOK["two"]))):
+            data = execute(menu.dispatch(menu.calls[0], tree, slots, "test", library=book), fail)
+            self.assertEqual((data["error"]["code"], data["legs"]), ("STALE", []))
+
+    def test_word_review_can_only_change_one_label(self):
+        history = dict(names=["first", "second"], history=[
+            dict(pattern=v, historical_requests=["prior"]) for v in list(BOOK.values())[:2]])
+        feedback = dict(verbs=dict(first=dict(unsuccessful=2), second=dict(unsuccessful=1)))
+        for answer in ["reuse", "first", "second", "pick()", "third\nwait"]:
+            def generate(text):
+                return dict(raw=answer, input_tokens=50, output_tokens=2, seconds=.4)
+            decision = purpose.derive(history, {"first": {}}, feedback, generate)
+            self.assertEqual(decision["accepted"], answer == "reuse")
+            word = "reuse" if decision["accepted"] else "first"
+            self.assertEqual(decision["revised"], {"first": word, "second": "second"})
