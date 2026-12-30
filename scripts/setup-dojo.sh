@@ -3,9 +3,14 @@
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
-env_dir="$root/.venv-dojo"
+case "${1:---control}" in
+    --agent) policy=RUA; env_dir="$root/.venv-rua" ;;
+    --control) policy=RCL; env_dir="$root/.venv-dojo" ;;
+    *) echo 'Usage: bash scripts/setup-dojo.sh [--agent|--control]' >&2; exit 2 ;;
+esac
+[[ $# -le 1 ]] || { echo 'Select one policy.' >&2; exit 2; }
 dojo="$root/.external/RoboDojo"
-adapter="$dojo/XPolicyLab/policy/RCL"
+adapter="$dojo/XPolicyLab/policy/$policy"
 dojo_sha=c178b386181aba4caeed02c4b64d7df7d8401a38
 xpl_sha=e17e8b0934d193374a1aa16d90c9f0c64ca46d2e
 command -v uv >/dev/null || { echo "Install uv first." >&2; exit 2; }
@@ -23,7 +28,7 @@ if [[ ! -e "$dojo/XPolicyLab/.git" ]]; then
 fi
 [[ "$(git -C "$dojo/XPolicyLab" rev-parse HEAD)" == "$xpl_sha" ]] || { echo "Unexpected XPolicyLab version" >&2; exit 2; }
 mkdir -p "$adapter"
-src="$root/integrations/robodojo/policy/RCL"
+src="$root/integrations/robodojo/policy/$policy"
 files=("$src"/*.py "$src"/*.sh "$src"/*.yml "$src"/*.json "$src"/requirements.txt "$src"/README.md)
 for f in "${files[@]}"; do
     dst="$adapter/${f##*/}"
@@ -32,9 +37,10 @@ for f in "${files[@]}"; do
         exit 2
     fi
 done
-for f in "${files[@]}"; do if [[ ! -e "$adapter/${f##*/}" ]]; then cp "$f" "$adapter/"; fi; done
+for f in "${files[@]}"; do if [[ ! -e "$adapter/${f##*/}" ]]; then cp -L "$f" "$adapter/"; fi; done
 if [[ ! -x "$env_dir/bin/python" ]]; then uv venv --python 3.11 "$env_dir"; fi
 export PATH="$env_dir/bin:$PATH"
 export RCL_USE_UV=1 RCL_SOURCE="$root"
 bash "$adapter/install.sh"
-echo "Ready. Run source .venv-dojo/bin/activate"
+uv pip check --python "$env_dir/bin/python"
+echo "Ready. Run source $env_dir/bin/activate"
