@@ -1,0 +1,15 @@
+task,language,method,episodes,env_success,eligible,strict,touched,lifted,held_high,high_targets,drops,mean_final_mm,later_wins,motion_failures,calls,valid,errors,input_tokens,output_tokens
+pick,en,menu,24,0,24,0,24,0,0,14,0,205.532,0,"{'OUT_OF_TOLERANCE': 95, 'PATH_DEVIATION': 1}",142,142,{},86141,945
+pick,en,shortlist,24,24,24,17,24,24,14,14,0,4.573,17,{},72,72,{},41397,429
+pick,en,reviewed,24,24,24,24,24,24,14,14,0,4.611,24,{},72,72,{},43306,422
+pick,zh,menu,24,0,24,0,24,0,0,14,0,205.532,0,"{'OUT_OF_TOLERANCE': 95, 'PATH_DEVIATION': 1}",142,142,{},86589,945
+pick,zh,shortlist,24,24,24,24,24,24,14,14,0,4.611,24,{},72,72,{},41336,422
+pick,zh,reviewed,24,24,24,24,24,24,14,14,0,4.611,24,{},72,72,{},43534,422
+push,en,menu,24,21,24,21,24,0,0,0,1,40.321,21,{},72,72,{},37706,528
+push,en,shortlist,24,22,24,22,24,0,0,0,0,36.372,22,{},72,72,{},37453,528
+push,zh,menu,24,21,24,21,24,0,0,0,1,40.321,21,{},72,72,{},37994,528
+push,zh,shortlist,24,22,24,22,24,0,0,0,0,36.372,22,{},72,72,{},37741,528
+slide,en,menu,24,11,24,11,22,0,0,0,1,181.175,11,{'OUT_OF_TOLERANCE': 19},54,54,{},27650,414
+slide,en,shortlist,24,12,24,11,21,0,0,0,0,80.154,11,{'OUT_OF_TOLERANCE': 18},48,48,{},24398,384
+slide,zh,menu,24,2,24,2,24,0,0,0,10,693.677,2,{'OUT_OF_TOLERANCE': 24},92,92,{},48962,604
+slide,zh,shortlist,24,12,24,11,21,0,0,0,0,80.154,11,{'OUT_OF_TOLERANCE': 18},48,48,{},24638,384

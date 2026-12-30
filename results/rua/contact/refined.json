@@ -1,0 +1,279 @@
+{
+  "results": {
+    "pick": {
+      "records": "b2cda4ce1e5adaffd77094aea75d94dc4162d6e2001b6f17c047adba459acc11",
+      "comparisons": {
+        "en": [
+          {
+            "start": "menu",
+            "candidate": "shortlist",
+            "gained": [
+              23100,
+              23102,
+              23104,
+              23106,
+              23107,
+              23108,
+              23110,
+              23111,
+              23112,
+              23113,
+              23114,
+              23115,
+              23116,
+              23118,
+              23119,
+              23121,
+              23123
+            ],
+            "lost": [],
+            "sign_test": 1.52587890625e-05,
+            "drops": {
+              "start": "menu",
+              "candidate": "shortlist",
+              "gained": [],
+              "lost": [],
+              "sign_test": 1.0
+            },
+            "supported": true
+          },
+          {
+            "start": "menu",
+            "candidate": "reviewed",
+            "gained": [
+              23100,
+              23101,
+              23102,
+              23103,
+              23104,
+              23105,
+              23106,
+              23107,
+              23108,
+              23109,
+              23110,
+              23111,
+              23112,
+              23113,
+              23114,
+              23115,
+              23116,
+              23117,
+              23118,
+              23119,
+              23120,
+              23121,
+              23122,
+              23123
+            ],
+            "lost": [],
+            "sign_test": 1.1920928955078125e-07,
+            "drops": {
+              "start": "menu",
+              "candidate": "reviewed",
+              "gained": [],
+              "lost": [],
+              "sign_test": 1.0
+            },
+            "supported": true
+          }
+        ],
+        "zh": [
+          {
+            "start": "menu",
+            "candidate": "shortlist",
+            "gained": [
+              23100,
+              23101,
+              23102,
+              23103,
+              23104,
+              23105,
+              23106,
+              23107,
+              23108,
+              23109,
+              23110,
+              23111,
+              23112,
+              23113,
+              23114,
+              23115,
+              23116,
+              23117,
+              23118,
+              23119,
+              23120,
+              23121,
+              23122,
+              23123
+            ],
+            "lost": [],
+            "sign_test": 1.1920928955078125e-07,
+            "drops": {
+              "start": "menu",
+              "candidate": "shortlist",
+              "gained": [],
+              "lost": [],
+              "sign_test": 1.0
+            },
+            "supported": true
+          },
+          {
+            "start": "menu",
+            "candidate": "reviewed",
+            "gained": [
+              23100,
+              23101,
+              23102,
+              23103,
+              23104,
+              23105,
+              23106,
+              23107,
+              23108,
+              23109,
+              23110,
+              23111,
+              23112,
+              23113,
+              23114,
+              23115,
+              23116,
+              23117,
+              23118,
+              23119,
+              23120,
+              23121,
+              23122,
+              23123
+            ],
+            "lost": [],
+            "sign_test": 1.1920928955078125e-07,
+            "drops": {
+              "start": "menu",
+              "candidate": "reviewed",
+              "gained": [],
+              "lost": [],
+              "sign_test": 1.0
+            },
+            "supported": true
+          }
+        ]
+      },
+      "chosen": "reviewed"
+    },
+    "push": {
+      "records": "3fef47cbf8a6b356d15d93227a6ab59fa63c0ec597c639336d68527e4e23da60",
+      "comparisons": {
+        "en": [
+          {
+            "start": "menu",
+            "candidate": "shortlist",
+            "gained": [
+              23150
+            ],
+            "lost": [],
+            "sign_test": 1.0,
+            "drops": {
+              "start": "menu",
+              "candidate": "shortlist",
+              "gained": [],
+              "lost": [
+                23161
+              ],
+              "sign_test": 1.0
+            },
+            "supported": false
+          }
+        ],
+        "zh": [
+          {
+            "start": "menu",
+            "candidate": "shortlist",
+            "gained": [
+              23150
+            ],
+            "lost": [],
+            "sign_test": 1.0,
+            "drops": {
+              "start": "menu",
+              "candidate": "shortlist",
+              "gained": [],
+              "lost": [
+                23161
+              ],
+              "sign_test": 1.0
+            },
+            "supported": false
+          }
+        ]
+      },
+      "chosen": "menu"
+    },
+    "slide": {
+      "records": "2a70e8eb2d7e57cdfe7eadf2c90d7846d4750a3177109d20805d9bffadeec431",
+      "comparisons": {
+        "en": [
+          {
+            "start": "menu",
+            "candidate": "shortlist",
+            "gained": [],
+            "lost": [],
+            "sign_test": 1.0,
+            "drops": {
+              "start": "menu",
+              "candidate": "shortlist",
+              "gained": [],
+              "lost": [
+                23184
+              ],
+              "sign_test": 1.0
+            },
+            "supported": true
+          }
+        ],
+        "zh": [
+          {
+            "start": "menu",
+            "candidate": "shortlist",
+            "gained": [
+              23180,
+              23181,
+              23183,
+              23185,
+              23186,
+              23190,
+              23193,
+              23201,
+              23203
+            ],
+            "lost": [],
+            "sign_test": 0.00390625,
+            "drops": {
+              "start": "menu",
+              "candidate": "shortlist",
+              "gained": [],
+              "lost": [
+                23181,
+                23183,
+                23184,
+                23185,
+                23187,
+                23188,
+                23190,
+                23196,
+                23198,
+                23201
+              ],
+              "sign_test": 0.001953125
+            },
+            "supported": true
+          }
+        ]
+      },
+      "chosen": "shortlist"
+    }
+  },
+  "policy": "e1eb1ab6a11ddb2a901fa3210e77327117ece89bcac87a570eabffa3ee742790"
+}
