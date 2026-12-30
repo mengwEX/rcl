@@ -31,3 +31,33 @@ class InspectorTests(unittest.TestCase):
         self.assertEqual(json.loads(body), value)
         self.assertNotIn("innerHTML", page)
         self.assertNotIn("fetch(", page)
+
+    def test_lights_are_bound_to_the_measured_frame(self):
+        example = next(iter(read(ROOT/"timers-development.jsonl.gz")))["rows"][0]
+        score, calls = inspector.summarize("timers", example, str)
+        self.assertEqual(score[2:4], [[400, 400, 400, 1000], [420, 400, 400, 1000]])
+        self.assertEqual(calls[0][6:], [None, ["blue", "blue"]])
+        example["turns"][0]["light_sample"]["rgb"] = "another frame"
+        with self.assertRaisesRegex(ValueError, "image disagree"):
+            inspector.summarize("timers", example, str)
+
+    def test_whole_resets_require_every_alternative(self):
+        for study, size, label in (("timers", 2, "both"), ("recall", 4, "complete_sets")):
+            rows = {f"{s}/{v}": ([1, int(s == 0 or v == 1), [], [], [], 1, 1, 1, 1, 0, 1, []], [])
+                    for s in range(2) for v in range(size)}
+            facts = inspector.stats(study, rows)
+            self.assertEqual((facts["resets"], facts[label], facts["strict"]), (2, 1, size+1))
+            del rows["0/0"]
+            with self.assertRaisesRegex(ValueError, "Incomplete alternative set"):
+                inspector.stats(study, rows)
+
+    def test_three_requests_must_succeed_on_the_same_reset(self):
+        blocks = {}
+        for i, task in enumerate(("match", "stack", "swap")):
+            rows = {s: ([1, 1]+[0]*7+[int(s != i), 0, 1], []) for s in range(4)}
+            blocks[task, ""] = dict(seeds=dict.fromkeys(rows), arms=dict(one=rows))
+        summary = dict(method="one", episodes=12, strict=12, clean_wait=9, resets=4, all_three=4, all_clean=1)
+        inspector.shared_totals("spelling", blocks, [summary])
+        self.assertEqual(blocks["swap", ""]["joint"], {"one": 1})
+        with self.assertRaisesRegex(ValueError, "CSV mismatch"):
+            inspector.shared_totals("spelling", blocks, [dict(summary, all_clean=3)])

@@ -62,7 +62,7 @@ pre,code{font:13px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-w
 pre{margin:6px 0}
 article{padding:10px 0;border-top:1px solid var(--line)}
 article .row{font-size:13px;gap:6px}
-article code{font-size:12px;color:var(--sub)}
+article code{display:block;margin-top:6px;font-size:12px;color:var(--sub)}
 #delta{font-weight:620}
 #criteria{line-height:1.6}
 #source{overflow-wrap:anywhere}
@@ -101,6 +101,23 @@ const {groups,text,episodes}=JSON.parse($("evidence").textContent);
 let zh=navigator.language.toLowerCase().startsWith("zh");
 const tr=(en,cn)=>zh?cn:en;
 const methods={
+ heading:["Heading correction","转向补偿"],arrival:["Arrival correction","到站补偿"],
+ attend:["History reminder","历史提示"],lit:["Lit IDs","亮灯位置编号"],tagged:["Lit tags","亮灯标签"],
+ blind_id:["No cue · IDs","遮掉起始灯 · 编号"],blind_tag:["No cue · Tags","遮掉起始灯 · 标签"],
+ fields:["Separate presses","逐行按压"],series:["One line per panel","每屏一行"],sensed:["Measured colors","显式灯色读数"],
+ sensed_series:["Readings and one line","灯色读数与单行调用"],stale:["Stale lights","旧灯色"],
+ header:["Wait with heading","带标题的等待菜单"],remaining:["Copy remaining wait","复制剩余等待指令"],
+ forget:["Current pair","只看当前灯色"],timeline:["Earlier pairs","灯色历史"],channels:["Named sides","标注左右"],
+ copy_current:["Calls · Current pair","列出调用 · 当前灯色"],copy_timeline:["Calls · Earlier pairs","列出调用 · 灯色历史"],
+ copy_channels:["Calls · Named sides","列出调用 · 标注左右"],reverse_channels:["Reversed calls","倒序调用"],
+ hide_past:["Earlier lights hidden","遮掉旧灯"],hide_present:["Current lights hidden","遮掉新灯"],
+ checked:["Checked references","核对引用"],examples:["Past programs","历史成功程序"],routine:["Learned orders","学习到的搬运顺序"],
+ filtered:["Compatible examples","筛选可用示例"],filtered_routine:["Compatible orders","筛选可用顺序"],
+ per_move:["One line per move","每次搬运一行"],titles:["Titled examples","带标题示例"],
+ anonymous:["Anonymous programs","匿名程序"],named:["RUA names","RUA 命名"],reordered:["Names reversed","命名程序倒序"],
+ forms:["Complete options","完整选项"],described:["Options with effects","解释每个选项"],backwards:["Effects reversed","带解释选项倒序"],
+ sources:["Executable calls","完整可执行调用"],consistent:["Learned target relations","学习到的落点关系"],
+ all_tags:["All calls by tag","全部标签调用"],semantic:["Preferred calls by tag","按关系筛选标签调用"],opposite:["Preferences reversed","筛选后倒序"],
  plain:["Original calls","原始调用"],typed:["Typed examples","参数示例"],nominal:["Default sweep","默认推扫"],
  learned:["Selected guide","开发集筛选的提示"],calibrated:["Calibrated sweep","分机型标定的推扫"],
  single:["Left only","仅左手"],follow:["Idle hand follows pelvis","空闲手随骨盆移动"],
@@ -129,6 +146,12 @@ const methods={
  menu:["Concrete choices","具体动作菜单"],reviewed:["After RUA review","RUA 复盘后"],base:["Original vocabulary","原始动作"]
 };
 const titles={
+ delayed:["Junction · Earlier light","岔路 · 先前灯色"],approach:["Junction · Arrival","岔路 · 到站补偿"],
+ pressure:["Lever · Initial interface","把手 · 初始接口"],panels:["Lever · Live panels","把手 · 两屏按压"],
+ timers:["Lever · Finish","把手 · 收尾"],echo:["Lever · Memory","把手 · 记忆按压"],recall:["Lever · Memory and calls","把手 · 记忆与选项"],
+ lessons:["Tabletop · Learned programs","桌面 · 轨迹学习"],filtering:["Tabletop · Relevant examples","桌面 · 筛选示例"],
+ shared:["Shared table · Instructions","共用桌面 · 不同指令"],patterns:["Shared table · Program names","共用桌面 · 程序名称"],
+ bindings:["Shared table · Program options","共用桌面 · 程序选项"],spelling:["Shared table · Slot relations","共用桌面 · 落点关系"],
  push:["Push · Sweep","推箱 · 推扫"], hands:["Push · Hand choice","推箱 · 选择用手"],
  junction:["Junction · Changing signs","岔路 · 路标变色"],selectors:["Junction · Arguments","岔路 · 标签参数"],
  cue:["Junction · Memory","岔路 · 记忆"],
@@ -140,20 +163,32 @@ const titles={
  references:["Tabletop · References","桌面 · 场景引用"],drafts:["Tabletop · Review draft","桌面 · 复核草稿"],
  access:["Tabletop · Pickup access","桌面 · 抓取阻挡"],selection:["Tabletop · Menu rows","桌面 · 动作编号"]
 };
-const contexts={h1:"H1",h1hand:"H1Hand",pick:["Pick and Place","抓取放置"],push:["Push","推送"],
+const contexts={h1:"H1",h1hand:"H1Hand",h1_scoped:["H1 · Changing signs","H1 · 路标改变"],h1_tagged:["H1 · Memory","H1 · 记忆"],
+ pick:["Pick and Place","抓取放置"],push:["Push","推送"],
  slide:["Slide","滑动"],match:["Match colors","同色配对"],stack:["Stack","堆叠"],swap:["Swap","换位"]};
 const defaults={push:["typed","nominal"],hands:["follow","parked"],maze:["hand","travel"],route:["step","route"],
+ delayed:["journal","tagged"],approach:["heading","arrival"],pressure:["plain","lines"],panels:["series","sensed_series"],
+ timers:["header","literal"],echo:["forget","channels"],recall:["copy_current","copy_channels"],
+ lessons:["examples","routine"],filtering:["examples","filtered"],shared:["examples","per_move"],patterns:["named","reordered"],
+ bindings:["forms","described"],spelling:["reordered","semantic"],
  hold:["exact","hold"],finish:["terminal","refresh"],fetch:["timed","contact"],interaction:["quote","menu"],table:["base","menu"],
  layout:["parked","reverse"],refined:["menu","reviewed"],workbench:["menu","shortlist"],transfer:["separate","plan"],
  script:["separate","moves"],references:["plan","attributes"],junction:["raw","visit"],drafts:["reread","project"],
  access:["stages","preflight"],selectors:["visit","scoped"],selection:["literal","indexed"],cue:["current","journal"]};
-const isTable=k=>["table","workbench","transfer","script","references","drafts","access","selection"].includes(k);
-const isSigns=k=>["junction","selectors","cue"].includes(k);
+const isShared=k=>["shared","patterns","bindings","spelling"].includes(k);
+const isTable=k=>isShared(k)||["table","workbench","transfer","script","references","drafts","access","selection","lessons","filtering"].includes(k);
+const isSigns=k=>["junction","selectors","cue","delayed","approach"].includes(k);
+const isLever=k=>["pressure","panels","timers","echo","recall"].includes(k);
+const isCue=k=>["cue","delayed"].includes(k)||(k==="approach"&&group().context==="h1_tagged");
+const lamps=xs=>xs.map(c=>key(({red:["red","红"],blue:["blue","蓝"],unknown:["unknown","未知"]})[c]||c)).join(" → ");
 const kindNames={gain:["Gained","新增成功"],loss:["Lost","退步"],both:["Both passed","均成功"],none:["Both failed","均失败"],excluded:["Already at goal","起点达标"]};
 const signs={gain:"+",loss:"−",both:"✓",none:"·",excluded:"×"};
 const status={remembered:["Recorded","已记录"],previewed:["Draft only","草稿未执行"],rejected:["Rejected","预检拒绝"],succeeded:["Executed","执行成功"],failed:["Motion stopped","动作失败"],interrupted:["Interrupted","执行中断"]};
 const key=x=>Array.isArray(x)?tr(...x):x;
 const label=k=>{
+ if(k==="plain"&&group()?.study==="pressure")return tr("Original menu","原始菜单");
+ if(k==="lines"&&group()?.study==="pressure")return tr("Group two presses","两次按压一组");
+ if(k==="literal"&&group()?.study==="timers")return tr("Copy timed wait","复制指定时长等待");
  if(k==="lines"&&group()?.study==="script")return tr("Accept scripts","允许脚本");
  if(k==="reverse"&&group()?.study==="selection")return tr("Reversed menu","倒序菜单");
  return key(methods[k]||k);
@@ -170,7 +205,7 @@ function configure(i,a,b) {
  const g=groups[i];
  const keys=Object.keys(g.arms);
  const arms=keys.map(k=>[k,label(k)]);
- const d=defaults[g.study];
+ const d=defaults[g.study]||[keys[0],keys[keys.length-1]];
  fill($("a"),arms,a||(keys.includes(d[0])?d[0]:keys[0]));
  fill($("b"),arms,b||(keys.includes(d[1])?d[1]:keys[keys.length-1]));
  compare();
@@ -197,11 +232,26 @@ function score(id,rows){
   "  ·  "+tr("Dual lifts","同时夹起两块")+" "+count(o=>o[10]);
  if(isSigns(study))info=tr("Correct exits","出口正确")+" "+count(o=>o[2]===o[3])+
   "  ·  "+tr("Wall contacts","碰墙回合")+" "+count(o=>o[6]);
+ if(isLever(study))info=tr("Four correct holds","四次时长正确")+" "+count(o=>o[5])+
+  "  ·  "+tr("Unstable","失稳回合")+" "+count(o=>!o[6]);
+ if(group().joint){
+  const metric=isShared(study)?tr("All three tasks clean","三任务全程无拒绝且达标"):tr("All alternatives passed","所有分支均通过");
+  info+="  ·  "+metric+" "+group().joint[$(id).value]+" / "+(group().resets||n);
+ }
  if(info)track.after(make("small",info,"extra"));
  return pct;
 }
 function criteria(study){
- if(study==="cue")return tr("Three starting colors per reset, with identical lamps at the fork. Match the initial cue at 18 s, reach both earlier stations on time, avoid walls and falls and hold at the exit for the last second.",
+ if(isLever(study)){
+  const task=["echo","recall"].includes(study)?
+   tr("Four continuations per reset. After two fixed presses use one past and one current light.",
+      "每个起点有四种组合。先按两个固定时长，再分别使用旧灯和新灯。"):
+   tr("Two continuations per reset. Read each panel left to right. The second panel appears at 6 s.",
+      "每个起点有两种后续灯序。每屏从左往右读，第 6 秒换屏。");
+  return task+tr(" Each hold must be within 180 ms of its target. Verify contact and release, keep the door closed, stay balanced and finish the 20 s clock.",
+   "四次实测激活时长误差都要在 180 毫秒内。核验接触与复位，保持关门和平衡，完成 20 秒计时。");
+ }
+ if(isCue(study))return tr("Three starting colors per reset, with identical lamps at the fork. Match the initial cue at 18 s, reach both earlier stations on time, avoid walls and falls and hold at the exit for the last second.",
   "同一起点轮换三种提示色，岔路灯光相同。前两站按时到达，第 18 秒抵达与起始提示同色的出口，最后一秒保持在终点，全程无碰墙或跌倒。");
  if(isSigns(study))return tr("One reset per triple. The suffix /0 keeps signs fixed. /1 and /2 redirect the last leg at 12 s. Reach the correct stations at 6, 12 and 18 s, finish 1,000 ticks without wall contact or falls and hold for the last second.",
   "每个起点对应三局。/0 保持原色，/1 和 /2 在第 12 秒切换末段目标。要求在第 6、12、18 秒到达指定路标，走满 1,000 步，无碰墙或跌倒，最后一秒保持在终点。");
@@ -226,7 +276,7 @@ function compare(){
  const counts={gain:0,loss:0,both:0,none:0,excluded:0};
  const ids=Object.keys(g.seeds);
  const points=$("points");
- points.classList.toggle("signs",isSigns(g.study));
+ points.classList.toggle("signs",isSigns(g.study)||isLever(g.study));
  points.replaceChildren();
  const preferred={};
  for(const s of ids){
@@ -251,9 +301,17 @@ function compare(){
 }
 function facts(study,o){
  const yn=x=>x?tr("Yes","是"):tr("No","否");
+ if(isLever(study)){
+  const times=xs=>xs.length?xs.join(" · ")+" ms":"—";
+  return [[tr("Requested","要求时长"),times(o[2])],[tr("Measured","实测时长"),times(o[3])],
+   [tr("Onsets","开始时间"),times(o[11])],[tr("With contact","测得接触"),o[4].filter(Boolean).length+" / 4"],
+   [tr("Timing","时长符合"),yn(o[5])],[tr("Within windows","时窗符合"),yn(o[10])],
+   [tr("Stable","稳定"),yn(o[6])],[tr("Released","已松开"),yn(o[7])],
+   [tr("At rest","已复位"),yn(o[8])],[tr("Elapsed","已用时间"),(o[9]*.02).toFixed(2)+" s"]];
+ }
  if(isSigns(study)){
   const point=i=>[tr("Start leg","第一站"),tr("Junction","岔路"),tr("West","西"),tr("North","北"),tr("East","东")][i]||tr("Missed","未到站");
-  const first=study==="cue"?[[tr("Initial cue","初始提示"),o[9].join(", ")||tr("Hidden","已遮挡")]]:[];
+  const first=isCue(study)?[[tr("Initial cue","初始提示"),o[9].join(", ")||tr("Hidden","已遮挡")]]:[];
   return [...first,[tr("Requested exit","目标出口"),point(o[2])],[tr("At 18 s","18 秒位置"),point(o[3])],
    [tr("First two stations","前两站达标"),yn(o[4])],[tr("Held 1 s","保持 1 秒"),yn(o[5])],
    [tr("Wall ticks","碰墙步数"),o[6]],[tr("Ticks","步数"),o[7]],[tr("Fall","跌倒"),yn(o[8])]];
@@ -284,13 +342,15 @@ function draw(node,g,method,s){
  }
  node.replaceChildren(head,data);
  for(const [i,t] of turns.entries()){
-  const [raw,state,error,ms,tokens,legs,bound]=t;
+  const [raw,state,error,ms,tokens,legs,bound,readings]=t;
   const article=make("article","");
   const meta=make("div","","row");
   meta.append(make("span","#"+(i+1)+"  ·  "+(ms/1000).toFixed(2)+" s  ·  "+tokens+" tokens"),
    make("b",error||(key(status[state]||state)),state==="succeeded"?"good":state==="remembered"||state==="previewed"?"muted":"bad"));
-  article.append(meta,make("pre",text[raw]));
-  if(bound!==undefined)article.append(make("code",(state==="remembered"?tr("Note","记录"):tr("Resolved","绑定后"))+"  "+text[bound]));
+  article.append(meta);
+  if(readings)article.append(make("code",tr("Lights","灯色读数")+"  "+lamps(readings)));
+  article.append(make("pre",text[raw]));
+  if(bound!=null)article.append(make("code",(state==="remembered"?tr("Note","记录"):tr("Resolved","绑定后"))+"  "+text[bound]));
   if(legs.length)article.append(make("code",legs.map(k=>text[k]).join(" → ")));
   node.append(article);
  }
