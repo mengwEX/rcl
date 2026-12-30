@@ -7,7 +7,7 @@ import mujoco
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-COLORS = {"red": "#ee3d3c", "yellow": "#ffda25", "blue": "#398aff"}
+COLORS = {"red": "#ee3d3c", "yellow": "#ffda25", "blue": "#398aff", "pink": "#f957d0", "green": "#25cc64"}
 SHADE = "#d1d6dc"
 
 
@@ -38,7 +38,7 @@ def overhead(u, width=480):
         # Keep the camera independent of that state, including colors from prior resets.
         markers = {model.geom("intersection_"+k).id for k in "abcd"}
         with mujoco.Renderer(model, width, width) as renderer:
-            def capture(points, palette, *, color=True):
+            def capture(points, palette, *, color=True, projections=None):
                 renderer.update_scene(u.data, camera=camera)
                 for geom in renderer.scene.geoms[:renderer.scene.ngeom]:
                     if geom.objtype == mujoco.mjtObj.mjOBJ_GEOM and geom.objid in markers:
@@ -54,6 +54,8 @@ def overhead(u, width=480):
                     ty = y+2*radius if y > width*.5 else y-2*radius
                     if min(tx, ty, width-tx, width-ty) < radius:
                         raise ValueError("Waypoint outside camera")
+                    if projections is not None:
+                        projections[name] = (tx, ty, radius)
                     draw.line((x, y, tx, ty), fill="#1c2631", width=5)
                     draw.line((x, y, tx, ty), fill=fill, width=2)
                     draw.ellipse((x-dot, y-dot, x+dot, y+dot), fill=fill, outline="#1c2631", width=2)
