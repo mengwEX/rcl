@@ -6,7 +6,14 @@ from itertools import product
 from unittest.mock import patch
 
 from integrations.rua.report import read
-from integrations.rua.switch import echo, lookup_study, numbered, numbered_study, panel
+from integrations.rua.switch import (
+    echo,
+    lookup_study,
+    numbered,
+    numbered_study,
+    panel,
+    row_study,
+)
 from integrations.rua.switch.study import ROOT
 from rcl.adapter import Adapter
 
@@ -19,6 +26,46 @@ def image(tree, values):
 
 
 class PanelHistory(unittest.TestCase):
+    def test_rows_are_choices_for_every_field_and_only_change_on_the_second_panel(self):
+        entry, = read(ROOT/"lookup-development.jsonl.gz")
+        counts = row_study.diagnostic(entry["rows"])
+        self.assertEqual([counts[k] for k in ("first_refused", "first_arity", "first_reference", "correct_rule")],
+                         [40, 34, 6, 19])
+        self.assertFalse(set(row_study.TEST) & set(lookup_study.TEST+numbered.TEST+echo.DEV+echo.TEST))
+        menus = set()
+        for row in entry["rows"][:4]:
+            s, t = row["turns"][:2]
+            first = [numbered.prompt(s["tree"], row["instruction"], [], m, s["light_sample"], [])
+                     for m in numbered.MAPS+("slots_memory",)]
+            self.assertEqual(len(set(first)), 1)
+            for m in numbered.MAPS:
+                source, rejection, record = numbered.bind(s["tree"], m, "1 1000\n2 400", s["light_sample"])
+                self.assertIsNone(rejection)
+                self.assertEqual(source, "left.hand.press_ms(lever,1000,400)")
+                self.assertNotIn("line_choices", record["form"])
+            tree, sample, prev = t["tree"], t["light_sample"], [s]
+            def prompt(m):
+                role, user = numbered.prompt(tree, row["instruction"], [], m, sample, prev)
+                return role, json.loads(user)["switch_form"]
+            with patch.object(echo, "assignment", side_effect=AssertionError("accessed the task key")):
+                _, base = prompt("slot_map")
+                a, forward = prompt("map_rows")
+                b, reverse = prompt("map_rows_back")
+                self.assertEqual(a, b)
+                menu = forward.pop("line_choices")
+                self.assertEqual([r[::-1] for r in menu], reverse.pop("line_choices"))
+                self.assertEqual(forward, base)
+                self.assertEqual(reverse, base)
+                self.assertEqual(list(map(len, menu)), [4, 4, 2, 2])
+                menus.add(json.dumps(menu))
+                answer = "1 first.right 400\n2 second.left 1000\nred 400\nblue 1000"
+                for m in numbered.MAPS:
+                    source, rejection, record = numbered.bind(tree, m, answer, sample, prev)
+                    self.assertIsNone(source)
+                    self.assertEqual(rejection["error"]["code"], "ARITY")
+                    self.assertEqual(record["form"].get("line_choices"), prompt(m)[1].get("line_choices"))
+        self.assertEqual(len(menus), 1)
+
     def test_one_map_resolves_four_continuations_from_the_observed_images(self):
         rows, = [e["rows"] for e in read(ROOT/"numbered-development.jsonl.gz") if e["name"] == "slots_memory"]
         controls = lookup_study.diagnostic(rows)

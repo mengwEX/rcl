@@ -10,7 +10,9 @@ from .signals import HOLDS, TICK
 
 FORM = ("slots_current", "slots_memory")
 METHODS = ("listed", "signature", *FORM)
-ALL = METHODS+("slot_map",)
+ROWS = ("map_rows", "map_rows_back")
+MAPS = ("slot_map", *ROWS)
+ALL = METHODS+MAPS
 CONTEXT = dict(listed="channels", signature="channels", slots_current="forget", slots_memory="channels")
 TEST = tuple(range(45120, 45136))
 lights, hidden = echo.lights, echo.hidden
@@ -33,6 +35,12 @@ Line 4: write blue and the user's hold duration for blue.
 Separate the two fields on each line by one space. Copy selector names exactly, including the dot.
 Write durations as bare integer milliseconds. The client will look up each selected reading.
 Output only the four lines, with no Markdown or explanations."""
+PICK_ROWS = """The two fixed presses are complete. Program the two remaining presses.
+Copy ONE string from each array in line_choices, in order, without quotes.
+For 1 select the side of the first panel requested for press three.
+For 2 select the side of the second panel requested for press four.
+For red and blue select the user's hold durations for the last two presses.
+Return exactly four lines, two fields per line. No numbers after selectors. No comments or Markdown."""
 
 
 def prefix(seed):
@@ -63,15 +71,24 @@ def mapping(tree, sample, previous):
     return channel_holds.offer(tree, PATH, "lever", 2, scans, (panel.RED, panel.BLUE))
 
 
+def describe(scope, method):
+    form = scope.public()
+    if method in ROWS:
+        options = scope.line_choices()
+        form["line_choices"] = [row[::-1] for row in options] if method == "map_rows_back" else options
+    return form
+
+
 def prompt(tree, text, history, method, sample, previous):
     elapsed = tree["scene"]["tick"]*TICK
     if method == "listed" or elapsed >= panel.OFF:
         return echo.prompt(tree, text, history, "copy_channels", sample, previous)
-    if method == "slot_map":
+    if method in MAPS:
         if elapsed >= panel.CHANGE:
             fields = dict(request=text, elapsed_ms=elapsed, previous=history,
-                          switch_form=mapping(tree, sample, previous).public())
-            return LOOKUP, json.dumps(fields, ensure_ascii=False, separators=(",", ":"))
+                          switch_form=describe(mapping(tree, sample, previous), method))
+            role = PICK_ROWS if method in ROWS else LOOKUP
+            return role, json.dumps(fields, ensure_ascii=False, separators=(",", ":"))
         method = "slots_memory"
     _, user = echo.prompt(tree, text, history, CONTEXT[method], sample, previous)
     fields = json.loads(user)
@@ -84,12 +101,12 @@ def prompt(tree, text, history, method, sample, previous):
 
 def bind(tree, method, raw, sample=None, previous=()):
     """Unscoped input stays unchanged. Inside a form, never fall back to a different grammar."""
-    elapsed = tree["scene"]["tick"]*TICK if method in FORM+("slot_map",) else None
+    elapsed = tree["scene"]["tick"]*TICK if method in FORM+MAPS else None
     if elapsed is None or elapsed >= panel.OFF:
         return raw, None, {}
-    linked = method == "slot_map" and elapsed >= panel.CHANGE
+    linked = method in MAPS and elapsed >= panel.CHANGE
     scope = mapping(tree, sample, previous) if linked else form(tree)
-    offered = scope.public()
+    offered = describe(scope, method) if linked else scope.public()
     if linked:
         offered["sources"] = scope.sources()
     try:

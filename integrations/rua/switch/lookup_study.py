@@ -2,7 +2,7 @@
 
 from ..report import read, require
 from ..rsi import fingerprint, read_json, save, save_rows
-from . import echo, echo_study, study
+from . import echo, echo_study, numbered, study
 
 CONTROL = "slots_memory"
 CANDIDATE = "slot_map"
@@ -26,7 +26,7 @@ def diagnostic(rows):
             if not turn.get("bound"):
                 continue
             bound += 1
-            if r["method"] != CANDIDATE:
+            if r["method"] not in numbered.MAPS:
                 continue
             # The verified form has exactly two numbered selectors and two distinct labeled durations.
             _, _, a, b, mapping, _ = echo.assignment(r["seed"], r["branch"])
@@ -36,32 +36,41 @@ def diagnostic(rows):
             sources += addressed
             times += mapped
             exact += addressed and mapped
-    linked = rows[0]["method"] == CANDIDATE
+    linked = rows[0]["method"] in numbered.MAPS
     return dict(same_reply_sets=same, four_bound_sets=four, repeated_start=repeat, bound=bound,
                 unavailable=blocked, correct_sources=sources if linked else None,
                 correct_map=times if linked else None, correct_rule=exact if linked else None)
 
 
-def development(root, folder, stem, methods, dev, test):
+def compare(root, folder, stem, methods, dev, test, *, controls, selected, measure):
     active, robots = study.settings(root), [study.DEV_ROBOT]
-    live = {k: [k, "live"] for k in (CONTROL, CANDIDATE)}
+    live = {k: [k, "live"] for k in (*controls, *methods)}
+    require(selected in methods and len(live) == len(controls)+len(methods), "Unexpected comparison")
     source, ledger = (root/f"{stem}-{ext}" for ext in ("development.jsonl.gz", "policy.json"))
-    control, = [e for e in read(root/"numbered-development.jsonl.gz") if e["name"] == CONTROL]
-    candidate, = (read(source) if folder is None else
-                  study.collect(folder, robots, {k: live[k] for k in methods}, dev, echo.CHOICES))
-    entries = [control, candidate]
+    entries = []
+    for name, original in controls.items():
+        entry, = [e for e in read(root/f"{original}-development.jsonl.gz") if e["name"] == name]
+        entries.append(entry)
+    new = (list(read(source)) if folder is None else
+           study.collect(folder, robots, {k: live[k] for k in methods}, dev, echo.CHOICES))
+    entries.extend(new)
     scores = echo_study.examine(entries, robots, live, dev, active)[study.DEV_ROBOT]
     for e in entries:
-        scores[e["name"]].update(diagnostic(e["rows"]))
-    arms = dict(live, hide_past=[CANDIDATE, "hide_past"], hide_present=[CANDIDATE, "hide_present"])
-    policy = dict(active=active, records=fingerprint(entries), scores=scores, selected=CANDIDATE,
+        scores[e["name"]].update(measure(e["rows"]))
+    arms = dict(live, hide_past=[selected, "hide_past"], hide_present=[selected, "hide_present"])
+    policy = dict(active=active, records=fingerprint(entries), scores=scores, selected=selected,
                   test=list(test), arms=arms)
     if folder is not None:
-        save_rows(source, [candidate])
+        save_rows(source, new)
         save(ledger, policy)
     require(policy == read_json(ledger), "Changed measurement lookup policy or development evidence")
     print("Development", {k: (v["strict"], v["complete_sets"], v["four_bound_sets"]) for k, v in scores.items()})
-    return policy, [candidate]  # The original control is replayed by numbered_study.
+    return policy, new  # Each reused control is replayed by its original study.
+
+
+def development(root, folder, stem, methods, dev, test):
+    return compare(root, folder, stem, methods, dev, test, controls={CONTROL: "numbered"},
+                   selected=CANDIDATE, measure=diagnostic)
 
 
 def report(entries, policy):

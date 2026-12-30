@@ -80,7 +80,7 @@ def examine(entries, robots, arms, seeds, active):
             start = row["turns"][0]
             key = "reversed" if method == "reverse_channels" else "ordered" if method in echo.COPIES else "free"
             if method in numbered.ALL:
-                key = "fields" if method in numbered.FORM+("slot_map",) else method
+                key = "fields" if method in numbered.FORM+numbered.MAPS else method
             original = reference.setdefault((robot, seed, branch, key), start)
             shared = reference.setdefault((robot, seed, branch), start)
             initial = study.first(start)

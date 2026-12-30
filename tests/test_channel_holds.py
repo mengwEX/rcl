@@ -3,6 +3,7 @@
 import unittest
 from copy import deepcopy
 from dataclasses import replace
+from itertools import product
 
 from rcl import RCLError, channel_holds, memory
 from rcl.adapter import Adapter
@@ -53,6 +54,28 @@ class ChannelHoldsTests(unittest.TestCase):
                     "1 1200 2 400 red 400 blue 1200"):
             with self.subTest(bad), self.assertRaises(RCLError):
                 self.scope().bind(bad, self.tree)
+        self.assertEqual(self.driver.calls, 1)
+
+    def test_copyable_choices_are_independent_of_readings(self):
+        form = self.scope()
+        options = form.line_choices()
+        self.assertEqual(options[:2], [[f"{i} {ref}" for ref in
+                         ("first.left", "first.right", "second.left", "second.right")] for i in (1, 2)])
+        self.assertEqual(options[2:], [["red 400", "red 1200"], ["blue 400", "blue 1200"]])
+        for answer in product(*options):
+            first, second, red, blue = (field.split()[1] for field in answer)
+            times = {"left": blue, "right": red}
+            expected = [times[ref.split(".")[1]] for ref in (first, second)]
+            self.assertEqual(form.bind("\n".join(answer), self.tree),
+                             "tool.press_ms(goal,"+",".join(expected)+")")
+        now = memory.channels(self.tree, dict(left="red", right=None), rgb="4"*64)
+        dark = self.scope(dict(first=self.past, second=now))
+        self.assertEqual(dark.line_choices(), options)
+        with self.assertRaises(RCLError) as blocked:
+            dark.bind("1 first.right 2 second.right red 1200 blue 400", self.tree)
+        self.assertEqual(blocked.exception.detail["code"], "NO_READING")
+        options[0].clear()
+        self.assertEqual(len(form.line_choices()[0]), 4)
         self.assertEqual(self.driver.calls, 1)
 
     def test_unknown_only_blocks_the_selected_channel(self):

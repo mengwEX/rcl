@@ -48,6 +48,39 @@ class ContactMCPTests(unittest.TestCase):
             self.assertEqual(len(programs), 4)
         asyncio.run(test())
 
+    def test_copyable_fields_are_confined_to_the_observation_after_the_change(self):
+        from mcp import Client
+
+        from examples.contact import operate, parameters
+        from integrations.rua.switch import numbered
+
+        async def test():
+            seed = 43520
+            answers = ("1 1000\n2 400", "1 first.right\n2 second.left\nred 1000\nblue 400", "wait_remaining()")
+            commands = set()
+            for mode in numbered.ROWS:
+                prompts = []
+                def reply(role, user, png):
+                    prompts.append(user)
+                    return dict(raw=answers[len(prompts)-1])
+
+                with tempfile.TemporaryDirectory() as tmp:
+                    server = parameters("echo", "h1hand", seed, tmp, variant=1)
+                    async with Client(server) as client:
+                        result = await operate(client, reply, "echo", numbered.instruction(seed),
+                                               execute=True, panel=mode)
+                self.assertNotIn("line_choices", prompts[0])
+                options = json.loads(prompts[1])["switch_form"]["line_choices"]
+                self.assertEqual(len(options), 4)
+                self.assertEqual(options[0][0], "1 first.left" if mode == "map_rows" else "1 second.right")
+                self.assertEqual(prompts[2], "wait_remaining()")
+                decision = result["turns"][1]
+                self.assertEqual(decision["form"]["line_choices"], options)
+                commands.add(decision["bound"])
+                self.assertEqual(result["final_scene"]["tick"], 1000)
+            self.assertEqual(commands, {"left.hand.press_ms(lever,1000,400)"})
+        asyncio.run(test())
+
     def test_press_form_is_explicit_and_rejects_extra_commands(self):
         from mcp import Client
 

@@ -94,8 +94,12 @@ COMPACT_CHOICES = {
     **{f"numbered-{seed}-{v}": ("echo", seed, dict(panel="slots_memory", variant=v))
        for seed in (43520, 43521) for v in echo.CHOICES},
 }
+RULES = {
+    f"rule-{k}-{seed}-{v}": ("echo", seed, dict(panel=k, variant=v))
+    for k in ("slot_map", "map_rows", "map_rows_back") for seed in (43520, 43521) for v in echo.CHOICES
+}
 CASES = {**ORIGINAL, **PLANS, **GUIDES, **SIGNS, **BRANCHES, **CHOICES, **LESSONS, **DELAYED,
-         **PATTERNS, **SWITCH, **ECHO, **SPELLING, **COMPACT_CHOICES}
+         **PATTERNS, **SWITCH, **ECHO, **SPELLING, **COMPACT_CHOICES, **RULES}
 
 
 def request(case, scene):
@@ -348,6 +352,7 @@ async def main():
     groups.add_argument("--echo", action="store_true", help="Combine past and current lamps during a press sequence")
     groups.add_argument("--spelling", action="store_true", help="Compare numbered and copyable program choices")
     groups.add_argument("--compact", action="store_true", help="Use program prefixes and switch forms")
+    groups.add_argument("--rules", action="store_true", help="Offer rule selectors with both option orders")
     p.add_argument("--model", type=Path)
     p.add_argument("--root", type=Path, default=ROOT)
     p.add_argument("--resume", action="store_true")
@@ -356,7 +361,7 @@ async def main():
     for group, examples in (("plans", PLANS), ("guides", GUIDES), ("signs", SIGNS),
                             ("branches", BRANCHES), ("choices", CHOICES), ("lessons", LESSONS),
                             ("delayed", DELAYED), ("patterns", PATTERNS), ("switch", SWITCH),
-                            ("echo", ECHO), ("spelling", SPELLING), ("compact", COMPACT_CHOICES)):
+                            ("echo", ECHO), ("spelling", SPELLING), ("compact", COMPACT_CHOICES), ("rules", RULES)):
         if getattr(args, group):
             stem, cases = "mcp-"+group, examples
     args.folder = args.folder or Path("runs")/("contact-"+stem)

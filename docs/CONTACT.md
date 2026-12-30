@@ -473,6 +473,8 @@ The client owns the observation log. Register each reading from the displayed RG
 - Parse all numbered selectors before issuing any command. An unknown name, missing measurement on a selected channel (`NO_READING`), or stale observation rejects the form. Never substitute an older reading. Record the submitted text, `form.sources()` and the bound call.
 - Submit the resulting ordinary compact call to the current host for preview and execution. The driver needs only the declared press capability. This syntax is scoped to the client form. It adds no evaluator, persistent variable or general expression parser to the robot.
 
+To show copyable choices, call `form.line_choices()`. A numbered field offers complete strings such as `1 first.left` and `1 second.right`. A duration field offers strings such as `red 400` and `red 1000`. Present all selectors for every position, including missing measurements. Do not sort or filter by their readings. Send the operator's whole answer to `form.bind` exactly once before preview. Each line describes one field. The combined request must still fit the device clock. See [the ordering comparison](../integrations/rua/switch/PROTOCOL.md#copying-fields-without-answering-for-the-operator) or use `--panel map_rows` and `--panel map_rows_back` below.
+
 In the [two-panel task](../integrations/rua/switch/PROTOCOL.md#binding-a-rule-to-measurements), the operator first supplies literal durations. The client offers the channel form after the second panel appears. This command runs the local simulator.
 
 ```bash

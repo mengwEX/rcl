@@ -473,6 +473,8 @@ source = form.bind(answer, tree)
 - 发送动作前先解析全部编号和选择器。名称不存在、所选通道读数缺失（`NO_READING`）或快照过期时整表拒绝，禁止拿旧值补缺。记录原始文本、`form.sources()` 和绑定后的调用。
 - 把普通紧凑调用送到当前主机预检与执行。设备驱动只需实现已声明的按压能力。此写法限定在客户端表单中，不给设备增加评分逻辑、持久变量或通用表达式解析器。
 
+需要提供可复制的选项时，调用 `form.line_choices()`。位置字段列出 `1 first.left`、`1 second.right` 等完整写法，时长字段列出 `red 400`、`red 1000` 等写法。每个位置都要列出全部选择器，包括读数缺失的通道。不要按实际读数筛选或排序。预检前把操作方整段原文一次性交给 `form.bind`。每行只表示一个字段，整批动作仍要符合设备时限。参见[选项顺序对照](../integrations/rua/switch/PROTOCOL.md#copying-fields-without-answering-for-the-operator)。下方命令也可使用 `--panel map_rows` 和 `--panel map_rows_back`。
+
 在[两屏任务](../integrations/rua/switch/PROTOCOL.md#binding-a-rule-to-measurements)中，操作方先填写两次固定时长，第二屏亮起后才提供通道表单。以下命令会在本地仿真中执行。
 
 ```bash

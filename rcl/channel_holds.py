@@ -21,6 +21,13 @@ class ChannelForm:
     def sources(self):
         return {name: dict(snapshot=value.snapshot, tick=value.tick, rgb=value.rgb) for name, value in self.readings}
 
+    def line_choices(self):
+        """One list of complete field spellings per position or label. Never hide a missing channel."""
+        selectors = [frame+"."+name for frame, sample in self.readings for name, _ in sample.observations]
+        positions = [[f"{i} {ref}" for ref in selectors] for i in range(1, self.switch.count+1)]
+        durations = [[f"{label} {ms}" for ms in self.switch.choices] for label in self.labels]
+        return positions+durations
+
     def bind(self, answer, tree):
         """Parse the whole form, even unused map entries. Missing readings have no default."""
         check_source(answer)
