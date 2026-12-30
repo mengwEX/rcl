@@ -1,0 +1,16 @@
+card,family,n,valid,exact,endpoints,task_pass,input_tokens,output_tokens,matches,wrong_accepts,blocked_correct
+bare,all,96,0,0,0,0,72030,1276,0,0,0
+bare,single,24,0,0,0,0,17742,196,0,0,0
+bare,then,24,0,0,0,0,18078,336,0,0,0
+bare,simultaneous,24,0,0,0,0,18090,361,0,0,0
+bare,two_arms,24,0,0,0,0,18120,383,0,0,0
+qualified,all,96,95,91,92,91,86046,1758,56,0,35
+qualified,single,24,24,24,24,24,21246,244,24,0,0
+qualified,then,24,24,23,24,23,21582,491,23,0,0
+qualified,simultaneous,24,23,20,20,20,21594,535,0,0,20
+qualified,two_arms,24,24,24,24,24,21624,488,9,0,15
+independent,all,96,96,57,95,57,15534,1686,,,
+independent,single,24,24,24,24,24,3618,244,,,
+independent,then,24,24,24,24,24,3954,484,,,
+independent,simultaneous,24,24,0,24,0,3966,484,,,
+independent,two_arms,24,24,9,23,9,3996,474,,,
