@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Protocol
 from uuid import uuid4
 
+from .clamp import measure_stall
 from .conformance import check_tree
 from .language import DIRECTIONS, RCLError
 from .pose import angle
@@ -77,6 +78,10 @@ def _report(step, action, cap, scene, value):
         goal["xyz".index(action["axis"])] = math.sin(half)
     elif op == "curl":
         goal, unit, tolerance = action["fraction"], "fraction", cap["tolerance_fraction"]
+    elif op == "clamp":
+        goal, unit, tolerance = cap["settle_ms"], "ms", 0
+        if value is not None:
+            value, extra["gap_samples_m"] = measure_stall(value, action["ms"], scene["tick_ms"], cap)
     else:
         goal, unit, tolerance = cap["settle_ms"], "ms", 0
 
@@ -194,13 +199,22 @@ class Adapter(Session):
             result["elapsed_ms"] += feedback.elapsed_ms
             for a, cap, value in zip(actions, caps, feedback.actuals):
                 reports.append(_report(step, a, cap, scene, value))
+            gaps = [(r["action"]["target"], r["gap_samples_m"]) for r in reports if "gap_samples_m" in r]
+            for target, samples in gaps:
+                if samples[0] != self._nodes[target]["state"]["gap_m"]:
+                    raise ValueError("Clamp onset does not match the measured aperture")
             self._refresh(new_token=False)
+            for target, samples in gaps:
+                if samples[-1] != self._nodes[target]["state"]["gap_m"]:
+                    raise ValueError("Clamp result does not match the measured aperture")
             if self.last_fault is not None or any(r["actual"] is None for r in reports):
                 raise ValueError("Incomplete feedback")
         except Exception as exc:
             # Execution may already have started. Cache this failure so that a
             # retry cannot dispatch an ambiguous command a second time.
             self._disable(exc)
+            for report in reports:
+                report["status"] = "failed"
             result["reports"].extend(reports)
             for i in range(len(reports), len(actions)):
                 result["reports"].append(_report(step, actions[i], caps[i], scene, None))

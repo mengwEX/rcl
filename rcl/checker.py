@@ -62,6 +62,8 @@ def check_group(actions, nodes, step, scene=None):
                 raise RCLError("LIMIT", "Target outside world workspace", **where)
         elif op == "curl" and not cap["min_fraction"] <= action["fraction"] <= cap["max_fraction"]:
             raise RCLError("LIMIT", "Closure outside advertised range", **where)
+        elif op == "clamp" and any(other["ms"] > action["ms"] for other in actions):
+            raise RCLError("LIMIT", "Clamp must end at the group boundary", **where)
         for lock in cap["locks"]:
             if any(_conflict(lock, other) for other in held):
                 raise RCLError("CONFLICT", f"Resource conflict on {lock}", **where)

@@ -1,0 +1,20 @@
+{
+  "robot": "h1hand",
+  "sweep": {
+    "approach_m": 0.3,
+    "stop_m": 0.16,
+    "lift_m": 0.14,
+    "offset_m": [
+      0,
+      0,
+      0.04
+    ],
+    "plane_tolerance_m": 0.03,
+    "segments_ms": [
+      300,
+      1000,
+      500,
+      1300
+    ]
+  }
+}

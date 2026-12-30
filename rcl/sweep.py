@@ -1,4 +1,4 @@
-"""Snapshot-bound, horizontal geometric stroke. Always lower to a measured Core path."""
+"""Snapshot-bound geometric approaches and strokes. Lower to measured Core paths."""
 
 import math
 from decimal import ROUND_HALF_EVEN, Decimal
@@ -6,6 +6,22 @@ from decimal import ROUND_HALF_EVEN, Decimal
 from .language import RCLError
 
 FIELDS = {"approach_m", "stop_m", "lift_m", "offset_m", "plane_tolerance_m", "segments_ms"}
+
+
+def _segments(times, count, cap, tick):
+    if (cap["max_points"] < count or not isinstance(times, list) or len(times) != count
+            or any(type(x) is not int or x < cap["min_segment_ms"] or x % tick for x in times)
+            or not cap["min_ms"] <= sum(times) <= cap["max_ms"]):
+        raise ValueError("Invalid path calibration timing")
+
+
+def check_approach(spec, path_cap, tick):
+    if not isinstance(spec, dict) or set(spec) != {"clearance_m", "segments_ms"}:
+        raise ValueError("Incomplete approach calibration")
+    dz = spec["clearance_m"]
+    if type(dz) not in (int, float) or not math.isfinite(dz) or dz <= 0:
+        raise ValueError("Expected positive approach clearance")
+    _segments(spec["segments_ms"], 2, path_cap, tick)
 
 
 def check_sweep(spec, path_cap, tick):
@@ -22,17 +38,34 @@ def check_sweep(spec, path_cap, tick):
     a, b, c, d = distances
     if not (a > b >= 0 and c > 0 and d >= 0):
         raise ValueError("Expected positive clearance and approach greater than stopping distance")
-    if (path_cap["max_points"] < 4 or not isinstance(times, list) or len(times) != 4 or
-            any(type(x) is not int or x < path_cap["min_segment_ms"] or x % tick for x in times)
-            or not path_cap["min_ms"] <= sum(times) <= path_cap["max_ms"]):
-        raise ValueError("Invalid four-segment sweep timing")
+    _segments(times, 4, path_cap, tick)
 
 
 def _quantity(number):
     if not math.isfinite(number) or abs(number) >= 1000:
-        raise RCLError("RANGE", "Sweep coordinate outside source range")
+        raise RCLError("RANGE", "Path coordinate outside source range")
     value = (Decimal(str(number))*1000).quantize(Decimal("0.000001"), rounding=ROUND_HALF_EVEN)
     return (format(value, "f").rstrip("0").rstrip(".") if value else "0")+"mm"
+
+
+def _path(target, points, times):
+    fields = []
+    for i, (coords, duration) in enumerate(zip(points, times)):
+        xyz = ",".join(_quantity(x) for x in coords)
+        fields.append(("to" if i == len(points)-1 else "via")+f"({xyz},{duration}ms)")
+    return f"{target}.path(world,"+",".join(fields)+")"
+
+
+def approach(scene, target, cap, ref, ms):
+    """Visit a world-Z standoff, then the observed point. Never actuate a gripper."""
+    spec = cap["approach"]
+    check_approach(spec, cap, scene["tick_ms"])
+    if int(ms[:-2]) != sum(spec["segments_ms"]):
+        raise RCLError("LIMIT", "Use the advertised approach duration or omit it", target=target)
+    if ref not in scene["objects"]:
+        raise RCLError("NO_REFERENCE", f"Unknown scene object {ref}")
+    point = scene["objects"][ref]["position_m"]
+    return _path(target, [[*point[:2], point[2]+spec["clearance_m"]], point], spec["segments_ms"])
 
 
 def stroke(scene, target, cap, source, dest, ms):
@@ -69,8 +102,4 @@ def stroke(scene, target, cap, source, dest, ms):
         side = dx*(tool[1]-start[1])-dy*(tool[0]-start[0])
         width = spec["approach_m"] * (1 if side >= 0 else -1)
         pts[0] = [pts[1][0]-width*dy/length, pts[1][1]+width*dx/length, top]
-    fields = []
-    for i, (coords, duration) in enumerate(zip(pts, spec["segments_ms"])):
-        xyz = ",".join(_quantity(x) for x in coords)
-        fields.append(("to" if i == 3 else "via")+f"({xyz},{duration}ms)")
-    return f"{target}.path(world,"+",".join(fields)+")"
+    return _path(target, pts, spec["segments_ms"])

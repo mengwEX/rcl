@@ -8,11 +8,12 @@ import sys
 from pathlib import Path
 
 from .checker import validate
+from .clamp import check_clamp
 from .compact import COMPACT, catalog, expand
 from .language import DIRECTIONS, NAME, RCLError, compile_rcl
 from .pose import unit
 from .profiles import DUAL_PROFILE, PROFILE, SCENE_PROFILE, operations
-from .sweep import check_sweep
+from .sweep import check_approach, check_sweep
 
 PATH = re.compile(r"[a-z][a-z0-9_]*(?:[.][a-z][a-z0-9_]*)*")
 
@@ -36,6 +37,10 @@ def _capability(path, op, cap, paths, tick):
     lo, hi = cap["min_ms"], cap["max_ms"]
     _require(type(lo) is int and type(hi) is int and 1 <= lo <= hi <= 10000 and
              (lo + tick - 1) // tick * tick <= hi, f"{key}: unusable time range")
+    if "default_ms" in cap:
+        default = cap["default_ms"]
+        _require(type(default) is int and lo <= default <= hi and default % tick == 0,
+                 f"{key}: invalid compact default")
     _require(type(cap["enabled"]) is bool and
              (("reason" not in cap) if cap["enabled"] else bool(cap.get("reason"))),
              f"{key}: check enabled and reason")
@@ -125,6 +130,10 @@ def check_tree(tree):
         for op, cap in node["actions"].items():
             _require(op in ops, f"{path}: unsupported operation {op}")
             _capability(path, op, cap, paths, tick)
+            if op == "clamp":
+                check_clamp(node, cap, tick)
+            if op == "path" and "approach" in cap:
+                check_approach(cap["approach"], cap, tick)
             if op == "path" and "sweep" in cap:
                 _require(path in scene["sites"], f"{path}: sweep requires a measured site")
                 check_sweep(cap["sweep"], cap, tick)

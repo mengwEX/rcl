@@ -77,6 +77,7 @@
           "properties": {"op": {"const": "curl"}, "fraction": {"type": "number", "minimum": 0, "maximum": 1}}
         },
         {"properties": {"op": {"const": "stand"}}},
+        {"properties": {"op": {"const": "clamp"}}},
         {
           "required": ["frame", "mode"],
           "properties": {
@@ -109,6 +110,12 @@
   },
   "allOf": [
     {
+      "if": {"properties": {"profile": {"not": {"const": "contact_arm/0.2"}}}},
+      "then": {
+        "properties": {"steps": {"items": {"properties": {"do": {"items": {"properties": {"op": {"not": {"const": "clamp"}}}}}}}}}
+      }
+    },
+    {
       "if": {"properties": {"profile": {"const": "dual_arm/0.3"}}},
       "then": {
         "properties": {"steps": {"items": {"properties": {"do": {"items": {"properties": {"op": {"enum": ["pose", "move", "rotate", "curl", "reach", "path"]}}}}}}}}
@@ -121,7 +128,7 @@
       "if": {"properties": {"profile": {"not": {"enum": ["humanoid/0.1", "humanoid/0.2", "dual_arm/0.3"]}}}},
       "then": {
         "properties": {
-          "steps": {"items": {"properties": {"do": {"items": {"properties": {"op": {"enum": ["move", "rotate", "curl", "reach", "path"]}}}}}}}
+          "steps": {"items": {"properties": {"do": {"items": {"properties": {"op": {"enum": ["move", "rotate", "curl", "clamp", "reach", "path"]}}}}}}}
         }
       }
     }

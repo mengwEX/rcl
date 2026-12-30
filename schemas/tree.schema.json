@@ -38,6 +38,7 @@
             "position_m": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
             "orientation_xyzw": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}},
             "fraction": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/fraction"}]},
+            "gap_m": {"type": "number", "minimum": 0},
             "contact": {"type": "boolean"},
             "support": {"enum": ["left", "right", "both", "unknown"]}
           }
@@ -50,6 +51,7 @@
             "step": {"$ref": "#/$defs/translation"},
             "rotate": {"$ref": "#/$defs/rotation"},
             "curl": {"$ref": "#/$defs/closure"},
+            "clamp": {"$ref": "#/$defs/clampCap"},
             "stand": {"$ref": "#/$defs/standCap"},
             "pose": {"$ref": "#/$defs/poseCap"},
             "reach": {"$ref": "#/$defs/reachCap"},
@@ -65,6 +67,7 @@
         "enabled": {"type": "boolean"},
         "locks": {"type": "array", "items": {"$ref": "#/$defs/path"}, "minItems": 1, "uniqueItems": true},
         "min_ms": {"$ref": "#/$defs/ms"},
+        "default_ms": {"$ref": "#/$defs/ms"},
         "max_ms": {"$ref": "#/$defs/ms"},
         "reason": {"type": "string", "minLength": 1}
       },
@@ -156,6 +159,17 @@
         }
       }
     },
+    "clampCap": {
+      "$ref": "#/$defs/capability",
+      "required": ["min_gap_m", "max_gap_m", "max_drift_m", "settle_ms"],
+      "properties": {
+        "min_gap_m": {"$ref": "#/$defs/positive"},
+        "max_gap_m": {"$ref": "#/$defs/positive"},
+        "max_drift_m": {"type": "number", "minimum": 0},
+        "settle_ms": {"$ref": "#/$defs/ms"}
+      },
+      "unevaluatedProperties": false
+    },
     "standCap": {
       "$ref": "#/$defs/capability",
       "required": ["min_head_m", "min_upright", "settle_ms"],
@@ -190,6 +204,15 @@
       },
       "unevaluatedProperties": false
     },
+    "approach": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["clearance_m", "segments_ms"],
+      "properties": {
+        "clearance_m": {"$ref": "#/$defs/positive"},
+        "segments_ms": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "#/$defs/ms"}}
+      }
+    },
     "sweep": {
       "type": "object",
       "additionalProperties": false,
@@ -215,12 +238,17 @@
         "max_points": {"type": "integer", "minimum": 2, "maximum": 8},
         "min_segment_ms": {"$ref": "#/$defs/ms"},
         "max_via_error_m": {"$ref": "#/$defs/positive"},
+        "approach": {"$ref": "#/$defs/approach"},
         "sweep": {"$ref": "#/$defs/sweep"}
       },
       "unevaluatedProperties": false
     }
   },
   "allOf": [
+    {
+      "if": {"properties": {"profile": {"not": {"const": "contact_arm/0.2"}}}},
+      "then": {"properties": {"nodes": {"items": {"properties": {"actions": {"not": {"required": ["clamp"]}}}}}}}
+    },
     {
       "if": {"properties": {"profile": {"not": {"const": "dual_arm/0.3"}}}},
       "then": {"properties": {"nodes": {"items": {"properties": {"actions": {"not": {"required": ["pose"]}}}}}}}
@@ -235,7 +263,7 @@
       },
       "else": {
         "properties": {
-          "nodes": {"items": {"properties": {"actions": {"propertyNames": {"enum": ["move", "rotate", "curl", "reach", "path", "pose"]}}}}}
+          "nodes": {"items": {"properties": {"actions": {"propertyNames": {"enum": ["move", "rotate", "curl", "clamp", "reach", "path", "pose"]}}}}}
         }
       }
     }

@@ -7,7 +7,7 @@ import numpy as np
 
 from rcl.adapter import Feedback
 from rcl.language import DIRECTIONS, RCLError
-from rcl.profiles import ARM_PROFILE
+from rcl.profiles import ARM_PROFILE, CONTACT_PROFILE
 
 TICK = 40
 HORIZON = 50
@@ -72,11 +72,16 @@ class Recorder:
 class Driver:
     """Feedback is computed only from observation and desired_goal from Gymnasium."""
 
-    def __init__(self, obs, step, *, gripper=True, sweep=None):
+    def __init__(self, obs, step, *, gripper=True, sweep=None, approach=None, clamp=False, defaults=None):
         self.apply = step
         self.tick = 0
         self.gripper = gripper
         self.sweep = sweep
+        self.approach = approach
+        self.clamp = clamp
+        if clamp and not gripper:
+            raise ValueError("A blocked gripper cannot offer a clamp action")
+        self.defaults = defaults or {}
         self.update(obs)
         self.jaw = self.fraction
 
@@ -86,6 +91,10 @@ class Driver:
         self.objects = dict(block=v[3:6].copy(), goal=obs["desired_goal"].copy())
         self.gap = float(v[9]+v[10])
         self.fraction = float(np.clip(1-self.gap/0.100, 0, 1))
+
+    def aperture(self):
+        # Soft joint limits can slightly overshoot the physical jaw stops.
+        return float(np.clip(self.gap, 0., 0.100))
 
     def step(self, position):
         # Fetch maps each unit command to a 50 mm Cartesian target increment.
@@ -100,9 +109,13 @@ class Driver:
         bounds = dict(frame="world", low_m=list(LOW), high_m=list(HIGH))
         reach = dict(common, **bounds, modes=["track", "linear"])
         actions = dict(move=dict(common, frame="body", directions=list(DIRECTIONS), max_m=0.40), reach=reach)
-        if self.sweep is not None:
+        if self.sweep is not None or self.approach is not None:
             actions["path"] = dict(common, **bounds, max_ms=2000, min_segment_ms=80,
-                                   max_points=8, max_via_error_m=0.030, sweep=self.sweep)
+                                   max_points=8, max_via_error_m=0.030)
+            if self.sweep is not None:
+                actions["path"]["sweep"] = self.sweep
+            if self.approach is not None:
+                actions["path"]["approach"] = self.approach
         pos = self.position.tolist()
         nodes = [dict(path="body", role="body", state={}, actions={}),
                  dict(path="tool", role="tool", state=dict(position_m=pos), actions=actions)]
@@ -111,12 +124,21 @@ class Driver:
                         min_fraction=0., max_fraction=1., tolerance_fraction=0.06)
             nodes.append(dict(path="tool.gripper", role="gripper", state=dict(fraction=self.fraction),
                               actions=dict(curl=curl)))
+            if self.clamp:
+                nodes[-1]["state"]["gap_m"] = self.aperture()
+                nodes[-1]["actions"]["clamp"] = dict(enabled=True, locks=["tool.gripper"],
+                    min_ms=200, max_ms=200, min_gap_m=0.010, max_gap_m=0.090,
+                    max_drift_m=0.005, settle_ms=80)
+        for node in nodes:
+            for op, cap in node["actions"].items():
+                if op in self.defaults:
+                    cap["default_ms"] = self.defaults[op]
         scene = dict(frame="world", tick_ms=TICK, tick=self.tick, remaining_ms=(HORIZON-self.tick)*TICK,
                      body_origin_m=[0., 0., 0.], body_yaw_rad=0.,
                      sites={"tool": dict(site="grip", position_m=pos)},
                      objects={k: dict(role="object" if k == "block" else "target", position_m=v.tolist())
                               for k, v in self.objects.items()})
-        return dict(profile=ARM_PROFILE, robot="fetch", nodes=nodes, scene=scene)
+        return dict(profile=CONTACT_PROFILE if self.clamp else ARM_PROFILE, robot="fetch", nodes=nodes, scene=scene)
 
     def target(self, a, start):
         if a["op"] == "move":
@@ -129,7 +151,7 @@ class Driver:
         pos = self.position
         for group in program["steps"]:
             for a in group.get("do", []):
-                if a["op"] != "curl":
+                if a["op"] not in ("curl", "clamp"):
                     pos = self.target(a, pos)
                     if np.any(pos < LOW) or np.any(pos > HIGH):
                         raise RCLError("LIMIT", "Target outside Fetch workspace", target=a["target"])
@@ -156,6 +178,13 @@ class Driver:
                 if np.linalg.norm(self.position-end) > 0.030:
                     break
             return Feedback(elapsed, (samples,))
+        if op == "clamp":
+            samples = [self.aperture()]
+            self.jaw = 1.
+            for _ in range(a["ms"]//TICK):
+                self.step(start)
+                samples.append(self.aperture())
+            return Feedback(a["ms"], (samples,))
         if op == "curl":
             self.jaw = a["fraction"]
             self.travel(start, a["ms"]//TICK)

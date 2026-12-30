@@ -10,6 +10,7 @@ from ..compact import COMPACT
 from ..language import PROFILE, SCENE_PROFILE
 from . import Humanoid
 from .backend import ROBOTS, TASKS, supported
+from .calibration import load_sweep
 
 
 def serve(robot, src, dst):
@@ -56,6 +57,7 @@ def main():
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--profile", choices=(PROFILE, SCENE_PROFILE), default=SCENE_PROFILE)
     parser.add_argument("--compensate", action="store_true", help="Enable bounded integral correction")
+    parser.add_argument("--sweep-calibration", type=Path, help="Device-specific stroke JSON for Push")
     parser.add_argument("--json", action="store_true", help="Emit entire tree as JSON")
     args = parser.parse_intermixed_args()
     if not 0 <= args.seed < 2**32:
@@ -64,7 +66,11 @@ def main():
         parser.error("Only run and check require a source file")
     if not supported(args.robot, args.task):
         parser.error("G1 supports --task stand only")
-    with Humanoid(args.task, args.robot, args.seed, args.profile, args.compensate) as robot:
+    try:
+        sweep = load_sweep(args.sweep_calibration, args.robot, args.task, args.profile)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
+    with Humanoid(args.task, args.robot, args.seed, args.profile, args.compensate, sweep=sweep) as robot:
         if args.command == "serve":
             serve(robot, sys.stdin, sys.stdout)
             return 0

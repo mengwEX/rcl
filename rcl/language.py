@@ -221,9 +221,9 @@ class _Parser:
             return self.path(action)
         elif op == "reach":
             self.reach(action)
-        elif op != "stand":
+        elif op not in ("stand", "clamp"):
             self.fail(f"Unknown operation {op!r}", "OP")
-        if op not in ("reach", "stand"):
+        if op not in ("reach", "stand", "clamp"):
             self.take(",")
         action["ms"] = self.duration()
         self.take(")")

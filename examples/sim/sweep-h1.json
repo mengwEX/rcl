@@ -1,0 +1,21 @@
+{
+  "robot": "h1",
+  "sweep": {
+    "approach_m": 0.23,
+    "stop_m": 0.16,
+    "lift_m": 0.18,
+    "offset_m": [
+      0,
+      0,
+      0.0
+    ],
+    "plane_tolerance_m": 0.03,
+    "segments_ms": [
+      760,
+      720,
+      360,
+      1260
+    ],
+    "route": "flank"
+  }
+}

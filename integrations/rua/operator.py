@@ -69,7 +69,8 @@ def receipt(reply):
     for r in reply.get("reports", []):
         err = r["error"]
         if isinstance(err, (int, float)):
-            key, scale = ("mm", 1000) if r["unit"] == "m" else ("percentage_points", 100)
+            key, scale = {"m": ("mm", 1000), "ms": ("ms", 1), "rad": ("rad", 1),
+                          "fraction": ("percentage_points", 100)}[r["unit"]]
             out.setdefault("errors", []).append([r["action"]["target"], key, round(err*scale, 2)])
     return out
 

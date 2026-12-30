@@ -20,6 +20,8 @@ def _effect(action):
         out.update(direction=action["direction"], delta_mm=_mm(vector))
     elif op == "curl":
         out["closed_pct"] = round(100*action["fraction"], 6)
+    elif op == "clamp":
+        out["effect"] = "close_and_measure_gap"
     elif op == "rotate":
         out.update(axis=action["axis"], degrees=round(math.degrees(action["angle_rad"]), 6))
     elif op in ("reach", "pose"):

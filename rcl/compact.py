@@ -13,7 +13,7 @@ from .language import (
     check_source,
     compile_rcl,
 )
-from .sweep import stroke
+from .sweep import approach, stroke
 
 COMPACT = "compact/0.4"
 NUMBER = re.compile(r"-?[0-9]{1,6}(?:\.[0-9]{1,6})?")
@@ -30,19 +30,26 @@ SIGNATURES = {
     "stand": ("stand", ""),
     "pose_mm": ("pose", "x,y,z,qx,qy,qz,qw"),
     "sweep": ("path", "object,target"),
+    "approach": ("path", "id"),
+    "clamp": ("clamp", ""),
 }
 
 
 def _supports(verb, cap):
-    return bool(cap) and (verb != "sweep" or "sweep" in cap)
+    return bool(cap) and (verb not in ("sweep", "approach") or verb in cap)
 
 
 def _duration(verb, cap, tick):
-    return sum(cap["sweep"]["segments_ms"]) if verb == "sweep" else default_duration(cap, tick)
+    return sum(cap[verb]["segments_ms"]) if verb in ("sweep", "approach") else default_duration(cap, tick)
 
 
 def default_duration(cap, tick):
-    """Prefer 800 ms. Respect the time grid and the action's advertised range."""
+    """Use an advertised default, else prefer 800 ms within the grid and range."""
+    if "default_ms" in cap:
+        ms = cap["default_ms"]
+        if type(ms) is not int or ms % tick or not cap["min_ms"] <= ms <= cap["max_ms"]:
+            raise RCLError("TIME_GRID", "Invalid device default")
+        return ms
     last = cap["max_ms"] // tick * tick
     preferred = max(800, cap["min_ms"])
     result = min(last, (preferred+tick-1)//tick*tick)
@@ -67,6 +74,8 @@ def catalog(tree):
                 calls[path]["frame"] = cap["frame"]
             if verb == "sweep":
                 calls[path].update(batch="alone", timing="fixed")
+            if verb == "approach":
+                calls[path].update(timing="fixed")
     return dict(syntax=COMPACT, snapshot=tree["snapshot"], profile=tree["profile"],
                 tick_ms=tick, calls=calls)
 
@@ -129,7 +138,8 @@ class _Compact(_Parser):
         op, fields = SIGNATURES[verb]
         cap = node["actions"].get(op)
         if not _supports(verb, cap):
-            raise RCLError("UNSUPPORTED", f"{target} lacks {verb if verb == 'sweep' else op}", target=target, op=op)
+            missing = verb if verb in ("sweep", "approach") else op
+            raise RCLError("UNSUPPORTED", f"{target} lacks {missing}", target=target, op=op)
         if not cap["enabled"]:
             raise RCLError("DISABLED", cap["reason"], target=target, op=op)
         args = self.arguments()
@@ -147,6 +157,8 @@ class _Compact(_Parser):
         if verb == "sweep":
             self.solo = True
             return stroke(self.scene, target, cap, *args, ms)
+        if verb == "approach":
+            return approach(self.scene, target, cap, args[0], ms)
         if op == "reach":
             if verb == "offset_mm":
                 obj = self.scene.get("objects", {}).get(args[0])

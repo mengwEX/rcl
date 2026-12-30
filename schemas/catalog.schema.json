@@ -13,7 +13,7 @@
     "tick_ms": {"$ref": "#/$defs/ms"},
     "calls": {
       "type": "object",
-      "propertyNames": {"pattern": "^([a-z][a-z0-9_]*[.])+(stand|move_mm|step_mm|rotate_deg|curl_pct|reach|reach_mm|offset_mm|pose_mm|sweep)$"},
+      "propertyNames": {"pattern": "^([a-z][a-z0-9_]*[.])+(stand|move_mm|step_mm|rotate_deg|curl_pct|reach|reach_mm|offset_mm|pose_mm|sweep|approach|clamp)$"},
       "additionalProperties": {"$ref": "#/$defs/call"}
     }
   },
@@ -24,7 +24,7 @@
       "additionalProperties": false,
       "required": ["op", "args", "signature", "ms", "locks"],
       "properties": {
-        "op": {"enum": ["stand", "move", "step", "rotate", "curl", "reach", "pose", "path"]},
+        "op": {"enum": ["stand", "move", "step", "rotate", "curl", "reach", "pose", "path", "clamp"]},
         "batch": {"const": "alone"},
         "timing": {"const": "fixed"},
         "args": {

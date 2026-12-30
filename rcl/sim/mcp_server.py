@@ -5,6 +5,7 @@ import os
 
 from ..mcp_server import server_for
 from .backend import ROBOTS, TASKS, supported
+from .calibration import load_sweep
 from .robot import Humanoid
 
 INSTRUCTIONS = """You control one MuJoCo episode via RCL humanoid/0.2. Observe first.
@@ -30,6 +31,7 @@ def main():
     parser.add_argument("--task", choices=TASKS, default="reach")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--compensate", action="store_true")
+    parser.add_argument("--sweep-calibration", help="Device-specific stroke JSON for Push")
     parser.add_argument("--camera", action="store_true", help="Expose rcl://camera/{snapshot} as a PNG")
     args = parser.parse_args()
     if not 0 <= args.seed < 2**32:
@@ -38,8 +40,15 @@ def main():
         parser.error("G1 supports --task stand only")
     if args.camera:
         os.environ.setdefault("MUJOCO_GL", "egl")
-    with Humanoid(args.task, args.robot, args.seed, compensate=args.compensate) as robot:
+    try:
+        sweep = load_sweep(args.sweep_calibration, args.robot, args.task)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
+    with Humanoid(args.task, args.robot, args.seed, compensate=args.compensate, sweep=sweep) as robot:
         instructions, camera = INSTRUCTIONS, None
+        if sweep:
+            instructions += ("\nThe compact left.hand.sweep(object,target) call runs alone. "
+                             "Check its four waypoints, run once and observe the actual object again.")
         if args.camera:
             from functools import partial
 

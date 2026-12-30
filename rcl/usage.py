@@ -12,7 +12,7 @@ def _number(value):
 
 
 def _values(verb, node, cap, scene):
-    if verb == "stand":
+    if verb in ("stand", "clamp"):
         yield []
     elif verb in ("move_mm", "step_mm"):
         directions = cap["directions"]
@@ -28,9 +28,9 @@ def _values(verb, node, cap, scene):
         for name in sorted(k for k in objects if objects[k]["role"] == "object"):
             for dest in targets:
                 yield [name, dest]
-    elif verb in ("reach", "offset_mm"):
+    elif verb in ("reach", "approach", "offset_mm"):
         for key in sorted(scene.get("objects", {})):
-            if verb == "reach":
+            if verb != "offset_mm":
                 yield [key]
             else:
                 yield [key, "5", "-20", "15"]
