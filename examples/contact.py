@@ -1,0 +1,151 @@
+"""Operate a single local physics episode from an instruction using RCL over MCP."""
+
+import argparse
+import asyncio
+import json
+import os
+import tempfile
+from pathlib import Path
+
+from mcp import Client, StdioServerParameters
+
+from integrations.rua.contact import fetch_trials, push
+from integrations.rua.contact.evidence import ROOT
+from integrations.rua.contact.inference import Inference, checkpoint, rgb_digest
+from integrations.rua.navigation import trials
+from integrations.rua.rsi import read_json
+from rcl.compact import COMPACT
+from rcl.conformance import check_catalog, check_tree
+
+from .vision import LAUNCH, params, read_image
+
+TASKS = ("push", "maze", "fetch-pick", "fetch-push", "fetch-slide")
+
+
+def parameters(task, robot, seed, temp, calibrated=False):
+    if task == "push":
+        server = params(robot, task, seed)
+        file = LAUNCH.parents[1]/"examples/sim"/f"sweep-{robot}.json"
+        if not calibrated:
+            file = Path(temp).resolve()/"sweep.json"
+            file.write_text(json.dumps(dict(robot=robot, sweep=push.NOMINAL)), encoding="utf-8")
+        server.args.extend(["--sweep-calibration", str(file)])
+        return server
+    cmd = [task, "--seed", str(seed)]
+    env = {"MUJOCO_GL": os.getenv("MUJOCO_GL", "egl")}
+    if task == "maze":
+        cmd.extend(["--robot", robot])
+        if "RCL_HB_PATH" in os.environ:
+            env["RCL_HB_PATH"] = str(Path(os.environ["RCL_HB_PATH"]).resolve())
+    return StdioServerParameters(command=str(LAUNCH), args=cmd, env=env)
+
+
+def interface(task, learned=False):
+    study = "fetch" if task.startswith("fetch-") else task
+    edits = read_json(ROOT/f"{study}-policy.json")["rules"]["selected"] if learned else []
+    if task == "push":
+        return (push.STROKE, lambda *items: push.view(*items, edits=edits), push.feedback, push.LIMIT,
+                "repeat" in edits)
+    if task == "maze":
+        return (trials.role(edits), lambda *items: trials.view(*items, edits=edits),
+                lambda raw, reply: trials.feedback(raw, reply, edits), trials.LIMIT, True)
+    return (fetch_trials.role("contact", edits),
+            lambda *items: fetch_trials.message("contact", *items, edits=edits),
+            fetch_trials.feedback, fetch_trials.LIMIT, True)
+
+
+async def operate(client, agent, task, text, *, execute=False, learned=False, out=None):
+    system, view, feedback, limit, stop_repeat = interface(task, learned)
+    if out:
+        out.mkdir(exist_ok=False, parents=True)
+        (out/"instruction.txt").write_text(text+"\n", encoding="utf-8")
+
+    def log(event, **data):
+        if out:
+            with (out/"events.jsonl").open("a", encoding="utf-8") as stream:
+                print(json.dumps(dict(event=event, **data), ensure_ascii=False, allow_nan=False), file=stream)
+
+    async def call(name, **args):
+        result = await client.call_tool(name, args)
+        if result.is_error:
+            raise ValueError(result.content)
+        log(name, args=args, result=result.structured_content)
+        return result.structured_content
+
+    async def observe(index):
+        tree = await call("rcl_observe")
+        check_tree(tree)
+        _, png = await read_image(client, tree["snapshot"])
+        log("observation", index=index, rgb_sha256=rgb_digest(png), snapshot=tree["snapshot"])
+        if out:
+            (out/f"{index:02}.png").write_bytes(png)
+        return tree, png
+
+    tree, png = await observe(0)
+    turns, history = [], []
+    for i in range(limit):
+        if not tree["scene"]["remaining_ms"] or (stop_repeat and push.repeated(history)):
+            break
+        menu = await call("rcl_catalog")
+        check_catalog(tree, menu)
+        user = view(tree, menu, text, history)
+        reply = await asyncio.to_thread(agent, system, user, png)
+        log("generation", system=system, user=user, generation=reply)
+        raw = reply["raw"]
+        batch = dict(snapshot=tree["snapshot"], source=raw, syntax=COMPACT)
+        check = await call("rcl_check", **batch, preview=True)
+        item = dict(generation=reply, check=check)
+        turns.append(item)
+        if not execute:
+            break
+        if check["status"] == "valid":
+            r = await call("rcl_run", request_id=f"rua-{i}", **batch)
+            item["receipt"] = r
+            if r["before"] != tree["snapshot"]:
+                raise RuntimeError("Receipt does not match the requested state")
+        history.append(feedback(raw, item.get("receipt", check)))
+        before = tree
+        tree, png = await observe(i+1)
+        if "receipt" in item:
+            if tree["snapshot"] != item["receipt"]["after"]:
+                raise RuntimeError("Unexpected observation after execution")
+        elif before != tree:
+            raise RuntimeError("State changed after rejection")
+    return dict(task=task, instruction=text, execute=execute, turns=turns, final_scene=tree["scene"])
+
+
+async def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("instruction")
+    p.add_argument("--task", choices=TASKS, required=True)
+    p.add_argument("--robot", choices=("h1", "h1hand"))
+    p.add_argument("--seed", type=int, default=9004)
+    p.add_argument("--model", type=Path, help="Local pinned Qwen3-VL-4B-Instruct directory")
+    p.add_argument("--out", type=Path, help="New directory for PNG frames and exact protocol events")
+    p.add_argument("--learned", action="store_true", help="Use the study's selected interface changes")
+    p.add_argument("--calibrated", action="store_true", help="Use the device-specific Push candidate")
+    p.add_argument("--execute", action="store_true", help="Enable simulation steps. Default is one preflight.")
+    args = p.parse_args()
+    if not 0 <= args.seed < 2**32 or not args.instruction.strip():
+        p.error("Supply an instruction and a seed in 0..4294967295")
+    if args.robot and args.task.startswith("fetch-"):
+        p.error("--robot selects a humanoid, use a Fetch task alone")
+    if args.calibrated and args.task != "push":
+        p.error("--calibrated is for humanoid Push")
+    if args.out and args.out.exists():
+        p.error("--out must be a new directory")
+    with tempfile.TemporaryDirectory() as temp:
+        server = parameters(args.task, args.robot or "h1hand", args.seed, temp, args.calibrated)
+        with Inference(args.model) as agent:
+            async with Client(server) as client:
+                result = await operate(client, agent, args.task, args.instruction, execute=args.execute,
+                                       learned=args.learned, out=args.out)
+    result["operator"] = checkpoint()
+    print(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2))
+    if args.out:
+        (args.out/"summary.json").write_text(json.dumps(result, ensure_ascii=False, indent=2)+"\n",
+                                             encoding="utf-8")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

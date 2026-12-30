@@ -2,9 +2,18 @@
 # Entry point usable from any working directory, including an MCP client's.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+case "${1:-}" in
+    fetch-pick|fetch-push|fetch-slide)
+        [[ -x .venv-fetch/bin/python ]] || { echo "Run bash scripts/setup-contact.sh first." >&2; exit 1; }
+        exec .venv-fetch/bin/python -m examples.contact_host "$@"
+        ;;
+esac
 if [[ ! -x .venv/bin/python ]]; then
     echo "Run bash scripts/setup-sim.sh in the RCL checkout first." >&2
     exit 1
+fi
+if [[ "${1:-}" == maze ]]; then
+    exec .venv/bin/python -m examples.contact_host "$@"
 fi
 if [[ "${1:-}" == arm ]]; then
     shift

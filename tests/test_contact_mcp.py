@@ -1,0 +1,72 @@
+"""Replay the exact prompt, camera and unedited model batches through MCP stdio."""
+
+import asyncio
+import hashlib
+import importlib.util
+import tempfile
+import unittest
+from pathlib import Path
+
+from integrations.rua.contact.evidence import ROOT as ARCHIVES
+from integrations.rua.contact.inference import rgb_digest
+from integrations.rua.report import read
+
+from .test_contract import ROOT
+from .test_physics import ENABLED
+
+READY = ENABLED and all(importlib.util.find_spec(n) for n in ("mcp", "PIL"))
+HAS_FETCH = (ROOT/".venv-fetch/bin/python").exists()
+
+
+@unittest.skipUnless(READY, "Install the simulator and MCP dependencies")
+class ContactMCPTests(unittest.TestCase):
+    def check_record(self, task, seed, row, learned, calibrated):
+        from mcp import Client
+
+        from examples.contact import operate, parameters
+        turns = iter(row["turns"])
+
+        def replay(role, user, png):
+            from integrations.rua.rsi import fingerprint
+            turn = next(turns)
+            self.assertEqual(fingerprint(role), row["system"])
+            self.assertEqual(hashlib.sha256(user.encode()).hexdigest(), turn["user_sha256"])
+            self.assertEqual(rgb_digest(png), turn["rgb"])
+            return turn["generation"]
+
+        async def test():
+            with tempfile.TemporaryDirectory() as tmp:
+                args = parameters(task, row.get("robot", "h1hand"), seed, tmp, calibrated)
+                out = Path(tmp)/"log"
+                async with Client(args) as client:
+                    result = await operate(client, replay, task, row["instruction"], execute=True,
+                                           learned=learned, out=out)
+                self.assertEqual(len(list(out.glob("*.png"))), len(row["turns"])+1)
+                self.assertEqual(len(result["turns"]), len(row["turns"]))
+                self.assertEqual(result["final_scene"], row["end"]["scene"])
+                for actual, old in zip(result["turns"], row["turns"]):
+                    self.assertEqual(actual["check"], old["check"])
+                    self.assertEqual("receipt" in actual, "receipt" in old)
+                    if "receipt" in old:
+                        ref = old["receipt"]
+                        self.assertEqual(dict(actual["receipt"], before=ref["before"], after=ref["after"]), ref)
+        asyncio.run(test())
+
+    def test_nominal_push(self):
+        row = next(e["record"] for e in read(ARCHIVES/"push-development.jsonl.gz")
+                   if e["method"] == "nominal" and e["record"]["seed"] == 9004)
+        self.assertEqual(row["turns"][0]["check"]["error"]["code"], "BATCH")
+        self.assertTrue(row["outcome"]["passed"])
+        self.check_record("push", 9004, row, False, False)
+
+    @unittest.skipUnless(HAS_FETCH and (ARCHIVES/"fetch-development.jsonl.gz").exists(),
+                         "Install the independent Fetch stack and development records")
+    def test_fetch(self):
+        row = next(e for e in read(ARCHIVES/"fetch-development.jsonl.gz")
+                   if e["guide"] == "contact" and e["task"] == "pick")
+        self.check_record("fetch-pick", row["seed"], row, False, False)
+
+    @unittest.skipUnless((ARCHIVES/"maze-development.jsonl.gz").exists(), "No Maze development records")
+    def test_maze(self):
+        row = next(e for e in read(ARCHIVES/"maze-development.jsonl.gz") if e["method"] == "travel")
+        self.check_record("maze", row["seed"], row, False, False)
