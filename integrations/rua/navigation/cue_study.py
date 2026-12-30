@@ -16,15 +16,19 @@ from .route_study import collect, pack
 
 DEV = tuple(range(35400, 35406))
 TEST = tuple(range(36000, 36024))
-METHODS = {k: k for k in cue.METHODS}
+METHODS = {k: k for k in cue.HISTORY}
 PAIRS = (("current", "recent"), ("recent", "journal"), ("current", "journal"), ("current", "remember"),
          ("journal", "remember"), ("masked", "journal"))
+LATE = {k: k for k in ("journal", *cue.DELAYED)}
+FRESH = tuple(range(38400, 38424))
+CONTRASTS = (("journal", "attend"), ("journal", "lit"), ("journal", "tagged"),
+             ("attend", "lit"), ("lit", "tagged"), ("blind_id", "lit"), ("blind_tag", "tagged"))
 
 
 def exposure(row, turn):
     """Check only recorded sensor values. The fixture is not part of the operator prompt."""
     tick = turn["tree"]["scene"]["tick"]
-    expected = cue.lights(row["seed"], row["variant"], tick, hidden=row["method"] == "masked")
+    expected = cue.lights(row["seed"], row["variant"], tick, hidden=row["method"] in cue.HIDDEN)
     tags = {k: [c] for k, c in expected.items() if c != "off"}
     actual = {k: v["tags"] for k, v in turn["tree"]["scene"]["objects"].items() if v.get("tags")}
     require(actual == tags, "Incorrect or leaked cue tags")
@@ -56,25 +60,25 @@ def end_inputs(group):
     return turns
 
 
-def examine(data, robot, seeds, params):
-    require(list(data) == list(METHODS), "Incomplete cue comparisons")
+def examine(data, robot, seeds, params, methods=METHODS):
+    require(list(data) == list(methods), "Incomplete cue comparisons")
     summary = {}
     for method, rows in data.items():
         require([(r["seed"], r["variant"]) for r in rows] == study.cases(seeds), "Wrong cue split")
-        for row, initial in zip(rows, data["current"]):
+        for row, initial in zip(rows, data[next(iter(methods))]):
             require("advice" not in row, "Unexpected guide edit")
             live.audit(row, robot, row["seed"], row["variant"], params, method, True)
             for turn in row["turns"]:
                 exposure(row, turn)
             first, other = row["turns"][0], initial["turns"][0]
-            same = method != "masked"
+            same = method not in cue.HIDDEN
             require((first["rgb"] == other["rgb"]) == same and
                     (first["user_sha256"] == other["user_sha256"]) == same and
                     (first["role_sha256"] == other["role_sha256"]) == (method != "remember"),
                     "Different initial sensor or instruction")
         eligible = distinct = same_inputs = 0
         for group in triples(rows):
-            n = 1 if method == "masked" else 3
+            n = 1 if method in cue.HIDDEN else 3
             require(len({r["instruction"] for r in group}) == 1 and
                     all(len({r["turns"][0][key] for r in group}) == n for key in ("rgb", "user_sha256")),
                     "Different request, missing cue or leaked initial state")
@@ -86,7 +90,12 @@ def examine(data, robot, seeds, params):
                 same_inputs += variants == 1
                 distinct += len({t["generation"]["raw"] for t in turns}) == 3
                 if method != "remember":
-                    require(variants == (3 if method == "journal" else 1), "Historical measurement leakage")
+                    visible = method in ("journal", "attend", "lit", "tagged")
+                    require(variants == (3 if visible else 1), "Historical measurement leakage")
+                if method in cue.DELAYED:
+                    menus = [cue.options(method, t["tree"], 4) for t in turns]
+                    require(menus[0] == menus[1] == menus[2] and len(menus[0]) == (0 if method == "attend" else 3),
+                            "Current choices depend on prior observations")
         turns = [t for r in rows for t in r["turns"]]
         base = study.metrics(rows)
         for k in ("changed", "unchanged", "changed_exit", "stale"):
@@ -111,30 +120,30 @@ def compare(data, results, old, new):
                            and b["falls"] <= a["falls"]))
 
 
-def development(root, folder=None):
-    path = root/"cue-development.jsonl.gz"
+def development(root, folder=None, *, stem="cue", methods=METHODS, test=TEST):
+    path = root/f"{stem}-development.jsonl.gz"
     params = read_json(root/"heading-calibration.json")["settings"]
     require(all(params[r]["accept"] for r in ROBOTS), "Unselected heading controller")
     robot = study.ROBOT
-    block = {robot: study.load(folder, robot, METHODS, DEV)} if folder else collect(read(path))
+    block = {robot: study.load(folder, robot, methods, DEV)} if folder else collect(read(path))
     require(list(block) == [robot], "Wrong development device")
-    scores = examine(block[robot], robot, DEV, params[robot])
-    policy = dict(settings=params, dev=fingerprint(block), test=list(TEST), scores=scores, methods=METHODS)
+    scores = examine(block[robot], robot, DEV, params[robot], methods)
+    policy = dict(settings=params, dev=fingerprint(block), test=list(test), scores=scores, methods=methods)
     if folder:
         save_rows(path, pack(block))
-        save(root/"cue-policy.json", policy)
-    require(policy == read_json(root/"cue-policy.json"), "Changed cue development records")
+        save(root/f"{stem}-policy.json", policy)
+    require(policy == read_json(root/f"{stem}-policy.json"), "Changed cue development records")
     print("Development", {k: (v["strict"], v["all_exits"], v["notes"]) for k, v in scores.items()})
     return policy, block
 
 
-def report(data, policy):
+def report(data, policy, pairs=PAIRS):
     require(list(data) == list(ROBOTS), "Incomplete cue devices")
     summary, comparisons = [], {}
     for robot, rows in data.items():
-        scores = examine(rows, robot, TEST, policy["settings"][robot])
+        scores = examine(rows, robot, policy["test"], policy["settings"][robot], policy["methods"])
         summary.extend(dict(robot=robot, method=k, **v) for k, v in scores.items())
-        comparisons[robot] = [compare(rows, scores, a, b) for a, b in PAIRS]
+        comparisons[robot] = [compare(rows, scores, a, b) for a, b in pairs]
     return table(summary), dict(records=fingerprint(data), policy=fingerprint(policy), changes=comparisons)
 
 
@@ -142,36 +151,42 @@ def main():
     p = study.parser()
     p.description = __doc__
     p.set_defaults(folder=Path("runs/cue"))
+    p.add_argument("--delayed", action="store_true", help="Offer currently lit IDs or tag calls after travel")
     args = p.parse_args()
     root, folder = args.root, args.folder
+    stem, methods, test, pairs = ("cue", METHODS, TEST, PAIRS)
+    if args.delayed:
+        stem, methods, test, pairs = ("delayed", LATE, FRESH, CONTRASTS)
+        if folder == Path("runs/cue"):
+            folder = Path("runs/delayed")
     os.environ.setdefault("MUJOCO_GL", "egl")
     if args.mode == "fit":
         folder.mkdir(parents=True, exist_ok=args.resume)
         params = read_json(root/"heading-calibration.json")["settings"]
         with Inference(args.model) as agent:
-            for k in METHODS:
+            for k in methods:
                 study.generate(agent, folder, study.ROBOT, k, k, DEV, params[study.ROBOT])
         return
-    policy, dev = development(root, folder if args.mode == "seal" else None)
+    policy, dev = development(root, folder if args.mode == "seal" else None, stem=stem, methods=methods, test=test)
     if args.mode == "seal":
         return
     if args.mode == "confirm":
         folder.mkdir(parents=True, exist_ok=args.resume)
         with Inference(args.model) as agent:
             for robot in ROBOTS:
-                for k in METHODS:
-                    study.generate(agent, folder, robot, k, k, TEST, policy["settings"][robot])
-    path = root/"cue.jsonl.gz"
+                for k in methods:
+                    study.generate(agent, folder, robot, k, k, test, policy["settings"][robot])
+    path = root/f"{stem}.jsonl.gz"
     if args.mode in ("confirm", "pack"):
-        data = {r: study.load(folder, r, METHODS, TEST) for r in ROBOTS}
-        csv, result = report(data, policy)
+        data = {r: study.load(folder, r, methods, test) for r in ROBOTS}
+        csv, result = report(data, policy, pairs)
         save_rows(path, pack(data))
-        save(root/"cue.json", result)
-        with (root/"cue.csv").open("x") as dest:
+        save(root/f"{stem}.json", result)
+        with (root/f"{stem}.csv").open("x") as dest:
             dest.write(csv)
     records = collect(read(path))
-    csv, result = report(records, policy)
-    require(csv == (root/"cue.csv").read_text() and result == read_json(root/"cue.json"), "Cue report drift")
+    csv, result = report(records, policy, pairs)
+    require(csv == (root/f"{stem}.csv").read_text() and result == read_json(root/f"{stem}.json"), "Cue report drift")
     print(csv)
     if args.mode == "replay":
         jobs = [(robot, policy["settings"][robot], rows[i:i+12], args.pixels)

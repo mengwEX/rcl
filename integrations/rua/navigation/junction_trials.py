@@ -87,7 +87,7 @@ def open_session(env, robot, seed, variant, params, method, color, *, replay=Non
     with overhead(record.u) as camera:
         def paint(tick):
             if method in cue.METHODS:
-                return cue.lights(seed, variant, tick, hidden=method == "masked")
+                return cue.lights(seed, variant, tick, hidden=method in cue.HIDDEN)
             return junction.lights(seed, variant, tick)
         reader = Signs(camera if replay is None else None, paint, color=color, replay=replay)
         driver = device(record, robot, seed, params, method, reader)

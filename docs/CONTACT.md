@@ -290,6 +290,8 @@ A controller may need to read a cue before it disappears. The [observation histo
 
 In the cue simulation, `--memory current` exposes only current tags, `recent` adds the previous scan, `journal` includes up to eight recent scans, and `remember` leaves recording to RUA. The initial cue goes dark after departure. Three exit lights become visible at 12 s.
 
+With a journal, `--memory attend` adds a reminder to distinguish past locations from current tags when lamps become visible again. `lit` and `tagged` instead show past measurements separately from the current list of actions. They offer one `body.go(id)` or `body.visit(@tag)` per currently unique visible tag. Both use the same ID order. The list is derived exclusively from the new observation. The operator chooses a row or waits. Recheck the selected reference and budget at dispatch.
+
 ```bash
 .venv/bin/python -m examples.contact --task cue --seed 35400 --variant 0 --memory remember "Remember the lamp at e. Walk to e, then a. Choose the exit matching the initial lamp and stay until time runs out."
 ```

@@ -71,7 +71,7 @@ async def operate_route(agent, text, execute, learned, call, observe, log, *, ho
         from integrations.rua.navigation import cue, junction_trials
         if learned or hold or guide:
             raise ValueError("Junction has its own guide")
-        if memory and (sign_guide or memory not in cue.METHODS or memory == "masked"):
+        if memory and (sign_guide or memory not in cue.METHODS or memory in cue.HIDDEN):
             raise ValueError("Unknown or conflicting cue guide")
         method, advice = memory or sign_guide or "visit", ""
         if method in junction_trials.ADVISED:

@@ -65,7 +65,11 @@ LESSONS = {
     f"{method}-{task}": (f"table-{task}", seed, dict(menu=True, transfer=method))
     for method in ("checked", "examples", "routine") for task, seed in zip(tasks.TASKS, (12825, 12832, 12870))
 }
-CASES = {**ORIGINAL, **PLANS, **GUIDES, **SIGNS, **BRANCHES, **CHOICES, **LESSONS}
+DELAYED = {
+    f"{k}-{v}": ("cue", 35400, dict(variant=v, memory=k))
+    for k in ("attend", "lit", "tagged") for v in range(3)
+}
+CASES = {**ORIGINAL, **PLANS, **GUIDES, **SIGNS, **BRANCHES, **CHOICES, **LESSONS, **DELAYED}
 
 
 def request(case, scene):
@@ -286,13 +290,15 @@ async def main():
     groups.add_argument("--branches", action="store_true", help="Try all exits with changing or remembered signs")
     groups.add_argument("--choices", action="store_true", help="Exercise review, access and numbered menus")
     groups.add_argument("--lessons", action="store_true", help="Exercise learned orders and example controls")
+    groups.add_argument("--delayed", action="store_true", help="Exercise delayed choices with lit commands")
     p.add_argument("--model", type=Path)
     p.add_argument("--root", type=Path, default=ROOT)
     p.add_argument("--resume", action="store_true")
     args = p.parse_args()
     stem, cases = "mcp", ORIGINAL
     for group, examples in (("plans", PLANS), ("guides", GUIDES), ("signs", SIGNS),
-                            ("branches", BRANCHES), ("choices", CHOICES), ("lessons", LESSONS)):
+                            ("branches", BRANCHES), ("choices", CHOICES), ("lessons", LESSONS),
+                            ("delayed", DELAYED)):
         if getattr(args, group):
             stem, cases = "mcp-"+group, examples
     args.folder = args.folder or Path("runs")/("contact-"+stem)

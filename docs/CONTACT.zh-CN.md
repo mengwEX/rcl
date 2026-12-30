@@ -294,6 +294,8 @@ wait_remaining()
 .venv/bin/python -m examples.contact --task cue --seed 35400 --variant 0 --memory remember "Remember the lamp at e. Walk to e, then a. Choose the exit matching the initial lamp and stay until time runs out."
 ```
 
+使用观测历史时，`--memory attend` 会在重新看见灯光后提醒 RUA 区分历史位置和当前标签。`lit` 和 `tagged` 则把历史测量与当前可用的动作分开显示。对每个当前可见且唯一的标签，分别列出一条 `body.go(id)` 或 `body.visit(@tag)`，两种方式的行顺序都按 ID 排列。选项只来自新观测。操作者自行选择一行或等待。派发时重新检查引用和预算。
+
 ### 复用经过实测的搬运顺序
 
 [搬运顺序](../rcl/routine.py)是多次搬运的一条客户端简写。操作者仍须指定工具、不同的物体和**按顺序列出的每一个目的地**。

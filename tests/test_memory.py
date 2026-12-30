@@ -61,7 +61,8 @@ class MemoryTests(unittest.TestCase):
 
     def test_cue_visible_only_at_the_start_and_matched_by_color(self):
         self.assertTrue(set(cue_study.DEV).isdisjoint(cue_study.TEST))
-        for seed in cue_study.DEV+cue_study.TEST:
+        self.assertTrue(set(cue_study.DEV+cue_study.TEST).isdisjoint(cue_study.FRESH))
+        for seed in cue_study.DEV+cue_study.TEST+cue_study.FRESH:
             labels = junction.signs(seed)[0]
             initial = [cue.lights(seed, i, 0) for i in range(3)]
             self.assertEqual(len({d[labels[0]] for d in initial}), 3)
@@ -88,3 +89,30 @@ class MemoryTests(unittest.TestCase):
         self.assertEqual(len(c.pop("earlier_measurements")), 2)
         self.assertEqual(a, b)
         self.assertEqual(a, c)
+
+    def test_earlier_measurements_never_choose_the_current_command(self):
+        self.assertEqual(cue.options("tagged", self.tree, 4), [])
+        result = dict(status="succeeded", legs=[])
+        record = cue.feedback("journal", self.tree, "body.go(a)", result)
+        record["reading"] = self.one
+        tree = self.driver
+        tree.tags.update(a=["red"], b=["blue"])
+        tree.tick = 240
+        current = Adapter(tree).observe()
+        def view(method, logs):
+            return json.loads(cue.prompt(method, current, "Match the lamp", logs, 4)[1])
+        observed = view("tagged", [record])
+        self.assertEqual(observed["options"], view("tagged", [])["options"])
+        self.assertEqual(observed["past"][0]["color"], "blue")
+        rows = observed["options"][:-1]
+        self.assertEqual([v["command"] for v in rows],
+                         ["body.visit(@red)", "body.visit(@blue)", "body.visit(@green)"])
+        self.assertEqual([v["command"] for v in view("lit", [record])["options"][:-1]],
+                         ["body.go(a)", "body.go(b)", "body.go(c)"])
+        def fail(*args):
+            self.fail("An unavailable command must not be dispatched")
+        for raw in ("body.go(a)", "body.visit(@yellow)", "body.visit(@red,@blue)"):
+            r = execute(cue.flow("tagged", raw, current, 4, 1), fail)
+            self.assertEqual((r["status"], r["legs"]), ("rejected", []))
+        current["scene"]["objects"]["a"]["tags"] = ["blue"]
+        self.assertEqual([v["color"] for v in cue.options("tagged", current, 4)], ["green"])

@@ -153,7 +153,7 @@ async def main():
     p.add_argument("--robot", choices=("h1", "h1hand"))
     p.add_argument("--seed", type=int, default=9004)
     p.add_argument("--variant", type=int, choices=(0, 1, 2), help="Junction light change or initial cue, default 1")
-    p.add_argument("--memory", choices=("current", "recent", "journal", "remember"),
+    p.add_argument("--memory", choices=("current", "recent", "journal", "remember", "attend", "lit", "tagged"),
                    help="Show current tags, the previous scan, past scans or operator-selected notes")
     p.add_argument("--heading", action="store_true", help="Junction controller with heading calibration")
     p.add_argument("--sign-guide", choices=("visit", "tokens", "scoped", "advice", "combined"),
