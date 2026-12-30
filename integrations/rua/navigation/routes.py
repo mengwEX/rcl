@@ -25,6 +25,13 @@ HOLD = """For a route followed by a hold until episode end, write one body.route
 Pass the letters in visit order as positional arguments separated by commas.
 Each leg is checked separately before starting the next one. The last step waits until the clock runs out.
 For a route without a hold, write one body.route call instead."""
+FOCUS = """Control a simulated humanoid using one complete RCL call. No other text.
+Read the lowercase letter in each colored circle on the camera image.
+Use body.route_hold to visit the requested colors in order and stay at the end until time expires.
+Pass the letters in visit order, separated by commas, with no quotes. Each leg is checked separately.
+Return exactly one line ending with the closing parenthesis."""
+IDLE = """Control a simulated humanoid using RCL. No further movement fits the available time.
+Copy the offered wait_ms call exactly, with its number and parentheses. No explanation."""
 HINTS = {
     "exact": "Write exactly one line, ending with the closing parenthesis. Never append a wait to a movement.",
     "legend": "Identify the letter inside each requested color, then write those letters in the requested order.",
@@ -35,8 +42,16 @@ HINTS = {
 
 
 def role(routes, edits):
+    if "focus" in edits:
+        return FOCUS
     spec = HOLD if "deadline" in edits else ROUTE
-    return "\n".join([ROLE]+([spec] if routes else [])+[HINTS[k] for k in edits if k != "deadline"])
+    return "\n".join([ROLE]+([spec] if routes else [])+[HINTS[k] for k in edits if k in HINTS])
+
+
+def current_role(tree, routes, edits):
+    if "refresh" in edits and tree["scene"]["remaining_ms"] < catalog(tree)["calls"]["body.go"]["ms"]:
+        return IDLE
+    return role(routes, edits)
 
 
 def message(tree, text, history, slots, routes, edits):
@@ -51,13 +66,13 @@ def message(tree, text, history, slots, routes, edits):
             choices["body.route_hold(id1,id2,...)"] = dict(effect="walk the listed route and stay until episode end",
                                                             min_ids=min(counts), max_ids=max(counts), ms_per_id=leg,
                                                             hold_ms="remaining_ms minus travel time", extra_slots=1)
-    if capacity >= 2 and routes:
+    if capacity >= 2 and routes and "focus" not in edits:
         choices["body.route(id1,id2,...)"] = dict(effect="walk the listed route", min_ids=2,
                                                    max_ids=capacity, ms_per_id=leg)
     if capacity:
         choices[call["signature"]] = dict(effect="walk to a single marker", ms=leg)
     choices[f'wait_ms({min(10000,s["remaining_ms"])})'] = dict(effect="stay at the current target")
-    if not capacity and "terminal" in edits:
+    if not capacity and ("terminal" in edits or "refresh" in edits):
         return json.dumps(dict(remaining_ms=s["remaining_ms"], slots_left=slots, available_calls=choices),
                           separators=(",", ":"))
     data = dict(instruction=text, ids=sorted(s["objects"]), body_mm=mm(s["body_origin_m"]),
@@ -144,7 +159,8 @@ def episode(env, robot, seed, params, agent, routes, edits=(), *, color=True, im
             if images and not (images/(rgb+".png")).exists():
                 (images/(rgb+".png")).write_bytes(png)
             user = message(tree, text, history, slots, routes, edits)
-            generation = agent(system, user, png)
+            active = current_role(tree, routes, edits)
+            generation = agent(active, user, png)
             raw = generation["raw"]
             result = execute(dispatch(raw, tree, slots, routes, f"rua-{len(turns)}", allow_hold="deadline" in edits),
                              lambda name, args: getattr(host, name)(**args))
@@ -152,6 +168,8 @@ def episode(env, robot, seed, params, agent, routes, edits=(), *, color=True, im
             history.append(feedback(raw, result))
             turns.append(dict(tree=tree, generation=generation, result=result, rgb=rgb,
                               user_sha256=hashlib.sha256(user.encode()).hexdigest()))
+            if "refresh" in edits:
+                turns[-1]["role_sha256"] = fingerprint(active)
             slots -= max(1, len(result["legs"]))
     return dict(seed=seed, robot=robot, routes=routes, color=color, edits=list(edits), instruction=text,
                 operator=checkpoint(), system=fingerprint(system), turns=turns,

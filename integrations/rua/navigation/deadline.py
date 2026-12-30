@@ -18,18 +18,21 @@ from .route_evidence import audit, metrics
 TEST = tuple(range(18000, 18072))
 METHODS = dict(exact=["exact"], terminal=["exact", "terminal"], hold=["exact", "deadline"],
                gray=["exact", "deadline"])
+NEXT = tuple(range(20016, 20088))
+UPDATES = dict(terminal=METHODS["terminal"], hold=METHODS["hold"],
+               refresh=["exact", "terminal", "refresh"], focus=["deadline", "focus"])
 
 
-def options(name):
-    return True, METHODS[name], name != "gray"
+def options(name, methods=METHODS):
+    return True, methods[name], name != "gray"
 
 
-def examine(group, robot, seeds, names, params):
+def examine(group, robot, seeds, names, params, methods=METHODS):
     require(list(group) == list(names), "Wrong route methods")
     for name, rows in group.items():
         require([r["seed"] for r in rows] == list(seeds), "Changed split or missing route")
-        for r, base_row in zip(rows, group["exact"]):
-            audit(r, robot, r["seed"], params, *options(name))
+        for r, base_row in zip(rows, next(iter(group.values()))):
+            audit(r, robot, r["seed"], params, *options(name, methods))
             t, u = r["turns"][0], base_row["turns"][0]
             require(t["tree"]["scene"] == u["tree"]["scene"] and
                     (t["rgb"] == u["rgb"]) == (name != "gray"), "Mismatched starting views")
@@ -61,6 +64,37 @@ def development(root, cal, folder=None):
     return expected, new
 
 
+def updated(root, cal, folder=None):
+    _, old = development(root, cal)
+    archive = root/"finish-development.jsonl.gz"
+    names = ["refresh", "focus"]
+    if folder is None:
+        data = base.collect(read(archive))
+        require(list(data) == [ROBOT], "Wrong development robot")
+        new = data[ROBOT]
+    else:
+        new = base.load(folder, ROBOT, names, DEV)
+    require(list(new) == names, "Unexpected follow-up")
+    group = {**old, **new}
+    scores = examine(group, ROBOT, DEV, UPDATES, cal[ROBOT], UPDATES)
+    reviews = {b: base.compare(group[a], group[b]) for a, b in (("terminal", "refresh"), ("hold", "focus"))}
+    valid = [k for k in names if scores[k]["strict"] >= 6 and reviews[k]["accept"]]
+    def rank(k):
+        s = scores[k]
+        return (-s["strict"], s["calls"], s["output_tokens"], s["input_tokens"], k)
+    chosen = min(valid, key=rank) if valid else None
+    methods = dict(UPDATES, gray=UPDATES[chosen or "focus"])
+    expected = dict(params=cal, test=list(NEXT), methods=methods, discovery=fingerprint(group),
+                    selected=chosen, metrics=scores, comparisons=reviews)
+    if folder is not None:
+        save_rows(archive, base.pack({ROBOT: new}))
+        save(root/"finish-policy.json", expected)
+    else:
+        require(expected == read_json(root/"finish-policy.json"), "Updated route selection drift")
+    print("New development", {k: v["strict"] for k, v in scores.items()}, chosen)
+    return expected, new
+
+
 def compare(group, old, new, scores):
     delta = paired(group, old, new, strict)
     a, b = scores[old], scores[new]
@@ -77,20 +111,23 @@ def compare(group, old, new, scores):
 def report(data, frozen):
     require(list(data) == list(ROBOTS), "Missing robot")
     rows, changes = [], {}
+    pairs = [("exact", "terminal"), ("exact", "hold"), ("terminal", "hold"), ("gray", "hold")]
+    if "selected" in frozen:
+        pairs = [("terminal", "refresh"), ("hold", "focus"), ("refresh", "focus"),
+                 ("gray", frozen["selected"] or "focus")]
     for robot, group in data.items():
-        scores = examine(group, robot, TEST, METHODS, frozen["params"][robot])
+        scores = examine(group, robot, frozen["test"], frozen["methods"], frozen["params"][robot], frozen["methods"])
         rows.extend(dict(robot=robot, method=k, **s) for k, s in scores.items())
-        changes[robot] = [compare(group, a, b, scores) for a, b in
-                          [("exact", "terminal"), ("exact", "hold"), ("terminal", "hold"), ("gray", "hold")]]
+        changes[robot] = [compare(group, a, b, scores) for a, b in pairs]
     return table(rows), dict(changes=changes, records=fingerprint(data), policy=fingerprint(frozen))
 
 
 def replay(job):
     from rcl.sim.backend import maze_environment
-    robot, name, rows, params, pixels = job
+    robot, opt, rows, params, pixels = job
     with maze_environment(robot) as env:
         for r in rows:
-            audit(r, robot, r["seed"], params, *options(name), env=env, pixels=pixels)
+            audit(r, robot, r["seed"], params, *opt, env=env, pixels=pixels)
     del env
     gc.collect()
     return len(rows)
@@ -99,47 +136,52 @@ def replay(job):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("mode", choices=("fit", "seal", "confirm", "pack", "audit", "replay"))
-    p.add_argument("--folder", type=Path, default=Path("runs/hold"))
+    p.add_argument("--folder", type=Path)
+    p.add_argument("--refresh", action="store_true", help="Select the separate capability refresh comparison")
     p.add_argument("--model", type=Path)
     p.add_argument("--resume", action="store_true")
     p.add_argument("--workers", type=int, default=3)
     p.add_argument("--pixels", action="store_true")
     p.add_argument("--root", type=Path, default=ROOT)
     args = p.parse_args()
+    prefix = "finish" if args.refresh else "hold"
+    args.folder = args.folder or Path("runs")/prefix
     os.environ.setdefault("MUJOCO_GL", "egl")
     root = args.root
     cal = read_json(root/"route-policy.json")["params"]
     if args.mode == "fit":
         args.folder.mkdir(exist_ok=args.resume, parents=True)
         with Inference(args.model) as agent:
-            for name in ["terminal", "hold"]:
-                base.generate(agent, args.folder, ROBOT, name, DEV, cal[ROBOT], options(name))
+            for name in (["refresh", "focus"] if args.refresh else ["terminal", "hold"]):
+                base.generate(agent, args.folder, ROBOT, name, DEV, cal[ROBOT], options(name, UPDATES))
         return
-    frozen, dev = development(root, cal, args.folder if args.mode == "seal" else None)
+    fit = updated if args.refresh else development
+    frozen, dev = fit(root, cal, args.folder if args.mode == "seal" else None)
+    methods, seeds = frozen["methods"], frozen["test"]
     if args.mode == "seal":
         return
     if args.mode == "confirm":
         args.folder.mkdir(exist_ok=args.resume, parents=True)
         with Inference(args.model) as agent:
             for robot in ROBOTS:
-                for name in METHODS:
-                    base.generate(agent, args.folder, robot, name, TEST, cal[robot], options(name))
-    archive = root/"hold.jsonl.gz"
+                for name in methods:
+                    base.generate(agent, args.folder, robot, name, seeds, cal[robot], options(name, methods))
+    archive = root/(prefix+".jsonl.gz")
     if args.mode in ("confirm", "pack"):
-        data = {r: base.load(args.folder, r, METHODS, TEST) for r in ROBOTS}
+        data = {r: base.load(args.folder, r, methods, seeds) for r in ROBOTS}
         csv, changes = report(data, frozen)
         save_rows(archive, base.pack(data))
-        save(root/"hold.json", changes)
-        with (root/"hold.csv").open("x") as f:
+        save(root/(prefix+".json"), changes)
+        with (root/(prefix+".csv")).open("x") as f:
             f.write(csv)
         print(csv)
         return
     data = base.collect(read(archive))
     csv, changes = report(data, frozen)
-    require(csv == (root/"hold.csv").read_text() and changes == read_json(root/"hold.json"), "Report drift")
+    require(csv == (root/(prefix+".csv")).read_text() and changes == read_json(root/(prefix+".json")), "Report drift")
     print(csv)
     if args.mode == "replay":
-        jobs = [(robot, name, rows[i:i+12], cal[robot], args.pixels)
+        jobs = [(robot, options(name, methods), rows[i:i+12], cal[robot], args.pixels)
                 for robot, group in [(ROBOT, dev), *data.items()] for name, rows in group.items()
                 for i in range(0, len(rows), 12)]
         with ProcessPoolExecutor(max_workers=args.workers) as pool:

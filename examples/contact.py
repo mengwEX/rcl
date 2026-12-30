@@ -86,8 +86,8 @@ def interface(task, learned=False, *, menu=False, both=False):
 
 
 async def operate(client, agent, task, text, *, execute=False, learned=False, out=None, route=False,
-                  route_hold=False, menu=False, both=False):
-    if (route or route_hold) and task != "maze":
+                  route_hold=False, menu=False, both=False, route_guide=None):
+    if (route or route_hold or route_guide) and task != "maze":
         raise ValueError("Route plans require the Maze base driver")
     if out:
         out.mkdir(exist_ok=False, parents=True)
@@ -114,9 +114,10 @@ async def operate(client, agent, task, text, *, execute=False, learned=False, ou
             (out/f"{index:02}.png").write_bytes(png)
         return tree, png
 
-    if route or route_hold:
+    if route or route_hold or route_guide:
         from .route_client import operate_route
-        return await operate_route(agent, text, execute, learned, call, observe, log, hold=route_hold)
+        return await operate_route(agent, text, execute, learned, call, observe, log,
+                                   hold=route_hold, guide=route_guide)
     system, view, feedback, limit, stop_repeat = interface(task, learned, menu=menu, both=both)
     tree, png = await observe(0)
     turns, history = [], []
@@ -162,6 +163,7 @@ async def main():
     p.add_argument("--learned", action="store_true", help="Use the study's selected interface changes")
     p.add_argument("--route", action="store_true", help="Offer client-side route plans in Maze")
     p.add_argument("--route-hold", action="store_true", help="Offer explicit arrival and hold plans in Maze")
+    p.add_argument("--route-guide", choices=("refresh", "focus"), help="Try a revised Maze interface")
     p.add_argument("--menu", action="store_true", help="Offer preflighted arm calls in Fetch and tabletop scenes")
     p.add_argument("--calibrated", action="store_true", help="Use the device-specific Push candidate")
     p.add_argument("--two-hands", action="store_true", help="Let RUA select a hand on the calibrated Push policy")
@@ -179,8 +181,10 @@ async def main():
         p.error("--calibrated is for humanoid Push")
     if args.two_hands and (args.task != "push" or args.learned or args.calibrated):
         p.error("--two-hands is for Push and has its own calibration and guide")
-    if (args.route or args.route_hold) and args.task != "maze":
+    if (args.route or args.route_hold or args.route_guide) and args.task != "maze":
         p.error("--route is for Maze")
+    if args.route_guide and (args.route or args.route_hold or args.learned):
+        p.error("--route-guide already specifies a complete interface")
     if args.route_hold and (args.learned or args.route):
         p.error("--route-hold has its own guide and includes ordinary routes")
     if args.out and args.out.exists():

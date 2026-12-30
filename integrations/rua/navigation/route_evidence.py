@@ -85,6 +85,9 @@ def audit(row, robot, seed, params, enabled, edits, color, *, env=None, pixels=F
             if photo:
                 require(rgb_digest(photo(driver.points, palette, color=color)) == t["rgb"], "Image drift")
             user = routes.message(tree, text, history, slots, enabled, edits)
+            if "refresh" in edits:
+                require(t["role_sha256"] == fingerprint(routes.current_role(tree, enabled, edits)),
+                        "Changed per-turn role")
             gen = t["generation"]
             require(0 < gen["output_tokens"] <= row["operator"]["budget"] and gen["input_tokens"] > 0 and
                     0 <= gen["seconds"] < math.inf and len(bytes.fromhex(t["rgb"])) == 32 and

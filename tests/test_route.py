@@ -1,9 +1,11 @@
 """A route is a client plan. The server still accepts only one checked batch at a time."""
 
+import json
 import unittest
 from copy import deepcopy
 
 from integrations.rua.navigation import routes
+from integrations.rua.navigation.deadline import UPDATES
 from rcl.adapter import Adapter, Feedback
 from rcl.compact import COMPACT
 from rcl.language import RCLError
@@ -95,6 +97,21 @@ class RouteTests(unittest.TestCase):
             invalid[-1][field] = value
             with self.assertRaises(RCLError):
                 plan.next_call(self.host.observe(), invalid)
+
+    def test_offer_current_capabilities_without_deciding_the_route(self):
+        options = UPDATES["focus"]
+        first = json.loads(routes.message(self.tree, "test", [], 6, True, options))
+        self.assertIn("body.route_hold(id1,id2,...)", first["available_calls"])
+        self.assertNotIn("body.route(id1,id2,...)", first["available_calls"])
+        self.assertIn("body.route_hold", routes.current_role(self.tree, True, options))
+        edits = UPDATES["refresh"]
+        self.assertIn("body.route", routes.current_role(self.tree, True, edits))
+        later = deepcopy(self.tree)
+        later["scene"].update(remaining_ms=2000, tick=900)
+        self.assertEqual(routes.current_role(later, True, edits), routes.IDLE)
+        end = json.loads(routes.message(later, "test", [], 3, True, edits))
+        self.assertEqual(list(end["available_calls"]), ["wait_ms(2000)"])
+        self.assertEqual(self.driver.tick, 0)
 
     def test_no_hold_on_leg_failure_or_ambiguous_deadlines(self):
         for remaining in (None, 14400, 24600, 12000):

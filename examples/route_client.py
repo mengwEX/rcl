@@ -30,16 +30,20 @@ async def preview(call, tree, raw, slots, *, allow_hold=False):
     return item
 
 
-async def operate_route(agent, text, execute, learned, call, observe, log, *, hold=False):
+async def operate_route(agent, text, execute, learned, call, observe, log, *, hold=False, guide=None):
     edits = read_json(ROOT/"route-policy.json")["rules"]["selected"] if learned else []
     if hold:
         edits = ["exact", "deadline"]
-    system = routes.role(True, edits)
+    if guide:
+        from integrations.rua.navigation.deadline import UPDATES
+        edits = UPDATES[guide]
+        hold = "deadline" in edits
     slots, observation = trials.LIMIT, 0
     turns, history = [], []
     tree, png = await observe(observation)
     while slots and tree["scene"]["remaining_ms"] and not repeated(history):
         check_catalog(tree, await call("rcl_catalog"))
+        system = routes.current_role(tree, True, edits)
         user = routes.message(tree, text, history, slots, True, edits)
         reply = await asyncio.to_thread(agent, system, user, png)
         log("generation", system=system, user=user, generation=reply)

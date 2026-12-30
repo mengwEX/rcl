@@ -1,0 +1,216 @@
+[
+  {
+    "case": "push",
+    "turns": 3,
+    "checks": 3,
+    "executed": 2,
+    "ticks": 299,
+    "programs": [
+      "left.hand.offset_mm(box,100,0,0)\nleft.hand.move_mm(left,100)\nleft.hand.sweep(box,goal)",
+      "left.hand.sweep(box,goal)",
+      "left.hand.sweep(box,goal)"
+    ],
+    "actions": [
+      "left.hand.sweep(box,goal)",
+      "left.hand.sweep(box,goal)"
+    ],
+    "digest": "98f3874e2ad30eb3c57478c116d7f9fe8ce294ab46646ca05eda7093fe8623b8"
+  },
+  {
+    "case": "hands",
+    "turns": 5,
+    "checks": 5,
+    "executed": 3,
+    "ticks": 376,
+    "programs": [
+      "left.hand.sweep(box,goal)",
+      "left.hand.sweep(box,goal)",
+      "left.hand.sweep(box,goal)",
+      "left.hand.sweep(box,goal)",
+      "left.hand.sweep(box,goal)"
+    ],
+    "actions": [
+      "left.hand.sweep(box,goal)",
+      "left.hand.sweep(box,goal)",
+      "left.hand.sweep(box,goal)"
+    ],
+    "digest": "21fb177c0a9815621f15ca6b6cb4f92e29df60cec54d9b1dc2a2cdb976d1e030"
+  },
+  {
+    "case": "maze",
+    "turns": 4,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 900,
+    "programs": [
+      "body.route(b,c,a)",
+      "body.route_hold(b,c,a)",
+      "body.route(b,c,a)",
+      "body.route(b,c,a)"
+    ],
+    "actions": [
+      "body.go(b)",
+      "body.go(c)",
+      "body.go(a)"
+    ],
+    "digest": "5f0e28740791a45018a1c24b4aee7958fc1c965d4e34df1a8255698bf5b957a3"
+  },
+  {
+    "case": "pick",
+    "turns": 6,
+    "checks": 6,
+    "executed": 6,
+    "ticks": 50,
+    "programs": [
+      "tool.approach(block)",
+      "tool.approach(goal)",
+      "tool.gripper.clamp()",
+      "tool.gripper.clamp()",
+      "tool.gripper.clamp()",
+      "wait_ms(40)"
+    ],
+    "actions": [
+      "tool.approach(block)",
+      "tool.approach(goal)",
+      "tool.gripper.clamp()",
+      "tool.gripper.clamp()",
+      "tool.gripper.clamp()",
+      "wait_ms(40)"
+    ],
+    "digest": "d62fc73bd744e3884045439e8f86a98a1f16d054812c69986c80756d2a1a0331"
+  },
+  {
+    "case": "sweep",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 50,
+    "programs": [
+      "tool.reach(block)",
+      "tool.sweep(block,goal)",
+      "wait_ms(280)"
+    ],
+    "actions": [
+      "tool.reach(block)",
+      "tool.sweep(block,goal)",
+      "wait_ms(280)"
+    ],
+    "digest": "0181f00704c1c0cd909c8b5518fa04e551d2a72afb90a6478e762f5cf9580987"
+  },
+  {
+    "case": "strike",
+    "turns": 4,
+    "checks": 4,
+    "executed": 4,
+    "ticks": 50,
+    "programs": [
+      "tool.reach(block)",
+      "tool.reach(goal)",
+      "tool.reach(block)",
+      "wait_ms(320)"
+    ],
+    "actions": [
+      "tool.reach(block)",
+      "tool.reach(goal)",
+      "tool.reach(block)",
+      "wait_ms(320)"
+    ],
+    "digest": "a8d6220bb3a3d3a7a0d75b2a3403679b70aa30fdc4eb92292dfd16ca28aa21f8"
+  },
+  {
+    "case": "match",
+    "turns": 14,
+    "checks": 14,
+    "executed": 14,
+    "ticks": 210,
+    "programs": [
+      "tool.approach(a)",
+      "tool.approach(b)",
+      "tool.approach(a)",
+      "tool.approach(b)",
+      "tool.approach(a)",
+      "tool.approach(b)",
+      "tool.approach(a)",
+      "tool.approach(b)",
+      "tool.approach(a)",
+      "tool.approach(b)",
+      "tool.approach(a)",
+      "tool.approach(a)",
+      "tool.gripper.clamp()",
+      "wait_ms(40)"
+    ],
+    "actions": [
+      "tool.approach(a)",
+      "tool.approach(b)",
+      "tool.approach(a)",
+      "tool.approach(b)",
+      "tool.approach(a)",
+      "tool.approach(b)",
+      "tool.approach(a)",
+      "tool.approach(b)",
+      "tool.approach(a)",
+      "tool.approach(b)",
+      "tool.approach(a)",
+      "tool.approach(a)",
+      "tool.gripper.clamp()",
+      "wait_ms(40)"
+    ],
+    "digest": "e6caff1695ea64ce10ab5c3de8a8724fe5b5a212023fa8652fd8cba0d528025f"
+  },
+  {
+    "case": "stack",
+    "turns": 3,
+    "checks": 3,
+    "executed": 1,
+    "ticks": 17,
+    "programs": [
+      "tool.approach(a)",
+      "tool.approach(a)",
+      "tool.approach(a)"
+    ],
+    "actions": [
+      "tool.approach(a)"
+    ],
+    "digest": "bf3ba037e6654418d6e9797cf8810d81936cb0664b96ee7fb1ff2d658ae12307"
+  },
+  {
+    "case": "swap",
+    "turns": 14,
+    "checks": 14,
+    "executed": 14,
+    "ticks": 210,
+    "programs": [
+      "tool.approach(a)",
+      "tool.approach(b)",
+      "tool.approach(a)",
+      "tool.approach(b)",
+      "tool.approach(a)",
+      "tool.approach(a)",
+      "tool.approach(b)",
+      "tool.approach(a)",
+      "tool.approach(b)",
+      "tool.approach(a)",
+      "tool.approach(b)",
+      "tool.approach(a)",
+      "tool.gripper.clamp()",
+      "wait_ms(40)"
+    ],
+    "actions": [
+      "tool.approach(a)",
+      "tool.approach(b)",
+      "tool.approach(a)",
+      "tool.approach(b)",
+      "tool.approach(a)",
+      "tool.approach(a)",
+      "tool.approach(b)",
+      "tool.approach(a)",
+      "tool.approach(b)",
+      "tool.approach(a)",
+      "tool.approach(b)",
+      "tool.approach(a)",
+      "tool.gripper.clamp()",
+      "wait_ms(40)"
+    ],
+    "digest": "7739d5d0db9a15e1bf4b6c8f336fac51a5a982fbb889013ec6f21c82dfac1789"
+  }
+]

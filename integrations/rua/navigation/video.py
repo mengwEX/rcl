@@ -157,15 +157,16 @@ def main():
     p.add_argument("--method", default="travel")
     p.add_argument("--route", action="store_true", help="Use the client route study")
     p.add_argument("--hold", action="store_true", help="Use the explicit deadline study")
+    p.add_argument("--refresh", action="store_true", help="Use the capability refresh study")
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--still", type=Path)
     args = p.parse_args()
-    if args.route or args.hold:
-        prefix = "hold" if args.hold else "route"
+    if args.route or args.hold or args.refresh:
+        prefix = "finish" if args.refresh else "hold" if args.hold else "route"
         frozen = read_json(ROOT/(prefix+"-policy.json"))
         params = frozen["params"][args.robot]
-        if args.hold:
-            _, edits, _ = deadline.options(args.method)
+        if args.hold or args.refresh:
+            _, edits, _ = deadline.options(args.method, frozen["methods"])
         else:
             _, edits, _ = route_study.config(args.method, frozen["rules"])
         name = prefix+"-development" if args.seed in study.improve.DEV else prefix
