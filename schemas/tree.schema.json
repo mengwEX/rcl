@@ -112,6 +112,7 @@
       "required": ["frame", "directions", "max_m", "tolerance_m"],
       "properties": {
         "frame": {"enum": ["body", "hand"]},
+        "min_m": {"$ref": "#/$defs/positive"},
         "directions": {
           "type": "array",
           "minItems": 1,

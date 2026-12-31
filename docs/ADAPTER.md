@@ -31,13 +31,15 @@ A hand reference should be defined by an actual calibrated point on the palm. De
 | Robot and task | Exposed actions | Native control and measurements |
 | --- | --- | --- |
 | H1, Stand | `stand` and both hand `move` operations | [Position control](../rcl/sim/backend.py), center-of-mass feedback at the ankles, damped Jacobian control and gravity compensation at the arms. Measure the two MuJoCo hand sites. |
-| H1Hand, Stand | H1 actions plus index, middle, ring and little `curl` on each hand | Measure the mean normalized length of the proximal servo and combined tendon. No thumb or independent fingertip translation is advertised. |
+| H1Hand, Stand | H1 actions plus index, middle, ring and little `curl` on each hand. Optional index `move`. | Measure the mean normalized length of the proximal servo and combined tendon for curl. Track a fixed collision-mesh vertex for the index pad. |
 | G1, Stand | `stand`, both hand `move` operations and `curl` on the two index and two middle fingers | [Torque controller](../rcl/sim/g1.py), joint feedback, gravity and estimated support moments. Each finger uses two measured joint angles with opposite signs on opposite hands. |
 | H1 or H1Hand, Reach and Push | Left hand `move`, `reach` and `path` | [Single-hand checkpoint](https://github.com/carlosferrazza/humanoid-bench/tree/cb1189039151c8aadaaa987b442da54383c87fab/data/reach_one_hand). The whole-body controller claims `body`. The right hand remains observable. |
 
 The G1 mapping follows the [Dex3-1 finger order](https://github.com/unitreerobotics/unitree_mujoco/blob/main/unitree_robots/g1/g1_joint_index_dds.md) in the [benchmark model](https://github.com/carlosferrazza/humanoid-bench/blob/cb1189039151c8aadaaa987b442da54383c87fab/humanoid_bench/assets/robots/g1_torque.xml). The simulation binds digits three/four to index and five/six to middle. Its `curl` duration starts at 2,000 ms. H1Hand allows shorter commands. The same 2,000 ms gesture runs on both.
 
-The physical simulation exposes a subset of the vocabulary. Only the older [mock](HUMANOID.md) demonstrates head rotation, fingertip translation, shin control and stepping. The head is read-only in the benchmark.
+The physical simulation exposes a subset of the vocabulary. Only the older [mock](HUMANOID.md) demonstrates head rotation, shin control and stepping. The head is read-only in the benchmark.
+
+For [index translation](SIMULATION.md#index-pad-motion), name the measured point on the distal link and disclose the local axes, range, tolerance and hand lock. Include a hand pose and a point in `scene.sites` so a client can check the displacement. Calibrate each finger separately, including the lower distance limit when needed. Check support, posture and joint limits again at group start. The [H1Hand adapter](../rcl/sim/fingertip.py) controls the knuckle and stabilizes the palm. A driver that can only measure curl should omit `move` on that finger.
 
 ### arm/0.2
 

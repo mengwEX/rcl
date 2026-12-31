@@ -33,6 +33,8 @@ def check_group(actions, nodes, step, scene=None):
         if op in ("move", "step"):
             if op == "step" and nodes["body"]["state"].get("support") != "both":
                 raise RCLError("DISABLED", "Stepping requires double support", **where)
+            if action["distance_m"] < cap.get("min_m", 0):
+                raise RCLError("LIMIT", "Distance below min_m", **where)
             if action["distance_m"] > cap["max_m"]:
                 raise RCLError("LIMIT", "Distance exceeds max_m", **where)
         elif op == "rotate":

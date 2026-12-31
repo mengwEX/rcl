@@ -122,6 +122,8 @@ For `timing="by_hold"`, `ms` reports the total at the default hold. RUA must exp
 
 With neither override, let `q` be the tick in ms (1 for a legacy tree without a clock). Choose `min(floor(max_ms/q) × q, ceil(max(800,min_ms)/q) × q)`. Reject an unusable grid. Never silently stretch an explicit time, shorten a requested batch to fit a deadline, change a side, clip a point or invent a gripper.
 
+When a translation advertises `min_m`, its catalog entry includes `directions`, `min_mm`, `max_mm` and `tolerance_mm` together. The last three are the tree's metre values multiplied by 1,000. On [H1Hand Stand](SIMULATION.md#index-pad-motion) with `--fingertips`, `left.hand.index.move_mm(up,10)` expands to `.left.hand.index.move(up,10mm,hand,800ms)`. Check the frame on that exact action. `left.hand.move_mm(up,10)` uses the body frame and moves a different point.
+
 ## Bindings and checks
 
 1. Read `rcl_observe()`. Call `rcl_catalog()` for the compact view. Verify `snapshot` and `profile` are the same. The catalog includes `syntax`, `tick_ms` and `calls` keyed by full name. A signature such as `left.tool.move_mm(direction,distance)` is a template. Replace only its arguments with literals.

@@ -71,6 +71,38 @@ rcl("humanoid/0.2").left.hand.path(world,via(98cm,39cm,1.12m,400ms),via(104cm,33
 
 Batch 1 moves into position. Batch 2 pushes past the goal and misses its hand endpoint. Batch 3 repositions around the measured box and also misses its intended endpoint. Batch 4 reaches the task goal while its hand path is in progress. The episode terminates after 244 ticks. This does not establish that the box would remain in the circle.
 
+## Index pad motion
+
+Try `left.hand.index.move_mm(up,10)` after `body.stand(2000ms)` on H1Hand Stand with `--fingertips`. This optional adapter tracks a fixed vertex on each distal collision mesh and controls the finger's base joints every 20 ms. The measured site is a point on the simulated pad. The test involves no object contact.
+
+The hand's forward axis points along the open fingers. In the local frame `up` points toward the back of the hand and `down` toward the palm. The opening palms face upward, so local `up` can move toward the floor. To spread the index away from its middle finger, use `right` on the left hand or `left` on the right. Read `directions` on each call. The adapter maps the palm body's +Z, +X and +Y axes to forward, left and up.
+
+- The calibrated range is 4–12 mm per move in 600–1,600 ms. The default is 800 ms. The measured error limit is 1.5 mm. A finger move holds the whole hand lock. The [example](../examples/sim/index.rclc) moves the two index pads together, reverses both and spreads them.
+- Allow 2 seconds to settle. At each group start the adapter checks standing posture, support from both feet, a released tendon, knuckle posture and projected joint limits. A curled index may return `UNREACHABLE`. Open it and observe again. A later group can fail after an earlier one completed.
+- The receipt measures motion in the opening axes. The hand site is the benchmark's `left_hand` or `right_hand` point. Measure drift of that point separately. For an additional check subtract the finger's two local `position_m` readings, each relative to its own palm pose. These measurements can differ when the hand moves.
+
+```bash
+python -m rcl.sim catalog --task stand --fingertips
+python -m rcl.sim run --task stand --fingertips --syntax compact/0.4 examples/sim/index.rclc
+python -m examples.mcp_operator --task stand --seed 0 --fingertips --syntax compact/0.4 --program examples/sim/index.rclc --log index.jsonl
+python -m benchmarks.replay --manual index.jsonl
+python -m benchmarks.index_pad replay
+python -m benchmarks.index_pad replay --rotation
+```
+
+### Two paired control tests
+
+The [script](../benchmarks/index_pad.py) uses seeds 0–3 for development. Each new seed starts two sequences. Each contains three separate parallel requests covering opposite directions, recovery and spreading at 4 and 12 mm. Each request uses a new observation, even after an error. Both variants start at the same measured pose. A pair passes only if both pads meet tolerance. These are scripted movements on the unmodified simulator. They do not test language understanding or the full Stand task.
+
+| Test | Passed pads | Both pads in range | All three requests | Median hand drift | 95th percentile endpoint error |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [62800–62823](../results/fingers/index.json), arm feedback off | 252/288 | 108/144 | 15/48 | 1.222 mm | 1.946 mm |
+| Same starts, hold the hand site | 288/288 | 144/144 | 48/48 | 0.148 mm | 1.012 mm |
+| [62824–62847](../results/fingers/rotation.json), hold the hand site | 288/288 | 144/144 | 48/48 | 0.154 mm | 1.042 mm |
+| Same starts, also stabilize hand rotation | 288/288 | 144/144 | 48/48 | 0.193 mm | 1.013 mm |
+
+Holding the hand site recovered 36 pairs with no losses. In 35 of its 288 moves the local displacement still missed by more than 1.5 mm. The second test added a virtual reference on the palm and gave 35% weight to a target following the moving hand. On those new starts simultaneous passes in both frames rose from 257 to 288. Peak local error fell from 2.280 to 1.127 mm. Median hand drift rose by 0.039 mm. This second controller is used with `--fingertips`. Each variant kept both feet in contact at all 6,240 sampled motion ticks per test.
+
 ## Reproduce the tables
 
 ```bash

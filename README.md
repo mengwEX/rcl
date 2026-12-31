@@ -158,6 +158,8 @@ The [transfer program](examples/sim/portable.rcl) stabilizes the robot, moves th
 
 The [four-finger program](examples/sim/fingers.rcl) passed 100/100 on both H1Hand and G1. H1 lacks individual fingers and rejects the whole batch with `NO_TARGET` before moving. G1 supports Stand only. See the [translation](results/portable/summary.csv) and [closure](results/fingers/summary.csv) measurements.
 
+To move one fingertip a measured distance, use `left.hand.index.move_mm(up,10)` on H1Hand Stand with `--fingertips` after settling. Local `up` points toward the back of the hand. The [two-hand example](examples/sim/index.rclc) and [paired measurements](docs/SIMULATION.md#index-pad-motion) show why the driver also stabilizes the palm.
+
 ## 2,900 scripted humanoid episodes
 
 The first two experiments used H1 with two end-effector configurations. Each row below compares the same 100 seeds within H1Hand.

@@ -31,13 +31,15 @@
 | 机型与任务 | 声明能力 | 本机控制和测量 |
 | --- | --- | --- |
 | H1，Stand | `stand`、双手 `move` | [位置控制](../rcl/sim/backend.py)，踝部质心反馈，双臂使用阻尼雅可比控制和重力补偿。读取两个 MuJoCo 手部控制点。 |
-| H1Hand，Stand | 在 H1 基础上增加双手食指、中指、无名指、小指的 `curl` | 测量近端伺服和联动肌腱的平均归一化长度。未开放拇指和独立指尖平移。 |
+| H1Hand，Stand | 在 H1 基础上增加双手食指、中指、无名指、小指的 `curl`，可选食指 `move` | 弯曲时测量近端伺服和联动肌腱的平均归一化长度。测食指指腹时跟踪碰撞网格的固定顶点。 |
 | G1，Stand | `stand`、双手 `move`、双手食指和中指的 `curl` | [力矩控制](../rcl/sim/g1.py)，关节反馈、重力项和支撑力矩估计。每根手指测两个关节，左右手的闭合方向符号相反。 |
 | H1 或 H1Hand，Reach 和 Push | 左手 `move`、`reach` 和 `path` | [单手策略权重](https://github.com/carlosferrazza/humanoid-bench/tree/cb1189039151c8aadaaa987b442da54383c87fab/data/reach_one_hand)。全身控制器独占 `body`，右手仍可观测。 |
 
 G1 参考 [Dex3-1 手部电机顺序](https://github.com/unitreerobotics/unitree_mujoco/blob/main/unitree_robots/g1/g1_joint_index_dds.md)和[测评环境中的关节定义](https://github.com/carlosferrazza/humanoid-bench/blob/cb1189039151c8aadaaa987b442da54383c87fab/humanoid_bench/assets/robots/g1_torque.xml)，仿真将 three/four 映射到食指，five/six 映射到中指。G1 的 `curl` 最短 2,000 ms。H1Hand 可以更快，同一条 2,000 ms 的手势指令可在两者上执行。
 
-当前动力学适配器只开放已实现的子集。头部旋转、指尖平移、小腿控制和迈步仅在 [0.1 MockRobot](HUMANOID.md) 中演示。测评环境中的头部只读。
+当前动力学适配器只开放已实现的子集。头部旋转、小腿控制和迈步仅在 [0.1 MockRobot](HUMANOID.md) 中演示。测评环境中的头部只读。
+
+实现[食指平移](SIMULATION.zh-CN.md#食指指腹平移)时，说明末节测点、局部轴、行程、误差和整手锁，提供手掌姿态和 `scene.sites` 中的测点供客户端核算。逐根手指标定，必要时声明距离下限。每组动作开始时复查支撑状态、姿态和关节限位。[H1Hand 适配器](../rcl/sim/fingertip.py) 控制掌指关节，同时稳定手掌。只能测量弯曲程度的设备应省略该指的 `move`。
 
 ### arm/0.2
 

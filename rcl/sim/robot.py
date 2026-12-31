@@ -18,10 +18,15 @@ def _cap(lock, **options):
 
 class Humanoid(Session):
     def __init__(self, task="reach", robot="h1hand", seed=0, profile=SCENE_PROFILE,
-                 compensate=False, balance=True, on_tick=None, sweep=None, two_hands=False, park_m=None):
+                 compensate=False, balance=True, on_tick=None, sweep=None, two_hands=False, park_m=None,
+                 fingertips=False):
         if profile not in (PROFILE, SCENE_PROFILE):
             raise ValueError("Unsupported profile")
         self.task, self.robot, self.profile = task, robot, profile
+        if fingertips and (profile != SCENE_PROFILE or task != "stand" or robot != "h1hand"
+                           or not balance or two_hands or compensate):
+            raise ValueError("Index-pad motion requires balanced H1Hand Stand without Reach/Push options")
+        self.fingertips = fingertips
         if two_hands and (profile != SCENE_PROFILE or compensate):
             raise ValueError("Two-hand Push requires humanoid/0.2 without compensation")
         self.two_hands = two_hands
@@ -57,6 +62,10 @@ class Humanoid(Session):
             self.controller = backend.TwoHandController(self.u, self.park_m)
         else:
             self.controller = backend.ReachController(self.u, self.compensate)
+        self.pads = {}
+        if self.fingertips:
+            from .fingertip import IndexPad
+            self.pads = {side + ".hand.index": IndexPad(self.u, side) for side in ("left", "right")}
         self._bind(self._capabilities())
         self._refresh()
 
@@ -111,6 +120,8 @@ class Humanoid(Session):
                         curl = _cap(path, min_fraction=0.0, max_fraction=1.0, tolerance_fraction=0.08)
                         curl["min_ms"] = self.controller.min_curl_ms
                         add(path, "finger", curl=curl)
+                        if path in self.pads:
+                            nodes[-1]["actions"]["move"] = self.pads[path].capability()
             add(f"{side}.foot", "foot")
         return dict(profile=self.profile, robot=self.env.spec.id, snapshot=uuid4().hex, nodes=nodes)
 
@@ -130,6 +141,13 @@ class Humanoid(Session):
         if self.task == "stand":
             for path in self.controller.fingers:
                 self._nodes[path]["state"]["fraction"] = self.controller.closure(path)
+            for path, pad in self.pads.items():
+                hand = pad.side + ".hand"
+                self._nodes[hand]["state"]["orientation_xyzw"] = pad.orientation(rotation)
+                xyz = pad.position()
+                sites[path] = dict(position_m=xyz.tolist(), site=pad.name)
+                offset = xyz - np.array(sites[hand]["position_m"])
+                self._nodes[path]["state"]["position_m"] = (pad.frame().T @ offset).tolist()
         objects = {}
         if episode.goal is not None:
             objects["goal"] = dict(role="target", position_m=episode.goal.tolist())
@@ -161,8 +179,15 @@ class Humanoid(Session):
         cap = self._nodes[path]["actions"][op]
         start = np.array(self._scene["sites"][side + ".hand"]["position_m"]) if side != "body" else None
         if op == "move":
-            rotation = backend.horizontal_frame(self.u)
             delta = np.array(DIRECTIONS[action["direction"]]) * action["distance_m"]
+            if path in self.pads:
+                pad = self.pads[path]
+                frame, point = pad.frame(), pad.position()
+                displacement = frame @ delta
+                pad.check(self.controller, self.episode, displacement, step)
+                return dict(op=op, side=side, start=point, target=point + displacement, cap=cap, action=action,
+                            rotation=frame, delta=delta, pad=pad, anchor=start)
+            rotation = backend.horizontal_frame(self.u)
             target = start + rotation @ delta
             if self.task != "stand":
                 if np.any(target < self.controller.low) or np.any(target > self.controller.high):
@@ -188,7 +213,12 @@ class Humanoid(Session):
         if self.task == "stand":
             for p in plans:
                 f = min(1.0, (i + 1) * 20 / (p["action"]["ms"] * 0.7))
-                if p["op"] == "move":
+                if "pad" in p:
+                    c.targets[p["side"]] = p["anchor"]
+                    progress = min(1.0, (i + 1) * 20 / (p["action"]["ms"] * 0.65))
+                    goal = p["start"] + progress * (p["target"] - p["start"])
+                    p["pad"].servo(c, p["pad"].guide(c, p, goal))
+                elif p["op"] == "move":
                     c.targets[p["side"]] = p["start"] + f * (p["target"] - p["start"])
                 elif p["op"] == "curl":
                     c.curl(p["action"]["target"], p["start"] + f * (p["target"] - p["start"]))

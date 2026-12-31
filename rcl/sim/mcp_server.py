@@ -31,6 +31,7 @@ def main():
     parser.add_argument("--task", choices=TASKS, default="reach")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--compensate", action="store_true")
+    parser.add_argument("--fingertips", action="store_true", help="Enable H1Hand Stand index-pad translations")
     parser.add_argument("--sweep-calibration", help="Device-specific stroke JSON for Push")
     parser.add_argument("--two-hands", help="Two-hand Push policy calibration JSON")
     parser.add_argument("--camera", action="store_true", help="Expose rcl://camera/{snapshot} as a PNG")
@@ -47,10 +48,13 @@ def main():
         parser.error(str(exc))
     with Humanoid(args.task, args.robot, args.seed, compensate=args.compensate, **options) as robot:
         instructions, camera = INSTRUCTIONS, None
+        if args.fingertips:
+            instructions += (" Index moves use the hand frame. Stand for 2000 ms first. Keep the index open. "
+                             "Read the move_mm bounds and directions for each pad in the catalog.")
         if args.two_hands:
             instructions += ("\nFor Push, choose left.hand.sweep or right.hand.sweep with two unquoted IDs. "
                              "One hand acts at a time. Both control the body lock. Reobserve after a stroke.")
-        elif options["sweep"]:
+        elif options.get("sweep"):
             instructions += ("\nThe compact left.hand.sweep(object,target) call runs alone. "
                              "Check its four waypoints, run once and observe the actual object again.")
         if args.camera:

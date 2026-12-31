@@ -52,9 +52,14 @@ def _capability(path, op, cap, paths, tick):
     _require(any(lock == "body" or (path + ".").startswith(lock + ".") for lock in locks),
              f"{key}: lock must cover the target")
     if op in ("move", "step"):
-        _require(cap["directions"] and set(cap["directions"]) <= DIRECTIONS.keys() and
+        directions = cap["directions"]
+        _require(isinstance(directions, list) and directions and all(isinstance(d, str) for d in directions) and
+                 len(set(directions)) == len(directions) and set(directions) <= DIRECTIONS.keys() and
                  cap["frame"] in ("body", "hand") and _positive(cap["max_m"]),
                  f"{key}: invalid translation")
+        if "min_m" in cap:
+            _require(_positive(cap["min_m"]) and cap["min_m"] <= cap["max_m"],
+                     f"{key}: invalid minimum translation")
     if op in ("move", "step", "reach", "path", "pose", "go"):
         _require(_positive(cap["tolerance_m"]), f"{key}: invalid position tolerance")
     if op == "rotate":
@@ -192,6 +197,9 @@ def check_catalog(tree, reported):
         _require(isinstance(entry, dict) and entry.keys() == spec.keys(), f"{name}: catalog fields differ")
         for field, value in spec.items():
             given = entry[field]
+            if field in ("min_mm", "max_mm", "tolerance_mm"):
+                _require(_positive(given) and given == value, f"{name}: wrong {field}, expected {value}")
+                continue
             if field == "locks":
                 _require(isinstance(given, list) and all(isinstance(v, str) for v in given),
                          f"{name}: expected lock names")

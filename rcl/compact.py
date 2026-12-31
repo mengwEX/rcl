@@ -100,6 +100,9 @@ def catalog(tree):
                                ms=_duration(verb, cap, tick), locks=cap["locks"][:])
             if "frame" in cap:
                 calls[path]["frame"] = cap["frame"]
+            if op in ("move", "step") and "min_m" in cap:
+                calls[path].update(directions=cap["directions"][:], min_mm=cap["min_m"]*1000,
+                                   max_mm=cap["max_m"]*1000, tolerance_mm=cap["tolerance_m"]*1000)
             if verb == "sweep":
                 calls[path].update(batch="alone", timing="fixed")
             if verb == "approach":

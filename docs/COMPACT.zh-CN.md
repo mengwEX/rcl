@@ -122,6 +122,8 @@ finish()
 
 两者都没声明时，记控制周期为 `q` 毫秒，旧规格没有时钟时取 1。默认值为 `min(floor(max_ms/q) × q, ceil(max(800,min_ms)/q) × q)`。没有合法时长则拒绝。禁止自动拉长显式给出的时长、为赶上截止时间压缩动作、调换左右、裁剪坐标或虚构夹爪。
 
+平移能力声明 `min_m` 时，目录项同时给出 `directions`、`min_mm`、`max_mm` 和 `tolerance_mm`。后三项为树中的米值乘以 1,000。[H1Hand Stand](SIMULATION.zh-CN.md#食指指腹平移) 启用 `--fingertips` 后，`left.hand.index.move_mm(up,10)` 展开为 `.left.hand.index.move(up,10mm,hand,800ms)`。逐项检查动作自己的坐标系。`left.hand.move_mm(up,10)` 使用本体系，移动的是另一个测点。
+
 ## 接口与检查
 
 1. 调用 `rcl_observe()` 和 `rcl_catalog()`，核对两者的 `snapshot` 与 `profile` 一致。目录给出 `syntax`、`tick_ms` 和按完整名称索引的 `calls`。`left.tool.move_mm(direction,distance)` 是签名，用具体字面量替换其中的参数。

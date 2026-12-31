@@ -158,6 +158,8 @@ python -m benchmarks.replay --manual runs/gesture.jsonl
 
 [四指脚本](examples/sim/fingers.rcl) 在 H1Hand 和 G1 各通过 100/100 回合。普通 H1 因缺少独立手指，在整批开始前返回 `NO_TARGET`。G1 目前仅支持 Stand。查看[手部位移](results/portable/summary.csv)和[手指闭合度](results/fingers/summary.csv)统计。
 
+要让一根手指平移指定距离，在 H1Hand Stand 中启用 `--fingertips`，站稳后使用 `left.hand.index.move_mm(up,10)`。局部 `up` 指向手背。[双手示例](examples/sim/index.rclc)和[配对测量](docs/SIMULATION.zh-CN.md#食指指腹平移)展示了驱动为什么还要稳定手掌。
+
 ## 固定规划器的 2,900 个人形仿真回合
 
 在同一台 H1 的两种末端配置上各测了三项任务。下表是带灵巧手的 H1Hand，每种方法均为同一组 100 个种子的配对实验。

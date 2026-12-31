@@ -51,6 +51,8 @@ Use metres, radians and integer milliseconds in the wire format. Spatial vectors
 - `scene.objects[name]` gives a `role` of `target` or `object` and a world `position_m`. A name is an opaque reference for this scene. Resolve it at **group start**, then freeze the goal. Reread it after motion if the object can move.
 - `tick_ms` is the time quantum. `tick` is the current count. `remaining_ms` is the available window, `null` for an open session or zero for an ended one. The humanoid scene also exposes `head_height_m`.
 - Freeze relative axes at group start. Use that same frame to compare the two measured poses even if the base moved. Unit quaternions use `[x,y,z,w]`. Opposite signs encode the same orientation.
+- On `move` and `step`, distance is positive and at most `max_m`. If the capability declares `min_m`, it must be positive and at most `max_m`. The lower bound is inclusive. Reject a shorter command with `LIMIT`. Never round a request up to the minimum. `tolerance_m` limits the measured error, independently of these bounds.
+- For a humanoid finger moving in `hand`, the adapter identifies the control point, palm origin and local axes. When it supplies the hand pose, the hand node's `orientation_xyzw` rotates local vectors into `body` and the finger node's `position_m` is relative to the hand site in hand axes. Compute displacement from the control point in world coordinates, expressed in the opening hand axes. Subtracting two local offsets would hide movement of the palm.
 
 ## 3. Source and compiled form
 

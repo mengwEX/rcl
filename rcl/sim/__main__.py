@@ -57,6 +57,7 @@ def main():
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--profile", choices=(PROFILE, SCENE_PROFILE), default=SCENE_PROFILE)
     parser.add_argument("--compensate", action="store_true", help="Enable bounded integral correction")
+    parser.add_argument("--fingertips", action="store_true", help="Enable H1Hand Stand index-pad translations")
     parser.add_argument("--sweep-calibration", type=Path, help="Device-specific stroke JSON for Push")
     parser.add_argument("--two-hands", type=Path, help="Two-hand Push policy calibration JSON")
     parser.add_argument("--json", action="store_true", help="Emit entire tree as JSON")

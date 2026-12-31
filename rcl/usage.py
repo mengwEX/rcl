@@ -21,7 +21,7 @@ def _values(verb, node, cap, scene):
     elif verb in ("move_mm", "step_mm"):
         directions = cap["directions"]
         direction = "up" if "up" in directions else directions[0]
-        yield [direction, _number(min(40, cap["max_m"]*500))]
+        yield [direction, _number(max(cap.get("min_m", 0)*1000, min(40, cap["max_m"]*500)))]
     elif verb == "rotate_deg":
         yield [cap["axes"][0], _number(min(10, math.degrees(cap["max_rad"])/2))]
     elif verb == "curl_pct":

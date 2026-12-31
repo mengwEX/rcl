@@ -192,6 +192,7 @@ class StandController:
         self.fingers = {}
         self.arms = {}
         self.targets = {}
+        self.palm_guides = {}
         for side in ("left", "right"):
             ids = [u.model.actuator(f"{side}_{joint}").id for joint in
                    ("shoulder_pitch", "shoulder_roll", "shoulder_yaw", "elbow")]
@@ -225,7 +226,17 @@ class StandController:
         j = jac[:, dofs]
         # Damped least squares, with position feedback and gravity compensation.
         error = target - site.xpos
-        delta = j.T @ np.linalg.solve(j @ j.T + 0.0025 * np.eye(3), error)
+        guide = self.palm_guides.pop(side, None)
+        if guide is None:
+            delta = j.T @ np.linalg.solve(j @ j.T + 0.0025 * np.eye(3), error)
+        else:
+            # A second point rigidly attached to the palm limits rotation during finger motion.
+            palm, current, goal = guide
+            extra = np.empty_like(jac)
+            mujoco.mj_jac(u.model, u.data, extra, None, current, palm)
+            j = np.vstack((j, 0.25 * extra[:, dofs]))
+            error = np.concatenate((error, 0.25 * (goal - current)))
+            delta = np.linalg.solve(j.T @ j + 0.0005 * np.eye(len(dofs)), j.T @ error)
         gains = u.model.actuator_gainprm[ids, 0]
         feedforward = u.data.qfrc_bias[dofs] / gains
         self.control[ids] = (u.data.qpos[positions] + np.clip(delta * 0.6, -0.15, 0.15)

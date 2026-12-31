@@ -23,6 +23,11 @@ def load_sweep(file, robot, task, profile=SCENE_PROFILE):
 def push_settings(args):
     """Keep controller-specific calibration files separate even on the same robot."""
     profile = getattr(args, "profile", SCENE_PROFILE)
+    if getattr(args, "fingertips", False):
+        if (args.task != "stand" or args.robot != "h1hand" or profile != SCENE_PROFILE
+                or args.sweep_calibration is not None or args.two_hands is not None or args.compensate):
+            raise ValueError("--fingertips requires H1Hand Stand and humanoid/0.2 without Reach/Push options")
+        return dict(fingertips=True)
     if args.two_hands is None:
         return dict(sweep=load_sweep(args.sweep_calibration, args.robot, args.task, profile))
     if (args.task != "push" or args.robot not in ("h1", "h1hand") or profile != SCENE_PROFILE or
