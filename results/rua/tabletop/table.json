@@ -1,0 +1,208 @@
+{
+  "changes": [
+    {
+      "start": "base",
+      "candidate": "sequence",
+      "gained": [],
+      "lost": [],
+      "sign_test": 1.0,
+      "by_task": {
+        "match": {
+          "start": "base",
+          "candidate": "sequence",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "stack": {
+          "start": "base",
+          "candidate": "sequence",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "swap": {
+          "start": "base",
+          "candidate": "sequence",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        }
+      },
+      "first": {
+        "start": "base",
+        "candidate": "sequence",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0
+      },
+      "drops": {
+        "start": "base",
+        "candidate": "sequence",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0
+      },
+      "supported": false
+    },
+    {
+      "start": "sequence",
+      "candidate": "menu",
+      "gained": [],
+      "lost": [],
+      "sign_test": 1.0,
+      "by_task": {
+        "match": {
+          "start": "sequence",
+          "candidate": "menu",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "stack": {
+          "start": "sequence",
+          "candidate": "menu",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "swap": {
+          "start": "sequence",
+          "candidate": "menu",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        }
+      },
+      "first": {
+        "start": "sequence",
+        "candidate": "menu",
+        "gained": [
+          14090
+        ],
+        "lost": [],
+        "sign_test": 1.0
+      },
+      "drops": {
+        "start": "sequence",
+        "candidate": "menu",
+        "gained": [
+          14110,
+          14134,
+          14230
+        ],
+        "lost": [],
+        "sign_test": 0.25
+      },
+      "supported": false
+    },
+    {
+      "start": "base",
+      "candidate": "menu",
+      "gained": [],
+      "lost": [],
+      "sign_test": 1.0,
+      "by_task": {
+        "match": {
+          "start": "base",
+          "candidate": "menu",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "stack": {
+          "start": "base",
+          "candidate": "menu",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "swap": {
+          "start": "base",
+          "candidate": "menu",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        }
+      },
+      "first": {
+        "start": "base",
+        "candidate": "menu",
+        "gained": [
+          14090
+        ],
+        "lost": [],
+        "sign_test": 1.0
+      },
+      "drops": {
+        "start": "base",
+        "candidate": "menu",
+        "gained": [
+          14110,
+          14134,
+          14230
+        ],
+        "lost": [],
+        "sign_test": 0.25
+      },
+      "supported": false
+    },
+    {
+      "start": "gray",
+      "candidate": "menu",
+      "gained": [],
+      "lost": [],
+      "sign_test": 1.0,
+      "by_task": {
+        "match": {
+          "start": "gray",
+          "candidate": "menu",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "stack": {
+          "start": "gray",
+          "candidate": "menu",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "swap": {
+          "start": "gray",
+          "candidate": "menu",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        }
+      },
+      "first": {
+        "start": "gray",
+        "candidate": "menu",
+        "gained": [
+          14090
+        ],
+        "lost": [],
+        "sign_test": 1.0
+      },
+      "drops": {
+        "start": "gray",
+        "candidate": "menu",
+        "gained": [],
+        "lost": [
+          14119,
+          14143,
+          14144,
+          14178,
+          14187,
+          14249,
+          14260
+        ],
+        "sign_test": 0.015625
+      },
+      "supported": false
+    }
+  ],
+  "records": "608efebacc9530eb652aca4c7f14a50af95ce83071a23afe6f7c67dfbede8a42",
+  "policy": "c056e86ecdab04f4245e4cede4cbac7ea127cda7240285c29b53de00b48391b5"
+}

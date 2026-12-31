@@ -1,0 +1,17 @@
+method,task,n,strict,first,lifted_pair,stable_pair,clear,completed_stages,required_stages,drops,calls,valid,errors,input_tokens,output_tokens,order,finished,wrong_first,no_lift,receipts
+base,match,64,0,0,0,0,0,0,256,0,418,306,"{'SYNTAX': 60, 'BUDGET': 4, 'OP': 28, 'LIMIT': 20}",515063,37756,0,0,0,64,{'OUT_OF_TOLERANCE': 306}
+base,stack,64,0,0,0,0,1,0,256,0,195,37,"{'OP': 26, 'SYNTAX': 72, 'BUDGET': 2, 'LIMIT': 58}",248070,26037,0,0,0,64,"{'OUT_OF_TOLERANCE': 36, 'ok': 1}"
+base,swap,64,0,0,0,0,0,0,384,0,231,102,"{'LIMIT': 13, 'OP': 53, 'SYNTAX': 61, 'BUDGET': 2}",305952,33264,0,0,0,64,{'OUT_OF_TOLERANCE': 102}
+base,all,192,0,0,0,0,1,0,896,0,844,445,"{'SYNTAX': 193, 'BUDGET': 8, 'OP': 107, 'LIMIT': 91}",1069085,97057,0,0,0,192,"{'OUT_OF_TOLERANCE': 444, 'ok': 1}"
+sequence,match,64,0,0,0,0,0,0,256,0,131,0,{'BATCH': 131},150873,11424,0,0,0,64,{}
+sequence,stack,64,0,0,0,0,0,0,256,0,147,0,{'BATCH': 147},185425,20358,0,0,0,64,{}
+sequence,swap,64,0,0,0,0,0,0,384,0,133,0,{'BATCH': 133},165354,19141,0,0,0,64,{}
+sequence,all,192,0,0,0,0,0,0,896,0,411,0,{'BATCH': 411},501652,50923,0,0,0,192,{}
+menu,match,64,0,1,0,0,0,1,256,2,895,892,"{'BUDGET': 1, 'LIMIT': 2}",743777,5500,0,0,0,63,"{'OUT_OF_TOLERANCE': 747, 'ok': 145}"
+menu,stack,64,0,0,0,0,0,0,256,0,857,847,{'LIMIT': 10},765133,5262,0,0,0,64,"{'OUT_OF_TOLERANCE': 741, 'ok': 106}"
+menu,swap,64,0,0,0,0,0,0,384,1,923,921,{'LIMIT': 2},830423,5760,0,0,0,64,"{'OUT_OF_TOLERANCE': 789, 'ok': 132}"
+menu,all,192,0,1,0,0,0,1,896,3,2675,2660,"{'BUDGET': 1, 'LIMIT': 14}",2339333,16522,0,0,0,191,"{'OUT_OF_TOLERANCE': 2277, 'ok': 383}"
+gray,match,64,0,0,0,0,0,0,256,4,896,896,{},744849,5504,0,0,0,64,"{'OUT_OF_TOLERANCE': 756, 'ok': 140}"
+gray,stack,64,0,0,0,0,0,0,256,3,896,896,{},799628,5504,0,0,0,64,"{'OUT_OF_TOLERANCE': 764, 'ok': 132}"
+gray,swap,64,0,0,0,0,0,0,384,3,896,896,{},802742,5513,0,0,0,64,"{'OUT_OF_TOLERANCE': 762, 'ok': 134}"
+gray,all,192,0,0,0,0,0,0,896,10,2688,2688,{},2347219,16521,0,0,0,192,"{'OUT_OF_TOLERANCE': 2282, 'ok': 406}"
