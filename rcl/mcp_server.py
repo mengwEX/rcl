@@ -1,10 +1,15 @@
 """Bind any single-writer RCL host to MCP stdio."""
 
 from threading import Lock
-from typing import Any
+from typing import Annotated, Any
 
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ResourceNotFoundError
+from pydantic import Field
+
+from .language import MAX_MS
+
+Window = Annotated[int, Field(strict=True, ge=1, le=MAX_MS)]
 
 
 def server_for(robot, *, name="RCL", instructions=None, camera=None):
@@ -34,6 +39,14 @@ def server_for(robot, *, name="RCL", instructions=None, camera=None):
         """List compact/0.4 signatures, frames, locks and default times for this snapshot."""
         with lock:
             return robot.catalog()
+
+    @server.tool()
+    def rcl_durations(window_ms: Window | None = None) -> dict[str, Any]:
+        """Read compact motion timings. Use Nms inside a motion and wait_ms(N) for a separate pause."""
+        from .usage import durations
+
+        with lock:
+            return durations(robot.observe(), window_ms=window_ms)
 
     @server.tool()
     def rcl_check(snapshot: str, source: str, syntax: str = "rcl", preview: bool = False) -> dict[str, Any]:

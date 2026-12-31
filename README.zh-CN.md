@@ -128,6 +128,8 @@ python -m examples.mcp_operator --task push --seed 805
 
 最后一条启动交互式 MCP 客户端，每行输入一个完整程序，Ctrl+D 退出。让 RUA 接管时，可用 `python -m rcl.sim.mcp_server --task push --seed 805` 作为 stdio 服务。每个进程维护一个回合。`rcl_observe` 和 `rcl_catalog` 返回快照与可用签名，`rcl_check` 预检整批，`rcl_compare` 比对两份程序，`rcl_run` 执行并返回实测结果。
 
+指定运动时长时，[`rcl_durations`](docs/COMPACT.zh-CN.md#运动时长与停顿) 会给出当前设备支持的参数写法和时间间隔。支持这项动作的手可以用 `left.hand.index.move_mm(up,8,1200ms)` 花 1.2 秒移动。停顿则用 `wait_ms(1200)`。
+
 下面先通过 MCP 检查机械臂的位置、闭合度与重复请求，再运行开头的人形程序并重放。每次记录用新的日志路径。`--preview` 让客户端在执行前打印计划，若只做预检请用 `python -m rcl.sim check`。
 
 ```bash

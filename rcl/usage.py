@@ -1,10 +1,48 @@
-"""Generate individual compact call examples from public capabilities, offline."""
+"""Build duration templates and call examples from public capabilities, offline."""
 
 import math
 
 from .compact import catalog, expand
 from .conformance import check_tree
-from .language import RCLError
+from .language import MAX_MS, RCLError
+
+
+def durations(tree, *, window_ms=None):
+    """List optional duration arguments for one action at a time in the current snapshot.
+
+    A consumer may require whole windows in addition to the device grid. The
+    intersection is for discovery only. Never round a requested duration or
+    change the compact default, which may itself fall outside this view.
+    """
+    check_tree(tree)
+    menu = catalog(tree)
+    tick = menu["tick_ms"]
+    if window_ms is not None and (type(window_ms) is not int or not 1 <= window_ms <= MAX_MS):
+        raise RCLError("TIME_GRID", "Expected an integer window within one batch")
+    step = math.lcm(tick, window_ms or tick)
+    remaining = tree.get("scene", {}).get("remaining_ms")
+    limit = MAX_MS if remaining is None else min(remaining, MAX_MS)
+    nodes = {node["path"]: node for node in tree["nodes"]}
+    calls, omitted = {}, {}
+    for name, spec in menu["calls"].items():
+        if "timing" in spec:
+            # Press holds and calibrated paths have a separate timing contract.
+            omitted[name] = spec["timing"]
+            continue
+        cap = nodes[name.rsplit(".", 1)[0]]["actions"][spec["op"]]
+        first = (cap["min_ms"] + step - 1) // step * step
+        last = min(limit, cap["max_ms"]) // step * step
+        if first > last:
+            omitted[name] = "no_window"
+            continue
+        args = ",".join([*spec["args"], "Nms"])
+        default = spec["ms"]
+        calls[name] = dict(signature=f"{name}({args})", first_ms=first, last_ms=last,
+                           default_ms=default, default_fits=first <= default <= last and default % step == 0)
+    last = limit // step * step
+    wait = dict(signature="wait_ms(N)", first_ms=step, last_ms=last) if last else None
+    return dict(syntax=menu["syntax"], snapshot=menu["snapshot"], profile=menu["profile"],
+                tick_ms=tick, step_ms=step, calls=calls, omitted=omitted, wait=wait)
 
 
 def _number(value):

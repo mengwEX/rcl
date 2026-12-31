@@ -41,6 +41,9 @@ fi
 if [[ "$mode" == --humanoid || "$mode" == --all ]]; then
     [[ -x "$sim" ]] || { echo "Run bash scripts/setup-sim.sh first." >&2; exit 2; }
     run_module "$sim" unittest discover -q
+    for model in h1hand counts mm; do
+        run_module "$sim" examples.durations --model "$model"
+    done
     run_module "$sim" benchmarks.index_pad replay
     run_module "$sim" benchmarks.index_pad replay --rotation
     run_module "$sim" integrations.rua.fingertips replay --development

@@ -51,6 +51,25 @@ name      = [a-z][a-z0-9_]* ;
 - `quoted_name` is opt-in. Only where both observation and catalog include `"quoted_names": true` may a point ID, direction or axis have ASCII double quotes. `tool.sweep("block","goal")` then compiles identically to `tool.sweep(block,goal)`. No string expressions, escaped contents, arbitrary text, quoted numbers, quoted paths or alternative units are accepted. Existing devices keep the original spelling.
 - Use [canonical RCL](../SPEC.md) for an explicit trajectory mode or a multi-waypoint `path`. A missing compact spelling never implies a missing capability.
 
+## Motion duration or pause
+
+To move one tool over 640 ms, put `640ms` **inside** its call. To pause for another 320 ms, append a new group.
+
+```text
+left.tool.move_mm(up,36,640ms)
+wait_ms(320)
+```
+
+The two groups take 960 ms. Omitting the final duration uses the device default. A later wait leaves that motion's duration unchanged.
+
+Read `rcl_durations(window_ms=160)` over MCP or call `rcl.usage.durations(tree, window_ms=160)` locally. Omit `window_ms` for the device tick alone. The optional window is an integer from 1 to 10,000 ms. Use the same `snapshot`, `profile` and `syntax` as the catalog. The names and units match its calls.
+
+- `step_ms` is the least common multiple of the device tick and the requested window. For a 40 ms tick and four-step dispatches it is 160 ms.
+- In each `calls` template replace `Nms` with an integer and the literal suffix `ms`. Valid individual durations go from `first_ms` through `last_ms` inclusive in increments of `step_ms`. `default_ms` stays unchanged. Use an explicit time when `default_fits` is false. Reject a requested time outside this grid.
+- `wait` uses `wait_ms(N)` with a bare integer or is null when there is no time left for one window. `omitted` lists calls with fixed times, separate hold rules or no fitting duration. The ordinary catalog describes those calls.
+
+The range applies to a single call from this snapshot. Check the complete program with the driver for deadlines, balance, reachability and resource conflicts. [Run the client](../examples/durations.py) with `.venv/bin/python -m examples.durations --model h1hand`, `counts` or `mm`. It compares a 1,200 ms move with an 800 ms move followed by a 400 ms wait, then runs the first plan. The humanoid stands for two seconds before the comparison.
+
 ## Plan the timing before the actions
 
 A planner can decide which actions start together before choosing their device calls. The optional [timeline helper](../rcl/timeline.py) takes a single line of group widths and explicit waits. With `tree = robot.observe()` from the stand simulator, the following plan asks for one action, a simultaneous pair, a pause of 320 ms, then one more action.
