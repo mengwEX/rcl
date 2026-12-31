@@ -1,0 +1,197 @@
+{
+  "policy": "a6f986bcc015f4197b5c1b1f2186a401c8acba94dc51fdfafa0f051f538bd29e",
+  "records": "1bfd9eff85d28d146a629d8417ef01d66aebad474dfc6eabaa2815b166bde950",
+  "changes": {
+    "h1": [
+      {
+        "start": "slot_map",
+        "candidate": "map_rows",
+        "gained": [
+          45697,
+          45698,
+          45702,
+          45703,
+          45704,
+          45707
+        ],
+        "lost": [],
+        "sign_test": 0.03125,
+        "new_unstable": [],
+        "supported": true
+      },
+      {
+        "start": "slot_map",
+        "candidate": "map_rows_back",
+        "gained": [],
+        "lost": [
+          45705
+        ],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "map_rows",
+        "candidate": "map_rows_back",
+        "gained": [],
+        "lost": [
+          45697,
+          45698,
+          45702,
+          45703,
+          45704,
+          45705,
+          45707
+        ],
+        "sign_test": 0.015625,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "slots_memory",
+        "candidate": "map_rows",
+        "gained": [
+          45697,
+          45698,
+          45702,
+          45703,
+          45704,
+          45705,
+          45707
+        ],
+        "lost": [],
+        "sign_test": 0.015625,
+        "new_unstable": [],
+        "supported": true
+      },
+      {
+        "start": "hide_past",
+        "candidate": "map_rows",
+        "gained": [
+          45697,
+          45698,
+          45702,
+          45703,
+          45704,
+          45705,
+          45707
+        ],
+        "lost": [],
+        "sign_test": 0.015625,
+        "new_unstable": [],
+        "supported": true
+      },
+      {
+        "start": "hide_present",
+        "candidate": "map_rows",
+        "gained": [
+          45697,
+          45698,
+          45702,
+          45703,
+          45704,
+          45705,
+          45707
+        ],
+        "lost": [],
+        "sign_test": 0.015625,
+        "new_unstable": [],
+        "supported": true
+      }
+    ],
+    "h1hand": [
+      {
+        "start": "slot_map",
+        "candidate": "map_rows",
+        "gained": [
+          45697,
+          45698,
+          45702,
+          45703,
+          45707
+        ],
+        "lost": [],
+        "sign_test": 0.0625,
+        "new_unstable": [],
+        "supported": true
+      },
+      {
+        "start": "slot_map",
+        "candidate": "map_rows_back",
+        "gained": [
+          45708
+        ],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "map_rows",
+        "candidate": "map_rows_back",
+        "gained": [
+          45708
+        ],
+        "lost": [
+          45697,
+          45698,
+          45702,
+          45703,
+          45707
+        ],
+        "sign_test": 0.21875,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "slots_memory",
+        "candidate": "map_rows",
+        "gained": [
+          45697,
+          45698,
+          45702,
+          45703,
+          45707
+        ],
+        "lost": [],
+        "sign_test": 0.0625,
+        "new_unstable": [],
+        "supported": true
+      },
+      {
+        "start": "hide_past",
+        "candidate": "map_rows",
+        "gained": [
+          45697,
+          45698,
+          45702,
+          45703,
+          45707
+        ],
+        "lost": [],
+        "sign_test": 0.0625,
+        "new_unstable": [],
+        "supported": true
+      },
+      {
+        "start": "hide_present",
+        "candidate": "map_rows",
+        "gained": [
+          45697,
+          45698,
+          45702,
+          45703,
+          45707
+        ],
+        "lost": [],
+        "sign_test": 0.0625,
+        "new_unstable": [],
+        "supported": true
+      }
+    ]
+  },
+  "both_orders": {
+    "h1": false,
+    "h1hand": false
+  }
+}
