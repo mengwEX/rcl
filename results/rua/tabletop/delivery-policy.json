@@ -1,0 +1,60 @@
+{
+  "test": [
+    63104,
+    63105,
+    63106,
+    63107,
+    63108,
+    63109,
+    63110,
+    63111,
+    63112,
+    63113,
+    63114,
+    63115,
+    63116,
+    63117,
+    63118,
+    63119,
+    63120,
+    63121,
+    63122,
+    63123,
+    63124,
+    63125,
+    63126,
+    63127,
+    63128,
+    63129,
+    63130,
+    63131,
+    63132,
+    63133,
+    63134,
+    63135
+  ],
+  "arms": {
+    "scene_resume": "scene_resume",
+    "scene_resume_back": "scene_resume_back",
+    "scene_landmarks": "scene_landmarks",
+    "scene_landmarks_back": "scene_landmarks_back",
+    "scene_delivery": "scene_delivery",
+    "scene_delivery_back": "scene_delivery_back",
+    "revision_resume": "revision_resume",
+    "revision_resume_back": "revision_resume_back",
+    "revision_landmarks": "revision_landmarks",
+    "revision_landmarks_back": "revision_landmarks_back",
+    "revision_delivery": "revision_delivery",
+    "revision_delivery_back": "revision_delivery_back"
+  },
+  "instructions": "bdc3b4f8437169bf2df71ef58c764a05232d4297482b297cc443666b3ccdcf4b",
+  "source": {
+    "digest": "932a261bc302c8542683ac8dfbda182e29bb4da64328e547c718ed32fa1feb60",
+    "after_stop": 63
+  },
+  "additional_clean": 4,
+  "input_allowance": {
+    "landmarks": 64,
+    "resume": 160
+  }
+}

@@ -75,6 +75,8 @@ def details(study, selected):
                 moves = ", ".join(f"{v['load']} → {v['to']}" for v in plan["moves"])
                 omitted = ", ".join(plan["no_transfer_for"])
                 output.append(f"    {call}  moves {moves or 'none'}  no transfer for {omitted or 'none'}")
+            for call, steps in data.get("planned_placements", {}).items():
+                output.append(f"    {call}  "+json.dumps(steps, ensure_ascii=False))
         output.append(("" if messages else "\n")+f"[{i} at {ms} ms, {tokens} tokens] {raw!r}")
         if len(extra) > 1 and extra[1]:
             output.append(f"  panel {extra[1]}")

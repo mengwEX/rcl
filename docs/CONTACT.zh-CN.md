@@ -617,6 +617,8 @@ assert view["tool.resume(stack)"][0]["above"] == "the delivered block"
 
 RUA 仍需判断是否应该移动。显示名只描述已发生的事件，不能判定新指令、授予权限、绑定标签或代替原始调用。如果要求两块都不动，且菜单提供了 `wait_remaining()`，可以选择它。
 
+`--transfer landmarks` 用适配器 ID 描述余下的放置动作，`--transfer delivery` 改用上面的两个显示名。两种方式都需要共享桌面、已核验的放置过程和新的选择。加上 `_back` 可以反转菜单。[配对实验](../integrations/rua/tabletop/PROTOCOL.md#identify-a-load-by-its-delivery-history)会核对要求停止后有没有再次搬运。
+
 ## 改写被拒绝的回答
 
 如果程序在**下发动作前**被拒绝，可选的[选择客户端](../rcl/selection.py)可以让 RUA 再选一次。所有选项仍由 RUA 决定。单个程序的 `select(3)` 表示第三个选项。四个必填字段则按字段顺序写四个编号。

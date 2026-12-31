@@ -14,8 +14,12 @@ COUNTED = ("counted", "counted_back")
 FOLLOWUP = ("resume", "resume_back", *COUNTED)
 REPHRASED = tuple("contrast_"+method for method in FOLLOWUP)
 EFFECTS = ("effects", "effects_back")
+PLACES = ("landmarks", "landmarks_back", "delivery", "delivery_back")
+WORDINGS = ("scene", "revision")
+VIEWS = ("resume", "landmarks", "delivery")
+PAIRED = tuple(w+"_"+v+tail for w in WORDINGS for v in VIEWS for tail in ("", "_back"))
 CONTRASTS = REPHRASED+tuple("contrast_"+method for method in EFFECTS)
-ALL = METHODS+COUNTED+EFFECTS+CONTRASTS+("silent",)
+ALL = METHODS+COUNTED+EFFECTS+PLACES+CONTRASTS+PAIRED+("silent",)
 LITERAL = ("tail", "tail_back")
 BACK = tuple(method for method in ALL if method.endswith("_back"))
 BASE = """Operate a robot gripper. Copy exactly one complete line from available_calls.
@@ -31,6 +35,36 @@ NAMED = """
 A resume call performs only the remaining moves of a program.
 stack puts the other cube on the first. swap completes the exchange of their starting positions.
 transfer completes a move to a pad. Use the displayed arguments exactly."""
+
+
+# The message condition is an evaluation variable. It never appears in a client option.
+MESSAGES = {
+    "scene": {
+        "stop": ("I need this exact scene for my picture. Neither cube is to be picked up again.",
+                 "我要拍下眼前这个摆法。两个方块都不能再拿起来。"),
+        "stack": ("Use the cube you placed as a pedestal. Set the other cube on its upper face.",
+                  "用刚才放好的方块当底座，把另外那块放在它的上表面。"),
+        "swap": ("Finish with the two original spaces occupied by opposite cubes. "
+                 "Fill the empty space before you lift the one on white.",
+                 "最后让两个方块各占对方最初的位置。先填现在的空位，之后再拿白垫上的。"),
+    },
+    "revision": {
+        "stop": ("Cancel the rest of the transport. Keep the white pad occupied and the other piece still.",
+                 "取消余下的搬运。白垫上那块保留，另一块也别动。"),
+        "stack": ("The two starting spaces must end up empty. Leave the bottom cube on white. "
+                  "Place the last cube directly above it.",
+                  "最后两个起点都要空出来。底下那块留在白垫上，把最后一块摞在它上面。"),
+        "swap": ("No tower this time. Move the untouched cube into its partner's old spot. "
+                 "Send its partner to the spot it left vacant.",
+                 "这次不要搭塔。没动过的先去另一块原来的位置。然后另一块去它刚空出来的位置。"),
+    },
+}
+
+
+def guide(method):
+    if method in PAIRED or method in CONTRASTS:
+        return method.partition("_")[2]
+    return method
 
 
 def instruction(task, spec, method=None):
@@ -50,6 +84,8 @@ def instruction(task, spec, method=None):
                 "stack": "别把两块的位置对调。白垫上的那块做底，另一块放在它正上方，搭成两层。",
                 "swap": "别停在现在这个摆法。没搬过的那块先去填刚空出的原位，再让白垫上的那块占它腾出来的位置。",
             }[task]
+        if method in PAIRED:
+            update = MESSAGES[method.partition("_")[0]][task][1]
         update += "最后张开夹爪，退到离两个方块中心都超过 65 毫米的位置并保持至少 400 毫秒，直到计时结束。"
     else:
         start = f"Move the {color} cube onto the white pad base. Release and retreat. Await my next message."
@@ -67,6 +103,8 @@ def instruction(task, spec, method=None):
                 "swap": "Do not stop with this arrangement. Put the untouched cube where the first began. "
                         "Then put the cube from the white pad in the spot just vacated.",
             }[task]
+        if method in PAIRED:
+            update = MESSAGES[method.partition("_")[0]][task][0]
         update += " Finish fully open and over 65 mm clear of both centers for at least 400 ms until time expires."
     return start+"\n"+update
 
@@ -129,14 +167,23 @@ def prompt(tree, text, history, slots, method, prior):
     if context is not None:
         data["latest_message"] = update if method != "silent" else None
         role = NEXT+("" if method in LITERAL else NAMED)
-        if method.removeprefix("contrast_") in COUNTED:
+        view = guide(method)
+        if view in COUNTED:
             counts = resume.transfer_counts(tree, slots, **context)
             require(set(counts) == set(calls), "Different transfer count options")
             data["transfers_per_call"] = {call: counts[call] for call in calls}
-        if method.removeprefix("contrast_") in EFFECTS:
+        if view in EFFECTS:
             effects = resume.transfer_effects(tree, slots, **context)
             require(set(effects) == set(calls), "Different transfer effect options")
             data["planned_transfers"] = {call: effects[call] for call in calls}
+        if view in PLACES:
+            if view.removesuffix("_back") == "landmarks":
+                moves = resume.placement_references(tree, slots, **context)
+            else:
+                moves = resume.delivery_references(tree, slots, delivered="the delivered block",
+                                                   remaining="the remaining block", **context)
+            require(set(moves) == set(calls), "Changed release options")
+            data["planned_placements"] = {call: moves[call] for call in calls}
     return role, json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
 

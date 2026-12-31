@@ -29,7 +29,7 @@ async def replay(row):
         return t["generation"]
 
     # The client only sees the user's two messages. The phrasing condition is never a tool mode.
-    guide = method.removeprefix("contrast_")
+    guide = updates.guide(method)
     with tempfile.TemporaryDirectory() as temp:
         server = parameters("table-shared", "h1hand", seed, temp, menu=True, references=True, pickup_column=True)
         async with Client(server) as client:

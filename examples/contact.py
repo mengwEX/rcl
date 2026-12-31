@@ -212,7 +212,7 @@ async def main():
         SCRIPTS,
     )
     p.add_argument("--transfer", choices=[m for m in (*METHODS, *SCRIPTS, *REGISTERED, *GUARDED)
-                                          if m not in ("silent", *updates.CONTRASTS)],
+                                          if m not in ("silent", *updates.CONTRASTS, *updates.PAIRED)],
                    help="Offer separate handling, transfers or a checked handling script on the tabletop")
     p.add_argument("--after-release", help="Deliver this second message only after the first verified transfer")
     p.add_argument("--calibrated", action="store_true", help="Use the device-specific Push candidate")
@@ -243,13 +243,13 @@ async def main():
         if not args.task.startswith("table-") or args.learned:
             p.error("--transfer has its own tabletop guide")
         args.menu = True
-    if args.transfer in updates.METHODS+updates.COUNTED+updates.EFFECTS:
+    if args.transfer in updates.METHODS+updates.COUNTED+updates.EFFECTS+updates.PLACES:
         if (args.task != "table-shared" or not (args.after_release or "").strip() or
                 "\n" in args.instruction or "\n" in args.after_release or not args.instruction.strip()):
             p.error("Use --task table-shared with an initial message and a single-line --after-release")
         args.instruction += "\n"+args.after_release
     elif args.after_release is not None:
-        p.error("--after-release needs tail, resume, counted or effects, optionally with _back")
+        p.error("--after-release needs tail, resume, counted, effects, landmarks or delivery, optionally with _back")
     if not 0 <= args.seed < 2**32 or not args.instruction.strip():
         p.error("Supply an instruction and a seed in 0..4294967295")
     if args.robot and args.task.startswith(("fetch-", "table-")):

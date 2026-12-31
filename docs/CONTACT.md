@@ -617,6 +617,8 @@ The default display labels are `delivered` and `remaining`. They follow the load
 
 RUA still has to decide whether to move. The display names describe an earlier event. They cannot identify a new instruction, grant permission, bind tags or replace the original calls. A request to leave both objects alone can use `wait_remaining()` if offered.
 
+Try `--transfer landmarks` to include adapter IDs in a description of the remaining placements or `--transfer delivery` to use the two display names above. Both require a shared table, a verified release and a new decision. Add `_back` to reverse the menu. The [paired protocol](../integrations/rua/tabletop/PROTOCOL.md#identify-a-load-by-its-delivery-history) checks movement after a request to stop.
+
 ## Correct a rejected answer
 
 The optional [selection client](../rcl/selection.py) can offer one fresh attempt when validation rejects a program **before dispatch**. The operator still makes every choice. For a single program, `select(3)` refers to the third option. A form with four required fields accepts four indices in field order.

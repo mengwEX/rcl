@@ -15,7 +15,7 @@ TABLETOP = ("table", "workbench", "transfer", "script", "references", "drafts", 
 STUDIES = PUSH+MAZE+SIGNS+LEVER+FETCH+TABLETOP
 # Reuse the individual trial scorers only. The additional studies have separate protocols
 # and stay out of the registry and all summaries based on STUDIES.
-ADDITIONAL = {"followup": "updates", "equivalent": "spelling", "effects": "updates"}
+ADDITIONAL = {"followup": "updates", "equivalent": "spelling", "effects": "updates", "delivery": "updates"}
 CASE_STUDIES = STUDIES+tuple(ADDITIONAL)
 
 
