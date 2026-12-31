@@ -33,6 +33,41 @@ class ChannelForm:
         durations = [[f"{label} {ms}" for ms in self.switch.choices] for label in self.labels]
         return positions+durations
 
+    def signature(self, *, reverse=False):
+        """Give each selector one argument and each label its own duration field."""
+        if type(reverse) is not bool:
+            raise RCLError("INPUT", "Expected a boolean order flag")
+        args, fields = [self.switch.target], {}
+        order = -1 if reverse else 1
+        for i, row in enumerate(self.line_choices()[:self.switch.count], 1):
+            key = f"selector{i}"
+            args.append("{"+key+"}")
+            fields[key] = [option.split(" ", 1)[1] for option in row[::order]]
+        for label in self.labels:
+            key = label+"_ms"
+            args.extend([label, "{"+key+"}"])
+            fields[key] = list(self.switch.choices[::order])
+        name = self.switch.path.removesuffix("_ms")+"_by"
+        return dict(template=name+"("+",".join(args)+")", fields=fields)
+
+    def bind_call(self, answer, tree):
+        """Use argument order as the position. Validate the same complete form before dispatch."""
+        check_source(answer)
+        name = self.switch.path.removesuffix("_ms")+"_by"
+        match = re.fullmatch(re.escape(name)+r"\(([a-z0-9_.,]+)\)", answer.strip(" \r\t\n"))
+        if not match:
+            raise RCLError("SYNTAX", "Use the offered press_by call with no internal whitespace")
+        target, *args = match[1].split(",")
+        width = self.switch.count
+        if target != self.switch.target:
+            raise RCLError("NO_REFERENCE", "Use the offered switch")
+        if len(args) != width+2*len(self.labels) or not all(args):
+            raise RCLError("ARITY", "Supply one selector per hold and each label with a duration")
+        if tuple(args[width::2]) != self.labels:
+            raise RCLError("SYNTAX", "Supply each label once in the offered order")
+        numbered = [f"{i} {ref}" for i, ref in enumerate(args[:width], 1)]
+        return self.bind("\n".join(numbered+[" ".join(args[width:])]), tree)
+
     def bind(self, answer, tree):
         """Parse the whole form, even unused map entries. Missing readings have no default."""
         check_source(answer)

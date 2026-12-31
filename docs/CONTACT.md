@@ -496,6 +496,25 @@ To show copyable choices, call `form.line_choices()`. A numbered field offers co
 
 If a task always uses an earlier observation followed by a current one, pass `frames_by_position=["first","second"]` to `channel_holds.offer`. Each field then lists every channel from its own frame, including unknown readings. A reply like `2 first.left` is refused with `WRONG_FRAME` before dispatch. Choose this schedule only when the task defines it independently of the requested side, observed value or answer. Omit it when RUA must choose when to look. The [two orders](../integrations/rua/switch/PROTOCOL.md#one-measurement-frame-per-position) test how option order affects this choice.
 
+### Select measurements by argument position
+
+The following client call describes the same two choices and color rule as the four lines above.
+
+```text
+left.hand.press_by(lever,first.right,second.left,red,1000,blue,400)
+```
+
+Use `form.signature()` to present the template and choices. The argument positions give the press order. Each selector still names a frame and channel. After the last selector, provide one label and duration pair for every label in the offered order, even when both lights have the same color. Use commas without inner spaces. `form.signature(reverse=True)` reverses the displayed choices for each field while keeping their meanings.
+
+```python
+form = channel_holds.offer(tree, "left.hand.press_ms", "lever", 2, frames,
+                           ["red", "blue"], frames_by_position=["first", "second"])
+print(form.signature())
+source = form.bind_call(answer, tree)
+```
+
+Give RUA one format per request. Never try the second parser after a rejection. The client checks the tool, switch and number of arguments, then applies the numbered form's frame, reading, time and snapshot checks. For example, selecting `second.right` for the first position here fails before dispatch. A duration in the menu may still exceed the remaining budget in combination with other choices. Only the bound `press_ms` call goes to the device.
+
 In the [two-panel task](../integrations/rua/switch/PROTOCOL.md#binding-a-rule-to-measurements), the operator first supplies literal durations. The client offers the channel form after the second panel appears. This command runs the local simulator.
 
 ```bash

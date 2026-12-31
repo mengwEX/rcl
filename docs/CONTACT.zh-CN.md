@@ -496,6 +496,25 @@ source = form.bind(answer, tree)
 
 若任务固定要求先读旧帧再读当前帧，可向 `channel_holds.offer` 传入 `frames_by_position=["first","second"]`。每个位置列出对应帧的全部通道，缺读的通道也保留。若回复 `2 first.left`，客户端在派发前以 `WRONG_FRAME` 拒绝。帧的次序只能由任务结构确定，不能根据指定侧、传感器读数或答案推导。需要 RUA 自行判断观测时刻时，省略这个参数。[两种排列的对照](../integrations/rua/switch/PROTOCOL.md#one-measurement-frame-per-position)用来检查选项顺序的影响。
 
+### 通过参数位置指定观测
+
+下列客户端调用与上面四行写法选择相同的两盏灯和颜色规则。
+
+```text
+left.hand.press_by(lever,first.right,second.left,red,1000,blue,400)
+```
+
+用 `form.signature()` 展示模板和各字段选项。参数位置决定按压顺序，选择器仍需写明帧名和通道名。最后一个选择器之后，按提供的标签顺序写全每个标签及对应时长，即使两盏灯同色也要填全。用逗号分隔，调用内部不加空格。`form.signature(reverse=True)` 只将每个字段的备选值倒序展示，含义保持不变。
+
+```python
+form = channel_holds.offer(tree, "left.hand.press_ms", "lever", 2, frames,
+                           ["red", "blue"], frames_by_position=["first", "second"])
+print(form.signature())
+source = form.bind_call(answer, tree)
+```
+
+每次请求只向 RUA 提供一种格式，拒绝后不得换解析器重试。客户端检查工具、开关和参数个数，再按原表单的规则检查帧、读数、时限和快照。比如这里第一个位置选 `second.right`，派发前就会被拒绝。多项时长各自可选，组合后仍可能超过剩余时间。只有绑定成功的 `press_ms` 调用会交给设备。
+
 在[两屏任务](../integrations/rua/switch/PROTOCOL.md#binding-a-rule-to-measurements)中，操作方先填写两次固定时长，第二屏亮起后才提供通道表单。以下命令会在本地仿真中执行。
 
 ```bash

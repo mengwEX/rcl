@@ -30,6 +30,51 @@ class ChannelHoldsTests(unittest.TestCase):
         return channel_holds.offer(tree or self.tree, "tool.press_ms", "goal", 2,
                                    self.frames if frames is None else frames, labels)
 
+    def test_positional_call_preserves_every_choice_in_both_orders(self):
+        for schedule in (None, ["first", "second"], ["first", "first"]):
+            form = channel_holds.offer(self.tree, "tool.press_ms", "goal", 2, self.frames,
+                                       ["red", "blue"], frames_by_position=schedule)
+            regular = form.signature()
+            self.assertEqual(regular["template"], "tool.press_by(goal,{selector1},{selector2},red,{red_ms},blue,{blue_ms})")
+            self.assertEqual(form.signature(reverse=True)["fields"],
+                             {k: v[::-1] for k, v in regular["fields"].items()})
+            for reverse in (False, True):
+                spec = form.signature(reverse=reverse)
+                for vals in product(*spec["fields"].values()):
+                    params = dict(zip(spec["fields"], vals))
+                    call = spec["template"].format(**params)
+                    rows = "1 {}\n2 {}\nred {}\nblue {}".format(*vals)
+                    self.assertEqual(form.bind_call(call, self.tree), self.scope().bind(rows, self.tree))
+            regular["fields"]["selector1"].clear()
+            self.assertTrue(form.signature()["fields"]["selector1"])
+        self.assertEqual(self.driver.calls, 1)
+
+    def test_positional_call_rejects_stale_input_missing_values_and_unused_bad_labels(self):
+        tree = self.tree
+        masked = memory.channels(tree, dict(left=None, right="red"), rgb="2"*64)
+        form = channel_holds.offer(tree, "tool.press_ms", "goal", 2, dict(self.frames, second=masked),
+                                   ("red", "blue"), frames_by_position=("first", "second"))
+        good = "tool.press_by(goal,first.right,second.right,red,1200,blue,400)"
+        self.assertEqual(form.bind_call(good+"\n", tree), "tool.press_ms(goal,1200,1200)")
+        self.assertIn("second.left", form.signature()["fields"]["selector2"])
+        self.assertRaises(RCLError, form.signature, reverse=1)
+        for value, code in (("first.right", "WRONG_FRAME"), ("second.left", "NO_READING"),
+                            ("second.other", "NO_REFERENCE")):
+            with self.assertRaises(RCLError) as fault:
+                form.bind_call(good.replace("second.right", value), tree)
+            self.assertEqual(fault.exception.detail["code"], code)
+        for invalid in [good.replace("1200,blue,400", "1200,blue,401"), good.replace("blue", "red"),
+                        good.replace("red,1200,blue,400", "blue,400,red,1200"), good.replace("goal", "other"),
+                        good.replace("tool.", "arm."), good.replace("first.right", ""), good.replace(",blue,400", ""),
+                        good.replace(",", ", "), good.replace("second.right", "first.left\n2 second.right"),
+                        good.replace("400", "0400"), good+"\n"+good, form.signature()["template"], FIELDS, None]:
+            with self.subTest(invalid=invalid), self.assertRaises(RCLError):
+                form.bind_call(invalid, tree)
+        changed = deepcopy(tree)
+        changed["snapshot"] += "x"
+        self.assertRaises(RCLError, form.bind_call, good, changed)
+        self.assertEqual(self.driver.calls, 1)
+
     def test_optional_frame_for_each_position_preserves_unknowns_and_rejects_crossovers(self):
         def at(order, frames=None):
             return channel_holds.offer(self.tree, "tool.press_ms", "goal", 2, frames or self.frames,
