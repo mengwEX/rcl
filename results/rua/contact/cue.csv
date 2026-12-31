@@ -1,0 +1,11 @@
+robot,method,episodes,resets,strict,prefix,exit,all_exits,all_strict,same_first,wall_episodes,falls,calls,rejected,input_tokens,output_tokens,clean_prefix_sets,same_fork_prompt,different_fork_answers,notes
+h1,current,72,24,0,72,0,0,0,24,72,0,288,0,124236,1728,24,24,0,0
+h1,recent,72,24,0,72,0,0,0,24,72,0,288,0,126684,1728,24,24,0,0
+h1,journal,72,24,0,72,0,0,0,24,72,0,288,0,128484,1728,24,0,0,0
+h1,remember,72,24,0,24,0,0,0,24,36,0,360,72,172056,2016,8,8,0,0
+h1,masked,72,24,0,72,0,0,0,24,72,0,288,0,125892,1728,24,24,0,0
+h1hand,current,72,24,0,72,0,0,0,24,69,0,288,0,124236,1728,24,24,0,0
+h1hand,recent,72,24,0,72,0,0,0,24,69,0,288,0,126684,1728,24,24,0,0
+h1hand,journal,72,24,0,72,0,0,0,24,69,0,288,0,128484,1728,24,0,0,0
+h1hand,remember,72,24,0,30,0,0,0,24,36,0,360,72,172284,2016,10,10,0,0
+h1hand,masked,72,24,0,72,0,0,0,24,69,0,288,0,125892,1728,24,24,0,0

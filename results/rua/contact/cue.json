@@ -1,0 +1,250 @@
+{
+  "records": "f4f75ac912bcd0ba3845488076fa2d98769adb94df1b047f2732dec1e8597f3d",
+  "policy": "6f87820cad42cf721fb73321c4d5f7f102f2b6f22ba6cca331f259fc40e8cf15",
+  "changes": {
+    "h1": [
+      {
+        "before": "current",
+        "after": "recent",
+        "all_exits": {
+          "start": "current",
+          "candidate": "recent",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "all_strict": {
+          "start": "current",
+          "candidate": "recent",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "strict_change": 0,
+        "supported": false
+      },
+      {
+        "before": "recent",
+        "after": "journal",
+        "all_exits": {
+          "start": "recent",
+          "candidate": "journal",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "all_strict": {
+          "start": "recent",
+          "candidate": "journal",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "strict_change": 0,
+        "supported": false
+      },
+      {
+        "before": "current",
+        "after": "journal",
+        "all_exits": {
+          "start": "current",
+          "candidate": "journal",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "all_strict": {
+          "start": "current",
+          "candidate": "journal",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "strict_change": 0,
+        "supported": false
+      },
+      {
+        "before": "current",
+        "after": "remember",
+        "all_exits": {
+          "start": "current",
+          "candidate": "remember",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "all_strict": {
+          "start": "current",
+          "candidate": "remember",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "strict_change": 0,
+        "supported": false
+      },
+      {
+        "before": "journal",
+        "after": "remember",
+        "all_exits": {
+          "start": "journal",
+          "candidate": "remember",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "all_strict": {
+          "start": "journal",
+          "candidate": "remember",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "strict_change": 0,
+        "supported": false
+      },
+      {
+        "before": "masked",
+        "after": "journal",
+        "all_exits": {
+          "start": "masked",
+          "candidate": "journal",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "all_strict": {
+          "start": "masked",
+          "candidate": "journal",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "strict_change": 0,
+        "supported": false
+      }
+    ],
+    "h1hand": [
+      {
+        "before": "current",
+        "after": "recent",
+        "all_exits": {
+          "start": "current",
+          "candidate": "recent",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "all_strict": {
+          "start": "current",
+          "candidate": "recent",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "strict_change": 0,
+        "supported": false
+      },
+      {
+        "before": "recent",
+        "after": "journal",
+        "all_exits": {
+          "start": "recent",
+          "candidate": "journal",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "all_strict": {
+          "start": "recent",
+          "candidate": "journal",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "strict_change": 0,
+        "supported": false
+      },
+      {
+        "before": "current",
+        "after": "journal",
+        "all_exits": {
+          "start": "current",
+          "candidate": "journal",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "all_strict": {
+          "start": "current",
+          "candidate": "journal",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "strict_change": 0,
+        "supported": false
+      },
+      {
+        "before": "current",
+        "after": "remember",
+        "all_exits": {
+          "start": "current",
+          "candidate": "remember",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "all_strict": {
+          "start": "current",
+          "candidate": "remember",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "strict_change": 0,
+        "supported": false
+      },
+      {
+        "before": "journal",
+        "after": "remember",
+        "all_exits": {
+          "start": "journal",
+          "candidate": "remember",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "all_strict": {
+          "start": "journal",
+          "candidate": "remember",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "strict_change": 0,
+        "supported": false
+      },
+      {
+        "before": "masked",
+        "after": "journal",
+        "all_exits": {
+          "start": "masked",
+          "candidate": "journal",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "all_strict": {
+          "start": "masked",
+          "candidate": "journal",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "strict_change": 0,
+        "supported": false
+      }
+    ]
+  }
+}
