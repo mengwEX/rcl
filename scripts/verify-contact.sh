@@ -114,6 +114,8 @@ check_study "$sim" contact.mcp_traces mcp --rules
 check_study "$sim" contact.mcp_traces mcp --updates
 check_study "$sim" contact.mcp_traces mcp --reconsider
 python3 -m integrations.rua.inventory --check
+python3 -m integrations.rua.inputs --development --check
+python3 -m integrations.rua.inputs --check
 python3 -m integrations.rua.diagnose overview | diff -u results/rua/rsi/redraft-development.csv -
 python3 -m integrations.rua.redraft comparison --check
 python3 -m integrations.rua.scorecard --check

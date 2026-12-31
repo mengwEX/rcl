@@ -109,6 +109,17 @@ In the [two-panel rule experiment](../results/rua/contact/signatures-policy.json
 
 Of 16 development starts, the [filter](../results/rua/contact/demonstrations.json) retained 3 from the list and 7 from the fields. The two sets cover 2/8 and 5/8 rule combinations respectively. Each start has two possible second panels and two menu orders. The fixed system message describes both representations. The 600 ms cost per decision is charged on the simulated clock. Actual model latency is recorded separately.
 
+## Are new seeds also new questions?
+
+The [43 development archives](../results/rua/inputs-development.csv) contain 9,394 episodes but only 108 distinct instruction strings. Some alternatives must start identically. For example, the 384 follow-up episodes use 32 distinct first inputs and 384 distinct complete input histories. The operator sees the second instruction only after release.
+
+The first four finished comparisons (Push, the refreshed Maze guide and both Fetch studies) reused instruction strings on all 2,656 trials. No initial user message and camera pair matched development. This tests a new observation under familiar wording. Different image bytes alone say little about how different the task is. The [definitions](../integrations/rua/contact/PROTOCOL.md#how-much-of-a-task-repeats) distinguish complete histories from early records missing the system-message digest.
+
+```bash
+python3 -m integrations.rua.inputs --development --check
+python3 -m integrations.rua.inputs --studies push finish fetch refined
+```
+
 ## What learns
 
 The recursive self-improvement (RSI) experiments in this project search over **the usage guide shown to RUA** and **which preflight errors warrant a second draft**. A deterministic learner reads development failures and evaluates candidates with the same frozen model and MuJoCo. It can adopt a better guide for the next round or discard it. A person designs the search space and decides whether to publish or enable any change. The process never edits weights, executes model-supplied host code or changes a live controller.

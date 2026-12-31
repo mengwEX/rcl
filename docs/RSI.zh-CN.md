@@ -109,6 +109,17 @@ python3 -m integrations.rua.switch.demonstrations --study frames
 
 16 个开发起点中，按完整列表选择有 3 个通过[示范筛选](../results/rua/contact/demonstrations.json)，分字段后有 7 个，覆盖的规则组合分别是 2/8 和 5/8。每个起点有两种后续灯序、两种菜单排列。系统提示固定，说明了两种写法。每次决策在仿真时钟扣除 600 毫秒，实际模型推理耗时另计。
 
+## 换了种子也换了问题吗
+
+[43 项开发记录](../results/rua/inputs-development.csv)共 9,394 局，去重后只有 108 条指令文本。有些分支需要从相同观测出发。例如中途改指令的 384 局中，模型看到的首次输入只有 32 种，完整输入序列则有 384 种。第二条指令只在松爪后出现。
+
+最先完成的推箱、迷宫刷新指引和两项 Fetch 对照共 2,656 局，每局的指令原文都在开发集出现过。首次用户消息与相机画面的组合没有一组与开发集完全相同。这能测试熟悉措辞下的新观测。画面字节变化本身不足以说明任务难度或语义变了多少。早期记录缺少系统消息摘要，详见[统计方法](../integrations/rua/contact/PROTOCOL.md#how-much-of-a-task-repeats)。
+
+```bash
+python3 -m integrations.rua.inputs --development --check
+python3 -m integrations.rua.inputs --studies push finish fetch refined
+```
+
 ## 哪些环节能自动改进
 
 本项目的递归自我改进实验（RSI）限定在 **RUA 看到的动作调用说明**和**哪些预检错误值得重写一次**。程序分析开发集失败原因，用同一个冻结模型和 MuJoCo 评估候选改动。达标的说明进入下一轮，未达标的丢弃并保留记录。人负责制定候选范围、复核和发布。代码不会改模型权重、执行模型输出的宿主代码或改动真机控制器。
