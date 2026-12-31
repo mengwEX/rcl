@@ -39,6 +39,24 @@ python3 -m integrations.rua.switch.spacing audit
 .venv/bin/python -m integrations.rua.switch.spacing replay --workers 2
 ```
 
+## Can a correction change the task?
+
+On tabletop development seed 41600 the instruction was to match colors, starting with red. RUA proposed `tool.apply(transfer,@red,@blue,@blue,@red)`. The displayed menu excluded the reversed destinations. After rejection, `select(2)` bound to `tool.apply(stack,@red,@blue,base)`. The gripper lifted both cubes and placed one on the other.
+
+We checked the [same 18 rejected proposals](../results/rua/tabletop/retarget-cases.csv) per interface. The optional [destination check](CONTACT.md#limit-a-correction-to-destinations) would stop changes of verb or load order and any correction whose original program cannot be resolved. The table counts only the immediate retry. A pass refers to the recorded physical outcome of the whole episode.
+
+| Reply format | Retries that moved | Failed episodes blocked | Passing episodes blocked | Motions retained | Passes retained |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Copy a full call | 9 | 8 | 1 | 0 | 0 |
+| Select an index | 17 | 14 | 0 | 3 | 1 |
+
+Both interfaces finished 69/96 episodes strictly, compared with 71/96 under the original guide. The [filter analysis](../results/rua/tabletop/retarget.csv) keeps the replies fixed. It gives no credit for hypothetical new attempts. In one successful correction RUA needed to switch from transfer to stack. Use a scope restriction only when the caller has already fixed the operation and loads. An earlier rejected proposal can itself be wrong.
+
+```bash
+python3 -m integrations.rua.case reselect 41600 --development --method retry_select --context match
+python3 -m integrations.rua.tabletop.retarget
+```
+
 ## What learns
 
 The recursive self-improvement (RSI) experiments in this project search over **the usage guide shown to RUA** and **which preflight errors warrant a second draft**. A deterministic learner reads development failures and evaluates candidates with the same frozen model and MuJoCo. It can adopt a better guide for the next round or discard it. A person designs the search space and decides whether to publish or enable any change. The process never edits weights, executes model-supplied host code or changes a live controller.

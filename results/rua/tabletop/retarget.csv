@@ -1,0 +1,3 @@
+method,offered,moved,strict_after_motion,blocked_failed,blocked_passed,retained,retained_passed
+retry_copy,18,9,1,8,1,0,0
+retry_select,18,17,1,14,0,3,1

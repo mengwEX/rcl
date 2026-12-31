@@ -526,6 +526,21 @@ source = form.bind(replacement, tree)
 
 The [correction trials](../integrations/rua/contact/PROTOCOL.md#one-new-answer-after-rejection) keep an unchanged first prompt. Try `--panel retry_select` on `echo` or `--transfer retry_copy` on `table-shared`. Allow simulated execution with `--execute` for the next turn. A task can pass after a correction and still fail the error-free criterion.
 
+### Limit a correction to destinations
+
+If the caller explicitly fixes the tool, pattern and load order, the [pattern client](../rcl/macro.py) can check that scope after resolving the selected row. Keep the same dictionary of patterns and the same observation for both calls. This requires two fully interpretable `apply` calls. An earlier menu rejection can still have a complete, interpretable source.
+
+```python
+from rcl import macro
+
+replacement = offer.bind(answer, tree, slots=remaining)
+edits = macro.destination_changes(previous, replacement, tree, library=library, tags=True)
+if not edits:
+    raise ValueError("No destination changed")
+```
+
+Each edit gives a zero-based transfer `step`, the resolved `load` and target IDs `before` and `after`. An alias for the same object makes no difference. A different pattern, tool or load sequence raises `SCOPE`. A missing argument, ambiguous name, extra wait or invalid call also stops the correction. Never guess what an incomplete program meant. A nonempty list only describes the change. Check the offered row, projected path, budget and fresh device state before dispatch. The [development comparison](RSI.md#can-a-correction-change-the-task) shows why this restriction needs an independent reason.
+
 ## Reading a changing signal between press sequences
 
 Use an optional [scan form](../rcl/scan.py) when **the rule stays constant and the signal can change**. In this example RUA writes one line.

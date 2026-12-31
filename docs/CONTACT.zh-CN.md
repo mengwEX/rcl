@@ -526,6 +526,21 @@ source = form.bind(replacement, tree)
 
 [改写实验](../integrations/rua/contact/PROTOCOL.md#one-new-answer-after-rejection)保持首次提示完全相同。`echo` 可以试 `--panel retry_select`，`table-shared` 可以试 `--transfer retry_copy`。用 `--execute` 执行仿真才能进入下一轮。改写后完成任务的回合仍然无法满足“全程无错误”的判据。
 
+### 限定只改目的地
+
+当调用方已明确指定工具、动作模式和负载顺序时，[动作模式客户端](../rcl/macro.py)可以在选项绑定之后检查修改范围。两次调用必须使用同一份动作库和同一个观测。两条 `apply` 都必须能完整解析。先前的调用可能只是因为不在当前菜单中而被拒绝。
+
+```python
+from rcl import macro
+
+replacement = offer.bind(answer, tree, slots=remaining)
+edits = macro.destination_changes(previous, replacement, tree, library=library, tags=True)
+if not edits:
+    raise ValueError("No destination changed")
+```
+
+每条改动列出从零开始的搬运序号 `step`、实际负载 ID `load` 和修改前后的目标 ID `before`、`after`。同一物体的不同别名视为相同。动作模式、工具或负载顺序变化会触发 `SCOPE`。缺参数、名称有歧义、额外等待和无效调用也会使检查中止。不可补猜原意。非空列表只说明改了什么，派发前仍要检查候选项、预演路径、预算和设备当前状态。[开发集对照](RSI.zh-CN.md#改写会不会换了任务)说明为何需要独立依据来限定修改范围。
+
 ## 连续按压时重新读取信号
 
 当**操作规则不变、传感器读数会变**时，客户端可以提供 [scan 表单](../rcl/scan.py)。RUA 只需写一行。

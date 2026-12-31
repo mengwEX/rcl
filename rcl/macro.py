@@ -104,6 +104,28 @@ def bind(source, tree, *, library, tags=False):
     return "\n".join(lines+tail)
 
 
+def destination_changes(previous, replacement, tree, *, library, tags=False):
+    """Compare two applications on one tree. Never infer a missing argument or authorize execution."""
+    if type(tags) is not bool:
+        raise RCLError("INPUT", "Expected a boolean tag flag")
+
+    def application(source):
+        check_source(source)
+        match = CALL.fullmatch(source.strip())
+        if not match:
+            raise RCLError("SYNTAX", "Compare single apply calls without waits")
+        program = bind(source, tree, library=library, tags=tags)
+        pairs = [transfer.CALL.fullmatch(line)[2].split(",") for line in program.split("\n")]
+        return (match[1], match[2].split(",")[0].strip()), pairs
+
+    original, before = application(previous)
+    proposed, after = application(replacement)
+    if original != proposed or [p[0] for p in before] != [p[0] for p in after]:
+        raise RCLError("SCOPE", "A destination edit must preserve the tool, pattern and ordered loads")
+    return [dict(step=i, load=load, before=a, after=b)
+            for i, ((load, a), (_, b)) in enumerate(zip(before, after)) if a != b]
+
+
 def dispatch(source, tree, slots, request, *, library, tags=False):
     try:
         bound = bind(source, tree, library=library, tags=tags)

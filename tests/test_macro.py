@@ -74,6 +74,30 @@ class MacroTests(unittest.TestCase):
         with self.assertRaises(RCLError):
             macro.pattern(dict(BOOK["two"], after="wait_remaining()"))
 
+    def test_destination_edits_preserve_pattern_and_measured_loads(self):
+        original = "tool.apply(two,@red,@blue,goal,left)"
+        library = dict(BOOK, alias=BOOK["two"])
+
+        def changes(new, previous=original):
+            return macro.destination_changes(previous, new, self.tree, library=library, tags=True)
+
+        self.assertEqual(changes("tool.apply(two,block,other,left,goal)"), [
+            dict(step=0, load="block", before="goal", after="left"),
+            dict(step=1, load="other", before="left", after="goal")])
+        self.assertEqual(changes("tool.apply(two,block,other,goal,left)"), [])
+        self.assertEqual(changes("tool.apply(three,@red,@blue,left)", SWAP),
+                         [dict(step=0, load="block", before="goal", after="left")])
+        for raw in (SWAP, original.replace("two", "alias"), original.replace("@red,@blue", "@blue,@red")):
+            with self.subTest(raw=raw), self.assertRaises(RCLError) as e:
+                changes(raw)
+            self.assertEqual(e.exception.detail["code"], "SCOPE")
+        for raw in (original+"\nwait_remaining()", original.replace("goal", "missing"), "wait_remaining()",
+                    original.replace("goal,", ""), original.replace("goal", "block"), original+"\n"+SWAP):
+            with self.assertRaises(RCLError):
+                changes(raw)
+            with self.assertRaises(RCLError):
+                changes(original, raw)
+
     def test_offers_have_no_unbound_parameters_or_implicit_waits(self):
         options = macro.menu(self.tree, "tool", slots=7, library=BOOK)
         rows = options.rows()

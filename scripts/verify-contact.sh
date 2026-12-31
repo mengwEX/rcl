@@ -88,6 +88,7 @@ python3 -m integrations.rua.tabletop.naming audit
 python3 -m integrations.rua.tabletop.relations audit
 if [[ "$mode" == replay ]]; then "$fetch" -m integrations.rua.tabletop.spelling_check --workers "$workers"; fi
 python3 -m integrations.rua.tabletop.purpose audit
+python3 -m integrations.rua.tabletop.retarget
 if [[ "$mode" == replay ]]; then "$fetch" -m integrations.rua.tabletop.spelling_check --prefixes --workers "$workers"; fi
 if [[ "$mode" == replay ]]; then "$fetch" -m integrations.rua.tabletop.update_check --workers "$workers"; fi
 check_study "$fetch" tabletop.withdrawal mechanical

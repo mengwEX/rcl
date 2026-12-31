@@ -39,6 +39,24 @@ python3 -m integrations.rua.switch.spacing audit
 .venv/bin/python -m integrations.rua.switch.spacing replay --workers 2
 ```
 
+## 改写会不会换了任务
+
+在桌面开发样本 41600 中，用户要求同色归位，先搬红色。RUA 写下了 `tool.apply(transfer,@red,@blue,@blue,@red)`，目标颜色写反了，菜单中没有这项。收到拒绝后，它改用 `select(2)`，对应 `tool.apply(stack,@red,@blue,base)`。夹爪先后抓起两个方块，把它们叠了起来。
+
+两种接口分别遇到了[相同的 18 条被拒程序](../results/rua/tabletop/retarget-cases.csv)。可选的[目的地检查](CONTACT.zh-CN.md#限定只改目的地)会拦下改变动词或负载顺序的改写，原程序无法完整解析时也会停止。下表只统计紧随拒绝的那次改写，成败取自该局原有的完整物理结果。
+
+| 改写方式 | 实际启动搬运 | 会拦下的失败局 | 会拦下的成功局 | 保留的搬运 | 保留的成功局 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 复制完整调用 | 9 | 8 | 1 | 0 | 0 |
+| 按编号选择 | 17 | 14 | 0 | 3 | 1 |
+
+两种接口最终都严格通过了 69/96，原指引为 71/96。[过滤分析](../results/rua/tabletop/retarget.csv)使用原始回答，没有为假想的后续尝试计分。其中一次正确改写恰好需要从搬运换成叠放。只有调用方已经明确操作和负载时才适合限制范围。被拒的初稿本身也可能选错动词。
+
+```bash
+python3 -m integrations.rua.case reselect 41600 --development --method retry_select --context match
+python3 -m integrations.rua.tabletop.retarget
+```
+
 ## 哪些环节能自动改进
 
 本项目的递归自我改进实验（RSI）限定在 **RUA 看到的动作调用说明**和**哪些预检错误值得重写一次**。程序分析开发集失败原因，用同一个冻结模型和 MuJoCo 评估候选改动。达标的说明进入下一轮，未达标的丢弃并保留记录。人负责制定候选范围、复核和发布。代码不会改模型权重、执行模型输出的宿主代码或改动真机控制器。
