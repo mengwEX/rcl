@@ -36,6 +36,30 @@ class CaseTests(unittest.TestCase):
         self.assertEqual((job[0], job[1], job[3:]), ("pick", [selected[-1]], ("menu", [], True)))
         self.assertEqual(selected[-1]["language"], "zh")
 
+    def test_next_instruction_only_shown_after_measured_release(self):
+        selected = case.select("updates", "46087", method="resume", context="stop", development=True)
+        row = selected[-1]
+        detail = case.details("updates", selected)
+        first, second = row["instruction"].split("\n")
+        self.assertIn(first, detail)
+        self.assertIn("[Update at 2280 ms] "+second, detail)
+        self.assertLess(detail.index("executed 'tool.place(base)'"), detail.index(second))
+        self.assertIn("tool.resume(stack) | tool.resume(swap) | wait_remaining()", detail)
+        self.assertIn("Movement after stop request  yes", detail)
+        withheld = dict(row, turns=row["turns"][:1])
+        preview = case.details("updates", (*selected[:-1], withheld))
+        self.assertNotIn(second, preview)
+        self.assertIn("never reached", preview)
+        row["turns"][1]["user_sha256"] = "0"*64
+        with self.assertRaisesRegex(ValueError, "Changed follow-up"):
+            case.details("updates", selected)
+
+    def test_wording_check_is_separate_from_registered_splits(self):
+        self.assertIn("followup", case.records.CASE_STUDIES)
+        self.assertNotIn("followup", case.records.STUDIES)
+        with self.assertRaisesRegex(ValueError, "No live development"):
+            case.select("followup", "51200", development=True)
+
     def test_cli_request_cannot_choose_an_arbitrary_file(self):
         with self.assertRaisesRegex(ValueError, "Unknown comparison"):
             case.select("../elsewhere", "1")

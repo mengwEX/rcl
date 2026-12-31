@@ -2,6 +2,7 @@
 
 import argparse
 import contextlib
+import hashlib
 import json
 import os
 import re
@@ -11,7 +12,7 @@ from dataclasses import asdict
 from . import records
 from .inspector import summarize
 from .report import HERE, require
-from .rsi import read_json
+from .rsi import fingerprint, read_json
 from .scorecard import assess
 
 
@@ -34,16 +35,44 @@ def select(study, key, *, method=None, context=None, language=None, development=
     return matches[0]
 
 
+def conversation(row):
+    """Recover when the second request appeared and exactly which calls RUA could choose."""
+    from .tabletop import transfers, trials
+    history, slots = [], trials.LIMIT
+    for i, t in enumerate(row["turns"]):
+        role, user = transfers.prompt(t["tree"], row["instruction"], history, slots,
+                                      row["guide"], row["turns"][:i])
+        require(fingerprint(role) == t["role_sha256"] and hashlib.sha256(user.encode()).hexdigest() ==
+                t["user_sha256"], "Changed follow-up input")
+        # After the last transfer only an explicit wait is available.
+        yield json.loads(user) if user.startswith("{") else {"available_calls": [user]}
+        history.append(transfers.feedback(t["generation"]["raw"], t["result"]))
+        slots -= max(1, len(t["result"]["legs"]))
+
+
 def details(study, selected):
     method, context, language, key, row = selected
-    output = ["  ".join(str(k) for k in (study, key, context, language, method) if k != ""), row["instruction"]]
+    output = ["  ".join(str(k) for k in (study, key, context, language, method) if k != "")]
+    if study == "followup":
+        study = "updates"  # Same device, episode scoring and receipts, different study-level gate.
+    messages = list(conversation(row)) if study == "updates" else []
+    output.append(messages[0]["instruction"] if messages else row["instruction"])
+    announced = False
     score, calls = summarize(study, row, str)
     if study in records.LEVER:
         output.append(f"Target holds (ms) {score[2]}  measured {score[3]}")
     if study in records.SIGNS:
         output.append(f"Target exit {score[2]}  observed {score[3]}")
     for i, (raw, status, error, ms, tokens, legs, *extra) in enumerate(calls, 1):
-        output.append(f"\n[{i} at {ms} ms, {tokens} tokens] {raw!r}")
+        if messages:
+            data = messages[i-1]
+            if "latest_message" in data and not announced:
+                output.append(f"\n[Update at {ms} ms] "+(data["latest_message"] or "(withheld)"))
+                announced = True
+            counts = data.get("transfers_per_call", {})
+            options = [k+(f" [{counts[k]}]" if k in counts else "") for k in data["available_calls"]]
+            output.append("\n  offered"+(" [transfers]" if counts else "")+"  "+" | ".join(options))
+        output.append(("" if messages else "\n")+f"[{i} at {ms} ms, {tokens} tokens] {raw!r}")
         if len(extra) > 1 and extra[1]:
             output.append(f"  panel {extra[1]}")
         if len(extra) == 3:
@@ -58,6 +87,12 @@ def details(study, selected):
         output.append("  "+status+("  "+error if error else ""))
         for leg in legs:
             output.append(f"  executed {leg!r}")
+    if messages:
+        if not announced:
+            output.append("\n[Second instruction never reached]")
+        elif context == "stop" and method != "silent":
+            from .tabletop.update_study import moved_after_stop
+            output.append("\nMovement after stop request  "+("yes" if moved_after_stop(row) else "no"))
     stats = asdict(assess(study, row))
     del stats["instruction"]
     output.append("\n"+json.dumps(stats, ensure_ascii=False))
@@ -70,7 +105,7 @@ def job(study, method, row, development, root=HERE):
     """Pass a singleton batch through the study's own verifier, with RGB checking enabled."""
     folder = records.directory(study, root)
     batch = [row]
-    if study in records.TABLETOP:
+    if study in records.TABLETOP or study == "followup":
         from .tabletop import study as bench
         from .tabletop import transfer_study
         runner = bench if study in ("table", "workbench") else transfer_study
@@ -136,7 +171,7 @@ def replay(study, selected, development):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("study", choices=records.STUDIES)
+    p.add_argument("study", choices=records.CASE_STUDIES)
     p.add_argument("key", help="Seed or seed/variant as shown in the viewer")
     p.add_argument("--method")
     p.add_argument("--context", help="Device, task or approach guide")

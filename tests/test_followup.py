@@ -5,7 +5,7 @@ import json
 import unittest
 from copy import deepcopy
 
-from integrations.rua import records
+from integrations.rua import case, records
 from integrations.rua.tabletop import followup, tasks, transfers, update_study, updates
 from integrations.rua.tabletop.trials import LIMIT
 
@@ -74,6 +74,13 @@ class FollowupTests(unittest.TestCase):
         self.assertEqual(result["gate"]["all_twelve"], {"resume": [46080], "counted": [46080]})
         self.assertEqual(result["gate"]["unmatched"], [])
         self.assertFalse(result["gate"]["supported"])
+        selected = ("contrast_counted_back", "stop", "", 46080, groups["contrast_counted_back"][0])
+        transcript = case.details("followup", selected)
+        self.assertIn("wait_remaining() [0] | tool.resume(swap) [2] | tool.resume(stack) [1]", transcript)
+        self.assertIn("Movement after stop request  no", transcript)
+        verify, job = case.job("followup", selected[0], selected[-1], False)
+        self.assertEqual(verify.__name__, "replay")
+        self.assertEqual(job, ([selected[-1]], True))
         changed = deepcopy(groups)
         changed["contrast_counted"][0]["turns"][1]["user_sha256"] = "a"*64
         with self.assertRaisesRegex(ValueError, "Changed operator"):
