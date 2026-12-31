@@ -30,6 +30,35 @@ class ChannelHoldsTests(unittest.TestCase):
         return channel_holds.offer(tree or self.tree, "tool.press_ms", "goal", 2,
                                    self.frames if frames is None else frames, labels)
 
+    def test_optional_frame_for_each_position_preserves_unknowns_and_rejects_crossovers(self):
+        def at(order, frames=None):
+            return channel_holds.offer(self.tree, "tool.press_ms", "goal", 2, frames or self.frames,
+                                       ("red", "blue"), frames_by_position=order)
+
+        order = ["first", "second"]
+        form = at(order)
+        order.reverse()
+        self.assertEqual(form.public()["frames_by_position"], ["first", "second"])
+        self.assertEqual(form.line_choices()[:2], [["1 first.left", "1 first.right"],
+                                                   ["2 second.left", "2 second.right"]])
+        self.assertEqual(form.bind(FIELDS, self.tree), self.scope().bind(FIELDS, self.tree))
+        for ref in (FIELDS.replace("second.", "first."), FIELDS.replace("first.", "second.")):
+            self.scope().bind(ref, self.tree)
+            with self.assertRaises(RCLError) as fault:
+                form.bind(ref, self.tree)
+            self.assertEqual(fault.exception.detail["code"], "WRONG_FRAME")
+        at(["first"]*2).bind(FIELDS.replace("second.", "first."), self.tree)
+        at(order).bind(FIELDS.replace("first.right", "second.right").replace("second.left", "first.left"), self.tree)
+        masked = memory.channels(self.tree, dict(left=None, right="red"), rgb="2"*64)
+        blocked = at(["first", "second"], dict(first=self.past, second=masked))
+        self.assertEqual(form.line_choices(), blocked.line_choices())
+        with self.assertRaises(RCLError) as fault:
+            blocked.bind(FIELDS, self.tree)
+        self.assertEqual(fault.exception.detail["code"], "NO_READING")
+        for invalid in ([], ["first"], ["first", "unknown"], ["first", 1], "first", [["first"], "second"]):
+            with self.assertRaises(RCLError):
+                at(invalid)
+
     def test_user_map_and_both_selected_sources_determine_the_command(self):
         form = self.scope()
         self.assertEqual(form.public()["selectors"]["first.right"], "red")

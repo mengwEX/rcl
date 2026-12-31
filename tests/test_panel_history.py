@@ -8,6 +8,7 @@ from unittest.mock import patch
 from integrations.rua.report import read
 from integrations.rua.switch import (
     echo,
+    frame_study,
     lookup_study,
     numbered,
     numbered_study,
@@ -26,6 +27,28 @@ def image(tree, values):
 
 
 class PanelHistory(unittest.TestCase):
+    def test_frame_schedule_is_constant_across_instructions_and_branches(self):
+        self.assertTrue(set(frame_study.TEST).isdisjoint(echo.DEV+row_study.TEST+lookup_study.TEST))
+        rows, reverse = read(ROOT/"rows-development.jsonl.gz")
+        expected = [["1 first.left", "1 first.right"], ["2 second.left", "2 second.right"],
+                    ["red 400", "red 1000"], ["blue 400", "blue 1000"]]
+        for entry, counts in ((rows, (38, 1, 25)), (reverse, (9, 50, 5))):
+            stats = frame_study.diagnostic(entry["rows"])
+            self.assertEqual(tuple(stats[k] for k in ("first_twice", "second_twice", "in_order")), counts)
+        with patch.object(echo, "assignment", side_effect=AssertionError("read task key")):
+            for row in rows["rows"]:
+                start, t = row["turns"][:2]
+                for method, options in zip(numbered.FRAMES, [expected, [r[::-1] for r in expected]]):
+                    role, user = numbered.prompt(t["tree"], row["instruction"], [], method, t["light_sample"], [start])
+                    self.assertEqual(role, numbered.PICK_ROWS)
+                    form = json.loads(user)["switch_form"]
+                    self.assertEqual(form["line_choices"], options)
+                    self.assertEqual(form["frames_by_position"], ["first", "second"])
+                    wrong = "1 first.left\n2 first.right\nred 400\nblue 1000"
+                    source, check, _ = numbered.bind(t["tree"], method, wrong, t["light_sample"], [start])
+                    self.assertIsNone(source)
+                    self.assertEqual(check["error"]["code"], "WRONG_FRAME")
+
     def test_rows_are_choices_for_every_field_and_only_change_on_the_second_panel(self):
         entry, = read(ROOT/"lookup-development.jsonl.gz")
         counts = row_study.diagnostic(entry["rows"])

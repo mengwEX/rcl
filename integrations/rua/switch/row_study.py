@@ -28,7 +28,7 @@ def diagnostic(rows):
             detail = lookup_study.diagnostic(group)
             consistent += detail["correct_rule"] == 4 and detail["same_reply_sets"] == 1
     return dict(**scores, first_arity=arity, first_reference=reference, first_refused=refused,
-                copied_rows=copied if rows[0]["method"] in numbered.ROWS else None,
+                copied_rows=copied if rows[0]["method"] in numbered.ROWS+numbered.FRAMES else None,
                 same_correct_sets=consistent if rows[0]["method"] in numbered.MAPS else None)
 
 

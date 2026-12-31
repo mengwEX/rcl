@@ -12,7 +12,8 @@ from .signals import HOLDS, TICK
 FORM = ("slots_current", "slots_memory")
 METHODS = ("listed", "signature", *FORM)
 ROWS = ("map_rows", "map_rows_back")
-MAPS = ("slot_map", *ROWS, *reconsider.ALL)
+FRAMES = ("per_frame", "per_frame_back")
+MAPS = ("slot_map", *ROWS, *FRAMES, *reconsider.ALL)
 TURN_LIMIT = 7
 ALL = METHODS+MAPS
 CONTEXT = dict(listed="channels", signature="channels", slots_current="forget", slots_memory="channels")
@@ -67,17 +68,19 @@ def form(tree):
     return holds.offer(tree, PATH, "lever", 2)
 
 
-def mapping(tree, sample, previous):
+def mapping(tree, sample, previous, method=None):
     first = previous[0]
     scans = dict(first=echo.register(first["tree"], first["light_sample"]), second=echo.register(tree, sample))
-    return channel_holds.offer(tree, PATH, "lever", 2, scans, (panel.RED, panel.BLUE))
+    schedule = ("first", "second") if method in FRAMES else None
+    return channel_holds.offer(tree, PATH, "lever", 2, scans, (panel.RED, panel.BLUE),
+                               frames_by_position=schedule)
 
 
 def describe(scope, method):
     form = scope.public()
-    if method in ROWS:
+    if method in ROWS+FRAMES:
         options = scope.line_choices()
-        form["line_choices"] = [row[::-1] for row in options] if method == "map_rows_back" else options
+        form["line_choices"] = [row[::-1] for row in options] if method.endswith("_back") else options
     return form
 
 
@@ -93,9 +96,9 @@ def prompt(tree, text, history, method, sample, previous):
         return echo.prompt(tree, text, history, "copy_channels", sample, previous)
     if method in MAPS:
         if elapsed >= panel.CHANGE:
-            scope = mapping(tree, sample, previous)
+            scope = mapping(tree, sample, previous, method)
             fields = dict(request=text, elapsed_ms=elapsed, previous=history, switch_form=describe(scope, method))
-            role = PICK_ROWS if method in ROWS else LOOKUP
+            role = PICK_ROWS if method in ROWS+FRAMES else LOOKUP
             offer = correction(tree, previous, scope, method)
             if offer is not None:
                 hint, fields["fields"] = reconsider.present(offer, method)
@@ -117,7 +120,7 @@ def bind(tree, method, raw, sample=None, previous=()):
     if elapsed is None or elapsed >= panel.OFF:
         return raw, None, {}
     linked = method in MAPS and elapsed >= panel.CHANGE
-    scope = mapping(tree, sample, previous) if linked else form(tree)
+    scope = mapping(tree, sample, previous, method) if linked else form(tree)
     offered = describe(scope, method) if linked else scope.public()
     if linked:
         offered["sources"] = scope.sources()

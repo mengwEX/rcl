@@ -475,6 +475,8 @@ The client owns the observation log. Register each reading from the displayed RG
 
 To show copyable choices, call `form.line_choices()`. A numbered field offers complete strings such as `1 first.left` and `1 second.right`. A duration field offers strings such as `red 400` and `red 1000`. Present all selectors for every position, including missing measurements. Do not sort or filter by their readings. Send the operator's whole answer to `form.bind` exactly once before preview. Each line describes one field. The combined request must still fit the device clock. See [the ordering comparison](../integrations/rua/switch/PROTOCOL.md#copying-fields-without-answering-for-the-operator) or use `--panel map_rows` and `--panel map_rows_back` below.
 
+If a task always uses an earlier observation followed by a current one, pass `frames_by_position=["first","second"]` to `channel_holds.offer`. Each field then lists every channel from its own frame, including unknown readings. A reply like `2 first.left` is refused with `WRONG_FRAME` before dispatch. Choose this schedule only when the task defines it independently of the requested side, observed value or answer. Omit it when RUA must choose when to look. The [two orders](../integrations/rua/switch/PROTOCOL.md#one-measurement-frame-per-position) test how option order affects this choice.
+
 In the [two-panel task](../integrations/rua/switch/PROTOCOL.md#binding-a-rule-to-measurements), the operator first supplies literal durations. The client offers the channel form after the second panel appears. This command runs the local simulator.
 
 ```bash

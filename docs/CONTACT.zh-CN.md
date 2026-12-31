@@ -475,6 +475,8 @@ source = form.bind(answer, tree)
 
 需要提供可复制的选项时，调用 `form.line_choices()`。位置字段列出 `1 first.left`、`1 second.right` 等完整写法，时长字段列出 `red 400`、`red 1000` 等写法。每个位置都要列出全部选择器，包括读数缺失的通道。不要按实际读数筛选或排序。预检前把操作方整段原文一次性交给 `form.bind`。每行只表示一个字段，整批动作仍要符合设备时限。参见[选项顺序对照](../integrations/rua/switch/PROTOCOL.md#copying-fields-without-answering-for-the-operator)。下方命令也可使用 `--panel map_rows` 和 `--panel map_rows_back`。
 
+若任务固定要求先读旧帧再读当前帧，可向 `channel_holds.offer` 传入 `frames_by_position=["first","second"]`。每个位置列出对应帧的全部通道，缺读的通道也保留。若回复 `2 first.left`，客户端在派发前以 `WRONG_FRAME` 拒绝。帧的次序只能由任务结构确定，不能根据指定侧、传感器读数或答案推导。需要 RUA 自行判断观测时刻时，省略这个参数。[两种排列的对照](../integrations/rua/switch/PROTOCOL.md#one-measurement-frame-per-position)用来检查选项顺序的影响。
+
 在[两屏任务](../integrations/rua/switch/PROTOCOL.md#binding-a-rule-to-measurements)中，操作方先填写两次固定时长，第二屏亮起后才提供通道表单。以下命令会在本地仿真中执行。
 
 ```bash
