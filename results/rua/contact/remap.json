@@ -1,0 +1,127 @@
+{
+  "policy": "553daf24461e8141168536ae931651045cc7df69d898f045e6c4bcc9e551e60c",
+  "records": "b98d07131e6ec926e2d3480ed52413e9237f233c73798ecbf19853c5226679e0",
+  "changes": {
+    "h1": [
+      {
+        "start": "slot_map",
+        "candidate": "chosen",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "slot_map",
+        "candidate": "flipped",
+        "gained": [
+          46469
+        ],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "chosen",
+        "candidate": "flipped",
+        "gained": [
+          46469
+        ],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "hide_past",
+        "candidate": "chosen",
+        "gained": [
+          46470
+        ],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "hide_present",
+        "candidate": "chosen",
+        "gained": [
+          46470
+        ],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      }
+    ],
+    "h1hand": [
+      {
+        "start": "slot_map",
+        "candidate": "chosen",
+        "gained": [
+          46464
+        ],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "slot_map",
+        "candidate": "flipped",
+        "gained": [
+          46469,
+          46470
+        ],
+        "lost": [],
+        "sign_test": 0.5,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "chosen",
+        "candidate": "flipped",
+        "gained": [
+          46469,
+          46470
+        ],
+        "lost": [
+          46464
+        ],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "hide_past",
+        "candidate": "chosen",
+        "gained": [
+          46464
+        ],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "hide_present",
+        "candidate": "chosen",
+        "gained": [
+          46464
+        ],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      }
+    ]
+  },
+  "both_orders": {
+    "h1": false,
+    "h1hand": false
+  },
+  "recommend": false
+}
