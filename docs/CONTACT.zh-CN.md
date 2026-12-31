@@ -508,7 +508,21 @@ source = form.bind(answer, tree)
 
 可选接口 `resume.transfer_counts(tree, slots, **context)` 返回当前各个调用名对应的剩余搬运次数。传入与 `resume.offer` 一样的已核实上下文。抓起再放下一次计为一次搬运。上例中 `tool.resume(stack)` 搬一次，`tool.resume(swap)` 搬两次，`wait_remaining()` 搬零次。若只剩一个下发名额，只有等待符合预算。松爪记录不完整或观测过期时，客户端会拒绝产生新选项。
 
-把上例的参数改为 `--transfer counted` 或 `--transfer counted_back`，松爪后就会向 RUA 展示 `transfers_per_call`。倒排只改变显示顺序，仍由 RUA 主动选择调用。次数是计划值，无法保证成功或授权后续动作。搬零次的等待仍会消耗一个下发名额和时间。[措辞对照](../integrations/rua/tabletop/PROTOCOL.md#supplementary-check-with-unfamiliar-follow-up-messages)会检验这条信息能否帮助理解改口后的指令。
+**默认提示不展示次数。** [措辞对照](RSI.zh-CN.md#增加提示后叫停反而更难了)里，附带次数时 RUA 在 128 次叫停后有 72 次继续搬运，只列名称时为 5 次。仿真客户端保留 `--transfer counted` 和 `--transfer counted_back` 用于复现这一失败。搬零次的等待仍会消耗一个下发名额和时间。
+
+### 展示计划搬运的物体和目的地
+
+`resume.transfer_effects(tree, slots, **context)` 核对同样的松爪回执和选项。`moves` 按顺序列出每次计划搬运的物体和目的地。`no_transfer_for` 列出观测中没有被后续搬运选为负载的物体 ID。例如，`b` 已经放在白色垫子上时，可以看到下面这组选项。
+
+```json
+{
+  "tool.resume(stack)": {"moves": [{"load": "a", "to": "top_b"}], "no_transfer_for": ["b"]},
+  "tool.resume(swap)": {"moves": [{"load": "a", "to": "home_b"}, {"load": "b", "to": "home_a"}], "no_transfer_for": []},
+  "wait_remaining()": {"moves": [], "no_transfer_for": ["a", "b"]}
+}
+```
+
+未选中的物体仍可能因碰触而移动。计划无法保证成功，也不授予执行权。实验客户端使用 `--transfer effects` 或 `--transfer effects_back` 在松爪后展示这些信息。只有原先列出的调用可以执行。详见[独立验证方案](../integrations/rua/tabletop/PROTOCOL.md#showing-which-loads-each-continuation-would-transfer)。
 
 ## 改写被拒绝的回答
 

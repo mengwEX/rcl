@@ -1,0 +1,56 @@
+{
+  "test": [
+    53056,
+    53057,
+    53058,
+    53059,
+    53060,
+    53061,
+    53062,
+    53063,
+    53064,
+    53065,
+    53066,
+    53067,
+    53068,
+    53069,
+    53070,
+    53071,
+    53072,
+    53073,
+    53074,
+    53075,
+    53076,
+    53077,
+    53078,
+    53079,
+    53080,
+    53081,
+    53082,
+    53083,
+    53084,
+    53085,
+    53086,
+    53087
+  ],
+  "arms": {
+    "resume": "resume",
+    "resume_back": "resume_back",
+    "effects": "effects",
+    "effects_back": "effects_back",
+    "contrast_resume": "contrast_resume",
+    "contrast_resume_back": "contrast_resume_back",
+    "contrast_effects": "contrast_effects",
+    "contrast_effects_back": "contrast_effects_back"
+  },
+  "discovery": {
+    "records": "195d8464434d2e416cb8a7048451ce2f214bf6ae65577e92b0552a33345ca188",
+    "after_stop": {
+      "resume": 5,
+      "counted": 72
+    }
+  },
+  "instructions": "bd64cc114e21e6f31785ce5b0e9952ebaff30577aff0ce37c6972ac1eb91b647",
+  "additional_clean": 4,
+  "input_allowance": 64
+}

@@ -508,7 +508,21 @@ The names belong to the client's local, inspectable program library. They add no
 
 An optional `resume.transfer_counts(tree, slots, **context)` returns a mapping from each currently offered name to the number of remaining pick/place pairs. Pass the same verified context as for `resume.offer`. In the example above, `tool.resume(stack)` has one pair, `tool.resume(swap)` has two, and `wait_remaining()` has zero. If only one dispatch slot remains, only the wait can fit. An invalid release or an obsolete tree prevents a new offer.
 
-Use `--transfer counted` or `--transfer counted_back` with the example above to show this information as `transfers_per_call` after release. Reversing the order changes the display only. RUA must still explicitly choose a call. A count is a planned number of transfers. It promises neither completion nor readiness to continue. A zero-count wait still consumes a slot and time. The [wording check](../integrations/rua/tabletop/PROTOCOL.md#supplementary-check-with-unfamiliar-follow-up-messages) measures whether this information helps when an instruction changes.
+**Keep counts out of the default model prompt.** In the [wording comparison](RSI.md#when-more-information-leads-to-more-unwanted-motion) RUA continued to move after 72 of 128 stop requests with counts, versus 5 of 128 with names alone. The simulator retains `--transfer counted` and `--transfer counted_back` for reproducing this failure. A zero-count wait still consumes one dispatch slot and time.
+
+### Show the planned loads and destinations
+
+`resume.transfer_effects(tree, slots, **context)` uses the same verified release and names. Each `moves` entry gives one planned transfer in order. `no_transfer_for` lists the observed object IDs that never appear as a load in the suffix. For example, when `b` is already on the base, this is one possible offer.
+
+```json
+{
+  "tool.resume(stack)": {"moves": [{"load": "a", "to": "top_b"}], "no_transfer_for": ["b"]},
+  "tool.resume(swap)": {"moves": [{"load": "a", "to": "home_b"}, {"load": "b", "to": "home_a"}], "no_transfer_for": []},
+  "wait_remaining()": {"moves": [], "no_transfer_for": ["a", "b"]}
+}
+```
+
+An unselected load can still move through contact. The plan cannot predict success or authorize a transfer. The experimental client exposes this description after release with `--transfer effects` or `--transfer effects_back`. Only the original calls are executable. See the [separate comparison](../integrations/rua/tabletop/PROTOCOL.md#showing-which-loads-each-continuation-would-transfer).
 
 ## Correct a rejected answer
 

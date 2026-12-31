@@ -71,6 +71,10 @@ def details(study, selected):
             counts = data.get("transfers_per_call", {})
             options = [k+(f" [{counts[k]}]" if k in counts else "") for k in data["available_calls"]]
             output.append("\n  offered"+(" [transfers]" if counts else "")+"  "+" | ".join(options))
+            for call, plan in data.get("planned_transfers", {}).items():
+                moves = ", ".join(f"{v['load']} → {v['to']}" for v in plan["moves"])
+                omitted = ", ".join(plan["no_transfer_for"])
+                output.append(f"    {call}  moves {moves or 'none'}  no transfer for {omitted or 'none'}")
         output.append(("" if messages else "\n")+f"[{i} at {ms} ms, {tokens} tokens] {raw!r}")
         if len(extra) > 1 and extra[1]:
             output.append(f"  panel {extra[1]}")

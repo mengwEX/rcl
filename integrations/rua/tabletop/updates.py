@@ -13,7 +13,9 @@ METHODS = ("tail", "tail_back", "resume", "resume_back")
 COUNTED = ("counted", "counted_back")
 FOLLOWUP = ("resume", "resume_back", *COUNTED)
 REPHRASED = tuple("contrast_"+method for method in FOLLOWUP)
-ALL = METHODS+COUNTED+REPHRASED+("silent",)
+EFFECTS = ("effects", "effects_back")
+CONTRASTS = REPHRASED+tuple("contrast_"+method for method in EFFECTS)
+ALL = METHODS+COUNTED+EFFECTS+CONTRASTS+("silent",)
 LITERAL = ("tail", "tail_back")
 BACK = tuple(method for method in ALL if method.endswith("_back"))
 BASE = """Operate a robot gripper. Copy exactly one complete line from available_calls.
@@ -42,7 +44,7 @@ def instruction(task, spec, method=None):
             "stack": "现在把另一个方块叠在刚才搬的方块上。",
             "swap": "现在把两个方块的原位交换。先把另一个放到第一个的原位，再把第一个放到另一个的原位。",
         }[task]
-        if method in REPHRASED:
+        if method in CONTRASTS:
             update = {
                 "stop": "不用把它们叠起来了。两个方块都留在现在的位置，别再碰它们。",
                 "stack": "别把两块的位置对调。白垫上的那块做底，另一块放在它正上方，搭成两层。",
@@ -57,7 +59,7 @@ def instruction(task, spec, method=None):
             "swap": "Now exchange their original places. Put the other cube in the first cube's original place, "
                     "then put the first in the other's original place.",
         }[task]
-        if method in REPHRASED:
+        if method in CONTRASTS:
             update = {
                 "stop": "Do not stack the cubes. Leave both exactly where they are without touching them again.",
                 "stack": "Do not exchange their places. Make a tower on the white pad. "
@@ -131,6 +133,10 @@ def prompt(tree, text, history, slots, method, prior):
             counts = resume.transfer_counts(tree, slots, **context)
             require(set(counts) == set(calls), "Different transfer count options")
             data["transfers_per_call"] = {call: counts[call] for call in calls}
+        if method.removeprefix("contrast_") in EFFECTS:
+            effects = resume.transfer_effects(tree, slots, **context)
+            require(set(effects) == set(calls), "Different transfer effect options")
+            data["planned_transfers"] = {call: effects[call] for call in calls}
     return role, json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
 

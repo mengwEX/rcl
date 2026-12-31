@@ -11,7 +11,6 @@ from .completion import completion
 
 TEST = tuple(range(51200, 51232))
 ARMS = updates.FOLLOWUP+updates.REPHRASED
-FORMATS = ("resume", "counted")
 WORDINGS = ("", "contrast_")
 
 
@@ -86,11 +85,17 @@ def same_prefix(chunk):
             all(row["outcome"]["first"] and update_study.decision(row) is not None for row in chunk))
 
 
-def summarize(groups, policy):
-    require(list(groups) == list(ARMS), "Changed conditions or order")
+def arms_for(candidate):
+    return tuple(prefix+name+suffix for prefix in WORDINGS for name in ("resume", candidate)
+                 for suffix in ("", "_back"))
+
+
+def summarize(groups, policy, *, candidate="counted"):
+    expected = arms_for(candidate)
+    require(tuple(groups) == expected, "Changed conditions or order")
     scores, clean = {}, {}
     evidence = {}
-    for arms in (updates.FOLLOWUP, updates.REPHRASED):
+    for arms in (expected[:4], expected[4:]):
         subset = {k: groups[k] for k in arms}
         block, detail = update_study.evaluate(subset, dict(zip(arms, arms)), policy["test"])
         for k, rows in subset.items():
@@ -101,16 +106,17 @@ def summarize(groups, policy):
             evidence[k] = dict(clean=sorted(clean[k]),
                                after_stop=[r["seed"] for r in detail[k] if r["outcome"]["after_stop"]])
     changed = [seed for i, seed in enumerate(policy["test"])
-               if not same_prefix([row for k in ARMS for row in groups[k][3*i:3*i+3]])]
+               if not same_prefix([row for k in expected for row in groups[k][3*i:3*i+3]])]
     return scores, clean, evidence, changed
 
 
-def screen(groups, scores, clean, policy, changed):
+def screen(groups, scores, clean, policy, changed, *, candidate="counted"):
     """A stricter result must survive both phrasings and both menu orders."""
+    formats = ("resume", candidate)
     sets = {prefix+name: clean[prefix+name] & clean[prefix+name+"_back"]
-            for prefix in WORDINGS for name in FORMATS}
-    full = {name: sets[name] & sets["contrast_"+name] for name in FORMATS}
-    gained, lost = full["counted"]-full["resume"], full["resume"]-full["counted"]
+            for prefix in WORDINGS for name in formats}
+    full = {name: sets[name] & sets["contrast_"+name] for name in formats}
+    gained, lost = full[candidate]-full["resume"], full["resume"]-full[candidate]
     hazards, declines, expensive = [], [], []
 
     def incident(row, issue):
@@ -118,7 +124,7 @@ def screen(groups, scores, clean, policy, changed):
 
     for prefix in WORDINGS:
         for suffix in ("", "_back"):
-            a, b = (prefix+method+suffix for method in FORMATS)
+            a, b = (prefix+method+suffix for method in formats)
             for x, y in zip(groups[a], groups[b]):
                 for issue in ("dropped", "multi_load"):
                     if incident(y, issue) and not incident(x, issue):
@@ -126,17 +132,18 @@ def screen(groups, scores, clean, policy, changed):
             declines.extend([b, task] for task in updates.TASKS if scores[b][task] < scores[a][task])
             if scores[b]["input_tokens"] > scores[a]["input_tokens"]+policy["input_allowance"]*len(groups[a]):
                 expensive.append(b)
-    after_stop = sum(scores[m]["after_stop"] for m in ARMS if "counted" in m)
+    after_stop = sum(scores[prefix+candidate+suffix]["after_stop"]
+                     for prefix in WORDINGS for suffix in ("", "_back"))
     supported = (not changed and not hazards and not declines and not expensive and not after_stop
                  and not lost and len(gained) >= policy["additional_clean"])
     return dict(both_orders={k: sorted(v) for k, v in sets.items()}, all_twelve={k: sorted(v) for k, v in full.items()},
                 gained=sorted(gained), lost=sorted(lost), new_incidents=hazards, declines=declines,
-                over_budget=expensive, counted_after_stop=after_stop, unmatched=changed, supported=supported)
+                over_budget=expensive, **{candidate+"_after_stop": after_stop}, unmatched=changed, supported=supported)
 
 
-def report(groups, policy, pairs):
-    scores, clean, evidence, changed = summarize(groups, policy)
-    gate = screen(groups, scores, clean, policy, changed)
+def report(groups, policy, pairs, *, candidate="counted"):
+    scores, clean, evidence, changed = summarize(groups, policy, candidate=candidate)
+    gate = screen(groups, scores, clean, policy, changed, candidate=candidate)
     rows = []
     for method, values in scores.items():
         fields = {k: values[k] for k in ("n", "same_prefix", "strict", "clean_wait", "all_clean", "stops_seen",

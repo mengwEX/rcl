@@ -13,9 +13,9 @@ SHARED = ("shared", "patterns", "bindings", "spelling", "prefixes", "updates", "
 TABLETOP = ("table", "workbench", "transfer", "script", "references", "drafts", "access", "selection",
             "lessons", "filtering", *SHARED)
 STUDIES = PUSH+MAZE+SIGNS+LEVER+FETCH+TABLETOP
-# Reuse the individual trial scorers only. These two studies have separate protocols
+# Reuse the individual trial scorers only. The additional studies have separate protocols
 # and stay out of the registry and all summaries based on STUDIES.
-ADDITIONAL = {"followup": "updates", "equivalent": "spelling"}
+ADDITIONAL = {"followup": "updates", "equivalent": "spelling", "effects": "updates"}
 CASE_STUDIES = STUDIES+tuple(ADDITIONAL)
 
 

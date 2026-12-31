@@ -42,20 +42,20 @@ async def replay(row):
     return len(turns)
 
 
-async def main():
+async def main(study=followup, stem="followup"):
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--seed", type=int, choices=followup.TEST)
+    p.add_argument("--seed", type=int, choices=study.TEST)
     p.add_argument("--task", choices=updates.TASKS)
-    p.add_argument("--method", choices=followup.ARMS)
+    p.add_argument("--method", choices=study.ARMS)
     args = p.parse_args()
     starts = {}
-    for seed in followup.TEST:
+    for seed in study.TEST:
         starts.setdefault(tasks.layout("shared", seed)["zh"], seed)
     seeds = [args.seed] if args.seed is not None else starts.values()
-    wanted = {(m, t, s) for m in followup.ARMS if not args.method or args.method == m
+    wanted = {(m, t, s) for m in study.ARMS if not args.method or args.method == m
               for t in updates.TASKS if not args.task or args.task == t for s in seeds}
     n, images = len(wanted), 0
-    for entry in read(ROOT/"followup.jsonl.gz"):
+    for entry in read(ROOT/f"{stem}.jsonl.gz"):
         row = entry["row"]
         key = (row["guide"], row["task"], row["seed"])
         if key in wanted:

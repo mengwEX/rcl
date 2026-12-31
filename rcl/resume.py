@@ -92,11 +92,24 @@ def offer(tree, slots, *, start, menu, library, result, previous):
     return tuple(rows)
 
 
+def _suffixes(tree, slots, context):
+    options = offer(tree, slots, **context)
+    return {o.call: () if o.bound == script.REST else transfer.prepare(o.bound, tree, slots=slots).pairs
+            for o in options}
+
+
 def transfer_counts(tree, slots, **context):
     """Number of requested pick/place pairs per continuation, after the verified release."""
-    options = offer(tree, slots, **context)
-    return {o.call: 0 if o.bound == script.REST else len(transfer.prepare(o.bound, tree, slots=slots).pairs)
-            for o in options}
+    return {call: len(pairs) for call, pairs in _suffixes(tree, slots, context).items()}
+
+
+def transfer_effects(tree, slots, **context):
+    """Describe planned transfers only. An unselected load could still move through contact."""
+    suffixes = _suffixes(tree, slots, context)
+    loads = {k for k, p in tree["scene"]["objects"].items() if p["role"] == "object"}
+    return {call: dict(moves=[dict(load=obj, to=target) for obj, target in pairs],
+                       no_transfer_for=sorted(loads-{obj for obj, _ in pairs}))
+            for call, pairs in suffixes.items()}
 
 
 def dispatch(answer, tree, slots, request, *, literal=False, **context):

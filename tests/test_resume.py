@@ -55,6 +55,20 @@ class ResumeTests(unittest.TestCase):
         self.assertEqual((out["status"], out["legs"]), ("rejected", []))
         return out["error"]["code"]
 
+    def test_effects_describe_remaining_moves_and_explicit_no_transfer(self):
+        result = resume.transfer_effects(self.tree, 16, **self.context)
+        self.assertEqual(result, {
+            "tool.resume(stack)": dict(moves=[dict(load="a", to="top_b")], no_transfer_for=["b"]),
+            "tool.resume(swap)": dict(moves=[dict(load="a", to="home_b"), dict(load="b", to="home_a")],
+                                      no_transfer_for=[]),
+            "wait_remaining()": dict(moves=[], no_transfer_for=["a", "b"]),
+        })
+        self.assertEqual(resume.transfer_effects(self.tree, 1, **self.context),
+                         {"wait_remaining()": result["wait_remaining()"]})
+        with self.assertRaises(resume.RCLError) as caught:
+            resume.transfer_effects(dict(self.tree, snapshot="changed"), 16, **self.context)
+        self.assertEqual(caught.exception.detail["code"], "STALE")
+
     def test_no_authorization_from_names_or_partial_success(self):
         for raw in ("tool.resume(transfer)", "tool.resume(stack)\nwait_remaining()", "tool.apply(stack,b,a,base)",
                     "tool.transfer(a,top_b)", "tool.resume(swap,b,a,base)", "tool.resume()"):
