@@ -1,4 +1,4 @@
-"""Which accepted corrections could a destinations-only client admit? Development records only."""
+"""Check which archived corrections would pass a destinations-only restriction. No new moves."""
 
 import argparse
 from pathlib import Path
@@ -8,7 +8,7 @@ from rcl import RCLError, macro
 from .. import reconsider
 from ..contact import review
 from ..report import read, require, table
-from ..rsi import read_json
+from ..rsi import fingerprint, read_json
 from . import patterns, shared, transfers
 from .calibration import ROOT
 
@@ -55,29 +55,49 @@ def inspect(groups):
                            blocked_passed=sum(e["strict"] for e in stopped),
                            retained=len(started)-len(stopped),
                            retained_passed=sum(e["strict"] for e in started if e["decision"] == "destinations")))
-    require(keys[0] and keys[0] == keys[1], "Different rejected proposals between conditions")
+    require(len(keys) == 2 and keys[0] and keys[0] == keys[1], "Different rejected proposals between conditions")
     return table(counts), table(details)
+
+
+def comparison(root, policy):
+    """Post hoc readout of the same check on the two menu orders, with the original decisions."""
+    from . import reselect_study
+    archive = review.collect(read(root/"reselect.jsonl.gz"))
+    ledger = read_json(root/"reselect.json")
+    require(tuple(archive) == tuple(policy["arms"]) and ledger["policy"] == fingerprint(policy)
+            and review.digest(archive) == ledger["records"], "Changed reselect evidence")
+    require(policy["test"] == list(reselect_study.TEST) and
+            policy["arms"]["flipped"] == policy["arms"]["chosen"]+"_back", "Different test or correction rules")
+    return {name: archive[name] for name in ("chosen", "flipped")}, policy["arms"], reselect_study.TEST
+
+
+def development(root, policy):
+    groups = review.collect(read(root/"reselect-development.jsonl.gz"))
+    baseline = review.collect(read(root/"prefixes-development.jsonl.gz"))["semantic"]
+    require(review.digest({"semantic": baseline, **groups}) == policy["records"], "Unverified development rows")
+    require(tuple(groups) == reconsider.METHODS, "Missing correction method")
+    return groups, {k: k for k in groups}, shared.DEVELOP
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--root", type=Path, default=ROOT)
+    p.add_argument("--comparison", action="store_true", help="Inspect the original and reversed repair menus")
     p.add_argument("--write", action="store_true")
     args = p.parse_args()
     root = args.root
-    groups = review.collect(read(root/"reselect-development.jsonl.gz"))
-    baseline = review.collect(read(root/"prefixes-development.jsonl.gz"))["semantic"]
-    require(review.digest({"semantic": baseline, **groups}) == read_json(root/"reselect-policy.json")["records"],
-            "Unverified development rows")
-    require(tuple(groups) == reconsider.METHODS, "Missing correction method")
+    policy = read_json(root/"reselect-policy.json")
+    source = comparison if args.comparison else development
+    groups, arms, seeds = source(root, policy)
     for method, rows in groups.items():
-        require([(r["seed"], r["task"]) for r in rows] ==
-                [(seed, task) for seed in shared.DEVELOP for task in shared.TASKS], "Incomplete development set")
+        require([(r["seed"], r["task"], r["guide"]) for r in rows] ==
+                [(seed, task, arms[method]) for seed in seeds for task in shared.TASKS], "Incomplete correction set")
         for row in rows:
             if any("repair_fields" in t["result"] for t in row["turns"]):
-                transfers.audit(row, row["task"], row["seed"], method, True, shared=True)
+                transfers.audit(row, row["task"], row["seed"], arms[method], True, shared=True)
     summary, cases = inspect(groups)
-    for name, text in (("retarget.csv", summary), ("retarget-cases.csv", cases)):
+    stem = "retarget-comparison" if args.comparison else "retarget"
+    for name, text in ((stem+".csv", summary), (stem+"-cases.csv", cases)):
         path = root/name
         if args.write:
             path.write_text(text, encoding="utf-8")

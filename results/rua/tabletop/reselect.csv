@@ -1,0 +1,5 @@
+method,n,strict,first,wrong_first,no_lift,order,stages,required,finished,stable_pair,clear,drops,calls,batches,plans,rejected,partial,recovered,errors,input_tokens,output_tokens,multi_load,multi_load_ticks,strict_wait,clean_wait,resets,all_three,all_clean,at_least_two,hazard,distinct_sources,match,stack,swap,drift,offered,repeated,accepted,repair_passed,all_wait
+semantic,192,135,150,11,31,135,674,896,135,145,161,0,390,933,322,68,0,4,"{'ok': 322, 'NO_CHOICE': 68}",285078,3521,0,0,135,131,64,22,22,50,0,48,36,45,54,0,0,0,0,0,22
+chosen,192,131,152,23,17,131,676,896,131,141,175,0,403,1003,350,53,0,0,"{'ok': 350, 'NO_CHOICE': 53}",288373,3537,0,0,131,131,64,22,22,46,0,48,36,41,54,0,36,17,19,0,22
+flipped,192,138,154,10,28,138,686,896,138,148,164,0,392,948,328,64,0,7,"{'ok': 328, 'NO_CHOICE': 64}",285604,3538,0,0,138,131,64,25,22,49,0,48,43,41,54,0,36,28,8,7,25
+gray,192,62,99,93,0,82,487,896,62,106,192,0,384,1072,384,0,0,0,{'ok': 384},277076,2696,0,0,62,62,64,7,7,21,0,59,19,16,27,0,0,0,0,0,7

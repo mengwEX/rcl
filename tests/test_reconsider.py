@@ -1,12 +1,13 @@
 """A new input format is visible only after a rejection in the live RUA loop."""
 
+import csv
 import json
 import unittest
 
 from integrations.rua import reconsider, records
 from integrations.rua.plan import execute
 from integrations.rua.switch import numbered, remap_study
-from integrations.rua.tabletop import reselect_study, shared, transfers
+from integrations.rua.tabletop import reselect_study, retarget, shared, transfers
 
 
 class CorrectionTests(unittest.TestCase):
@@ -69,6 +70,21 @@ class CorrectionTests(unittest.TestCase):
         replacement = dict(first, generation=dict(first["generation"], raw="different"))
         changed = dict(record, turns=[replacement]+record["turns"][1:])
         self.assertEqual(reconsider.effects([record], [changed], table=False)["drift"], 1)
+
+    def test_destination_diagnostic_pairs_the_rejected_proposals(self):
+        groups = {name: [] for name in reconsider.METHODS}
+        for method, task, _, seed, row in records.cases("reselect", development=True):
+            if seed == 41600 and task == "match":
+                groups[method].append(row)
+        _, events = retarget.inspect(groups)
+        original, indexed = csv.DictReader(events.splitlines())
+        self.assertEqual(original["decision"], "rejected")
+        self.assertEqual((indexed["decision"], indexed["moved"], indexed["strict"]), ("SCOPE", "1", "0"))
+        with self.assertRaisesRegex(ValueError, "Different rejected proposals"):
+            retarget.inspect({"one order": groups["retry_copy"]})
+        groups["retry_copy"][0]["turns"][0]["generation"]["raw"] = "different"
+        with self.assertRaisesRegex(ValueError, "Different rejected proposals"):
+            retarget.inspect(groups)
 
     def test_frozen_development_screen_avoids_hazards_and_reports_a_failed_screen(self):
         a = dict(strict=10, unstable=0, complete_sets=1, repair_passed=0, drift=0, output_tokens=40)

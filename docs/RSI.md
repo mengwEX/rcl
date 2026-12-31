@@ -72,6 +72,20 @@ python3 -m integrations.rua.case reselect 41600 --development --method retry_sel
 python3 -m integrations.rua.tabletop.retarget
 ```
 
+### A rejected program can already describe the right motion
+
+On [64 new starts](../results/rua/tabletop/reselect.csv), RUA saw the same 36 rejections before each of two correction menus. We offered a literal copy in both. In the original order 19 corrections moved the robot and **none** of those episodes passed. In reverse order 8 moved and **7** passed. The initial inputs and replies matched through each triggering error. A start counts here only when match, stack and exchange all pass with an explicit wait. The original guide completed 22/64, the copy menu 22/64, and the reversed menu 25/64. All three completed 22/64 without any rejection. [Neither order met the adoption criteria](../results/rua/tabletop/reselect.json).
+
+Start 46684 explains one failure. The user wanted matching colors, blue first. The proposed `tool.apply(transfer,@blue,@red,p,q)` was absent from the menu. In one order RUA changed `transfer` to `stack` and moved both cubes to the wrong place. In the other it replaced `p,q` with `@blue,@red`. Those names already referred to the original pads. **The spelling changed and the physical plan stayed the same.**
+
+We applied the [existing test](https://github.com/mengwEX/rcl/commit/0f2ca1f) to the saved responses after seeing the results. Requiring a nonempty destination change would have blocked all 19 failed motions in the first order. In reverse it would have blocked three passes and retained four passes and one failure. Two of those blocked passes used equivalent names, and one started from conflicting targets. See the [counts](../results/rua/tabletop/retarget-comparison.csv) and [all cases](../results/rua/tabletop/retarget-comparison-cases.csv). This is a retrospective check. It assigns no outcome to a blocked episode.
+
+```bash
+python3 -m integrations.rua.case reselect 46684 --method chosen --context match
+python3 -m integrations.rua.case reselect 46684 --method flipped --context match
+python3 -m integrations.rua.tabletop.retarget --comparison
+```
+
 ## Does the same case pass when the menu is reversed?
 
 On 15 eligible H1Hand [development starts](../results/rua/contact/hands-development.jsonl.gz), the original hand menu passed 9 and the reversed one passed 2. Only **one** start passed both. On the shared table, each start has three requests after a verified delivery. RUA must handle stop, stack and swap without an error and wait explicitly. A start counts only when **all six** trials pass.

@@ -72,6 +72,20 @@ python3 -m integrations.rua.case reselect 41600 --development --method retry_sel
 python3 -m integrations.rua.tabletop.retarget
 ```
 
+### 被拒绝的写法也可能已经表达了正确动作
+
+在 [64 个新起点](../results/rua/tabletop/reselect.csv)上，RUA 面对完全相同的 36 次拒绝。两种菜单都要求复制完整调用。正排时 19 次改写让机器人动了，**没有一局成功**。倒排时 8 次动了，**7 局成功**。触发改写前的输入和回答逐条一致。要求同色归位、叠放和换位都成功且都主动等待，原指引通过 22/64，正排 22/64，倒排 25/64。如果再要求全程没有拒绝，三种方法都是 22/64。[两种顺序都没达到采用条件](../results/rua/tabletop/reselect.json)。
+
+起点 46684 的用户要求同色归位，先搬蓝色。首答 `tool.apply(transfer,@blue,@red,p,q)` 不在菜单中。正排时 RUA 把 `transfer` 换成了 `stack`，两块都放错了地方。倒排时它把 `p,q` 换成了 `@blue,@red`，正好指向原来那两个垫子。**第二种改写只换了拼法，实际搬运计划没变。**
+
+看到结果后，我们把[先前实现的检查](https://github.com/mengwEX/rcl/commit/0f2ca1f)用于这些存档。若要求至少有一个目的地确实改变，正排会拦下全部 19 次失败搬运。倒排会误拦 3 次成功，留下 4 次成功和 1 次失败。被误拦的 3 次中，两次只是别名不同，一次原目标相互冲突。详见[统计](../results/rua/tabletop/retarget-comparison.csv)与[所有案例](../results/rua/tabletop/retarget-comparison-cases.csv)。这是事后分析，没有给假设拦截以后的结果计分。
+
+```bash
+python3 -m integrations.rua.case reselect 46684 --method chosen --context match
+python3 -m integrations.rua.case reselect 46684 --method flipped --context match
+python3 -m integrations.rua.tabletop.retarget --comparison
+```
+
 ## 选项倒排后，同一局还能过吗
 
 在 H1Hand [开发实验](../results/rua/contact/hands-development.jsonl.gz)的 15 个有效起点上，手部菜单正排通过 9 个，倒排通过 2 个。两次通过的起点中只有 **1 个**也通过了正排。共用桌面实验在第一次放下方块后分别发来停手、叠放和交换的要求。每次都须全程无报错、主动等待并达标。一个起点有两种顺序、三条指令，**六局全过**才算两种顺序都通过。

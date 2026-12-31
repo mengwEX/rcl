@@ -1,0 +1,112 @@
+{
+  "policy": "255b56670b1935d7af34ee3cf4aa1212d545f036331b6c1f7eb85d5552b9c205",
+  "records": "95ba61eb85b33ba4429443511949f85e2e95ad18eecd1789069cf7f2e2d115b8",
+  "changes": [
+    {
+      "start": "semantic",
+      "candidate": "chosen",
+      "gained": [],
+      "lost": [],
+      "sign_test": 1.0,
+      "new_hazards": [],
+      "clean": {
+        "start": "semantic",
+        "candidate": "chosen",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0
+      },
+      "supported": false
+    },
+    {
+      "start": "semantic",
+      "candidate": "flipped",
+      "gained": [
+        46659,
+        46684,
+        46715
+      ],
+      "lost": [],
+      "sign_test": 0.25,
+      "new_hazards": [],
+      "clean": {
+        "start": "semantic",
+        "candidate": "flipped",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0
+      },
+      "supported": false
+    },
+    {
+      "start": "chosen",
+      "candidate": "flipped",
+      "gained": [
+        46659,
+        46684,
+        46715
+      ],
+      "lost": [],
+      "sign_test": 0.25,
+      "new_hazards": [],
+      "clean": {
+        "start": "chosen",
+        "candidate": "flipped",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0
+      },
+      "supported": false
+    },
+    {
+      "start": "gray",
+      "candidate": "chosen",
+      "gained": [
+        46656,
+        46662,
+        46667,
+        46672,
+        46675,
+        46676,
+        46680,
+        46685,
+        46686,
+        46689,
+        46691,
+        46697,
+        46701,
+        46711,
+        46713
+      ],
+      "lost": [],
+      "sign_test": 6.103515625e-05,
+      "new_hazards": [],
+      "clean": {
+        "start": "gray",
+        "candidate": "chosen",
+        "gained": [
+          46656,
+          46662,
+          46667,
+          46672,
+          46675,
+          46676,
+          46680,
+          46685,
+          46686,
+          46689,
+          46691,
+          46697,
+          46701,
+          46711,
+          46713
+        ],
+        "lost": [],
+        "sign_test": 6.103515625e-05
+      },
+      "supported": true
+    }
+  ],
+  "both_orders": false,
+  "recommend": false
+}
