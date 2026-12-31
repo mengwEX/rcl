@@ -715,6 +715,25 @@ source = form.bind(replacement, tree)
 
 The [correction trials](../integrations/rua/contact/PROTOCOL.md#one-new-answer-after-rejection) keep an unchanged first prompt. Try `--panel retry_select` on `echo` or `--transfer retry_copy` on `table-shared`. Allow simulated execution with `--execute` for the next turn. A task can pass after a correction and still fail the error-free criterion.
 
+### Tell the operator which pair is missing
+
+An agent may write a valid one-pair transfer even when the current menu requires two or three pairs. Keep the menu rejection. To explain the gap, use the optional [`Repair.transfer_gap`](../rcl/selection.py) with one field of literal alternatives. Here `a` and `b` are observed objects, `p` and `q` are available targets and the two-pair transfer has already passed preflight.
+
+```python
+from rcl import selection
+
+options = ["tool.transfer(a,p,b,q)", "wait_remaining()"]
+rejection = {"status": "rejected", "error": {"code": "NO_CHOICE"}, "legs": []}
+offer = selection.repair(tree, rejected_tree, rejection, [options], slots=remaining)
+gap = offer.transfer_gap("tool.transfer(a,p)", tree, slots=remaining)
+# {"code": "INCOMPLETE_TRANSFER", "supplied_pairs": 1,
+#  "next_pair": 2, "offered_pair_counts": [2]}
+```
+
+The diagnostic counts whole object and target pairs. It names the first missing pair by its one-based position. Only longer transfers on the same tool with the same leading IDs, enough remaining time and enough dispatch slots contribute a total count. More than one length may match. The order of the options has no effect. A missing argument within a pair, an unavailable plan, a tag, multiple fields or a complete matching transfer gives no hint (`None`). A changed observation or budget raises `STALE`.
+
+Show the original alternatives and ask for **one complete new answer**. Bind it with `offer.bind(new_answer, tree, slots=remaining, literal=True)` and validate it normally. The diagnostic cannot choose a continuation or authorize execution. A valid prefix still needs a new choice even if only one longer call remains.
+
 ### Limit a correction to destinations
 
 If the caller explicitly fixes the tool, pattern and load order, the [pattern client](../rcl/macro.py) can check that scope after resolving the selected row. Keep the same dictionary of patterns and the same observation for both calls. This requires two fully interpretable `apply` calls. An earlier menu rejection can still have a complete, interpretable source.

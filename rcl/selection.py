@@ -29,12 +29,45 @@ class Repair:
             return [list(options) for options in self.fields]
         return [{str(i): text for i, text in enumerate(options, 1)} for options in self.fields]
 
+    def _fresh(self, tree, slots):
+        if type(slots) is not int or slots != self.slots or transfer._encode(tree) != self.observation:
+            raise RCLError("STALE", "Use the original repair observation and remaining budget")
+
+    def transfer_gap(self, answer, tree, *, slots):
+        """Describe missing pairs in a rejected literal transfer without adding any arguments."""
+        check_source(answer)
+        self._fresh(tree, slots)
+        if len(self.fields) != 1:
+            return None
+        try:
+            partial = transfer.prepare(answer, tree, slots=slots)
+        except RCLError:
+            return None
+        n = len(partial.pairs)
+        lengths = set()
+        for option in self.fields[0]:
+            if not option.startswith(partial.tool + ".transfer("):
+                continue
+            try:
+                plan = transfer.prepare(option, tree, slots=slots)
+            except RCLError:
+                continue
+            if plan.pairs == partial.pairs:
+                # The same complete pairs with different spacing or quoting
+                # may have failed literal selection for a different reason.
+                return None
+            if plan.pairs[:n] == partial.pairs:
+                lengths.add(len(plan.pairs))
+        if lengths:
+            return dict(code="INCOMPLETE_TRANSFER", supplied_pairs=n,
+                        next_pair=n+1, offered_pair_counts=sorted(lengths))
+        return None
+
     def bind(self, answer, tree, *, slots, literal=False):
         check_source(answer)
         if type(literal) is not bool:
             raise RCLError("INPUT", "Choose one answer format")
-        if type(slots) is not int or slots != self.slots or transfer._encode(tree) != self.observation:
-            raise RCLError("STALE", "Use the original repair observation and remaining budget")
+        self._fresh(tree, slots)
         if literal:
             lines = answer.strip().split("\n")
         else:

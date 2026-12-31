@@ -5,6 +5,7 @@ import unittest
 from copy import deepcopy
 
 from integrations.rua.plan import execute
+from rcl import selection
 from rcl.adapter import Adapter
 from rcl.compact import COMPACT
 from rcl.language import RCLError
@@ -22,6 +23,37 @@ class TransferTests(unittest.TestCase):
         self.tree["scene"]["remaining_ms"] = 20000
         self.tree["nodes"][1]["handling"] = dict(TABLE)
         self.raw = "tool.transfer(block,goal)"
+
+    def test_short_answer_needs_an_explicit_new_selection(self):
+        choices = ["tool.transfer(block,goal,block,here)", "wait_remaining()",
+                   "tool.transfer(block,goal,block,here,block,goal)"]
+        points = self.tree["scene"]["objects"]
+        points["here"] = dict(role="target", position_m=points["block"]["position_m"][:])
+        rejection = dict(status="rejected", error=dict(code="NO_CHOICE"), legs=[])
+        before = deepcopy(self.tree)
+        for menu in [choices, choices[::-1]]:
+            offer = selection.repair(self.tree, before, rejection, [menu], slots=6)
+            self.assertEqual(offer.transfer_gap(self.raw, self.tree, slots=6), dict(
+                code="INCOMPLETE_TRANSFER", supplied_pairs=1, next_pair=2, offered_pair_counts=[2, 3]))
+            self.assertIsNone(offer.transfer_gap("tool.transfer(block, goal, block,here)", self.tree, slots=6))
+            with self.assertRaises(RCLError):
+                offer.bind(self.raw, self.tree, slots=6, literal=True)
+            self.assertEqual(offer.bind(choices[0], self.tree, slots=6, literal=True), choices[0])
+            for raw in ("wait_remaining()", "tool.transfer(block)", "tool.transfer(goal,block)",
+                        "right.tool.transfer(block,goal)", "tool.transfer(@red,goal)", self.raw+"\n"+self.raw):
+                self.assertIsNone(offer.transfer_gap(raw, self.tree, slots=6))
+            for tree, slots in ((dict(self.tree, snapshot="new"), 6), (self.tree, 5), (self.tree, True)):
+                with self.assertRaisesRegex(RCLError, "original"):
+                    offer.transfer_gap(self.raw, tree, slots=slots)
+        self.assertEqual(before, self.tree)
+        for fields in ([choices, choices], [[choices[0], self.raw]], [["tool.transfer(block,goal,no,such)"]]):
+            offer = selection.repair(self.tree, before, rejection, fields, slots=6)
+            self.assertIsNone(offer.transfer_gap(self.raw, self.tree, slots=6))
+        offer = selection.repair(self.tree, before, rejection, [choices], slots=3)
+        self.assertIsNone(offer.transfer_gap(self.raw, self.tree, slots=3))
+        offer = selection.repair(self.tree, before, rejection, [[choices[-1]]], slots=6)
+        self.assertEqual(offer.transfer_gap(choices[0], self.tree, slots=6), dict(
+            code="INCOMPLETE_TRANSFER", supplied_pairs=2, next_pair=3, offered_pair_counts=[3]))
 
     def test_budget_and_full_preflight(self):
         t = self.tree

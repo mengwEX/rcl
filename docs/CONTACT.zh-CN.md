@@ -715,6 +715,25 @@ source = form.bind(replacement, tree)
 
 [改写实验](../integrations/rua/contact/PROTOCOL.md#one-new-answer-after-rejection)保持首次提示完全相同。`echo` 可以试 `--panel retry_select`，`table-shared` 可以试 `--transfer retry_copy`。用 `--execute` 执行仿真才能进入下一轮。改写后完成任务的回合仍然无法满足“全程无错误”的判据。
 
+### 指明遗漏的搬运对
+
+当前菜单可能只允许两对或三对搬运，但模型写出的是合法的单对调用。保留原始的菜单拒绝结果，在只有一个字面量选项字段时，可用 [`Repair.transfer_gap`](../rcl/selection.py) 解释缺口。这里 `a` 和 `b` 是观测到的物体，`p` 和 `q` 是可用目标，两对搬运的候选已通过预检。
+
+```python
+from rcl import selection
+
+options = ["tool.transfer(a,p,b,q)", "wait_remaining()"]
+rejection = {"status": "rejected", "error": {"code": "NO_CHOICE"}, "legs": []}
+offer = selection.repair(tree, rejected_tree, rejection, [options], slots=remaining)
+gap = offer.transfer_gap("tool.transfer(a,p)", tree, slots=remaining)
+# {"code": "INCOMPLETE_TRANSFER", "supplied_pairs": 1,
+#  "next_pair": 2, "offered_pair_counts": [2]}
+```
+
+诊断按完整的物体和目标对计数，从 1 开始指出缺失的位置。只统计同一工具、前面各对的标识完全一致、且剩余时间和下发次数足够的更长搬运计划。可能匹配多种总长度，菜单顺序不影响结果。若一对之内就缺参数、没有可用的匹配计划、使用标签、包含多个字段或存在完整匹配，返回 `None`。观测或预算有变化则报 `STALE`。
+
+展示原选项，要求模型**重新写一条完整回答**。使用 `offer.bind(new_answer, tree, slots=remaining, literal=True)` 绑定，再走常规校验。诊断不能选定后续动作，也不能授权执行。即使只剩一个更长候选，模型仍要重新选择。
+
 ### 限定只改目的地
 
 当调用方已明确指定工具、动作模式和负载顺序时，[动作模式客户端](../rcl/macro.py)可以在选项绑定之后检查修改范围。两次调用必须使用同一份动作库和同一个观测。两条 `apply` 都必须能完整解析。先前的调用可能只是因为不在当前菜单中而被拒绝。
