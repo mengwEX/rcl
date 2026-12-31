@@ -18,6 +18,18 @@ On the [64 lever trials](../results/rua/contact/lookup-development.jsonl.gz), 41
 
 On the shared table, RUA sometimes exchanged the two destination colors. A call could be syntactically correct yet absent from the offered menu. Reproduce the failed decision with the command in the diagnostic output. Keep the request, measured state and rejected text together when proposing a change. The diagnostic reads only development archives. Use `--json` for per-condition counts. The `primary` column requires a clean explicit wait on tabletop tasks. [Other tasks](../integrations/rua/contact/PROTOCOL.md) use their strict physical score.
 
+## Would one fewer answer have discarded an action?
+
+The first rejection in 3,137 of 9,353 eligible development episodes was followed by the identical string 2,451 times. A repeated string need not mean identical model inputs. There were also 366 episodes in which the clock advanced again after rejection, including 122 strict passes. The totals cover 43 studies and 9,394 recorded episodes, with repeated physical starts across methods and tasks. These are counts of decisions under different interfaces.
+
+The [offline budget study](../integrations/rua/redraft.py) narrows this to 2,717 cases with an eligible preflight error, no earlier fault and another recorded answer. It asks whether the rest of the episode was **only** more refusals at the same measured state. On development, three error codes meet that condition on at least twelve distinct seed numbers each. They cover 206 cases. Looking at the profile, source of the error and whether this was the opening turn yields ten [specific combinations](../results/rua/rsi/redraft-policy.json) covering 642 cases. For example, `BATCH` alone fails the test, while `BATCH` on the opening check of `contact_arm/0.2` qualifies.
+
+These rules have no authority over a robot. We [specified a separate comparison](../integrations/rua/contact/PROTOCOL.md#when-would-stopping-after-the-first-refusal-discard-useful-work) on 36 studies before generating those runs. A single later observation change or action vetoes the rule, even in a failed episode. The measured quantity is avoidable model calls. Transport timeouts and interrupted commands are outside the decision.
+
+```bash
+python3 -m integrations.rua.redraft development --check
+```
+
 ## When accepting more programs makes the task worse
 
 In [H1Hand development](../results/rua/contact/remap-policy.json) 40 of 64 attempts at the second panel were initially refused. Keeping the same observation and showing complete field spellings let RUA repair all 40 syntactically. Ten of those repaired episodes passed the physical task. With numbered options only nine repairs bound and one of those passed. Count the first error in both cases.

@@ -1,0 +1,485 @@
+{
+  "sources": {
+    "push": {
+      "episodes": 96,
+      "eligible": 96,
+      "calls": 384,
+      "refusals": 45,
+      "archive_sha256": "ddc7367af05919c59a83cc0e3e976755a9088671e819246697c86de26da6c3e9"
+    },
+    "hands": {
+      "episodes": 80,
+      "eligible": 75,
+      "calls": 247,
+      "refusals": 20,
+      "archive_sha256": "83ab87b01f757416b019cebfbb6e83b0e82874add9c510c4a584672e4fdcf027"
+    },
+    "layout": {
+      "episodes": 64,
+      "eligible": 60,
+      "calls": 186,
+      "refusals": 8,
+      "archive_sha256": "5d145fbe52d7bdff3c53dc4ae95c0571e1078c2d7707b37d8c3322cc948d232d"
+    },
+    "maze": {
+      "episodes": 48,
+      "eligible": 48,
+      "calls": 96,
+      "refusals": 44,
+      "archive_sha256": "bc4e17994774ba78678b0287eb64356cc6261a059bde44a8ff1ea73d9c291dc0"
+    },
+    "route": {
+      "episodes": 60,
+      "eligible": 60,
+      "calls": 164,
+      "refusals": 46,
+      "archive_sha256": "0bcd73ff835b0b8950a129dc05681fec7067bddad83f0d23d62e1be9716cba5a"
+    },
+    "hold": {
+      "episodes": 24,
+      "eligible": 24,
+      "calls": 84,
+      "refusals": 23,
+      "archive_sha256": "ac42a3b724203790f6cc40f3fa563d89d5f8deeeeaf95e8a5c75efbbc7875b5a"
+    },
+    "finish": {
+      "episodes": 24,
+      "eligible": 24,
+      "calls": 48,
+      "refusals": 0,
+      "archive_sha256": "df143a7b90846aa9ba2c8cf46d1e456a845749d3f18f04a6edec486ab9f15376"
+    },
+    "junction": {
+      "episodes": 72,
+      "eligible": 72,
+      "calls": 169,
+      "refusals": 21,
+      "archive_sha256": "f309da6917515772d31a5018e2f0c78f9a6e012c7d65e4f5a292a59e065814e9"
+    },
+    "selectors": {
+      "episodes": 72,
+      "eligible": 72,
+      "calls": 144,
+      "refusals": 18,
+      "archive_sha256": "357ddf7a0176bac9c689c6e9e06f60c39867f440d680ef51143483a4830e6fa6"
+    },
+    "cue": {
+      "episodes": 90,
+      "eligible": 90,
+      "calls": 378,
+      "refusals": 0,
+      "archive_sha256": "0bb81e9bea16a66f535d24210db0ecdc114e2760c3904d0002e049301d9ceab3"
+    },
+    "delayed": {
+      "episodes": 108,
+      "eligible": 108,
+      "calls": 432,
+      "refusals": 9,
+      "archive_sha256": "2b59b77a7ff23ed0f1d68558e7520b13bd307454d5fab33a33a9baef5033811b"
+    },
+    "pressure": {
+      "episodes": 64,
+      "eligible": 64,
+      "calls": 132,
+      "refusals": 64,
+      "archive_sha256": "64ce6a3fedaaf96cf71f6c06ccb7e3a165373877c94e02dccdb98e83fddd25e4"
+    },
+    "panels": {
+      "episodes": 128,
+      "eligible": 128,
+      "calls": 401,
+      "refusals": 21,
+      "archive_sha256": "45d95ff800d3d8a53220ce7b8f23c8df372d9bfe23fedebe23c55b8f0c47bbba"
+    },
+    "timers": {
+      "episodes": 96,
+      "eligible": 96,
+      "calls": 294,
+      "refusals": 6,
+      "archive_sha256": "bfc92d19c29f2045945818eb21725480da1b3ba3033eef24d6572cd84739338c"
+    },
+    "paced": {
+      "episodes": 256,
+      "eligible": 256,
+      "calls": 640,
+      "refusals": 0,
+      "archive_sha256": "7e2beb9d0f2edb4aee2c9ee0204926502ac35a154241d5d639fbcc11f36cd275"
+    },
+    "signatures": {
+      "episodes": 128,
+      "eligible": 128,
+      "calls": 256,
+      "refusals": 0,
+      "archive_sha256": "249d7f4f99e500e8b7a07d604676ad3de99c526930352c4dcce8120527862629"
+    },
+    "echo": {
+      "episodes": 192,
+      "eligible": 192,
+      "calls": 384,
+      "refusals": 192,
+      "archive_sha256": "86e6e8bc7016eabfb080cef97609e1b5b8a45caec5c7957d13dd011d534b24f6"
+    },
+    "recall": {
+      "episodes": 320,
+      "eligible": 320,
+      "calls": 896,
+      "refusals": 64,
+      "archive_sha256": "2068d211ba84c7acccb109f34910ab8ca46b78f1f8d7b4615d57bb503bf0de30"
+    },
+    "numbered": {
+      "episodes": 256,
+      "eligible": 256,
+      "calls": 754,
+      "refusals": 14,
+      "archive_sha256": "f28aae58db864bdd4189657fd9a22180d1a354f5826ee6bbfd725c66d0b67b6c"
+    },
+    "lookup": {
+      "episodes": 64,
+      "eligible": 64,
+      "calls": 206,
+      "refusals": 41,
+      "archive_sha256": "70a164fe056e9081cadf95e9b0232c7c01f5e96e5a25a2b1c4d524464f9e87e1"
+    },
+    "rows": {
+      "episodes": 128,
+      "eligible": 128,
+      "calls": 386,
+      "refusals": 2,
+      "archive_sha256": "e33783d6fcddf29808d765792b08fa4fd1123523e4137833d70d41bdb5a3f2b2"
+    },
+    "frames": {
+      "episodes": 128,
+      "eligible": 128,
+      "calls": 385,
+      "refusals": 1,
+      "archive_sha256": "9a3637d8ac93ba0828b639194b3d539b5a5da8a21bf4009eeb448323da986526"
+    },
+    "remap": {
+      "episodes": 128,
+      "eligible": 128,
+      "calls": 502,
+      "refusals": 82,
+      "archive_sha256": "c524729e1973bbd912b77c9ae8ee9e374a6ba6e7f3c6b43625b9442d1620e7b5"
+    },
+    "fetch": {
+      "episodes": 288,
+      "eligible": 264,
+      "calls": 901,
+      "refusals": 203,
+      "archive_sha256": "92d6d3b9c9c2cf4062d038d7d41cb28a51240722de24920c41b3ef7b0ae8606c"
+    },
+    "interaction": {
+      "episodes": 48,
+      "eligible": 44,
+      "calls": 166,
+      "refusals": 0,
+      "archive_sha256": "f7c0bb102ce8cefb9f0d778dfb32a8c4a28f0a717095665445069bf05791435c"
+    },
+    "refined": {
+      "episodes": 96,
+      "eligible": 92,
+      "calls": 212,
+      "refusals": 0,
+      "archive_sha256": "363992fcb0e09d6168d0b5cf05c425f7d70da79ce02478af410aa0ea6d0edce3"
+    },
+    "table": {
+      "episodes": 288,
+      "eligible": 288,
+      "calls": 1883,
+      "refusals": 182,
+      "archive_sha256": "220d616bc92bdc568f8f0af38a6b7894b65a8abd504500386a7db7163f556e31"
+    },
+    "workbench": {
+      "episodes": 384,
+      "eligible": 384,
+      "calls": 4172,
+      "refusals": 15,
+      "archive_sha256": "58498fe8f358776e438989e27a4300e2d471e1914791cec80de03e62196a904d"
+    },
+    "transfer": {
+      "episodes": 288,
+      "eligible": 288,
+      "calls": 776,
+      "refusals": 150,
+      "archive_sha256": "b285652b08c96de466a62ebc962018b4f675f7fd0ad5e7aaa4996a8dbfd7dc31"
+    },
+    "script": {
+      "episodes": 288,
+      "eligible": 288,
+      "calls": 584,
+      "refusals": 114,
+      "archive_sha256": "27ebe9d61199e9ee02e0117a80a0a7b172cc1727c60c5ceabde0df2ea146a878"
+    },
+    "references": {
+      "episodes": 288,
+      "eligible": 288,
+      "calls": 388,
+      "refusals": 100,
+      "archive_sha256": "ab832a53a2e3d7b09a86ba312e3c2d7674d8300f5e6638df02370fed5083dd54"
+    },
+    "drafts": {
+      "episodes": 288,
+      "eligible": 288,
+      "calls": 587,
+      "refusals": 106,
+      "archive_sha256": "99e1170b388eeb8295642940d239c89f7560a9c6dc43e3a5e7f1d72970c8abee"
+    },
+    "access": {
+      "episodes": 288,
+      "eligible": 288,
+      "calls": 498,
+      "refusals": 123,
+      "archive_sha256": "04d1e4de6b7cf866cdfc730219909a548c78b41dcdac97e224747cf96f377724"
+    },
+    "selection": {
+      "episodes": 288,
+      "eligible": 288,
+      "calls": 1216,
+      "refusals": 132,
+      "archive_sha256": "ea8f4ceca7e56cad3f9575b7ed38072c3433aeea200a4dc3b34732b34277aaaf"
+    },
+    "lessons": {
+      "episodes": 288,
+      "eligible": 288,
+      "calls": 398,
+      "refusals": 106,
+      "archive_sha256": "d57b0d451a5c8ad0abc93268095970bf7c9d3210cda19d08c185632a2c35e0eb"
+    },
+    "filtering": {
+      "episodes": 192,
+      "eligible": 192,
+      "calls": 325,
+      "refusals": 110,
+      "archive_sha256": "00ff1b9c057e9ac0c5b3968d55aa197a161c57d95b1781cd18bdb5f011decca0"
+    },
+    "shared": {
+      "episodes": 384,
+      "eligible": 384,
+      "calls": 437,
+      "refusals": 48,
+      "archive_sha256": "faca49c41cce4cbe916f286dc8a3b4270708078a1b1c4244792b43135c09a9d0"
+    },
+    "patterns": {
+      "episodes": 480,
+      "eligible": 480,
+      "calls": 756,
+      "refusals": 161,
+      "archive_sha256": "d19151254e270f903090f052ec4fd820e14c7e6565a1cc2c1ba8722c0243a853"
+    },
+    "bindings": {
+      "episodes": 576,
+      "eligible": 576,
+      "calls": 845,
+      "refusals": 170,
+      "archive_sha256": "cf14cf938ec9fadff98ac2a10e74262e126b0a29561c3042ba9b10a15f9e2e9c"
+    },
+    "spelling": {
+      "episodes": 672,
+      "eligible": 672,
+      "calls": 1332,
+      "refusals": 137,
+      "archive_sha256": "0569eb1e05d41d912c74c261243684ffc849a3bcbe0a020aed6319338025b32d"
+    },
+    "prefixes": {
+      "episodes": 768,
+      "eligible": 768,
+      "calls": 1544,
+      "refusals": 68,
+      "archive_sha256": "87b0e89357f7f46fb6c15ca05496888bf96190ae05f7b1d25ead2f2e0cfd8fd7"
+    },
+    "updates": {
+      "episodes": 384,
+      "eligible": 384,
+      "calls": 1083,
+      "refusals": 35,
+      "archive_sha256": "cd53603607db2c63d88ef8abc0f4dc52c55e18badae97d53128e00172a0a1130"
+    },
+    "reselect": {
+      "episodes": 192,
+      "eligible": 192,
+      "calls": 412,
+      "refusals": 36,
+      "archive_sha256": "a2e77e914204694b0ef3815e18aa86039fefcd426866d722609d16e13bd50a54"
+    }
+  },
+  "support": 12,
+  "codes": [
+    "ARITY",
+    "BATCH",
+    "BUDGET",
+    "LIMIT",
+    "NO_CHOICE",
+    "NO_REFERENCE",
+    "OP",
+    "PLANE",
+    "PROJECTED_BLOCKED",
+    "PROJECTED_OCCUPIED",
+    "ROLE",
+    "SELF_REFERENCE",
+    "SYNTAX",
+    "UNIT"
+  ],
+  "test": [
+    "hands",
+    "layout",
+    "maze",
+    "route",
+    "hold",
+    "junction",
+    "selectors",
+    "cue",
+    "delayed",
+    "approach",
+    "paced",
+    "signatures",
+    "echo",
+    "recall",
+    "numbered",
+    "lookup",
+    "rows",
+    "frames",
+    "remap",
+    "interaction",
+    "table",
+    "workbench",
+    "transfer",
+    "script",
+    "references",
+    "drafts",
+    "access",
+    "selection",
+    "lessons",
+    "filtering",
+    "shared",
+    "patterns",
+    "bindings",
+    "spelling",
+    "prefixes",
+    "updates"
+  ],
+  "code": [
+    {
+      "key": [
+        "OP"
+      ],
+      "seeds": 31,
+      "episodes": 31
+    },
+    {
+      "key": [
+        "PROJECTED_OCCUPIED"
+      ],
+      "seeds": 23,
+      "episodes": 38
+    },
+    {
+      "key": [
+        "ROLE"
+      ],
+      "seeds": 57,
+      "episodes": 137
+    }
+  ],
+  "scoped": [
+    {
+      "key": [
+        "BATCH",
+        "contact_arm/0.2",
+        "check",
+        "opening"
+      ],
+      "seeds": 96,
+      "episodes": 96
+    },
+    {
+      "key": [
+        "BATCH",
+        "contact_arm/0.2",
+        "result",
+        "opening"
+      ],
+      "seeds": 60,
+      "episodes": 110
+    },
+    {
+      "key": [
+        "BUDGET",
+        "arm/0.2",
+        "check",
+        "later"
+      ],
+      "seeds": 21,
+      "episodes": 30
+    },
+    {
+      "key": [
+        "BUDGET",
+        "contact_arm/0.2",
+        "result",
+        "opening"
+      ],
+      "seeds": 57,
+      "episodes": 84
+    },
+    {
+      "key": [
+        "BUDGET",
+        "mobile/0.2",
+        "check",
+        "opening"
+      ],
+      "seeds": 12,
+      "episodes": 44
+    },
+    {
+      "key": [
+        "OP",
+        "contact_arm/0.2",
+        "check",
+        "opening"
+      ],
+      "seeds": 30,
+      "episodes": 30
+    },
+    {
+      "key": [
+        "PROJECTED_OCCUPIED",
+        "contact_arm/0.2",
+        "result",
+        "opening"
+      ],
+      "seeds": 23,
+      "episodes": 38
+    },
+    {
+      "key": [
+        "ROLE",
+        "contact_arm/0.2",
+        "result",
+        "opening"
+      ],
+      "seeds": 55,
+      "episodes": 133
+    },
+    {
+      "key": [
+        "SELF_REFERENCE",
+        "contact_arm/0.2",
+        "result",
+        "later"
+      ],
+      "seeds": 28,
+      "episodes": 54
+    },
+    {
+      "key": [
+        "SYNTAX",
+        "arm/0.2",
+        "check",
+        "opening"
+      ],
+      "seeds": 13,
+      "episodes": 23
+    }
+  ]
+}
