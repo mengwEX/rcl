@@ -31,8 +31,20 @@ check_study() {
     "$python" -m "integrations.rua.$module" "$mode" "$@" "${flags[@]}"
 }
 
-# Read the exact modules and variants from the same registry as the seed audit.
+check_additional() {
+    check_study "$fetch" "tabletop.$1" live
+    if [[ "$mode" == replay ]]; then "$sim" -m "integrations.rua.tabletop.${1}_replay"; fi
+}
+
+# The additional comparisons have reserved splits outside the original study registry.
 selection="${2:-}"
+if [[ "$selection" == followup || "$selection" == equivalent || "$selection" == effects ]]; then
+    check_additional "$selection"
+    echo "$selection $mode passed"
+    exit
+fi
+
+# Read the exact modules and variants from the same registry as the seed audit.
 registry="$(python3 - "$selection" <<'PY'
 import sys
 
@@ -41,7 +53,7 @@ from integrations.rua import inventory, records
 studies = inventory.plan()
 selected = sys.argv[1]
 if selected and selected not in studies:
-    print("Choose a study from integrations/rua/experiments.csv", file=sys.stderr)
+    print("Choose followup, equivalent, effects or a study from integrations/rua/experiments.csv", file=sys.stderr)
     sys.exit(2)
 for name, entry in studies.items():
     if not selected or selected == name:
@@ -93,9 +105,14 @@ python3 -m integrations.rua.tabletop.relations audit
 if [[ "$mode" == replay ]]; then "$fetch" -m integrations.rua.tabletop.spelling_check --workers "$workers"; fi
 python3 -m integrations.rua.tabletop.purpose audit
 python3 -m integrations.rua.tabletop.retarget
+python3 -m integrations.rua.tabletop.retarget --comparison
 if [[ "$mode" == replay ]]; then "$fetch" -m integrations.rua.tabletop.spelling_check --prefixes --workers "$workers"; fi
 if [[ "$mode" == replay ]]; then "$fetch" -m integrations.rua.tabletop.update_check --workers "$workers"; fi
 check_study "$fetch" tabletop.withdrawal mechanical
+check_additional followup
+check_study "$fetch" tabletop.withdrawal mechanical --followup-stops
+check_additional equivalent
+check_additional effects
 python3 -m integrations.rua.tabletop.completion --check
 check_study "$sim" contact.mcp_traces mcp
 check_study "$sim" contact.mcp_traces mcp --plans

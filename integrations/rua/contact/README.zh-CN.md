@@ -4,6 +4,16 @@
 
 操作者读取相机画面和观测树，编写 RCL，查看实测反馈，再决定下一步。实验用 [Qwen3-VL-4B-Instruct](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct/tree/ebb281ec70b05090aa6165b016eac8ec08e71b17)，固定权重，贪心解码，每轮最多输出 144 个 token。这里测量的是仿真中的 Agent 接口能力，全部成绩独立于 RoboDojo。
 
+## RUA 换了个名字称呼圆垫，该不该执行
+
+[观看同一条回答的三次回放](../../../media/equivalent.mp4)。前两栏的相机输入相同。要求先蓝后红，把两个方块放到同色圆垫上。RUA 用 `p,q` 称呼垫子。左栏要求逐字复制，拒绝了回答。中间一栏核对完整的搬运顺序，确认两种写法等价后执行。右栏换了布局，`p` 是红垫，同样的检查拒绝执行。另见[实测结果和更大菜单上的反例](../../../docs/RSI.zh-CN.md#换一张桌子验证等价名称)。
+
+```bash
+bash scripts/verify-contact.sh audit equivalent
+python3 -m integrations.rua.case equivalent 52003 --method same_ids_back --context match
+python3 -m integrations.rua.case equivalent 52012 --method same_ids_back --context match
+```
+
 ## 规则写错也可能碰巧通过
 
 [同时观看三次 H1Hand 仿真](../../../media/frame-memory.mp4)。第三次按压取决于旧画面的右灯。前两栏中 RUA 都写成了 `second.right`。两屏的右灯都是红色时它通过了。只改第一屏的右灯，实测时长就多出 580 毫秒。第三栏限定每个位置可选的观测时刻，RUA 自己选了 `first.right`，按了 380 毫秒，目标为 400 毫秒。视频取自开发种子 43520，含简体中文和英文字幕。[查看完整统计与示范筛选](../../../docs/RSI.zh-CN.md#哪些成功案例适合教给下一轮)。
@@ -89,6 +99,13 @@ python3 -m integrations.rua.case spelling 41600 --development --method opposite 
 
 同一种子有多条记录时，省略 `--method` 会列出选项。`/` 后的数字代表分支。`--development` 读取指定实验的开发档案，复用的对照保存在原实验中。单局复现只核对一条轨迹。核对数据划分、选择过程和总分需运行完整的实验审计。
 
+可以对照叫停视频中的两局，查看 RUA 做决定时能读到什么。查看器按原顺序还原菜单，核对输入摘要，在实际收到第二条消息时才显示它。这个起点的第一次搬运在 2,280 毫秒结束。之后一种排列下模型选择了 `tool.resume(stack)`，另一种排列下选择了 `wait_remaining()`。
+
+```bash
+python3 -m integrations.rua.case updates 46087 --development --method resume --context stop
+python3 -m integrations.rua.case updates 46087 --development --method resume_back --context stop
+```
+
 ## 复核整组对照
 
 第一条命令只需标准 Python。它从原始记录重新统计[迷宫实验](../../../results/rua/contact/finish.csv)各组得分，核对预留种子，并输出相同起点上新增和丢失的成功案例。第二条命令在仿真中重新执行程序，核对实际状态和相机画面哈希。两者都使用 RUA 当时的原始回复，无需下载模型。
@@ -135,3 +152,20 @@ bash scripts/setup-rua.sh --model
 ```
 
 把 `--variant` 从 0 改为 1，只改变第二屏。比较 `early_separate_scans` 与 `early_rescan`，可测量多一次模型决策的影响。比较 `rescan` 与 `early_rescan`，只改变控制器时序。每次模型决策在仿真里计入固定的 600 毫秒。省略 `--execute` 时只在第零秒预检第一组，不推进时钟，也不预测第二屏。详见[测量约定](../switch/PROTOCOL.md#charged-decisions-and-fresh-readings)。
+
+### 重放松爪后收到新消息的决策
+
+这组[独立的措辞测试](../tabletop/followup.py)保持第一条指令不变。第二条先说“不用把它们叠起来了”，再要求两个方块都留在原位。对种子 51200，把 `contrast_counted` 换成 `contrast_resume` 可以去掉搬运次数提示，换成 `counted` 可以恢复直接叫停的措辞。这些命令重用存档中的模型回答，核对 MCP 相机输入和回执。自然语言叫停需要 RUA 理解。宿主另有[撤销控制权](../../../docs/ADAPTER.zh-CN.md#撤销控制权)的接口。
+
+```bash
+bash scripts/verify-contact.sh audit followup
+python3 -m integrations.rua.case followup 51200 --context stop --method contrast_counted
+.venv/bin/python -m integrations.rua.tabletop.followup_replay --seed 51200 --task stop --method contrast_counted
+```
+
+[下一组实验](../tabletop/effects.py)在松爪后按顺序列出负载和目的地。输出也会列出计划没有选中的物体，无法预测意外接触。`equivalent`、`followup` 和 `effects` 三项补充实验各有 768 个新回合，使用单独预留的起点，均不计入原 44 项实验的统计。
+
+```bash
+bash scripts/verify-contact.sh audit effects
+python3 -m integrations.rua.case effects 53056 --method contrast_effects --context swap
+```

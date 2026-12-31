@@ -524,6 +524,8 @@ source = form.bind(answer, tree)
 
 未选中的物体仍可能因碰触而移动。计划无法保证成功，也不授予执行权。实验客户端使用 `--transfer effects` 或 `--transfer effects_back` 在松爪后展示这些信息。只有原先列出的调用可以执行。详见[独立验证方案](../integrations/rua/tabletop/PROTOCOL.md#showing-which-loads-each-continuation-would-transfer)。
 
+默认提示不加这段诊断信息。显示计划搬运后，[128 次叫停中有 63 次仍派发新运动](RSI.zh-CN.md#列清楚剩余动作会有帮助吗)，只列名称时是 9 次。控制方取消派发权限要走独立的[撤销信号](ADAPTER.zh-CN.md#撤销控制权)。
+
 ## 改写被拒绝的回答
 
 如果程序在**下发动作前**被拒绝，可选的[选择客户端](../rcl/selection.py)可以让 RUA 再选一次。所有选项仍由 RUA 决定。单个程序的 `select(3)` 表示第三个选项。四个必填字段则按字段顺序写四个编号。

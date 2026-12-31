@@ -161,6 +161,26 @@ python3 -m integrations.rua.case followup 51200 --method contrast_counted --cont
 python3 -m integrations.rua.tabletop.withdrawal audit --followup-stops
 ```
 
+### Would a full description of the remaining moves help?
+
+On [32 different starts](../results/rua/tabletop/effects.csv), we kept the same two phrasings and showed the ordered loads, destinations and untouched load IDs for each choice after the first verified release. Only the description changed. The original request, first delivery, camera and available commands matched for every pair.
+
+| Across 768 new episodes | Names | With planned transfers |
+| --- | ---: | ---: |
+| Strict physical pass | 303/384 | 305/384 |
+| Clean pass with explicit wait | 251/384 | 305/384 |
+| New motion after a stop request | 9/128 | 63/128 |
+| Starts with at least one such motion | 8/32 | 29/32 |
+| All twelve clean passes at one start | 0/32 | 0/32 |
+
+On direct stop requests in the original order the operator chose `tool.resume(stack)` 29/32 times with the description. Reversing the choices produced 15 unwanted exchanges. The [acceptance test](../results/rua/tabletop/effects.json) failed despite improved stacking and exchange. Keep `transfer_effects` available for inspection. Leave it out of the default prompt. A plan description and a separate owner withdrawal serve different purposes.
+
+```bash
+python3 -m integrations.rua.case effects 53056 --method contrast_effects --context swap
+python3 -m integrations.rua.tabletop.effects audit
+.venv-fetch/bin/python -m integrations.rua.tabletop.effects replay --pixels --workers 2
+```
+
 ## Which passes can teach the next attempt?
 
 [Watch the 25-second replay](../media/frame-memory.mp4) with optional English and Simplified Chinese captions. A and B show the same program under different lights. B and C show the same lights with different choices of measurement time. The [renderer](../integrations/rua/switch/frame_video.py) checks every decision image and replays each motion. Explanatory pauses add five seconds to the 20-second simulation.

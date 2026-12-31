@@ -524,6 +524,8 @@ An optional `resume.transfer_counts(tree, slots, **context)` returns a mapping f
 
 An unselected load can still move through contact. The plan cannot predict success or authorize a transfer. The experimental client exposes this description after release with `--transfer effects` or `--transfer effects_back`. Only the original calls are executable. See the [separate comparison](../integrations/rua/tabletop/PROTOCOL.md#showing-which-loads-each-continuation-would-transfer).
 
+Keep this diagnostic out of the default operator prompt. With transfer descriptions, [63 of 128 stop requests](RSI.md#would-a-full-description-of-the-remaining-moves-help) led to a new move, up from 9 of 128 with names alone. Use an independent [withdrawal signal](ADAPTER.md#withdrawing-control) when the owner revokes dispatch permission.
+
 ## Correct a rejected answer
 
 The optional [selection client](../rcl/selection.py) can offer one fresh attempt when validation rejects a program **before dispatch**. The operator still makes every choice. For a single program, `select(3)` refers to the third option. A form with four required fields accepts four indices in field order.

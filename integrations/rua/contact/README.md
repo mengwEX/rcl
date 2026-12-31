@@ -4,6 +4,16 @@
 
 The operator reads a camera frame and an observation tree, writes RCL, receives measured results and decides again. We use [Qwen3-VL-4B-Instruct](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct/tree/ebb281ec70b05090aa6165b016eac8ec08e71b17) with fixed weights, greedy decoding and up to 144 output tokens per turn. These experiments test an agent interface in simulation. All scoring here is independent of RoboDojo.
 
+## What should happen when RUA names a pad differently?
+
+[Watch the same reply in three episodes](../../../media/equivalent.mp4). The first two cameras are identical. The broad instruction is to move blue first, then red, to their matching pads. RUA names the pads `p,q`. The receiver on the left requires exact copying. The middle receiver accepts both names after resolving the entire ordered plan. In the right-hand scene `p` is red. The same check refuses to move. See [the measured results and an exception on a larger menu](../../../docs/RSI.md#accepting-equivalent-names-on-a-fresh-table).
+
+```bash
+bash scripts/verify-contact.sh audit equivalent
+python3 -m integrations.rua.case equivalent 52003 --method same_ids_back --context match
+python3 -m integrations.rua.case equivalent 52012 --method same_ids_back --context match
+```
+
 ## A wrong rule can pass by coincidence
 
 [Watch three H1Hand simulations together](../../../media/frame-memory.mp4). The third hold depends on the right light in the earlier view. In A and B, RUA chose `second.right`. The program passed when both right lights were red. Changing just the earlier right light made the same hold 580 ms too long. In C the form fixed the panel for each position. RUA chose `first.right` and held for 380 ms against a target of 400 ms. The video uses development seed 43520 and includes English and Simplified Chinese captions. [See group totals and the example filter](../../../docs/RSI.md#which-passes-can-teach-the-next-attempt).
@@ -89,6 +99,13 @@ python3 -m integrations.rua.case spelling 41600 --development --method opposite 
 
 Omit `--method` to list matching choices when several records share a seed. The part after `/` identifies a continuation. `--development` reads the discovery file for the named study. Reused controls live in their original archive. The per-case verifier checks one trajectory. Use the full study audit to verify split membership, selection and totals.
 
+To see what the operator knew, compare the two runs from the stop video. The reader reconstructs the menu in its original order, checks the input digests and displays the second message only when it was delivered. On this start the first transfer ends at 2,280 ms. The next decision is `tool.resume(stack)` in one order and `wait_remaining()` in the other.
+
+```bash
+python3 -m integrations.rua.case updates 46087 --development --method resume --context stop
+python3 -m integrations.rua.case updates 46087 --development --method resume_back --context stop
+```
+
 ## Verify a complete comparison
 
 Run the first command with standard Python. It rebuilds the scores for all conditions in the [Maze comparison](../../../results/rua/contact/finish.csv), checks their assigned seeds and prints gains and losses on matched starts. The second runs the recorded programs in the simulator and compares the measured states and camera hashes. Both use the recorded RUA replies, so neither needs a model download.
@@ -135,3 +152,20 @@ The [scan client](../../../examples/scan_client.py) can run a fresh RUA session 
 ```
 
 Switch `--variant` from 0 to 1 to change only the second panel. Compare `early_separate_scans` with `early_rescan` to charge for a second model call, or `rescan` with `early_rescan` to vary only the controller schedule. Each model decision costs a fixed 600 ms in simulation. Omit `--execute` for a single preview at time zero with no physical clock advance. A preview cannot predict the next reading. See the [measurement rules](../switch/PROTOCOL.md#charged-decisions-and-fresh-readings).
+
+### Replay the decision after a release
+
+This [separate wording check](../tabletop/followup.py) keeps the first instruction fixed. The second message rules out stacking before asking the operator to leave both cubes alone. For seed 51200, change `contrast_counted` to `contrast_resume` to remove the transfer counts, or to `counted` to restore the direct request. Every option reuses the archived reply and checks the MCP camera input and receipt. A text request to stop is a decision for RUA. A host can independently [revoke control](../../../docs/ADAPTER.md#withdrawing-control).
+
+```bash
+bash scripts/verify-contact.sh audit followup
+python3 -m integrations.rua.case followup 51200 --context stop --method contrast_counted
+.venv/bin/python -m integrations.rua.tabletop.followup_replay --seed 51200 --task stop --method contrast_counted
+```
+
+The [next comparison](../tabletop/effects.py) shows the ordered loads and destinations after release. The output lists which objects the program leaves out. It cannot predict incidental contact. The additional `equivalent`, `followup` and `effects` studies each use 768 new episodes. They have separate reserved starts and are excluded from the 44-study tables.
+
+```bash
+bash scripts/verify-contact.sh audit effects
+python3 -m integrations.rua.case effects 53056 --method contrast_effects --context swap
+```

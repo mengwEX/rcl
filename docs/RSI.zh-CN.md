@@ -161,6 +161,26 @@ python3 -m integrations.rua.case followup 51200 --method contrast_counted --cont
 python3 -m integrations.rua.tabletop.withdrawal audit --followup-stops
 ```
 
+### 列清楚剩余动作会有帮助吗
+
+在[另外 32 个起点](../results/rua/tabletop/effects.csv)上沿用前面两种措辞。第一次放下方块并确认回执后，按顺序列出各选项要搬的方块、目的地和没有被选作负载的方块。只改变说明。每对实验的首条指令、第一次搬运、相机画面和可调用动作均一致。
+
+| 共 768 局新实验 | 只列名称 | 列出计划搬运 |
+| --- | ---: | ---: |
+| 物理严格达标 | 303/384 | 305/384 |
+| 无报错达标且主动等待 | 251/384 | 305/384 |
+| 叫停后又派发运动 | 9/128 | 63/128 |
+| 至少发生一次上述情况的起点 | 8/32 | 29/32 |
+| 同一起点 12 局全部无报错通过 | 0/32 | 0/32 |
+
+直接叫停时，带说明的正排菜单有 29/32 次选择 `tool.resume(stack)`，倒排则发生 15 次不该有的交换。虽然叠放和换位有所改善，[预设验收](../results/rua/tabletop/effects.json)仍未通过。保留 `transfer_effects` 供检查，默认提示不加入这段说明。控制方仍需能单独撤销权限。
+
+```bash
+python3 -m integrations.rua.case effects 53056 --method contrast_effects --context swap
+python3 -m integrations.rua.tabletop.effects audit
+.venv-fetch/bin/python -m integrations.rua.tabletop.effects replay --pixels --workers 2
+```
+
 ## 哪些成功案例适合教给下一轮
 
 [观看 25 秒回放](../media/frame-memory.mp4)，可选简体中文或英文字幕。A 和 B 展示同一程序遇到不同灯光，B 和 C 展示同样的灯光下选取不同时刻的读数。[渲染程序](../integrations/rua/switch/frame_video.py)核对决策时的每张图，再逐步重放运动。仿真共 20 秒，另有 5 秒停顿便于阅读。
