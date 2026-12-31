@@ -90,7 +90,7 @@ python3 -m integrations.rua.tabletop.retarget --comparison
 
 [观看 16 秒对照回放](../media/equivalent.mp4)。三个回合里，RUA 的第一次回答完全相同。菜单中有 `tool.apply(transfer,@blue,@red,@blue,@red)`。`transfer` 后前两个参数指定方块，后两个指定圆垫。
 
-```rclc
+```text
 tool.apply(transfer,@blue,@red,p,q)
 ```
 
@@ -111,6 +111,17 @@ tool.apply(transfer,@blue,@red,p,q)
 python3 -m integrations.rua.case equivalent 52003 --method opposite --context match
 python3 -m integrations.rua.case equivalent 52003 --method same_ids_back --context match
 python3 -m integrations.rua.case equivalent 52012 --method same_ids_back --context match
+```
+
+### 哪些菜单行适合开放别名
+
+在[开发起点 41626](../results/rua/tabletop/alias-development.json)上，RUA 写出了 `tool.apply(transfer,@blue,@red,q,base)`。大菜单包含 `tool.apply(transfer,@blue,@red,@blue,base)`。蓝垫确实是 `q`，但用户要求同色配对。单独重放时两次搬运都成功了，红块却被放到**白垫**上。四个物理阶段只达到了三个。原始实验中 RUA 重复了一次菜单外的回答，没有派发动作。
+
+[机械测试](../results/rua/tabletop/alias-development.csv)逐条执行了别名规则新接受的首答。大菜单中有五条，包括上面这次失败。只给[现有关系筛选](../integrations/rua/tabletop/relations.py)保留的行开放别名，四条成功全部保留，拦下了这次失败。在已经筛选的正排和倒排菜单中，分别保留五条和八条成功。三组共用 32 个开发起点。剩余时间由记录器保持，没有给假想的后续回答或动作计分。另见[独立复核方案](../integrations/rua/tabletop/PROTOCOL.md#would-the-same-rule-move-a-load-to-the-wrong-pad-on-a-larger-menu)。
+
+```bash
+python3 -m integrations.rua.case spelling 41626 --development --method all_tags --context match
+python3 -m integrations.rua.tabletop.alias_audit audit
 ```
 
 ## 选项倒排后，同一局还能过吗

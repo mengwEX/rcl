@@ -576,6 +576,17 @@ index, listed = offer.bind(answer, tree, slots=remaining, library=library)
 
 完整搬运顺序、工具和动作模式必须相同。名称有歧义、菜单有多条等价选项、观测变化、动作库或派发预算改变，都会拒绝。每次只接受一条内部无空格的调用，不可追加等待。分别保存原始回答、匹配的菜单行和实际动作。匹配本身不会执行动作，还需把原菜单行送入正常的路径检查并核验回执。[实验](../integrations/rua/tabletop/PROTOCOL.md#can-the-same-plan-use-a-different-name-for-a-point)保留逐字复制作为对照。桌面客户端可用 `--transfer same_ids` 或 `--transfer same_ids_back` 开启。
 
+**限制大菜单上的别名范围。** `aliases_for` 接受由 `available_calls` 中完整原文组成的列表或元组。只有其中的行允许别名。传入空列表时，全部要求逐字匹配。在这个可选客户端里，省略参数或传入 `None` 表示全部行允许别名。菜单里没有的行和重复行都会报错。返回的序号始终对应完整的原菜单。
+
+```python
+offer = macro.alias_menu(tree, available_calls, slots=remaining, library=library,
+                         aliases_for=["tool.apply(transfer,@blue,@red,@blue,@red)"])
+index, listed = offer.bind("tool.apply(transfer,@blue,@red,p,q)", tree,
+                           slots=remaining, library=library)
+```
+
+原菜单中的任何一行仍然可以逐字复制。若禁止某个计划，应在展示菜单之前移除它。别名列表无法判定用户意图。在[起点 41626](RSI.zh-CN.md#哪些菜单行适合开放别名)上，别名正确，放置目标却错了。
+
 ## 连续按压时重新读取信号
 
 当**操作规则不变、传感器读数会变**时，客户端可以提供 [scan 表单](../rcl/scan.py)。RUA 只需写一行。

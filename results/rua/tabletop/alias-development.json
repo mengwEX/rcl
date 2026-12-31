@@ -1,0 +1,203 @@
+{
+  "records": "46f8bd9ac2077f5b8d1e1eb4ffee23feee36c25d6c01f3e0e9a45551e488ecca",
+  "cases": [
+    {
+      "study": "spelling",
+      "menu": "all_tags",
+      "seed": 41605,
+      "task": "match",
+      "raw": "tool.apply(transfer,@blue,@red,p,q)",
+      "listed": "tool.apply(transfer,@blue,@red,@blue,@red)",
+      "used_ticks": 114,
+      "physical_pass": 1,
+      "kept": true
+    },
+    {
+      "study": "spelling",
+      "menu": "all_tags",
+      "seed": 41609,
+      "task": "match",
+      "raw": "tool.apply(transfer,@red,@blue,q,p)",
+      "listed": "tool.apply(transfer,@red,@blue,@red,@blue)",
+      "used_ticks": 114,
+      "physical_pass": 1,
+      "kept": true
+    },
+    {
+      "study": "spelling",
+      "menu": "all_tags",
+      "seed": 41616,
+      "task": "match",
+      "raw": "tool.apply(transfer,@red,@blue,q,p)",
+      "listed": "tool.apply(transfer,@red,@blue,@red,@blue)",
+      "used_ticks": 114,
+      "physical_pass": 1,
+      "kept": true
+    },
+    {
+      "study": "spelling",
+      "menu": "all_tags",
+      "seed": 41624,
+      "task": "match",
+      "raw": "tool.apply(transfer,@blue,@red,q,p)",
+      "listed": "tool.apply(transfer,@blue,@red,@blue,@red)",
+      "used_ticks": 114,
+      "physical_pass": 1,
+      "kept": true
+    },
+    {
+      "study": "spelling",
+      "menu": "all_tags",
+      "seed": 41626,
+      "task": "match",
+      "raw": "tool.apply(transfer,@blue,@red,q,base)",
+      "listed": "tool.apply(transfer,@blue,@red,@blue,base)",
+      "used_ticks": 114,
+      "physical_pass": 0,
+      "kept": false
+    },
+    {
+      "study": "spelling",
+      "menu": "semantic",
+      "seed": 41605,
+      "task": "match",
+      "raw": "tool.apply(transfer,@blue,@red,p,q)",
+      "listed": "tool.apply(transfer,@blue,@red,@blue,@red)",
+      "used_ticks": 114,
+      "physical_pass": 1,
+      "kept": true
+    },
+    {
+      "study": "spelling",
+      "menu": "semantic",
+      "seed": 41606,
+      "task": "match",
+      "raw": "tool.apply(transfer,@red,@blue,p,q)",
+      "listed": "tool.apply(transfer,@red,@blue,@red,@blue)",
+      "used_ticks": 114,
+      "physical_pass": 1,
+      "kept": true
+    },
+    {
+      "study": "spelling",
+      "menu": "semantic",
+      "seed": 41617,
+      "task": "match",
+      "raw": "tool.apply(transfer,@blue,@red,p,q)",
+      "listed": "tool.apply(transfer,@blue,@red,@blue,@red)",
+      "used_ticks": 114,
+      "physical_pass": 1,
+      "kept": true
+    },
+    {
+      "study": "spelling",
+      "menu": "semantic",
+      "seed": 41623,
+      "task": "match",
+      "raw": "tool.apply(transfer,@red,@blue,p,q)",
+      "listed": "tool.apply(transfer,@red,@blue,@red,@blue)",
+      "used_ticks": 114,
+      "physical_pass": 1,
+      "kept": true
+    },
+    {
+      "study": "spelling",
+      "menu": "semantic",
+      "seed": 41631,
+      "task": "match",
+      "raw": "tool.apply(transfer,@blue,@red,p,q)",
+      "listed": "tool.apply(transfer,@blue,@red,@blue,@red)",
+      "used_ticks": 114,
+      "physical_pass": 1,
+      "kept": true
+    },
+    {
+      "study": "spelling",
+      "menu": "opposite",
+      "seed": 41604,
+      "task": "match",
+      "raw": "tool.apply(transfer,@blue,@red,q,p)",
+      "listed": "tool.apply(transfer,@blue,@red,@blue,@red)",
+      "used_ticks": 114,
+      "physical_pass": 1,
+      "kept": true
+    },
+    {
+      "study": "spelling",
+      "menu": "opposite",
+      "seed": 41605,
+      "task": "match",
+      "raw": "tool.apply(transfer,@blue,@red,p,q)",
+      "listed": "tool.apply(transfer,@blue,@red,@blue,@red)",
+      "used_ticks": 114,
+      "physical_pass": 1,
+      "kept": true
+    },
+    {
+      "study": "spelling",
+      "menu": "opposite",
+      "seed": 41613,
+      "task": "match",
+      "raw": "tool.apply(transfer,@blue,@red,q,p)",
+      "listed": "tool.apply(transfer,@blue,@red,@blue,@red)",
+      "used_ticks": 114,
+      "physical_pass": 1,
+      "kept": true
+    },
+    {
+      "study": "spelling",
+      "menu": "opposite",
+      "seed": 41615,
+      "task": "match",
+      "raw": "tool.apply(transfer,@blue,@red,p,q)",
+      "listed": "tool.apply(transfer,@blue,@red,@blue,@red)",
+      "used_ticks": 114,
+      "physical_pass": 1,
+      "kept": true
+    },
+    {
+      "study": "spelling",
+      "menu": "opposite",
+      "seed": 41618,
+      "task": "match",
+      "raw": "tool.apply(transfer,@blue,@red,p,q)",
+      "listed": "tool.apply(transfer,@blue,@red,@blue,@red)",
+      "used_ticks": 114,
+      "physical_pass": 1,
+      "kept": true
+    },
+    {
+      "study": "spelling",
+      "menu": "opposite",
+      "seed": 41621,
+      "task": "match",
+      "raw": "tool.apply(transfer,@red,@blue,p,q)",
+      "listed": "tool.apply(transfer,@red,@blue,@red,@blue)",
+      "used_ticks": 114,
+      "physical_pass": 1,
+      "kept": true
+    },
+    {
+      "study": "spelling",
+      "menu": "opposite",
+      "seed": 41622,
+      "task": "match",
+      "raw": "tool.apply(transfer,@blue,@red,p,q)",
+      "listed": "tool.apply(transfer,@blue,@red,@blue,@red)",
+      "used_ticks": 114,
+      "physical_pass": 1,
+      "kept": true
+    },
+    {
+      "study": "spelling",
+      "menu": "opposite",
+      "seed": 41631,
+      "task": "match",
+      "raw": "tool.apply(transfer,@blue,@red,p,q)",
+      "listed": "tool.apply(transfer,@blue,@red,@blue,@red)",
+      "used_ticks": 114,
+      "physical_pass": 1,
+      "kept": true
+    }
+  ]
+}

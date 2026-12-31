@@ -576,6 +576,17 @@ The one-based index and `listed` text identify the exact offered row. On [start 
 
 The complete transfer sequences, tool and pattern must match. Reject an ambiguous name, duplicate equivalent rows or a change in the observation, library or dispatch budget. This form accepts one call without internal spaces or an appended wait. Record the answer, offered row and resolved transfers separately. Matching permits no motion by itself. Submit the original listed call to the usual planner and verify the receipts. The [comparison](../integrations/rua/tabletop/PROTOCOL.md#can-the-same-plan-use-a-different-name-for-a-point) keeps exact copying as the control. Use `--transfer same_ids` or `--transfer same_ids_back` to opt in with the tabletop client.
 
+**Limit aliases on a larger menu.** Pass `aliases_for` as a list or tuple of exact rows from `available_calls`. Only these rows may be written with alternate names. An empty list requires exact spellings throughout. Omitting the argument or passing `None` enables aliases on every row of this optional receiver. Unknown and duplicate rows are errors. The returned index always refers to the full original list.
+
+```python
+offer = macro.alias_menu(tree, available_calls, slots=remaining, library=library,
+                         aliases_for=["tool.apply(transfer,@blue,@red,@blue,@red)"])
+index, listed = offer.bind("tool.apply(transfer,@blue,@red,p,q)", tree,
+                           slots=remaining, library=library)
+```
+
+An exact copy of any originally offered row remains available. Remove a disallowed plan before presenting the menu. The alias list cannot establish user intent. On [start 41626](RSI.md#which-rows-should-allow-aliases) a correct alias still led to the wrong placement.
+
 ## Reading a changing signal between press sequences
 
 Use an optional [scan form](../rcl/scan.py) when **the rule stays constant and the signal can change**. In this example RUA writes one line.

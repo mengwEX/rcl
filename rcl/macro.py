@@ -150,6 +150,7 @@ class AliasMenu:
 
     slots: int
     calls: tuple
+    aliases_for: tuple
     meanings: tuple = field(repr=False)
     context: str = field(repr=False)
 
@@ -157,15 +158,18 @@ class AliasMenu:
         check_source(answer)
         if type(slots) is not int or slots != self.slots or self.context != _context(tree, library):
             raise RCLError("STALE", "Use the original observation, pattern library and budget")
-        meaning = _meaning(answer.strip(), tree, library)
+        line = answer.strip()
+        meaning = _meaning(line, tree, library)
         if meaning not in self.meanings:
             raise RCLError("NO_CHOICE", "No offered application has that pattern and ordered transfers")
         index = self.meanings.index(meaning)
+        if line != self.calls[index] and self.calls[index] not in self.aliases_for:
+            raise RCLError("NO_CHOICE", "This row requires the exact offered spelling")
         return index+1, self.calls[index]
 
 
-def alias_menu(tree, calls, *, slots, library):
-    """A client can opt into equivalent IDs and tags on its current list of checked choices."""
+def alias_menu(tree, calls, *, slots, library, aliases_for=None):
+    """Accept alternate IDs only on the specified rows. Exact offered calls keep their indices."""
     check_tree(tree)
     if (type(slots) is not int or slots < 1 or not isinstance(library, dict)
             or not isinstance(calls, (tuple, list)) or not 1 <= len(calls) <= selection.MAX_CHOICES
@@ -175,7 +179,13 @@ def alias_menu(tree, calls, *, slots, library):
     meanings = tuple(_meaning(line, tree, library) for line in calls)
     if len(set(meanings)) != len(meanings):
         raise RCLError("AMBIGUOUS", "Offer one spelling per resolved application")
-    return AliasMenu(slots, tuple(calls), meanings, _context(tree, library))
+    if aliases_for is None:
+        aliases_for = calls
+    if (not isinstance(aliases_for, (tuple, list)) or len(aliases_for) > len(calls)
+            or not all(type(row) is str and row in calls for row in aliases_for)
+            or len(set(aliases_for)) != len(aliases_for)):
+        raise RCLError("INPUT", "List each alias-enabled row once using its offered spelling")
+    return AliasMenu(slots, tuple(calls), tuple(aliases_for), meanings, _context(tree, library))
 
 
 def dispatch(source, tree, slots, request, *, library, tags=False):

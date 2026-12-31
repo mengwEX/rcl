@@ -132,6 +132,31 @@ class MacroTests(unittest.TestCase):
             macro.alias_menu(self.tree, [listed], slots=7, library=library)
         self.assertEqual(e.exception.detail["code"], "AMBIGUOUS")
 
+    def test_aliases_can_be_enabled_per_row_without_changing_exact_calls(self):
+        points = self.tree["scene"]["objects"]
+        points["goal"]["tags"] = ["red"]
+        points["left"]["tags"] = ["blue"]
+        color = "tool.apply(two,@red,@blue,@red,@blue)"
+        other = "tool.apply(two,@red,@blue,@blue,@red)"
+        names = [color]
+        params = dict(slots=7, library=BOOK)
+        offered = [other, color, "wait_remaining()"]
+        menu = macro.alias_menu(self.tree, offered, aliases_for=names, **params)
+        names.append(other)
+        for i, call in enumerate(offered, 1):
+            self.assertEqual(menu.bind(call, self.tree, **params), (i, call))
+        literal = "tool.apply(two,block,other,goal,left)"
+        self.assertEqual(menu.bind(literal, self.tree, **params), (2, color))
+        with self.assertRaises(RCLError) as error:
+            menu.bind(literal.replace("goal,left", "left,goal"), self.tree, **params)
+        self.assertEqual(error.exception.detail["code"], "NO_CHOICE")
+        exact = macro.alias_menu(self.tree, offered, aliases_for=(), **params)
+        with self.assertRaises(RCLError):
+            exact.bind(literal, self.tree, **params)
+        for value in (color, False, [literal], [color, color], [None], [{}]):
+            with self.subTest(value=value), self.assertRaises(RCLError):
+                macro.alias_menu(self.tree, offered, aliases_for=value, **params)
+
     def test_alias_menu_requires_complete_bounded_calls(self):
         for calls in (None, [], [None], [SWAP]*129, [SWAP+"\nwait_remaining()"], [""]):
             with self.assertRaises(RCLError):

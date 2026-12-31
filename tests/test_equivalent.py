@@ -6,7 +6,13 @@ from copy import deepcopy
 
 from integrations.rua import records
 from integrations.rua.plan import execute
-from integrations.rua.tabletop import equivalent, shared, spelling, transfers
+from integrations.rua.tabletop import (
+    alias_audit,
+    equivalent,
+    shared,
+    spelling,
+    transfers,
+)
 from integrations.rua.tabletop.trials import LIMIT
 
 FETCH = all(importlib.util.find_spec(m) for m in ("gymnasium_robotics", "numpy", "mujoco", "PIL"))
@@ -15,6 +21,21 @@ LISTED = "tool.apply(transfer,@red,@blue,@red,@blue)"
 
 
 class EquivalentTests(unittest.TestCase):
+    def test_a_wider_menu_can_match_a_real_but_unwanted_destination(self):
+        examples = {}
+        for method, task, _, key, row in records.cases("spelling", development=True):
+            if method == "all_tags" and task == "match" and key in (41605, 41626):
+                examples[key] = row
+                if len(examples) == 2:
+                    break
+        self.assertEqual(alias_audit.match(examples[41605]),
+                         ("tool.apply(transfer,@blue,@red,@blue,@red)", True))
+        wrong = examples[41626]
+        self.assertEqual(alias_audit.match(wrong), ("tool.apply(transfer,@blue,@red,@blue,base)", False))
+        wrong["turns"][0]["user_sha256"] = ""
+        with self.assertRaisesRegex(ValueError, "Different offer"):
+            alias_audit.match(wrong)
+
     def test_receiver_never_selects_the_nearest_row(self):
         *_, r = next(records.cases("reselect", development=True))
         tree = r["turns"][0]["tree"]

@@ -90,7 +90,7 @@ python3 -m integrations.rua.tabletop.retarget --comparison
 
 [Watch the 16-second comparison](../media/equivalent.mp4). RUA gave the same first answer in three recorded episodes. The menu offered `tool.apply(transfer,@blue,@red,@blue,@red)`. The first two arguments after `transfer` name the cubes. The next two name the pads.
 
-```rclc
+```text
 tool.apply(transfer,@blue,@red,p,q)
 ```
 
@@ -111,6 +111,17 @@ The [predefined check](../results/rua/tabletop/equivalent.json) passed. Five sta
 python3 -m integrations.rua.case equivalent 52003 --method opposite --context match
 python3 -m integrations.rua.case equivalent 52003 --method same_ids_back --context match
 python3 -m integrations.rua.case equivalent 52012 --method same_ids_back --context match
+```
+
+### Which rows should allow aliases?
+
+At [development start 41626](../results/rua/tabletop/alias-development.json) RUA wanted to use `tool.apply(transfer,@blue,@red,q,base)`. The broad menu allowed `tool.apply(transfer,@blue,@red,@blue,base)`. The blue pad was indeed `q`. But the request was to match colors. In a separate replay both transfers succeeded and the red cube ended up on the **white** pad. This satisfied three of the four required physical stages. In the original trial RUA repeated its unlisted answer and dispatched nothing.
+
+The [mechanical test](../results/rua/tabletop/alias-development.csv) replayed each first reply that the alias rule would newly accept. The broad menu had five such replies, including the failure above. Limiting aliases to the rows retained by the [existing relation filter](../integrations/rua/tabletop/relations.py) kept all four successes and blocked that failure. On the two already filtered menus it retained five and eight successful activations. These menus share the same 32 development starts. The recorder held the robot for any unused time. No hypothetical continuation earned agent credit. See the [separate test plan](../integrations/rua/tabletop/PROTOCOL.md#would-the-same-rule-move-a-load-to-the-wrong-pad-on-a-larger-menu).
+
+```bash
+python3 -m integrations.rua.case spelling 41626 --development --method all_tags --context match
+python3 -m integrations.rua.tabletop.alias_audit audit
 ```
 
 ## Does the same case pass when the menu is reversed?
