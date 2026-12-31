@@ -15,6 +15,7 @@ pressure,512,7332d88051f7f6e449a602f081f16f924a342031,integrations.rua.switch.st
 panels,768,09bc2935db090240d0906c007fcdad0aac66524c,integrations.rua.switch.guide_study,
 timers,640,e70bdf0b39b98a540e214e757d9f69fc16512c6b,integrations.rua.switch.clock_study,
 paced,640,c841c4836eff7a662bf29b3cf689b68d9f5aaaae,integrations.rua.switch.paced_study,
+signatures,384,0178eb351807c68f358317936cb0332782bf14f1,integrations.rua.switch.signature_study,
 echo,640,266b1c11d0923e0cd00fe14454c79cc9ad51306d,integrations.rua.switch.echo_study,
 recall,896,21d4402cc928af3c9f0a74a4e9d322aa98cf1227,integrations.rua.switch.echo_choice,
 numbered,768,8ece031b75b328a3e9d7d632a9f1fc45b0de2a51,integrations.rua.switch.numbered_study,

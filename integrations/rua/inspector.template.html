@@ -135,6 +135,8 @@ const methods={
  separate_back:["One panel · Reversed","每次一屏 · 倒序"],rescan_back:["Resample · Reversed","重新读图 · 倒序"],
  early_separate_scans:["Early press · One panel","提前起按 · 每次一屏"],early_rescan:["Early press · Resample","提前起按 · 重新读图"],
  early_separate_back:["Early · One panel · Reversed","提前 · 每次一屏 · 倒序"],early_rescan_back:["Early · Resample · Reversed","提前 · 重新读图 · 倒序"],
+ rule_list:["16 complete rules","16 条完整规则"],rule_list_back:["List · Reversed","完整规则 · 倒序"],
+ rule_fields:["Four independent fields","四个独立字段"],rule_fields_back:["Fields · Reversed","独立字段 · 倒序"],
  silent:["Second message hidden","隐藏第二条指令"],
  plain:["Original calls","原始调用"],typed:["Typed examples","参数示例"],nominal:["Default sweep","默认推扫"],
  learned:["Selected guide","开发集筛选的提示"],calibrated:["Calibrated sweep","分机型标定的推扫"],
@@ -173,6 +175,7 @@ const titles={
  frames:["Lever · Frame selection","把手 · 指定观测帧"],
  remap:["Lever · Correct a form","把手 · 改写表单"],reselect:["Shared table · Correct a call","共用桌面 · 改写调用"],
  paced:["Lever · Decision delay","把手 · 决策延迟"],
+ signatures:["Lever · Read in order","把手 · 指定读灯顺序"],
  lessons:["Tabletop · Learned programs","桌面 · 轨迹学习"],filtering:["Tabletop · Relevant examples","桌面 · 筛选示例"],
  shared:["Shared table · Instructions","共用桌面 · 不同指令"],patterns:["Shared table · Program names","共用桌面 · 程序名称"],
  bindings:["Shared table · Program options","共用桌面 · 程序选项"],spelling:["Shared table · Slot relations","共用桌面 · 落点关系"],
@@ -200,6 +203,7 @@ const defaults={push:["typed","nominal"],hands:["follow","parked"],maze:["hand",
  prefixes:["semantic","revised"],updates:["tail","resume"],
  remap:["slot_map","chosen"],reselect:["semantic","chosen"],
  paced:["early_separate_scans","early_rescan"],
+ signatures:["rule_list","rule_fields"],
  lessons:["examples","routine"],filtering:["examples","filtered"],shared:["examples","per_move"],patterns:["named","reordered"],
  bindings:["forms","described"],spelling:["reordered","semantic"],
  hold:["exact","hold"],finish:["terminal","refresh"],fetch:["timed","contact"],interaction:["quote","menu"],table:["base","menu"],
@@ -210,7 +214,7 @@ const isShared=k=>["shared","patterns","bindings","spelling","prefixes","updates
 const isTable=k=>isShared(k)||["table","workbench","transfer","script","references","drafts","access","selection","lessons","filtering"].includes(k);
 const isSigns=k=>["junction","selectors","cue","delayed","approach"].includes(k);
 const isMemory=k=>["echo","recall","numbered","lookup","rows","frames","remap"].includes(k);
-const isLever=k=>isMemory(k)||["pressure","panels","timers","paced"].includes(k);
+const isLever=k=>isMemory(k)||["pressure","panels","timers","paced","signatures"].includes(k);
 const isCue=k=>["cue","delayed"].includes(k)||(k==="approach"&&group().context==="h1_tagged");
 const lamps=xs=>xs.map(c=>key(({red:["red","红"],blue:["blue","蓝"],unknown:["unknown","未知"]})[c]||c)).join(" → ");
 const kindNames={gain:["Gained","新增成功"],loss:["Lost","退步"],both:["Both passed","均成功"],none:["Both failed","均失败"],excluded:["Already at goal","起点达标"]};
@@ -272,6 +276,7 @@ function score(id,rows){
   "  ·  "+tr("Wall contacts","碰墙回合")+" "+count(o=>o[6]);
  if(isLever(study))info=tr("Four correct holds","四次时长正确")+" "+count(o=>o[5])+
   "  ·  "+tr("Unstable","失稳回合")+" "+count(o=>!o[6]);
+ if(study==="signatures")info+="  ·  "+tr("Exact rule","规则正确")+" "+count(o=>o[12]&&o[13]);
  if(group().joint){
   const metric=isShared(study)?tr("All three tasks clean","三任务全程无拒绝且达标"):tr("All alternatives passed","所有分支均通过");
   info+="  ·  "+metric+" "+group().joint[$(id).value]+" / "+(group().resets||n);
@@ -286,9 +291,11 @@ function criteria(study){
   const task=isMemory(study)?
    tr("Four continuations per reset. After the first two requested holds use one past and one current light.",
       "每个起点有四种组合。先按指定的两个时长，再分别使用旧灯和新灯。"):
+   study==="signatures"?tr("Two continuations per reset. Read the two requested sides in order, including repeats. A wrong rule can pass if the lights agree.",
+      "每个起点有两种后续灯序。按指令顺序读灯，允许重复。同色灯可能让错误规则也通过。"):
    tr("Two continuations per reset. Read each panel left to right. The second panel appears at 6 s.",
       "每个起点有两种后续灯序。每屏从左往右读，第 6 秒换屏。");
-  const delay=study==="paced"?tr(" Charge 600 ms before each decision. A second scan can reuse the rule with new readings.",
+  const delay=["paced","signatures"].includes(study)?tr(" Charge 600 ms before each decision. A second scan can reuse the rule with new readings.",
       "每次决策前计入 600 毫秒延迟。第二屏可按同一条规则重新读图。"):"";
   return task+delay+tr(" Each hold must be within 180 ms of its target. Verify contact and release, keep the door closed, stay balanced and finish the 20 s clock.",
    "四次实测激活时长误差都要在 180 毫秒内。核验接触与复位，保持关门和平衡，完成 20 秒计时。");
@@ -347,7 +354,8 @@ function facts(study,o){
  const yn=x=>x?tr("Yes","是"):tr("No","否");
  if(isLever(study)){
   const times=xs=>xs.length?xs.join(" · ")+" ms":"—";
-  return [[tr("Requested","要求时长"),times(o[2])],[tr("Measured","实测时长"),times(o[3])],
+  const rule=study==="signatures"?[[tr("Correct order","顺序正确"),yn(o[12])],[tr("Correct map","时长映射正确"),yn(o[13])]]:[];
+  return [...rule,[tr("Requested","要求时长"),times(o[2])],[tr("Measured","实测时长"),times(o[3])],
    [tr("Onsets","开始时间"),times(o[11])],[tr("With contact","测得接触"),o[4].filter(Boolean).length+" / 4"],
    [tr("Timing","时长符合"),yn(o[5])],[tr("Within windows","时窗符合"),yn(o[10])],
    [tr("Stable","稳定"),yn(o[6])],[tr("Released","已松开"),yn(o[7])],

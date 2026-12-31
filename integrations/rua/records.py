@@ -5,7 +5,7 @@ from .report import HERE, read, require
 PUSH = ("push", "hands", "layout")
 MAZE = ("maze", "route", "hold", "finish")
 SIGNS = ("junction", "selectors", "cue", "delayed", "approach")
-PANELS = ("pressure", "panels", "timers", "paced")
+PANELS = ("pressure", "panels", "timers", "paced", "signatures")
 MEMORY = ("echo", "recall", "numbered", "lookup", "rows", "frames", "remap")
 LEVER = PANELS+MEMORY
 FETCH = ("fetch", "interaction", "refined")

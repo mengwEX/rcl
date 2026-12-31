@@ -21,7 +21,7 @@ from .records import (
     tabletop_tasks,
 )
 from .report import HERE, require
-from .switch import echo, guides, numbered, panel
+from .switch import echo, guides, numbered, paced, panel, signature_study
 from .tabletop.completion import completion, loads
 from .tabletop.update_study import moved_after_stop
 
@@ -50,11 +50,15 @@ def result(study, row):
             task = numbered if row["method"] in numbered.ALL else echo
             goals = task.goals(row["seed"], row["branch"])
         else:
-            colors, mapping, _ = panel.assignment(row["seed"], row["branch"])
-            goals = [mapping[c] for c in colors]
-        return [1, int(o["strict"]), goals, o["measured_ms"], o["touched"], int(o["timing"]),
-                int(o["stable"]), int(o["released"]), int(o["rest"]), row["trace"]["ticks"],
-                int(o["in_window"]), o["starts_ms"]]
+            channels = paced.directions(row["seed"]) if study == "signatures" else None
+            goals = panel.goals(row["seed"], row["branch"], channels=channels)
+        facts = [1, int(o["strict"]), goals, o["measured_ms"], o["touched"], int(o["timing"]),
+                 int(o["stable"]), int(o["released"]), int(o["rest"]), row["trace"]["ticks"],
+                 int(o["in_window"]), o["starts_ms"]]
+        if study == "signatures":
+            data = signature_study.decision(row)
+            facts.extend([int(data["sides"]), int(data["durations"])])
+        return facts
     if study in TABLETOP:
         detail = completion(row)
         facts = [1, int(o["strict"]), o["stages"], o["required"], o["stable"], int(o["clear"]),
@@ -93,7 +97,7 @@ def summarize(study, row, code):
         if "repair_fields" in form:
             entry += [None]*(8-len(entry))
             entry.append(code(form["repair_source"]) if "repair_source" in form else None)
-        if study == "paced":
+        if study in ("paced", "signatures"):
             samples = t["samples"]
             require(1 <= len(samples) <= 2 and samples[0] == t["light_sample"], "Unexpected scan boundary")
             elapsed = [t["cost"]["receipt"]["elapsed_ms"]]
@@ -134,7 +138,10 @@ def stats(study, records):
         facts.update(after_stop=sum(x[0][12] for x in records.values()))
     if study in ("remap", "reselect"):
         facts.update(offered=sum(any(len(t) >= 9 for t in x[1]) for x in records.values()))
-    if study == "paced":
+    if study == "signatures":
+        facts.update(exact_rule=sum(x[0][12] and x[0][13] for x in records.values()),
+                     accurate=sum(all(v[1] and v[12] and v[13] for v in rr) for rr in outcomes.values()))
+    if study in ("paced", "signatures"):
         charges = [t[9] for x in records.values() for t in x[1]]
         facts.update(charged_ms=sum(v[0] for v in charges), samples=len(charges)+sum(len(v) == 3 for v in charges))
     return facts

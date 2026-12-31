@@ -15,6 +15,7 @@ from .navigation.calibration import strict as maze_pass
 from .report import HERE, require, table
 from .rsi import read_json
 from .switch.paced_study import PAIRS as PACED_PAIRS
+from .switch.signature_study import PAIRS as SIGNATURE_PAIRS
 from .tabletop.completion import completion
 
 # Descriptive contrasts fixed before these studies are combined. The original study gates take precedence.
@@ -35,6 +36,7 @@ CONTRASTS = {
     "panels": (("fields", "series"), ("series", "sensed_series"), ("sensed", "sensed_series")),
     "timers": (("header", "literal"), ("literal", "remaining"), ("stale", "remaining"), ("gray", "remaining")),
     "paced": PACED_PAIRS,
+    "signatures": SIGNATURE_PAIRS,
     "echo": (("forget", "channels"),),
     "recall": (("channels", "copy_channels"), ("copy_current", "copy_channels"),
                ("copy_timeline", "copy_channels"), ("copy_channels", "reverse_channels")),
