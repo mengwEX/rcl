@@ -184,6 +184,25 @@ python3 -m integrations.rua.tabletop.effects audit
 .venv-fetch/bin/python -m integrations.rua.tabletop.effects replay --pixels --workers 2
 ```
 
+### Two descriptions of the same delivery
+
+A later [test](../results/rua/tabletop/delivery.csv) crossed two new messages per goal with three displays and their reversals. All 32 layouts started each of the 36 variants with the same first transfer. The operator saw the next instruction only at release and retreat. Each display below has 384 episodes, including 128 stop messages.
+
+| Display | Strict | Clean explicit finish | Motion after stop | Stack | Exchange |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Calls alone | 246 | 229 | 63 | 128 | 53 |
+| Placement by ID | 209 | 209 | 96 | 97 | 80 |
+| Delivered and remaining loads | 255 | 255 | 76 | 123 | 80 |
+
+**No display passed the [test](../results/rua/tabletop/delivery.json).** None solved every continuation on even one layout across both wordings and orders. All 128 stop messages reached the model in the role display. It chose `stack` 62 times and `swap` 14 times. Reversing all three calls put the wait first and reduced those movements from 57/64 to 19/64. No load dropped and no simultaneous lift was observed. Naming a destination cannot establish permission to move. An explicit owner withdrawal is a separate [control](../integrations/rua/tabletop/withdrawal.py).
+
+All 1,152 episodes replayed with camera checks. An additional client check matched [72 MCP replays](../integrations/rua/tabletop/delivery_replay.py) and 209 input images. Both use recorded model outputs.
+
+```sh
+bash scripts/verify-contact.sh audit delivery
+bash scripts/verify-contact.sh replay delivery
+```
+
 ## Which passes can teach the next attempt?
 
 [Watch the 25-second replay](../media/frame-memory.mp4) with optional English and Simplified Chinese captions. A and B show the same program under different lights. B and C show the same lights with different choices of measurement time. The [renderer](../integrations/rua/switch/frame_video.py) checks every decision image and replays each motion. Explanatory pauses add five seconds to the 20-second simulation.

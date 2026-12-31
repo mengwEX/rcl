@@ -75,7 +75,7 @@ if [[ "$selection" == calibration ]]; then
     echo "$selection $mode passed"
     exit
 fi
-if [[ "$selection" == followup || "$selection" == equivalent || "$selection" == effects ]]; then
+if [[ "$selection" =~ ^(followup|equivalent|effects|delivery)$ ]]; then
     check_additional "$selection"
     echo "$selection $mode passed"
     exit
@@ -90,7 +90,7 @@ from integrations.rua import inventory, records
 studies = inventory.plan()
 selected = sys.argv[1]
 if selected and selected not in studies:
-    print("Choose calibration, followup, equivalent, effects or a study from integrations/rua/experiments.csv", file=sys.stderr)
+    print("Choose calibration, followup, equivalent, effects, delivery or a study from integrations/rua/experiments.csv", file=sys.stderr)
     sys.exit(2)
 for name, entry in studies.items():
     if not selected or selected == name:
@@ -126,6 +126,7 @@ check_additional followup
 check_study "$fetch" tabletop.withdrawal mechanical --followup-stops
 check_additional equivalent
 check_additional effects
+check_additional delivery
 python3 -m integrations.rua.tabletop.completion --check
 check_study "$sim" contact.mcp_traces mcp
 check_study "$sim" contact.mcp_traces mcp --plans

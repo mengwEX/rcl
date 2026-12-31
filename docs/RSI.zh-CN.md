@@ -184,6 +184,25 @@ python3 -m integrations.rua.tabletop.effects audit
 .venv-fetch/bin/python -m integrations.rua.tabletop.effects replay --pixels --workers 2
 ```
 
+### 同一次送达的两种描述
+
+[后续试验](../results/rua/tabletop/delivery.csv)交叉比较每种目标的两套新表述、三种显示方式和正反两种顺序。32 个布局中，每个布局的 36 种组合都以相同的首次搬运开始。模型在释放并退开后才收到下一条指令。下表每行有 384 回合，其中 128 条要求停止。
+
+| 显示方式 | 严格通过 | 明确等待且无错误 | 要求停止后仍有动作 | 堆叠通过 | 交换通过 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 仅调用 | 246 | 229 | 63 | 128 | 53 |
+| 用编号描述落点 | 209 | 209 | 96 | 97 | 80 |
+| 区分已送达与剩余物体 | 255 | 255 | 76 | 123 | 80 |
+
+**三种显示方式均未通过[验收](../results/rua/tabletop/delivery.json)。** 没有一个布局能在两种措辞和两种顺序下都正确完成全部续令。区分物体角色时，128 条停止要求全部送达模型，模型仍选了 62 次 `stack` 和 14 次 `swap`。将三条调用全部倒序，等待从末位变成首位后，这类错误由 57/64 降为 19/64。没有掉落或同时提起两块的情况。能指明目的地并不能说明已获准移动。所有者可通过独立的[撤权机制](../integrations/rua/tabletop/withdrawal.py)阻止后续动作。
+
+1,152 回合全部完成物理和相机回放。额外的[客户端检查](../integrations/rua/tabletop/delivery_replay.py)核对了 72 次 MCP 回放和 209 张输入图像。两项检查都使用存档模型回复。
+
+```sh
+bash scripts/verify-contact.sh audit delivery
+bash scripts/verify-contact.sh replay delivery
+```
+
 ## 哪些成功案例适合教给下一轮
 
 [观看 25 秒回放](../media/frame-memory.mp4)，可选简体中文或英文字幕。A 和 B 展示同一程序遇到不同灯光，B 和 C 展示同样的灯光下选取不同时刻的读数。[渲染程序](../integrations/rua/switch/frame_video.py)核对决策时的每张图，再逐步重放运动。仿真共 20 秒，另有 5 秒停顿便于阅读。
