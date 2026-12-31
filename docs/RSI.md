@@ -18,6 +18,27 @@ On the [64 lever trials](../results/rua/contact/lookup-development.jsonl.gz), 41
 
 On the shared table, RUA sometimes exchanged the two destination colors. A call could be syntactically correct yet absent from the offered menu. Reproduce the failed decision with the command in the diagnostic output. Keep the request, measured state and rejected text together when proposing a change. The diagnostic reads only development archives. Use `--json` for per-condition counts. The `primary` column requires a clean explicit wait on tabletop tasks. [Other tasks](../integrations/rua/contact/PROTOCOL.md) use their strict physical score.
 
+## When accepting more programs makes the task worse
+
+In [H1Hand development](../results/rua/contact/remap-policy.json) 40 of 64 attempts at the second panel were initially refused. Keeping the same observation and showing complete field spellings let RUA repair all 40 syntactically. Ten of those repaired episodes passed the physical task. With numbered options only nine repairs bound and one of those passed. Count the first error in both cases.
+
+One response was `select(1, 2, 1, 2)`. If the parser tolerated spaces, the two new presses would be 1000 and 400 ms. The user requested two 1000 ms holds at that observation. [Replay the decision](../integrations/rua/switch/spacing.py) at 43520/0 and inspect the [full results](../results/rua/contact/spacing.csv).
+
+| Proposed syntax in a correction | Bound out of 40 | Newly correct measured sequences | Newly wrong measured sequences |
+| --- | ---: | ---: | ---: |
+| Existing `select(1,2,1,2)` | 9 | 0 | 0 |
+| Allow spaces around commas | 14 | 1 | 4 |
+| Also accept bare indices, no spaces | 30 | 6 | 15 |
+| Allow both changes | 35 | 7 | 19 |
+
+These are overlapping comparisons on the same replies. Each distinct admissible command was physically replayed once on its original prefix. All previously accepted programs kept their meaning. The simulator stops after the second pair and gives no credit for a full episode. All three relaxations would authorize extra incorrect presses. The parser stays unchanged. A better intervention is to [restrict each field to its intended observation](CONTACT.md) where the temporal order is fixed by the application.
+
+```bash
+python3 -m integrations.rua.case remap 43520/0 --development --method retry_select --context h1hand
+python3 -m integrations.rua.switch.spacing audit
+.venv/bin/python -m integrations.rua.switch.spacing replay --workers 2
+```
+
 ## What learns
 
 The recursive self-improvement (RSI) experiments in this project search over **the usage guide shown to RUA** and **which preflight errors warrant a second draft**. A deterministic learner reads development failures and evaluates candidates with the same frozen model and MuJoCo. It can adopt a better guide for the next round or discard it. A person designs the search space and decides whether to publish or enable any change. The process never edits weights, executes model-supplied host code or changes a live controller.

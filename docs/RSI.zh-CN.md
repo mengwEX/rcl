@@ -18,6 +18,27 @@ python3 -m integrations.rua.case lookup 43520/0 --development --method slot_map 
 
 在共用桌面上，RUA 有时把两个目标垫的颜色写反了，得到语法合法却不在当前菜单里的调用。可用诊断输出里的命令复现相应决策。提出改动时，同时保留指令、实测状态和被拒的原文。诊断只读取开发集，`--json` 可导出各条件的统计。桌面任务的 `primary` 要求全程无报错、主动等待且物理达标，[其他任务](../integrations/rua/contact/PROTOCOL.md)采用各自的严格物理判据。
 
+## 多接受一些写法，会不会反而做错更多动作
+
+[H1Hand 开发实验](../results/rua/contact/remap-policy.json)中，64 次换屏后有 40 次初次回答被拒。保留原观测，展示各字段的完整写法后，RUA 的 40 次改写都能绑定，其中 10 局完成了物理任务。改用编号选择，只有 9 次改写能绑定，其中 1 局完成任务。两组都保留第一次错误。
+
+有一次模型写了 `select(1, 2, 1, 2)`。如果允许逗号旁带空格，客户端就会执行 1000 和 400 毫秒的两次按压。当时用户要求的是两次 1000 毫秒。见种子 43520/0 的[回放代码](../integrations/rua/switch/spacing.py)和[完整结果](../results/rua/contact/spacing.csv)。
+
+| 改写时允许的语法 | 40 条中可绑定 | 新增实测正确序列 | 新增实测错误序列 |
+| --- | ---: | ---: | ---: |
+| 现有 `select(1,2,1,2)` | 9 | 0 | 0 |
+| 允许逗号两侧有空格 | 14 | 1 | 4 |
+| 也接受无空格的裸编号列表 | 30 | 6 | 15 |
+| 同时放开两项 | 35 | 7 | 19 |
+
+各行使用同一批回答，样本彼此重叠。每条记录里，不同语法解析出的相同动作只接着原先的动作前缀仿真一次。原来能执行的程序都保持原意。仿真到第二组按压结束即停，不给整局计分。三项改动都会让更多错误按压通过检查，因此保留现有解析规则。应用明确知道时间顺序时，可以尝试[限制各字段的观测时刻](CONTACT.zh-CN.md)。
+
+```bash
+python3 -m integrations.rua.case remap 43520/0 --development --method retry_select --context h1hand
+python3 -m integrations.rua.switch.spacing audit
+.venv/bin/python -m integrations.rua.switch.spacing replay --workers 2
+```
+
 ## 哪些环节能自动改进
 
 本项目的递归自我改进实验（RSI）限定在 **RUA 看到的动作调用说明**和**哪些预检错误值得重写一次**。程序分析开发集失败原因，用同一个冻结模型和 MuJoCo 评估候选改动。达标的说明进入下一轮，未达标的丢弃并保留记录。人负责制定候选范围、复核和发布。代码不会改模型权重、执行模型输出的宿主代码或改动真机控制器。

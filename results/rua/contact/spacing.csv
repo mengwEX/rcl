@@ -1,0 +1,5 @@
+mode,offers,bound,new,new_correct,new_wrong,new_faults
+original,40,9,0,0,0,0
+spaces,40,14,5,1,4,0
+bare,40,30,21,6,15,0
+both,40,35,26,7,19,0
