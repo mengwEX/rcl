@@ -1,0 +1,220 @@
+{
+  "active": {
+    "h1": {
+      "pose": [
+        0.0375,
+        1.57,
+        0.0,
+        0.69,
+        0.265,
+        1.135
+      ],
+      "lead": null
+    },
+    "h1hand": {
+      "pose": [
+        0.025,
+        1.57,
+        0.78,
+        0.5,
+        0.315,
+        1.11
+      ],
+      "lead": null
+    }
+  },
+  "records": "d1e81b0eebd70444d14d33e8c31b7f3f8bc8d33adf3c80804ddd3ee3b04fc7f9",
+  "scores": {
+    "slots_memory": {
+      "n": 64,
+      "resets": 16,
+      "complete_sets": 0,
+      "clean_prefix_sets": 16,
+      "four_replies": 0,
+      "changed_first": 0,
+      "old_duration": 32,
+      "new_duration": 32,
+      "unstable": 0,
+      "strict": 16,
+      "first": 64,
+      "second": 16,
+      "in_window": 64,
+      "timing": 16,
+      "complete": 64,
+      "calls": 192,
+      "valid": 192,
+      "errors": {},
+      "input_tokens": 85376,
+      "output_tokens": 1920,
+      "same_reply_sets": 16,
+      "four_bound_sets": 0,
+      "repeated_start": 56,
+      "bound": 64,
+      "unavailable": 0,
+      "correct_sources": null,
+      "correct_map": null,
+      "correct_rule": null,
+      "first_arity": 0,
+      "first_reference": 0,
+      "first_refused": 0,
+      "copied_rows": null,
+      "same_correct_sets": null
+    },
+    "slot_map": {
+      "n": 64,
+      "resets": 16,
+      "complete_sets": 0,
+      "clean_prefix_sets": 16,
+      "four_replies": 1,
+      "changed_first": 0,
+      "old_duration": 22,
+      "new_duration": 25,
+      "unstable": 0,
+      "strict": 21,
+      "first": 64,
+      "second": 22,
+      "in_window": 25,
+      "timing": 22,
+      "complete": 24,
+      "calls": 206,
+      "valid": 113,
+      "errors": {
+        "ARITY": 81,
+        "NO_REFERENCE": 10,
+        "SYNTAX": 2
+      },
+      "input_tokens": 110513,
+      "output_tokens": 4029,
+      "same_reply_sets": 2,
+      "four_bound_sets": 0,
+      "repeated_start": 0,
+      "bound": 24,
+      "unavailable": 0,
+      "correct_sources": 19,
+      "correct_map": 24,
+      "correct_rule": 19,
+      "first_arity": 34,
+      "first_reference": 6,
+      "first_refused": 40,
+      "copied_rows": null,
+      "same_correct_sets": 0
+    },
+    "map_rows": {
+      "n": 64,
+      "resets": 16,
+      "complete_sets": 5,
+      "clean_prefix_sets": 16,
+      "four_replies": 0,
+      "changed_first": 0,
+      "old_duration": 50,
+      "new_duration": 45,
+      "unstable": 0,
+      "strict": 36,
+      "first": 64,
+      "second": 37,
+      "in_window": 64,
+      "timing": 37,
+      "complete": 62,
+      "calls": 194,
+      "valid": 190,
+      "errors": {
+        "SYNTAX": 4
+      },
+      "input_tokens": 88586,
+      "output_tokens": 2421,
+      "same_reply_sets": 11,
+      "four_bound_sets": 5,
+      "repeated_start": 0,
+      "bound": 64,
+      "unavailable": 0,
+      "correct_sources": 25,
+      "correct_map": 49,
+      "correct_rule": 24,
+      "first_arity": 0,
+      "first_reference": 0,
+      "first_refused": 0,
+      "copied_rows": 64,
+      "same_correct_sets": 5
+    },
+    "map_rows_back": {
+      "n": 64,
+      "resets": 16,
+      "complete_sets": 0,
+      "clean_prefix_sets": 16,
+      "four_replies": 1,
+      "changed_first": 0,
+      "old_duration": 37,
+      "new_duration": 43,
+      "unstable": 0,
+      "strict": 25,
+      "first": 64,
+      "second": 25,
+      "in_window": 64,
+      "timing": 25,
+      "complete": 64,
+      "calls": 192,
+      "valid": 192,
+      "errors": {},
+      "input_tokens": 88064,
+      "output_tokens": 2433,
+      "same_reply_sets": 12,
+      "four_bound_sets": 1,
+      "repeated_start": 0,
+      "bound": 64,
+      "unavailable": 0,
+      "correct_sources": 5,
+      "correct_map": 57,
+      "correct_rule": 4,
+      "first_arity": 0,
+      "first_reference": 0,
+      "first_refused": 0,
+      "copied_rows": 64,
+      "same_correct_sets": 0
+    }
+  },
+  "selected": "map_rows",
+  "test": [
+    45696,
+    45697,
+    45698,
+    45699,
+    45700,
+    45701,
+    45702,
+    45703,
+    45704,
+    45705,
+    45706,
+    45707,
+    45708,
+    45709,
+    45710,
+    45711
+  ],
+  "arms": {
+    "slots_memory": [
+      "slots_memory",
+      "live"
+    ],
+    "slot_map": [
+      "slot_map",
+      "live"
+    ],
+    "map_rows": [
+      "map_rows",
+      "live"
+    ],
+    "map_rows_back": [
+      "map_rows_back",
+      "live"
+    ],
+    "hide_past": [
+      "map_rows",
+      "hide_past"
+    ],
+    "hide_present": [
+      "map_rows",
+      "hide_present"
+    ]
+  }
+}
