@@ -1,0 +1,209 @@
+{
+  "results": {
+    "table": {
+      "records": "d8bf8643385995329b9fc77a42e1cf9b6bc96ec9660cb1464c6fdc9ad5c20449",
+      "comparisons": {
+        "menu": [
+          {
+            "start": "menu",
+            "candidate": "shortlist",
+            "gained": [],
+            "lost": [],
+            "sign_test": 1.0,
+            "by_task": {
+              "match": {
+                "start": "menu",
+                "candidate": "shortlist",
+                "gained": [],
+                "lost": [],
+                "sign_test": 1.0
+              },
+              "stack": {
+                "start": "menu",
+                "candidate": "shortlist",
+                "gained": [],
+                "lost": [],
+                "sign_test": 1.0
+              },
+              "swap": {
+                "start": "menu",
+                "candidate": "shortlist",
+                "gained": [],
+                "lost": [],
+                "sign_test": 1.0
+              }
+            },
+            "first": {
+              "start": "menu",
+              "candidate": "shortlist",
+              "gained": [
+                23681,
+                23682,
+                23683,
+                23684,
+                23685,
+                23686,
+                23687,
+                23689,
+                23690,
+                23692,
+                23695,
+                23696,
+                23697,
+                23698,
+                23699,
+                23700,
+                23701,
+                23702,
+                23703,
+                23704,
+                23705,
+                23707,
+                23709,
+                23710,
+                23711,
+                23713,
+                23716,
+                23717,
+                23719,
+                23721,
+                23722,
+                23723,
+                23724,
+                23725,
+                23726,
+                23727,
+                23729,
+                23730,
+                23733,
+                23734,
+                23735,
+                23737,
+                23739,
+                23740,
+                23742,
+                23744,
+                23745,
+                23746,
+                23747,
+                23748,
+                23749,
+                23750,
+                23751,
+                23752,
+                23753,
+                23754,
+                23755,
+                23757,
+                23758,
+                23759,
+                23760,
+                23761,
+                23762,
+                23763,
+                23764,
+                23766,
+                23768,
+                23769,
+                23770,
+                23771,
+                23772,
+                23773,
+                23774,
+                23775
+              ],
+              "lost": [],
+              "sign_test": 1.0587911840678754e-22
+            },
+            "drops": {
+              "start": "menu",
+              "candidate": "shortlist",
+              "gained": [],
+              "lost": [
+                23723,
+                23753
+              ],
+              "sign_test": 0.5
+            },
+            "supported": false
+          }
+        ],
+        "camera": {
+          "start": "gray",
+          "candidate": "shortlist",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0,
+          "by_task": {
+            "match": {
+              "start": "gray",
+              "candidate": "shortlist",
+              "gained": [],
+              "lost": [],
+              "sign_test": 1.0
+            },
+            "stack": {
+              "start": "gray",
+              "candidate": "shortlist",
+              "gained": [],
+              "lost": [],
+              "sign_test": 1.0
+            },
+            "swap": {
+              "start": "gray",
+              "candidate": "shortlist",
+              "gained": [],
+              "lost": [],
+              "sign_test": 1.0
+            }
+          },
+          "first": {
+            "start": "gray",
+            "candidate": "shortlist",
+            "gained": [
+              23681,
+              23682,
+              23683,
+              23684,
+              23686,
+              23689,
+              23695,
+              23697,
+              23698,
+              23704,
+              23713,
+              23719,
+              23729,
+              23740,
+              23746,
+              23747,
+              23752,
+              23753,
+              23754,
+              23757,
+              23760,
+              23762,
+              23763,
+              23768,
+              23769,
+              23771,
+              23773
+            ],
+            "lost": [],
+            "sign_test": 1.4901161193847656e-08
+          },
+          "drops": {
+            "start": "gray",
+            "candidate": "shortlist",
+            "gained": [],
+            "lost": [],
+            "sign_test": 1.0
+          },
+          "supported": false
+        }
+      },
+      "chosen": "shortlist"
+    }
+  },
+  "policy": "e9e99338e42dc38ce93887d653b45037ee472774ec2358b61d93434a37dbad5c"
+}

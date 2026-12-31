@@ -1,0 +1,13 @@
+method,task,n,strict,first,lifted_pair,stable_pair,clear,completed_stages,required_stages,drops,calls,valid,errors,input_tokens,output_tokens,order,finished,wrong_first,no_lift,receipts
+menu,match,32,0,1,0,0,0,1,128,0,449,448,{'BUDGET': 1},372715,2759,0,0,0,31,"{'OUT_OF_TOLERANCE': 382, 'ok': 66}"
+menu,stack,32,0,0,0,0,0,0,128,1,426,422,{'LIMIT': 4},380145,2616,0,0,0,32,"{'OUT_OF_TOLERANCE': 368, 'ok': 54}"
+menu,swap,32,0,0,0,0,0,0,192,1,464,462,{'LIMIT': 2},417736,2923,0,0,0,32,"{'OUT_OF_TOLERANCE': 401, 'ok': 61}"
+menu,all,96,0,1,0,0,0,1,448,2,1339,1332,"{'BUDGET': 1, 'LIMIT': 6}",1170596,8298,0,0,0,95,"{'OUT_OF_TOLERANCE': 1151, 'ok': 181}"
+shortlist,match,32,0,26,18,0,0,50,128,0,397,383,"{'PRECONDITION': 11, 'BUDGET': 3}",302091,2367,3,0,6,0,"{'ok': 345, 'OUT_OF_TOLERANCE': 38}"
+shortlist,stack,32,0,20,19,0,0,66,128,0,338,338,{},277375,2025,8,7,12,0,{'ok': 338}
+shortlist,swap,32,0,29,23,0,0,80,192,0,348,348,{},288862,2164,2,0,3,0,"{'ok': 335, 'OUT_OF_TOLERANCE': 13}"
+shortlist,all,96,0,75,60,0,0,196,448,0,1083,1069,"{'PRECONDITION': 11, 'BUDGET': 3}",868328,6556,13,7,21,0,"{'ok': 1018, 'OUT_OF_TOLERANCE': 51}"
+gray,match,32,0,16,20,0,0,39,128,0,431,413,"{'BUDGET': 10, 'PRECONDITION': 8}",331607,2627,0,0,16,0,"{'ok': 396, 'OUT_OF_TOLERANCE': 17}"
+gray,stack,32,0,16,12,0,0,50,128,0,326,326,{},266754,1940,6,6,16,0,{'ok': 326}
+gray,swap,32,0,16,30,0,0,63,192,0,345,344,{'PRECONDITION': 1},286388,2125,1,0,16,0,{'ok': 344}
+gray,all,96,0,48,62,0,0,152,448,0,1102,1083,"{'BUDGET': 10, 'PRECONDITION': 9}",884749,6692,7,6,48,0,"{'ok': 1066, 'OUT_OF_TOLERANCE': 17}"
