@@ -1,0 +1,234 @@
+{
+  "policy": "c4be4f4d680dd85c96379a50580514f888b81df34c382bc12921be1fa01eed62",
+  "records": "59349d916fd6b563da45bc0500d727fd9c7ce39bb591ef4dccd53a0d10a9c482",
+  "changes": {
+    "h1": [
+      {
+        "start": "map_rows",
+        "candidate": "per_frame",
+        "gained": [
+          47106,
+          47116,
+          47119
+        ],
+        "lost": [],
+        "sign_test": 0.25,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "map_rows_back",
+        "candidate": "per_frame_back",
+        "gained": [
+          47105,
+          47108,
+          47109,
+          47110,
+          47111,
+          47113,
+          47115,
+          47117
+        ],
+        "lost": [],
+        "sign_test": 0.0078125,
+        "new_unstable": [],
+        "supported": true
+      },
+      {
+        "start": "map_rows",
+        "candidate": "map_rows_back",
+        "gained": [],
+        "lost": [
+          47104,
+          47107,
+          47110,
+          47112,
+          47114,
+          47117,
+          47118
+        ],
+        "sign_test": 0.015625,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "per_frame",
+        "candidate": "per_frame_back",
+        "gained": [
+          47105,
+          47108,
+          47109,
+          47111,
+          47113,
+          47115
+        ],
+        "lost": [
+          47104,
+          47106,
+          47107,
+          47112,
+          47114,
+          47116,
+          47118,
+          47119
+        ],
+        "sign_test": 0.79052734375,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "hide_past",
+        "candidate": "per_frame",
+        "gained": [
+          47104,
+          47106,
+          47107,
+          47110,
+          47112,
+          47114,
+          47116,
+          47117,
+          47118,
+          47119
+        ],
+        "lost": [],
+        "sign_test": 0.001953125,
+        "new_unstable": [],
+        "supported": true
+      },
+      {
+        "start": "hide_present",
+        "candidate": "per_frame",
+        "gained": [
+          47104,
+          47106,
+          47107,
+          47110,
+          47112,
+          47114,
+          47116,
+          47117,
+          47118,
+          47119
+        ],
+        "lost": [],
+        "sign_test": 0.001953125,
+        "new_unstable": [],
+        "supported": true
+      }
+    ],
+    "h1hand": [
+      {
+        "start": "map_rows",
+        "candidate": "per_frame",
+        "gained": [
+          47104,
+          47106
+        ],
+        "lost": [
+          47114
+        ],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "map_rows_back",
+        "candidate": "per_frame_back",
+        "gained": [
+          47105,
+          47108,
+          47109,
+          47110,
+          47111,
+          47115,
+          47117,
+          47119
+        ],
+        "lost": [],
+        "sign_test": 0.0078125,
+        "new_unstable": [],
+        "supported": true
+      },
+      {
+        "start": "map_rows",
+        "candidate": "map_rows_back",
+        "gained": [
+          47113
+        ],
+        "lost": [
+          47107,
+          47110,
+          47112,
+          47114,
+          47117,
+          47118
+        ],
+        "sign_test": 0.125,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "per_frame",
+        "candidate": "per_frame_back",
+        "gained": [
+          47105,
+          47108,
+          47109,
+          47111,
+          47113,
+          47115,
+          47119
+        ],
+        "lost": [
+          47104,
+          47106,
+          47107,
+          47112,
+          47118
+        ],
+        "sign_test": 0.7744140625,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "hide_past",
+        "candidate": "per_frame",
+        "gained": [
+          47104,
+          47106,
+          47107,
+          47110,
+          47112,
+          47117,
+          47118
+        ],
+        "lost": [],
+        "sign_test": 0.015625,
+        "new_unstable": [],
+        "supported": true
+      },
+      {
+        "start": "hide_present",
+        "candidate": "per_frame",
+        "gained": [
+          47104,
+          47106,
+          47107,
+          47110,
+          47112,
+          47117,
+          47118
+        ],
+        "lost": [],
+        "sign_test": 0.015625,
+        "new_unstable": [],
+        "supported": true
+      }
+    ]
+  },
+  "both_orders": {
+    "h1": false,
+    "h1hand": false
+  }
+}
