@@ -45,6 +45,7 @@ if [[ "$mode" == --humanoid || "$mode" == --all ]]; then
         run_module "$sim" examples.durations --model "$model"
         run_module "$sim" examples.roles --model "$model"
     done
+    run_module "$sim" examples.revision
     run_module "$sim" benchmarks.index_pad replay
     run_module "$sim" benchmarks.index_pad replay --rotation
     run_module "$sim" integrations.rua.fingertips replay --development

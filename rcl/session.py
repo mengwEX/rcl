@@ -2,7 +2,7 @@
 
 import re
 from copy import deepcopy
-from threading import Event
+from threading import Event, Lock
 from uuid import uuid4
 
 from .checker import check_group, validate
@@ -19,6 +19,8 @@ class Session:
         # Resetting a simulator scene must not restore the old operator's authority.
         if not hasattr(self, "_revoked"):
             self._revoked = Event()
+            self._instruction_lock = Lock()
+            self._instruction_revision = self._seen_revision = None
 
     @property
     def revoked(self):
@@ -32,8 +34,39 @@ class Session:
         if self.revoked:
             raise RCLError("CONTROL_REVOKED", "No further actions in this session")
 
+    def revise(self, revision):
+        """Owner only. Supersede old plans without waiting for the single writer."""
+        if type(revision) is not int or not 1 <= revision <= 2**53 - 1:
+            raise RCLError("INPUT", "Use a positive safe integer for the instruction revision")
+        with self._instruction_lock:
+            if self._instruction_revision is not None and revision <= self._instruction_revision:
+                return False
+            self._instruction_revision = revision
+            return True
+
+    def _sync_instruction(self):
+        # Only the session writer touches the tree. The owner may signal a
+        # change during a long preflight or while a group is in progress.
+        with self._instruction_lock:
+            if self._instruction_revision != self._seen_revision:
+                self._tree["snapshot"] = uuid4().hex
+                self._seen_revision = self._instruction_revision
+
     def observe(self):
-        return deepcopy(self._tree)
+        self._sync_instruction()
+        view = deepcopy(self._tree)
+        if self._seen_revision is not None:
+            view["instruction_revision"] = self._seen_revision
+        return view
+
+    def _admit_group(self, step, result):
+        with self._instruction_lock:
+            if self.revoked:
+                result["status"] = "interrupted"
+                raise RCLError("CONTROL_REVOKED", "No further action groups in this session", step=step)
+            if self._instruction_revision != self._batch_revision:
+                result["status"] = "interrupted" if step else "rejected"
+                raise RCLError("STALE", "The instruction changed. Observe before replanning", step=step)
 
     def _preflight(self, program, planned_ms):
         """Check backend-specific timing and feasibility, without stepping."""
@@ -54,6 +87,7 @@ class Session:
 
     def _prepare(self, snapshot, source, syntax):
         self._require_control()
+        self._sync_instruction()
         if snapshot != self._tree["snapshot"]:
             raise RCLError("STALE", "Observe again before submitting a new batch")
         if syntax == COMPACT:
@@ -64,6 +98,9 @@ class Session:
         ms = validate(program, self._tree)
         self._preflight(program, ms)
         self._require_control()
+        self._sync_instruction()
+        if snapshot != self._tree["snapshot"]:
+            raise RCLError("STALE", "The observation changed during preflight")
         return program, ms, source
 
     def check(self, snapshot, source, *, syntax="rcl", preview=False):
@@ -98,6 +135,7 @@ class Session:
         return dict(status="match", planned_ms=ms)
 
     def run(self, request_id, snapshot, source, *, syntax="rcl"):
+        self._sync_instruction()
         result = dict(
             request_id=request_id, before=snapshot, after=self._tree["snapshot"],
             status="rejected", elapsed_ms=0, reports=[],
@@ -113,21 +151,21 @@ class Session:
             return result
         try:
             program, _, _ = self._prepare(snapshot, source, syntax)
+            self._batch_revision = self._seen_revision
             self._tree["snapshot"] = result["after"] = uuid4().hex
             result["status"] = "failed"
             for i, group in enumerate(program["steps"]):
                 check_group(group.get("do", []), self._nodes, i, self._tree.get("scene"))
                 # This check admits a whole group, including its parallel actions. A signal arriving
                 # during the group takes effect at the next boundary. Never split a device command.
-                if self.revoked:
-                    result["status"] = "interrupted"
-                    raise RCLError("CONTROL_REVOKED", "No further action groups in this session", step=i)
+                self._admit_group(i, result)
                 self._execute_step(i, group, result)
                 if any(r["status"] == "failed" for r in result["reports"]):
                     raise RCLError("OUT_OF_TOLERANCE", "Observe before replanning", step=i)
             result["status"] = "succeeded"
         except RCLError as exc:
             result["error"] = exc.detail
+        self._sync_instruction()
         result["after"] = self._tree["snapshot"]
         self._annotate(result)
         self._history[request_id] = (snapshot, syntax, source), deepcopy(result)

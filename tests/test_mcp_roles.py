@@ -64,3 +64,32 @@ class RoleTests(unittest.TestCase):
             self.assertEqual(result["blocked"], 2)
             self.assertEqual(result["verified"], [
                 dict(source="tool.move_mm(up,30,1200ms)", elapsed_ms=1200, reports=1)])
+
+    def test_owner_change_invalidates_a_valid_plan_without_robot_motion(self):
+        from mcp import Client
+        from examples.arm import BenchArm
+        from examples.roles import call
+        from rcl.adapter import Adapter
+        from rcl.compact import COMPACT
+        from rcl.mcp_server import role_servers
+
+        async def run():
+            arm = BenchArm("counts")
+            robot = Adapter(arm)
+            bindings = role_servers(robot)
+            robot.revise(1)
+            async with AsyncExitStack() as stack:
+                clients = [await stack.enter_async_context(Client(bindings[k])) for k in ("observe", "plan", "control")]
+                observe, plan, send = clients
+                before = await call(observe, "rcl_observe")
+                args = dict(snapshot=before["snapshot"], source="tool.move_mm(up,30)", syntax=COMPACT)
+                self.assertEqual((await call(plan, "rcl_check", **args))["status"], "valid")
+                robot.revise(2)
+                late = await call(send, "rcl_run", **args, request_id="old")
+                self.assertEqual((late["status"], late["error"]["code"], arm.tick), ("rejected", "STALE", 0))
+                after = await call(observe, "rcl_observe")
+                self.assertEqual(after, dict(before, snapshot=late["after"], instruction_revision=2))
+                for client in clients:
+                    self.assertNotIn("rcl_revise", {tool.name for tool in (await client.list_tools()).tools})
+
+        asyncio.run(run())

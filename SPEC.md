@@ -24,6 +24,8 @@ A session binds one robot, one profile and one writer. An implementation must se
 
 The optional [compact binding](docs/COMPACT.md#bindings-and-checks) adds `syntax`, defaulting to `rcl`. Include that field in retry identity. Hosts accepting this extension must check the original source and expanded program against the same snapshot and apply the full Core rules to both input paths.
 
+The owner may bind an instruction to a session. If used, `instruction_revision` in the tree is a host-assigned integer from 1 through 9007199254740991. A strictly newer revision must invalidate earlier snapshots even when all measurements and the wording match. Ignore duplicates and older revisions. Before dispatch reject obsolete programs with `STALE`. After motion starts, finish at most the admitted group, report any partial work and interrupt the remaining program with `STALE`. A fully completed last group retains its result. See [instruction changes](docs/ADAPTER.md#replace-an-instruction-without-ending-the-session).
+
 ## 2. Tree and profiles
 
 The tree contains `robot`, `profile`, `snapshot`, `nodes` and a `scene`. A node has a unique dot-delimited `path`, a `role`, measured `state` and an `actions` map. `body` is the single root. A top-level path such as `tool` or `left` is its child. All other parents must be present. Tree order is insignificant.
@@ -150,7 +152,7 @@ rcl("humanoid/0.2")
 | `rejected` | No dispatch. Zero elapsed time and no reports. |
 | `succeeded` | Every requested action passed, and all waits completed. |
 | `failed` | Execution or a runtime recheck failed. Some motion may have occurred. |
-| `interrupted` | The environment ended or the owner withdrew control between action groups. The host reports available measurements. |
+| `interrupted` | The environment ended, the instruction changed or the owner withdrew control. The host reports available measurements. |
 
 An optional `episode` describes the external task separately. `episode.passed` remains null until termination or truncation. A successful push can interrupt the hand trajectory when the box enters the goal. A successful movement may also leave the task incomplete. See the [MCP trace](results/manual/push-805.jsonl).
 

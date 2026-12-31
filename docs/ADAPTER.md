@@ -231,6 +231,24 @@ Bind the plan and every buffered reference to the request that produced them. A 
 
 The [X5 simulation](../integrations/robodojo/README.md#changes-inside-an-action-chunk) checks the instruction and head view every 40 ms. While either is missing it commands a hold from measured state. A new valid request needs a new plan. The simulated tool can still move after the hold. Each implementation should document its actual cancellation boundary, observed settling and behavior under loss of input. A change to the request does not grant control or restore revoked access.
 
+### Replace an instruction without ending the session
+
+Assign each new instruction a strictly increasing revision, even when the speaker repeats earlier words. Store the text with that revision in the owner application. Call `host.revise(revision)` there. This thread-safe signal may arrive during execution. Keep it out of model tools. The tree carries only the number. Serialize ordinary host calls and pair the text with a view from the same revision **before** planning.
+
+```python
+host.revise(7)
+view = host.observe()
+assert view["instruction_revision"] == 7
+host.revise(8)
+late = host.run("late", view["snapshot"], source_for_7)
+assert late["error"]["code"] == "STALE"
+assert late["elapsed_ms"] == 0
+```
+
+The reference host ignores repeats and older numbers. On change, throw away queued programs and plan from a fresh view. Never attach an old program to a new token. A finished action still counts, and an exact retry reports the original outcome. Check the revision again before treating that outcome as progress on the new request. Revocation remains permanent.
+
+Run `.venv/bin/python -m examples.revision` after the [simulator setup](SIMULATION.md). On H1Hand, a change after 20 ms of a parallel 800 ms movement still allows 780 ms of that group under the default policy. The subsequent curl never starts. A change before dispatch runs neither action. These times refer to the simulation clock.
+
 ## Withdrawing control
 
 An application can explicitly end an operator's authority over a session. Connect an owner action such as a local **Cancel session** button to `host.revoke()` on the same host that runs the commands. Keep this control outside model-generated RCL and outside the model's MCP tool set. A natural-language request to stop still depends on the agent understanding it.

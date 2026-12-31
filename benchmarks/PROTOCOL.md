@@ -47,3 +47,32 @@ compare rewards between robots as a ranking of physical precision.
   robots and seeds in each suite. No changes to the upstream XML, poses,
   action spaces, time steps or reward functions. G1 Stand must be isolated
   from simultaneous H1 Stand episodes because HB writes module globals.
+
+## Superseding an H1Hand index movement
+
+This is a short controlled experiment on H1Hand Stand. It measures the local
+controller on the simulation clock. It does not score a planner or an upstream
+episode. Compare default group admission and optional checks between 20 ms
+references for a group containing only equally long pad movements.
+
+- Use fresh starts. Develop on seeds 63700–63705. Then freeze the candidate
+  and run seeds 63720–63737 once. Cycle through three directions by offset
+  within each split. Move the left index up and right down by 10 mm, then the
+  reverse, then both 6 mm away from the middle finger in the palm frame.
+- Settle for 2,000 ms. Request 800 ms of parallel movement followed by an
+  800 ms left index curl to 40%. For each policy and seed include the original
+  program unchanged and one case each with a new instruction after ticks
+  1, 8, 16, 24, 32 and 40 of the movement. Advance to 1,600 ms after the start
+  with a new wait in changed cases. Do not restore state or replay old targets.
+- Match both measured world pad trajectories and support through the change
+  with the unmodified control. Keep the full movement and its reports when
+  the signal arrives on tick 40. Earlier changes must interrupt both members
+  together under the new policy. Check elapsed time and the measured reports
+  independently. No changed case should start the curl.
+- Report the extra time spent on the superseded program and the maximum 3D
+  distance either pad travels from its measured position at the change over
+  the next 800 ms. Give the median, maximum, and number of pairs within 1.5 mm
+  throughout, by policy. Count loss of double support. Prefer the new option
+  only if it preserves both controls, eliminates extra streamed references
+  after the signal, improves the paired threshold count and introduces no
+  support losses. Keep missed tolerances and other failures visible.

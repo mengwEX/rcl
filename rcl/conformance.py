@@ -107,6 +107,9 @@ def check_tree(tree):
     profile = tree["profile"]
     ops = operations(profile)
     _require(ops and tree["robot"] and tree["snapshot"], "Missing profile, robot or snapshot")
+    if "instruction_revision" in tree:
+        revision = tree["instruction_revision"]
+        _require(type(revision) is int and 1 <= revision <= 2**53 - 1, "Invalid instruction revision")
     _require("quoted_names" not in tree or tree["quoted_names"] is True, "Expected explicit quoted_names opt-in")
     if "wait_remaining" in tree:
         _require(tree["wait_remaining"] is True and profile != PROFILE and

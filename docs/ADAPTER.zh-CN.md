@@ -231,6 +231,24 @@ Python 入口是 [`verify_success(before, source, receipt, after, request_id=key
 
 [X5 仿真](../integrations/robodojo/README.zh-CN.md#一批动作执行到一半时改指令)每 40 毫秒检查指令和头部画面，缺少任一项时依据实测状态下发保持指令。收到新的有效指令后重新规划。下发保持指令后工具仍可能继续移动。各实现应说明实际能在哪一步中断、稳定前实测还会移动多少，以及输入丢失时如何处理。更改请求不会授予或恢复控制权。
 
+### 在同一会话中更换指令
+
+每次收到新指令，宿主都分配一个严格递增的修订号，即使用户把要求改回原话也一样。宿主自己保存编号和原文，调用 `host.revise(revision)`。这个线程安全的信号可以在执行期间送达。不要把它开放成模型工具。能力树只带编号。常规宿主调用仍串行处理，**规划前**先核对文字和观测的修订号。
+
+```python
+host.revise(7)
+view = host.observe()
+assert view["instruction_revision"] == 7
+host.revise(8)
+late = host.run("late", view["snapshot"], source_for_7)
+assert late["error"]["code"] == "STALE"
+assert late["elapsed_ms"] == 0
+```
+
+参考宿主忽略重复和更小的编号。指令更新后，丢掉队列中的程序，重新观察并规划。禁止给旧程序换一个新快照继续下发。已经完成的动作仍然有效，原样重试仍返回原回执。在把结果计入新任务前，再核对一次修订号。撤销控制权仍然不可逆。
+
+按[仿真说明](SIMULATION.zh-CN.md)安装后运行 `.venv/bin/python -m examples.revision`。H1Hand 的双指并发移动共 800 毫秒，按默认策略，第 20 毫秒改口后该组仍会再执行 780 毫秒。后续卷指不会开始。若在下发前改口，两步都不会执行。这里采用仿真时钟。
+
 ## 撤销控制权
 
 应用可以明确结束某个会话的操作权限。例如，将本地的**取消会话**按钮接到实际执行命令的宿主对象上，调用 `host.revoke()`。模型生成的 RCL 以及模型可用的 MCP 工具都不能重新授权。自然语言中的“停下”仍依赖 Agent 正确理解。

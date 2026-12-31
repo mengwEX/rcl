@@ -139,6 +139,8 @@ class Adapter(Session):
 
     def _read(self, token):
         tree = deepcopy(self.driver.describe())
+        if "instruction_revision" in tree:
+            raise ValueError("The host owns the instruction revision")
         tree["snapshot"] = token
         check_tree(tree)
         return tree
@@ -195,6 +197,7 @@ class Adapter(Session):
         except RCLError as exc:
             exc.detail["step"] = step
             raise
+        self._admit_group(step, result)
         reports = []
         try:
             feedback = self.driver.execute(deepcopy(group))
