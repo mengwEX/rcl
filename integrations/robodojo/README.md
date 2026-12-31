@@ -73,6 +73,23 @@ The Agent checks both queues at each observation. Install all three files togeth
 
 To reproduce the earlier run, use a separate checkout at `4ec0fc9` with the same dependencies. Run the command with `--replay --out results/robodojo/interrupt-before.json` in place of `--replay --compare …`.
 
+## When the operator changes the plan
+
+The [instruction change experiment](revise.py) uses the single-environment deployment loop in an independent dual X5 MuJoCo cell. It exercises local RCL generation with the same frozen Qwen3-VL-4B-Instruct model. This is a development check of language and motion in free space. It uses no RoboDojo layout, object transfer or task score.
+
+- Start four different two-step plans, two in English and two in Chinese. Each begins with a translation and has a pending gripper command. Change the instruction after steps 1 or 8, 3 or 14, 5 or 16, and 7 or 20 respectively. Each step represents 40 ms of simulation. Step 20 finishes the first move.
+- At each cut, independently ask to wait for 800 ms, reverse from the measured pose, or move only the other arm. Run all 24 episodes from reset. Verify that the three openings match by hashing the full model input including head RGB and comparing the generated program and every reading and command up to the change. Only the current instruction enters the observation.
+- Require one generation at the start and one at the change. Check each entire program, including the unissued gripper command in the first one, against the requested RCL structure. A rejected response followed by a passive hold fails a wait request. Additional calls, missing steps or extra groups fail too.
+- Compare every reference with the requested path (absolute tolerance 0.000001 per component). Use the current measured state to plan the new path. Check both arms after **every** physics step of the prefix and 20-step continuation. The limits are 15 mm of position error, 0.1 rad of orientation error and 8 percentage points of closure error. Report simulation ticks separately from inference time. The simulator waits for the model.
+
+For a new run, point `--model` at the directory containing the twelve [verified files](policy/RUA/qwen-files.json). Replay regenerates the inputs, validates their hashes, reuses the saved replies and repeats the physics without loading weights.
+
+```bash
+mkdir -p runs
+python -m integrations.robodojo.revise --model "$MODEL" --out runs/revise.json
+python -m integrations.robodojo.revise --replay --out runs/revise.json
+```
+
 ## Separate imitation control
 
 The original [experiment plan](PROTOCOL.md) and [policy documentation](policy/RCL/README.md) describe the control. It tests how much detail a short RCL program can preserve. The motion predictor uses 96×72 head RGB, causal proprioception and language features. It outputs one endpoint and hierarchical midpoint corrections. An equal-parameter network with a dense output head supplies a comparison. Each had 2,177,920 parameters and trained for 40 epochs on one RTX 5070 with seed 0 and batch size 512. [Training logs](../../results/robodojo/training/) · [Data manifest](policy/RCL/data_manifest.json)

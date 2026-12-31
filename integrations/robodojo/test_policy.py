@@ -106,6 +106,31 @@ class ProgramTests(unittest.TestCase):
         self.assertNotIn("within_reference", ep.memory[-1])
         np.testing.assert_allclose(ep.pending[-1], agent.as_array(end), atol=1e-7)
 
+    def test_deliberate_wait_requires_fresh_code_and_a_hold_at_every_tick(self):
+        from .revise import TAIL, grade
+
+        pose = agent.as_array(self.start)
+        steps = [(pose, pose, pose)]*TAIL
+        wanted = "wait_ms(800)"
+        wait = {"tick": 7, "reply": {"raw": wanted}}
+        self.assertTrue(grade(steps, wanted, [wait], 7)["passed"])
+        for replies in ([], [wait, wait], [dict(wait, tick=8)], [dict(wait, reply={"raw": ""})],
+                        [dict(wait, reply={"raw": "wait_ms(320)"})],
+                        [dict(wait, reply={"raw": wanted+".left.gripper.curl_pct(70)"})]):
+            with self.subTest(replies=replies):
+                self.assertFalse(grade(steps, wanted, replies, 7)["passed"])
+        # Return exactly to the right endpoint after one stale command and a
+        # different measurement on the arm that should remain still.
+        stale = pose.copy()
+        stale[0] += .002
+        other = pose.copy()
+        other[8] += .018
+        steps[4] = pose, stale, other
+        scored = grade(steps, wanted, [wait], 7)
+        self.assertEqual(scored["wrong_ticks"], [11])
+        self.assertFalse(scored["checks"]["tracking"])
+        self.assertFalse(scored["passed"])
+
     def test_invalid_input_and_no_detail_hold(self):
         ep = agent.Episode()
         ep.observe(self.start, "", IMAGES)
