@@ -12,7 +12,7 @@ from ..contact.inference import Inference
 from ..report import read, require, table
 from ..rsi import fingerprint, read_json, save, save_rows
 from ..sim_pool import physics_pool
-from . import guides, panel, trials
+from . import guides, paced, panel, trials
 from .calibration import POSES
 
 DEV_ROBOT = "h1hand"
@@ -29,6 +29,10 @@ def location(folder, robot, name, seed, branch):
     return folder/robot/name/f"{seed}-{branch}.json"
 
 
+def runner(method):
+    return paced if method in paced.METHODS else trials
+
+
 def generate(args, robots, active, arms, seeds, choices=panel.CHOICES):
     from rcl.sim.backend import door_environment
 
@@ -43,10 +47,11 @@ def generate(args, robots, active, arms, seeds, choices=panel.CHOICES):
                         file = location(args.folder, robot, name, seed, branch)
                         file.parent.mkdir(exist_ok=True, parents=True)
                         if not file.exists():
-                            record = trials.episode(env, render, robot, active, agent, method, vision, seed, branch, images)
+                            record = runner(method).episode(env, render, robot, active, agent,
+                                                            method, vision, seed, branch, images)
                             save_record(file, record)
                         row = read_json(file)
-                        trials.audit(row, robot, active, method, vision, seed, branch)
+                        runner(method).audit(row, robot, active, method, vision, seed, branch)
                         out = row["outcome"]
                         print(robot, name, seed, branch, len(row["turns"]), out["measured_ms"], int(out["strict"]),
                               flush=True)
@@ -167,7 +172,8 @@ def replay(job):
     robot, active, rows, pixels = job
     with door_environment(robot) as env, (camera(env.unwrapped) if pixels else nullcontext()) as render:
         for r in rows:
-            trials.audit(r, robot, active, r["method"], r["vision"], r["seed"], r["branch"], env=env, render=render)
+            runner(r["method"]).audit(r, robot, active, r["method"], r["vision"], r["seed"], r["branch"],
+                                      env=env, render=render)
     del env
     gc.collect()
     print(robot, len(rows), flush=True)

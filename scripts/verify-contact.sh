@@ -67,6 +67,8 @@ check_study "$sim" contact.parking mechanical
 check_study "$sim" contact.sides mechanical
 check_study "$sim" switch.calibration mechanical
 check_study "$sim" switch.posture mechanical
+check_study "$sim" switch.latency mechanical
+check_study "$sim" switch.latency mechanical --earlier
 check_study "$sim" navigation.calibration mechanical
 check_study "$sim" navigation.junction_calibration mechanical
 check_study "$sim" navigation.junction_calibration mechanical --heading

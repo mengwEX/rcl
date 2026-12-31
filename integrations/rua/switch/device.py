@@ -39,13 +39,16 @@ def descendants(model, name):
 
 class Station:
     def __init__(self, env, robot, seed, calibration, *, lead=None, frames=None, monitored=False,
-                 series=False, clock=False):
+                 series=False, clock=False, approach_ms=APPROACH):
         backend.reset(env, seed)
         self.env, self.robot, self.u = env, robot, env.unwrapped
         self.frames = frames
         self.monitored = monitored
         self.series = series
         self.clock = clock
+        require(type(approach_ms) is int and 600 < approach_ms <= APPROACH and not approach_ms % TICK,
+                "Expected an on-grid approach after the ready command")
+        self.approach_ms = approach_ms
         self.ticks = 0
         self.terminated = self.truncated = False
         self.lever = self.u.model.body("door_hatch").id
@@ -104,6 +107,7 @@ class Station:
         base = self.u.data.body("pelvis").xpos.tolist()
         point = self.u.data.geom("door_hatch_inside").xpos.tolist()
         cap = capability()
+        cap["approach_ms"] = self.approach_ms
         if self.series:
             cap["max_presses"] = 2
         if self.monitored:
@@ -141,17 +145,18 @@ class Station:
         start = self.ticks
         if press:
             hold = press["hold_ms"]//TICK
-            release = APPROACH//TICK+hold+(5 if self.lead is None else 12)
+            onset = self.approach_ms//TICK
+            release = onset+hold+(5 if self.lead is None else 12)
             triggered = False
         for i in range(duration//TICK):
             if press:
                 if i == 30 or i == release:
                     self.servo.targets["left"] = self.ready
-                if i == APPROACH//TICK:
+                if i == onset:
                     self.servo.targets["left"] = self.down
             done = self.apply()
             samples.append(self.active)
-            if (press and self.lead is not None and i >= APPROACH//TICK and i < release
+            if (press and self.lead is not None and i >= onset and i < release
                     and self.active and not triggered):
                 triggered = True
                 release = min(release, i+1+hold-self.lead)

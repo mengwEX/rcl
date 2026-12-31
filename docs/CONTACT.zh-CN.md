@@ -523,3 +523,30 @@ source = form.bind(replacement, tree)
 3. 只在当前请求里使用本次回答。收到回答或观测变化后丢弃菜单。所选文本仍需通过原表单或程序菜单的检查，按原有规则逐步预检并下发普通简写动作。设备无需实现 `select`。分别记录原回答、所选文本、解析后的动作和实测回执。
 
 [改写实验](../integrations/rua/contact/PROTOCOL.md#one-new-answer-after-rejection)保持首次提示完全相同。`echo` 可以试 `--panel retry_select`，`table-shared` 可以试 `--transfer retry_copy`。用 `--execute` 执行仿真才能进入下一轮。改写后完成任务的回合仍然无法满足“全程无错误”的判据。
+
+## 连续按压时重新读取信号
+
+当**操作规则不变、传感器读数会变**时，客户端可以提供 [scan 表单](../rcl/scan.py)。RUA 只需写一行。
+
+```text
+scan(2,left,right,red,1000,blue,400)
+```
+
+上面的请求要求读两屏，每屏从左往右。第一屏若是蓝蓝，客户端得到 `left.hand.press_ms(lever,400,400)`。第一组按压完成并松开后，重新读图。第二屏若是蓝红，此时才生成 `left.hand.press_ms(lever,400,1000)`。第一屏的颜色不能用来推断第二屏。
+
+```python
+from rcl import memory, scan
+
+form = scan.offer(tree, "left.hand.press_ms", "lever", 2, ("left", "right"), ("red", "blue"), 2)
+plan = form.prepare("scan(2,left,right,red,1000,blue,400)", tree)
+reading = memory.channels(tree, values, rgb=frame_digest)
+source = plan.bind(tree, reading)
+# 在 tree["snapshot"] 上预检这一组，用新的请求 ID 执行一次。
+# 取回本次执行的回执和下一次观测，核对实测结果。
+plan = plan.advance(tree, reading, request_id, receipt, after)
+```
+
+- 固定一个已有的按压工具、一个已松开的目标、每组按压数、通道名、标签顺序、可用时长和 1 到 8 次扫描的上限。先写扫描次数，再按每个位置写通道，最后依次写每个标签及其对应的毫秒数。数字使用十进制正整数，逗号分隔，内部没有空白和前导零。允许重复通道和相同时长。可选菜单最多枚举 128 种组合。组合更多时可直接展示签名。
+- 先按最长可能的按压时长检查单次请求上限和全部扫描的剩余预算。每次派发前还要重新检查。所选通道缺读、回执缺失或重复、时钟或能力变化、开关未松开、采样不完整或执行故障时立即停止。不能补猜读数。客户端管理回合身份，中断或重置时丢弃计划。
+- 若 `plan.remaining` 大于零，令 `tree = after`，重新采样、绑定、预检，使用新的请求 ID 执行。图像摘要和全部通道的测量必须关联到**本次观测**。不同时间的两张图可能像素完全相同，传感器适配器负责保证新鲜度。计划结束后，等待或其他动作需要另行决定。
+- 机器人仍只接收常规按压请求。实现方声明最早允许的起按时间 `approach_ms`、松开时长与采样能力。等待 Agent 决策时本地控制器应继续工作。[计时实验](../integrations/rua/switch/PROTOCOL.md#charged-decisions-and-fresh-readings)分开测量控制器时序变化和减少模型调用各自的效果。

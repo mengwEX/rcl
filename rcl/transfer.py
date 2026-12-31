@@ -59,6 +59,10 @@ def _measured(tree, step, action, report):
     try:
         if op == "clamp":
             value = report["gap_samples_m"]
+        elif op == "press":
+            value = report["active_samples"]
+            if "contact_window_ms" in cap:
+                value = dict(active_samples=value, contact_samples=report["contact_samples"])
         elif op == "path":
             value = report["measurements"]
             if (len(value) != len(action["points"]) or

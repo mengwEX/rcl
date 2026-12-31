@@ -523,3 +523,30 @@ source = form.bind(replacement, tree)
 3. Use the answer only in the outstanding request. Discard the offer after this reply or any state change. Validate the selected text with the original form or program menu, then preview and dispatch normal compact actions individually under their existing rules. No device needs to implement `select`. Log raw input, selected text, resolved actions and measured receipts separately.
 
 The [correction trials](../integrations/rua/contact/PROTOCOL.md#one-new-answer-after-rejection) keep an unchanged first prompt. Try `--panel retry_select` on `echo` or `--transfer retry_copy` on `table-shared`. Allow simulated execution with `--execute` for the next turn. A task can pass after a correction and still fail the error-free criterion.
+
+## Reading a changing signal between press sequences
+
+Use an optional [scan form](../rcl/scan.py) when **the rule stays constant and the signal can change**. In this example RUA writes one line.
+
+```text
+scan(2,left,right,red,1000,blue,400)
+```
+
+The client will read two successive panels, each left to right. If the first shows two blue lamps and the second shows blue and red, the two compact requests are `left.hand.press_ms(lever,400,400)` and `left.hand.press_ms(lever,400,1000)`. The second request only exists after a new measurement. Two blue lamps on the first panel convey no information about the second.
+
+```python
+from rcl import memory, scan
+
+form = scan.offer(tree, "left.hand.press_ms", "lever", 2, ("left", "right"), ("red", "blue"), 2)
+plan = form.prepare("scan(2,left,right,red,1000,blue,400)", tree)
+reading = memory.channels(tree, values, rgb=frame_digest)
+source = plan.bind(tree, reading)
+# Preview this source on tree["snapshot"]. Submit once under a fresh ID.
+# After execution collect the corresponding receipt and the next observation.
+plan = plan.advance(tree, reading, request_id, receipt, after)
+```
+
+- Advertise one existing press tool, one released target, a fixed number of positions, channel names, ordered labels, offered hold times and a limit of 1–8 scans. Parse a positive count, one channel per position, then each label and its positive decimal milliseconds in order. Use commas with no internal whitespace or leading zeros. Repeated channels and equal durations are allowed. An optional menu may enumerate at most 128 combinations. Larger forms can use the signature directly.
+- Reserve the longest possible series within one request and all repetitions against a finite scene clock. Recheck before each request. Stop on missing selected measurements, a skipped or duplicate receipt, a changed clock or capability, an active switch, incomplete samples or any execution fault. Never invent values for unreadable sensors. The client owns episode identity and must discard the plan on interruption or reset.
+- If `plan.remaining` is positive, set `tree = after`, sample again, then bind, preview and dispatch under a new request ID. Register the image digest and all channel readings against **that** observation. A fresh registration can have identical pixels. The sensor adapter is responsible for freshness. Discard the plan after its last series. Waiting or further action requires a separate decision.
+- The robot only sees ordinary measured press requests. It declares the earliest allowable activation (`approach_ms`), release time and sampling capabilities. It should retain its local controller while the operator decides. The [timing experiment](../integrations/rua/switch/PROTOCOL.md#charged-decisions-and-fresh-readings) distinguishes a change of controller schedule from a reduction in model calls.

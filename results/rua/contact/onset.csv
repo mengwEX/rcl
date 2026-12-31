@@ -1,0 +1,5 @@
+robot,approach_ms,n,late_second,strict,timing,in_window,stable,complete
+h1,1700,32,16,15,31,16,32,32
+h1,1400,32,0,31,31,32,32,32
+h1hand,1700,32,16,15,31,16,32,32
+h1hand,1400,32,0,31,31,32,32,32
