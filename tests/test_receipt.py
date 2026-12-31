@@ -153,7 +153,7 @@ class ReceiptTests(unittest.TestCase):
     def test_example_keeps_all_three_observations_in_one_session(self):
         with tempfile.TemporaryDirectory() as folder:
             target = Path(folder)/"recording"
-            path = "examples/arm.rclc"
+            path = Path(__file__).resolve().parents[1] / "examples" / "arm.rclc"
             cmd = [sys.executable, "-m", "examples.arm", "run", path,
                    "--model", "counts", "--syntax", COMPACT, "--record", target]
             out = subprocess.run(cmd, capture_output=True, text=True, check=True)
