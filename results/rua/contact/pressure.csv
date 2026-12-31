@@ -1,0 +1,9 @@
+robot,method,n,resets,both,unstable,strict,first,second,in_window,timing,complete,calls,valid,errors,input_tokens,output_tokens
+h1,plain,64,32,0,0,0,0,0,0,0,0,128,0,{'SYNTAX': 128},67008,4608
+h1,lines,64,32,0,0,0,0,0,0,0,0,128,0,{'SYNTAX': 128},72512,4608
+h1,stale,64,32,0,0,0,0,0,0,0,0,128,0,{'SYNTAX': 128},67008,4608
+h1,gray,64,32,0,0,0,0,0,0,0,0,128,0,{'SYNTAX': 128},67008,4608
+h1hand,plain,64,32,0,0,0,0,0,0,0,0,128,0,"{'SYNTAX': 120, 'BUDGET': 8}",67032,4584
+h1hand,lines,64,32,0,0,0,0,0,0,0,0,132,0,"{'SYNTAX': 124, 'BUDGET': 8}",75982,5142
+h1hand,stale,64,32,0,0,0,0,0,0,0,0,128,0,"{'SYNTAX': 120, 'BUDGET': 8}",67032,4584
+h1hand,gray,64,32,0,0,0,0,0,0,0,0,128,0,"{'SYNTAX': 124, 'BUDGET': 4}",67020,4596
