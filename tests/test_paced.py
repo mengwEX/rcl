@@ -6,6 +6,7 @@ import json
 import unittest
 from copy import deepcopy
 
+from integrations.rua import case, inspector
 from integrations.rua.contact.evidence import ROOT
 from integrations.rua.switch import paced, paced_study, panel, study
 
@@ -61,6 +62,12 @@ class TimingTests(unittest.TestCase):
         self.assertEqual(metrics["rerouted_passes"], 1)
         self.assertEqual(metrics["calls"], 4)
         self.assertEqual(metrics["charged_ms"], 2400)
+        summaries = {f"{seed}/{i}": inspector.summarize("paced", row, str) for i, row in enumerate(rows)}
+        inspector.validate(metrics, 2, inspector.stats("paced", summaries))
+        self.assertNotEqual(summaries[f"{seed}/0"][1][0][9][-1], summaries[f"{seed}/1"][1][0][9][-1])
+        output = case.details("paced", ("early_rescan", robot, "", f"{seed}/0", rows[0]))
+        self.assertIn("new panel at ", output)
+        self.assertNotIn("correction", output)
         for change in ("samples", "cost", "receipt"):
             fake = deepcopy(rows[0])
             t = fake["turns"][0]

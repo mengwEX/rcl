@@ -93,6 +93,15 @@ def summarize(study, row, code):
         if "repair_fields" in form:
             entry += [None]*(8-len(entry))
             entry.append(code(form["repair_source"]) if "repair_source" in form else None)
+        if study == "paced":
+            samples = t["samples"]
+            require(1 <= len(samples) <= 2 and samples[0] == t["light_sample"], "Unexpected scan boundary")
+            elapsed = [t["cost"]["receipt"]["elapsed_ms"]]
+            if len(samples) == 2:
+                after = decision["legs"][0]["after"]["scene"]
+                elapsed += [after["tick"]*after["tick_ms"], guides.readings(samples[1])]
+            entry += [None]*(9-len(entry))
+            entry.append(elapsed)
         turns.append(entry)
     return [result(study, row), turns]
 
@@ -125,6 +134,9 @@ def stats(study, records):
         facts.update(after_stop=sum(x[0][12] for x in records.values()))
     if study in ("remap", "reselect"):
         facts.update(offered=sum(any(len(t) >= 9 for t in x[1]) for x in records.values()))
+    if study == "paced":
+        charges = [t[9] for x in records.values() for t in x[1]]
+        facts.update(charged_ms=sum(v[0] for v in charges), samples=len(charges)+sum(len(v) == 3 for v in charges))
     return facts
 
 

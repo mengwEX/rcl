@@ -535,15 +535,25 @@ scan(2,left,right,red,1000,blue,400)
 The client will read two successive panels, each left to right. If the first shows two blue lamps and the second shows blue and red, the two compact requests are `left.hand.press_ms(lever,400,400)` and `left.hand.press_ms(lever,400,1000)`. The second request only exists after a new measurement. Two blue lamps on the first panel convey no information about the second.
 
 ```python
+from uuid import uuid4
+
 from rcl import memory, scan
+from rcl.compact import COMPACT
 
 form = scan.offer(tree, "left.hand.press_ms", "lever", 2, ("left", "right"), ("red", "blue"), 2)
 plan = form.prepare("scan(2,left,right,red,1000,blue,400)", tree)
-reading = memory.channels(tree, values, rgb=frame_digest)
-source = plan.bind(tree, reading)
-# Preview this source on tree["snapshot"]. Submit once under a fresh ID.
-# After execution collect the corresponding receipt and the next observation.
-plan = plan.advance(tree, reading, request_id, receipt, after)
+while plan.remaining:
+    values, frame_digest = sample_panel(tree)
+    reading = memory.channels(tree, values, rgb=frame_digest)
+    source = plan.bind(tree, reading)
+    check = host.check(tree["snapshot"], source, syntax=COMPACT, preview=True)
+    if check["status"] != "valid":
+        raise RuntimeError(check)
+    request_id = uuid4().hex
+    receipt = host.run(request_id, tree["snapshot"], source, syntax=COMPACT)
+    after = host.observe()
+    plan = plan.advance(tree, reading, request_id, receipt, after)
+    tree = after
 ```
 
 - Advertise one existing press tool, one released target, a fixed number of positions, channel names, ordered labels, offered hold times and a limit of 1–8 scans. Parse a positive count, one channel per position, then each label and its positive decimal milliseconds in order. Use commas with no internal whitespace or leading zeros. Repeated channels and equal durations are allowed. An optional menu may enumerate at most 128 combinations. Larger forms can use the signature directly.

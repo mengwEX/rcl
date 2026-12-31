@@ -46,8 +46,13 @@ def details(study, selected):
         output.append(f"\n[{i} at {ms} ms, {tokens} tokens] {raw!r}")
         if len(extra) > 1 and extra[1]:
             output.append(f"  panel {extra[1]}")
-        if len(extra) > 2:
+        if len(extra) == 3:
             output.append(f"  correction {extra[2]!r}")
+        if len(extra) == 4:
+            cost, *observed = extra[3]
+            output.append(f"  simulated decision delay {cost} ms")
+            if observed:
+                output.append(f"  new panel at {observed[0]} ms {observed[1]}")
         if extra and extra[0]:
             output.append(f"  resolved {extra[0]!r}")
         output.append("  "+status+("  "+error if error else ""))

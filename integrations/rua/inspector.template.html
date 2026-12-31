@@ -130,6 +130,10 @@ const methods={
  revised:["Revised verb and prefix","改名与缩写"],revised_back:["Both changes · Reversed","改名与缩写 · 倒序"],
  tail:["Remaining transfers","剩余搬运"],tail_back:["Remaining transfers · Reversed","剩余搬运 · 倒序"],
  resume:["Named continuation","按名称续做"],resume_back:["Named continuation · Reversed","按名称续做 · 倒序"],
+ separate_scans:["One panel per call","每次调用读一屏"],rescan:["Resample on release","松开后再读"],
+ separate_back:["One panel · Reversed","每次一屏 · 倒序"],rescan_back:["Resample · Reversed","重新读图 · 倒序"],
+ early_separate_scans:["Early press · One panel","提前起按 · 每次一屏"],early_rescan:["Early press · Resample","提前起按 · 重新读图"],
+ early_separate_back:["Early · One panel · Reversed","提前 · 每次一屏 · 倒序"],early_rescan_back:["Early · Resample · Reversed","提前 · 重新读图 · 倒序"],
  silent:["Second message hidden","隐藏第二条指令"],
  plain:["Original calls","原始调用"],typed:["Typed examples","参数示例"],nominal:["Default sweep","默认推扫"],
  learned:["Selected guide","开发集筛选的提示"],calibrated:["Calibrated sweep","分机型标定的推扫"],
@@ -166,6 +170,7 @@ const titles={
  lookup:["Lever · Measurement rules","把手 · 读数规则"],
  rows:["Lever · Field choices","把手 · 逐行选择"],
  remap:["Lever · Correct a form","把手 · 改写表单"],reselect:["Shared table · Correct a call","共用桌面 · 改写调用"],
+ paced:["Lever · Decision delay","把手 · 决策延迟"],
  lessons:["Tabletop · Learned programs","桌面 · 轨迹学习"],filtering:["Tabletop · Relevant examples","桌面 · 筛选示例"],
  shared:["Shared table · Instructions","共用桌面 · 不同指令"],patterns:["Shared table · Program names","共用桌面 · 程序名称"],
  bindings:["Shared table · Program options","共用桌面 · 程序选项"],spelling:["Shared table · Slot relations","共用桌面 · 落点关系"],
@@ -191,6 +196,7 @@ const defaults={push:["typed","nominal"],hands:["follow","parked"],maze:["hand",
  numbered:["slots_current","slots_memory"],lookup:["slots_memory","slot_map"],rows:["slot_map","map_rows"],
  prefixes:["semantic","revised"],updates:["tail","resume"],
  remap:["slot_map","chosen"],reselect:["semantic","chosen"],
+ paced:["early_separate_scans","early_rescan"],
  lessons:["examples","routine"],filtering:["examples","filtered"],shared:["examples","per_move"],patterns:["named","reordered"],
  bindings:["forms","described"],spelling:["reordered","semantic"],
  hold:["exact","hold"],finish:["terminal","refresh"],fetch:["timed","contact"],interaction:["quote","menu"],table:["base","menu"],
@@ -201,7 +207,7 @@ const isShared=k=>["shared","patterns","bindings","spelling","prefixes","updates
 const isTable=k=>isShared(k)||["table","workbench","transfer","script","references","drafts","access","selection","lessons","filtering"].includes(k);
 const isSigns=k=>["junction","selectors","cue","delayed","approach"].includes(k);
 const isMemory=k=>["echo","recall","numbered","lookup","rows","remap"].includes(k);
-const isLever=k=>isMemory(k)||["pressure","panels","timers"].includes(k);
+const isLever=k=>isMemory(k)||["pressure","panels","timers","paced"].includes(k);
 const isCue=k=>["cue","delayed"].includes(k)||(k==="approach"&&group().context==="h1_tagged");
 const lamps=xs=>xs.map(c=>key(({red:["red","红"],blue:["blue","蓝"],unknown:["unknown","未知"]})[c]||c)).join(" → ");
 const kindNames={gain:["Gained","新增成功"],loss:["Lost","退步"],both:["Both passed","均成功"],none:["Both failed","均失败"],excluded:["Already at goal","起点达标"]};
@@ -279,7 +285,9 @@ function criteria(study){
       "每个起点有四种组合。先按指定的两个时长，再分别使用旧灯和新灯。"):
    tr("Two continuations per reset. Read each panel left to right. The second panel appears at 6 s.",
       "每个起点有两种后续灯序。每屏从左往右读，第 6 秒换屏。");
-  return task+tr(" Each hold must be within 180 ms of its target. Verify contact and release, keep the door closed, stay balanced and finish the 20 s clock.",
+  const delay=study==="paced"?tr(" Charge 600 ms before each decision. A second scan can reuse the rule with new readings.",
+      "每次决策前计入 600 毫秒延迟。第二屏可按同一条规则重新读图。"):"";
+  return task+delay+tr(" Each hold must be within 180 ms of its target. Verify contact and release, keep the door closed, stay balanced and finish the 20 s clock.",
    "四次实测激活时长误差都要在 180 毫秒内。核验接触与复位，保持关门和平衡，完成 20 秒计时。");
  }
  if(isCue(study))return tr("Three starting colors per reset, with identical lamps at the fork. Match the initial cue at 18 s, reach both earlier stations on time, avoid walls and falls and hold at the exit for the last second.",
@@ -376,7 +384,7 @@ function draw(node,g,method,s){
  }
  node.replaceChildren(head,data);
  for(const [i,t] of turns.entries()){
-  const [raw,state,error,ms,tokens,legs,bound,readings,correction]=t;
+  const [raw,state,error,ms,tokens,legs,bound,readings,correction,delay]=t;
   const article=make("article","");
   const meta=make("div","","row");
   meta.append(make("span","#"+(i+1)+"  ·  "+(ms/1000).toFixed(2)+" s  ·  "+tokens+" tokens"),
@@ -384,9 +392,12 @@ function draw(node,g,method,s){
   article.append(meta);
   if(readings)article.append(make("code",tr("Lights","灯色读数")+"  "+lamps(readings)));
   article.append(make("pre",text[raw]));
-  if(t.length>=9)article.append(make("code",correction==null?tr("Invalid correction","改写无效"):tr("Selected","选中原文")+"  "+text[correction]));
+  if(t.length===9)article.append(make("code",correction==null?tr("Invalid correction","改写无效"):tr("Selected","选中原文")+"  "+text[correction]));
   if(bound!=null)article.append(make("code",(state==="remembered"?tr("Note","记录"):tr("Resolved","绑定后"))+"  "+text[bound]));
-  if(legs.length)article.append(make("code",legs.map(k=>text[k]).join(" → ")));
+  if(delay?.length===3){
+   article.append(make("code",text[legs[0]]),make("code",(delay[1]/1000).toFixed(2)+" s  ·  "+tr("New reading","新读数")+"  "+lamps(delay[2])));
+   if(legs.length>1)article.append(make("code",text[legs[1]]));
+  }else if(legs.length)article.append(make("code",legs.map(k=>text[k]).join(" → ")));
   node.append(article);
  }
  if(/^[0-9]+(?:\/[0-9]+)?$/u.test(s)&&[g.study,g.context,method].every(k=>/^[a-z0-9_]+$/u.test(k))&&["","en","zh"].includes(g.language)){

@@ -535,15 +535,25 @@ scan(2,left,right,red,1000,blue,400)
 上面的请求要求读两屏，每屏从左往右。第一屏若是蓝蓝，客户端得到 `left.hand.press_ms(lever,400,400)`。第一组按压完成并松开后，重新读图。第二屏若是蓝红，此时才生成 `left.hand.press_ms(lever,400,1000)`。第一屏的颜色不能用来推断第二屏。
 
 ```python
+from uuid import uuid4
+
 from rcl import memory, scan
+from rcl.compact import COMPACT
 
 form = scan.offer(tree, "left.hand.press_ms", "lever", 2, ("left", "right"), ("red", "blue"), 2)
 plan = form.prepare("scan(2,left,right,red,1000,blue,400)", tree)
-reading = memory.channels(tree, values, rgb=frame_digest)
-source = plan.bind(tree, reading)
-# 在 tree["snapshot"] 上预检这一组，用新的请求 ID 执行一次。
-# 取回本次执行的回执和下一次观测，核对实测结果。
-plan = plan.advance(tree, reading, request_id, receipt, after)
+while plan.remaining:
+    values, frame_digest = sample_panel(tree)
+    reading = memory.channels(tree, values, rgb=frame_digest)
+    source = plan.bind(tree, reading)
+    check = host.check(tree["snapshot"], source, syntax=COMPACT, preview=True)
+    if check["status"] != "valid":
+        raise RuntimeError(check)
+    request_id = uuid4().hex
+    receipt = host.run(request_id, tree["snapshot"], source, syntax=COMPACT)
+    after = host.observe()
+    plan = plan.advance(tree, reading, request_id, receipt, after)
+    tree = after
 ```
 
 - 固定一个已有的按压工具、一个已松开的目标、每组按压数、通道名、标签顺序、可用时长和 1 到 8 次扫描的上限。先写扫描次数，再按每个位置写通道，最后依次写每个标签及其对应的毫秒数。数字使用十进制正整数，逗号分隔，内部没有空白和前导零。允许重复通道和相同时长。可选菜单最多枚举 128 种组合。组合更多时可直接展示签名。
