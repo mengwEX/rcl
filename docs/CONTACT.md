@@ -504,6 +504,12 @@ The names belong to the client's local, inspectable program library. They add no
 - A name alone must identify one remaining program after that first move. Otherwise copy all the arguments shown. Only literal suffixes are accepted in the explicit `literal=True` mode. Use `resume.dispatch` with the same context and a new ID. It repeats the checks before dispatch. A completed prefix stays in effect even if the next command fails. Clear the context on reset, interruption or an unrelated change of state.
 - This client operates at a measured pause. It cannot stop a movement already in progress. A late user instruction and a hardware stop have different timing and reliability requirements. See [the paired protocol](../integrations/rua/tabletop/PROTOCOL.md#a-second-instruction-after-the-first-delivery).
 
+### Stable names across menu orders
+
+When two adapters enumerate the same available continuations in different orders, the operator can see the same prompt with `resume.stable_calls([row.call for row in options])`. This optional view sorts the exact ASCII calls lexically, with `wait_remaining()` last when offered. Empty stays empty. Ambiguous names retain all displayed arguments. Duplicate strings, mixed tools, positional selections and multi-line plans are rejected. Never sort a motion sequence or a numbered menu.
+
+Keep the original `resume.offer` context unchanged. A caller must still select an exact available call, have permission to act and use `resume.dispatch` on the current observation. Sorting the display supplies no authorization and cannot establish that the user wants a particular outcome.
+
 ### Count remaining transfers
 
 An optional `resume.transfer_counts(tree, slots, **context)` returns a mapping from each currently offered name to the number of remaining pick/place pairs. Pass the same verified context as for `resume.offer`. In the example above, `tool.resume(stack)` has one pair, `tool.resume(swap)` has two, and `wait_remaining()` has zero. If only one dispatch slot remains, only the wait can fit. An invalid release or an obsolete tree prevents a new offer.

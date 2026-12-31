@@ -2,6 +2,7 @@
 
 import unittest
 from copy import deepcopy
+from itertools import permutations
 
 from integrations.rua import records
 from integrations.rua.contact.fetch_limits import preflight
@@ -46,6 +47,28 @@ class ResumeTests(unittest.TestCase):
             self.assertEqual(result["bound"], "tool.transfer(a,top_b)")
             self.assertEqual([l["source"] for l in result["legs"]], ["tool.pick(a)", "tool.place(top_b)"])
             self.assertEqual(agent.tree["scene"]["tick"], 114)
+
+    def test_stable_named_presentation_keeps_the_actual_release_and_bindings(self):
+        calls = [row.call for row in resume.offer(self.tree, 16, **self.context)]
+        original = calls.copy()
+        for order in permutations(calls):
+            self.assertEqual(resume.stable_calls(order), tuple(original))
+        self.assertEqual(calls, original)
+        self.assertEqual(resume.stable_calls(calls[:2]), tuple(original[:2]))
+        self.assertEqual(resume.stable_calls([]), ())
+        self.assertEqual(resume.stable_calls(["wait_remaining()"]), ("wait_remaining()",))
+        first = resume.stable_calls(calls[::-1])[0]
+        self.assertEqual(self.reject(first, tree=dict(self.tree, snapshot="changed")), "STALE")
+        self.assertEqual(self.reject(first, slots=1), "NO_CHOICE")
+
+    def test_stable_calls_are_not_a_sorter_for_scripts_or_positional_choices(self):
+        call = "left.tool.resume(swap,@red,b,base)"
+        for invalid in (call, [None], [call, call], [call, "tool.resume(swap)"], ["select(1)"],
+                        ["tool.transfer(b,p)"], [call+"\nwait_remaining()"], ["tool.resume()"],
+                        ["tool.resume(swap,1)"], ["wait_remaining()"]*129):
+            with self.subTest(invalid=invalid), self.assertRaises(resume.RCLError):
+                resume.stable_calls(invalid)
+        self.assertEqual(resume.stable_calls([call]), (call,))
 
     def reject(self, answer, *, context=None, slots=16, tree=None, request="later", literal=False):
         def fail(*_):
@@ -102,5 +125,6 @@ class ResumeTests(unittest.TestCase):
         context = dict(self.context, menu=menu)
         rows = resume.offer(self.tree, 16, **context)
         self.assertEqual([r.call for r in rows], [s.replace(".apply(", ".resume(") for s in programs])
+        self.assertEqual(resume.stable_calls([r.call for r in reversed(rows)]), tuple(r.call for r in rows))
         self.assertEqual(self.reject("tool.resume(transfer)", context=context), "NO_CHOICE")
         self.assertEqual(self.reject("wait_remaining()", context=context), "NO_CHOICE")

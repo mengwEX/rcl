@@ -1,12 +1,38 @@
 """Continue a checked program after one measured transfer and a new operator decision."""
 
+import re
 from collections import Counter
 from dataclasses import dataclass
 
-from . import macro, projection, script, shortcuts, transfer
+from . import macro, projection, script, selection, shortcuts, transfer
 from .compact import COMPACT
 from .language import RCLError, check_source
 from .session import Session
+
+_NAMED = re.compile(r"([a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*)\.resume\("
+                    r"[a-z][a-z0-9_]*(?:,@?[a-z][a-z0-9_]*)*\)")
+
+
+def stable_calls(calls):
+    """A presentation order for named continuations of one verified release. No execution authority."""
+    if not isinstance(calls, (tuple, list)):
+        raise RCLError("INPUT", "Expected a list of named continuation calls")
+    if len(calls) > selection.MAX_CHOICES:
+        raise RCLError("BUDGET", "Too many continuations")
+    tool = None
+    for call in calls:
+        check_source(call)
+        if call == script.REST:
+            continue
+        match = _NAMED.fullmatch(call)
+        if not match:
+            raise RCLError("SYNTAX", "Only named resume calls and an explicit remaining wait can be reordered")
+        if tool is not None and match[1] != tool:
+            raise RCLError("INPUT", "Continuations must refer to one tool")
+        tool = match[1]
+    if len(set(calls)) != len(calls):
+        raise RCLError("AMBIGUOUS", "A named continuation must appear exactly once")
+    return tuple(sorted(calls, key=lambda call: (call == script.REST, call)))
 
 
 @dataclass(frozen=True)
