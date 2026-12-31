@@ -20,6 +20,7 @@ recall,896,21d4402cc928af3c9f0a74a4e9d322aa98cf1227,integrations.rua.switch.echo
 numbered,768,8ece031b75b328a3e9d7d632a9f1fc45b0de2a51,integrations.rua.switch.numbered_study,
 lookup,512,9303853394465581977d2745a8d9a6461fb3b67c,integrations.rua.switch.lookup_study,
 rows,768,80ab14fb300cfc8592945fe2cd3a428753b87b6b,integrations.rua.switch.row_study,
+frames,768,ccc8171563f11d7e5a4a0037dd7a17758e5119ba,integrations.rua.switch.frame_study,
 remap,640,0ad10765c5c52c7f03d3f662709363a0dea38795,integrations.rua.switch.remap_study,
 fetch,960,7e6f12badd7a7bd85004818c60231a0794b1c352,integrations.rua.contact.fetch_study,
 interaction,640,3727ef9d4a54cd115c897c77c47112fbeabeb16e,integrations.rua.contact.interaction,

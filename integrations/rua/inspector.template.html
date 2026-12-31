@@ -117,6 +117,7 @@ const methods={
  slots_current:["Numbered holds · Current","时长表单 · 当前读数"],slots_memory:["Numbered holds · Both","时长表单 · 两屏读数"],
  slot_map:["Channel selectors and hold map","通道选择和时长映射"],
  map_rows:["Copyable fields","逐行选项"],map_rows_back:["Reversed field choices","逐行选项倒序"],
+ per_frame:["One frame per field","逐项限定观测帧"],per_frame_back:["One frame per field · Reversed","逐项限定帧 · 倒序"],
  hide_past:["Earlier lights hidden","遮掉旧灯"],hide_present:["Current lights hidden","遮掉新灯"],
  checked:["Checked references","核对引用"],examples:["Past programs","历史成功程序"],routine:["Learned orders","学习到的搬运顺序"],
  filtered:["Compatible examples","筛选可用示例"],filtered_routine:["Compatible orders","筛选可用顺序"],
@@ -169,6 +170,7 @@ const titles={
  numbered:["Lever · Numbered holds","把手 · 时长表单"],
  lookup:["Lever · Measurement rules","把手 · 读数规则"],
  rows:["Lever · Field choices","把手 · 逐行选择"],
+ frames:["Lever · Frame selection","把手 · 指定观测帧"],
  remap:["Lever · Correct a form","把手 · 改写表单"],reselect:["Shared table · Correct a call","共用桌面 · 改写调用"],
  paced:["Lever · Decision delay","把手 · 决策延迟"],
  lessons:["Tabletop · Learned programs","桌面 · 轨迹学习"],filtering:["Tabletop · Relevant examples","桌面 · 筛选示例"],
@@ -194,6 +196,7 @@ const defaults={push:["typed","nominal"],hands:["follow","parked"],maze:["hand",
  delayed:["journal","tagged"],approach:["heading","arrival"],pressure:["plain","lines"],panels:["series","sensed_series"],
  timers:["header","literal"],echo:["forget","channels"],recall:["copy_current","copy_channels"],
  numbered:["slots_current","slots_memory"],lookup:["slots_memory","slot_map"],rows:["slot_map","map_rows"],
+ frames:["map_rows","per_frame"],
  prefixes:["semantic","revised"],updates:["tail","resume"],
  remap:["slot_map","chosen"],reselect:["semantic","chosen"],
  paced:["early_separate_scans","early_rescan"],
@@ -206,7 +209,7 @@ const defaults={push:["typed","nominal"],hands:["follow","parked"],maze:["hand",
 const isShared=k=>["shared","patterns","bindings","spelling","prefixes","updates","reselect"].includes(k);
 const isTable=k=>isShared(k)||["table","workbench","transfer","script","references","drafts","access","selection","lessons","filtering"].includes(k);
 const isSigns=k=>["junction","selectors","cue","delayed","approach"].includes(k);
-const isMemory=k=>["echo","recall","numbered","lookup","rows","remap"].includes(k);
+const isMemory=k=>["echo","recall","numbered","lookup","rows","frames","remap"].includes(k);
 const isLever=k=>isMemory(k)||["pressure","panels","timers","paced"].includes(k);
 const isCue=k=>["cue","delayed"].includes(k)||(k==="approach"&&group().context==="h1_tagged");
 const lamps=xs=>xs.map(c=>key(({red:["red","红"],blue:["blue","蓝"],unknown:["unknown","未知"]})[c]||c)).join(" → ");
