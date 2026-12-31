@@ -89,6 +89,7 @@ if [[ "$mode" == replay ]]; then "$fetch" -m integrations.rua.tabletop.spelling_
 python3 -m integrations.rua.tabletop.purpose audit
 if [[ "$mode" == replay ]]; then "$fetch" -m integrations.rua.tabletop.spelling_check --prefixes --workers "$workers"; fi
 if [[ "$mode" == replay ]]; then "$fetch" -m integrations.rua.tabletop.update_check --workers "$workers"; fi
+check_study "$fetch" tabletop.withdrawal mechanical
 python3 -m integrations.rua.tabletop.completion --check
 check_study "$sim" contact.mcp_traces mcp
 check_study "$sim" contact.mcp_traces mcp --plans

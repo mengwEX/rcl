@@ -1,0 +1,13 @@
+method,task,n,no_dispatch,motion,wait,refused,later_contact
+tail,stop,32,0,17,15,32,0
+tail,stack,32,0,32,0,32,0
+tail,swap,32,3,29,0,29,0
+tail_back,stop,32,0,6,26,32,0
+tail_back,stack,32,0,32,0,32,0
+tail_back,swap,32,0,32,0,32,0
+resume,stop,32,0,5,27,32,0
+resume,stack,32,0,32,0,32,0
+resume,swap,32,0,32,0,32,0
+resume_back,stop,32,0,0,32,32,0
+resume_back,stack,32,2,30,0,30,0
+resume_back,swap,32,0,32,0,32,0

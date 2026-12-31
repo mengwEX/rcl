@@ -43,11 +43,11 @@ def dispatches(row):
     return prior, following[0] if following else None
 
 
-def run(world, row):
+def run(world, row, *, frames=None):
     from .world import Driver, Recorder
 
     prior, next_leg = dispatches(row)
-    log = Recorder(world, "shared", row["seed"])
+    log = Recorder(world, "shared", row["seed"], frames=frames)
     driver = Driver(log.start, log.step, registration=row["registration"], **transfers.profile(row["guide"]))
     host = Adapter(driver)
     for leg in prior:
