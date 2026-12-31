@@ -165,6 +165,35 @@ def placement_references(tree, slots, **context):
             for call, pairs in suffixes.items()}
 
 
+def _delivery_labels(points, first, delivered, remaining):
+    loads = {key for key, point in points.items() if point["role"] == "object"}
+    if len(loads) != 2 or first not in loads:
+        raise RCLError("AMBIGUOUS", "A delivery view needs exactly one other load")
+    for label in (delivered, remaining):
+        if (not isinstance(label, str) or not 1 <= len(label) <= 96 or
+                not label.isprintable() or label != label.strip()):
+            raise RCLError("INPUT", "Use a short single-line display label")
+    if delivered == remaining or delivered in points or remaining in points:
+        raise RCLError("AMBIGUOUS", "Use distinct display labels outside the point IDs")
+    return {key: delivered if key == first else remaining for key in loads}
+
+
+def delivery_references(tree, slots, *, delivered="delivered", remaining="remaining", **context):
+    """Two-load display at a verified release. Labels never become RCL identifiers."""
+    placements = placement_references(tree, slots, **context)
+    first = transfer.prepare(context["result"]["bound"], context["start"], max_pairs=1).pairs[0][0]
+    labels = _delivery_labels(tree["scene"]["objects"], first, delivered, remaining)
+    # The placements are new records. Keep target IDs and physical offsets verbatim.
+    for moves in placements.values():
+        for move in moves:
+            for field in ("load", "above", "anchor"):
+                if field in move:
+                    move[field] = labels[move[field]]
+            if "at_start_of" in move:
+                move["at_start_of"] = [labels[key] for key in move["at_start_of"]]
+    return placements
+
+
 def dispatch(answer, tree, slots, request, *, literal=False, **context):
     """One explicit choice. Reject missing, ambiguous or stale options before any further dispatch."""
     try:

@@ -114,6 +114,38 @@ class ResumeTests(unittest.TestCase):
         with self.assertRaises(resume.RCLError):
             resume.placement_references(self.tree, 16, **broken)
 
+    def test_delivery_names_follow_the_measured_load_in_every_role(self):
+        tree, context = deepcopy(self.tree), deepcopy(self.context)
+        view = resume.delivery_references(tree, 16, delivered="已送达的方块", remaining="另一块", **context)
+        self.assertEqual(view, {
+            "tool.resume(stack)": [dict(load="另一块", to="top_b", above="已送达的方块", dz_m=.05)],
+            "tool.resume(swap)": [dict(load="另一块", to="home_b", at_start_of=["已送达的方块"]),
+                                  dict(load="已送达的方块", to="home_a", at_start_of=["另一块"])],
+            "wait_remaining()": [],
+        })
+        self.assertEqual(tree, self.tree)
+        self.assertEqual(context["result"], self.context["result"])
+        self.assertEqual(resume.delivery_references(tree, 1, **context), {"wait_remaining()": []})
+        self.assertEqual(resume.delivery_references(tree, 3, **context)["tool.resume(stack)"],
+                         [dict(load="remaining", to="top_b", above="delivered", dz_m=.05)])
+        self.assertEqual(resume.offer(tree, 16, **context)[0].bound, "tool.transfer(a,top_b)")
+        self.reject("tool.transfer(remaining,top_b)", literal=True)
+
+    def test_delivery_names_require_unique_labels_and_the_exact_release(self):
+        points = self.tree["scene"]["objects"]
+        for scene in ({"b": points["b"]}, dict(points, third=points["b"])):
+            with self.assertRaises(resume.RCLError) as ambiguous:
+                resume._delivery_labels(scene, "b", "delivered", "remaining")
+            self.assertEqual(ambiguous.exception.detail["code"], "AMBIGUOUS")
+        for label in ("", " b", "b", "home_a", "delivered", "x\ny", "x"*97, 1, None):
+            with self.subTest(label=label), self.assertRaises(resume.RCLError):
+                resume.delivery_references(self.tree, 16, remaining=label, **self.context)
+        context = deepcopy(self.context)
+        context["result"]["legs"][1]["receipt"]["request_id"] = "wrong-2"
+        with self.assertRaises(resume.RCLError) as bad:
+            resume.delivery_references(self.tree, 16, **context)
+        self.assertEqual(bad.exception.detail["code"], "STALE")
+
     def test_relative_and_fixed_placements_do_not_infer_intent_from_ids(self):
         start = {"a": dict(role="object", position_m=[1, 0, 0]),
                  "b": dict(role="object", position_m=[1, 0, 0])}

@@ -601,6 +601,22 @@ An adapter can name a target arbitrarily. Use `resume.placement_references(tree,
 - For a fixed point, `at_start_of` lists every load whose center matched it **exactly** in the opening observation. This sorted list can have zero, one or several elements. There is no nearest-neighbor fallback. Current occupancy is independent.
 - The description records a planned waypoint. Verify contact, support, separation and the actual goal from new measurements. Keep the full observed menu, check permission separately and execute only the original call. This optional inspection does not change the default prompt.
 
+### Name objects by the first delivery
+
+For a two-load job, a new instruction might refer to “the remaining block” while the adapter reports `a`. Show the relationship from the verified first transfer with `resume.delivery_references`. It accepts the same context as `placement_references`.
+
+```python
+view = resume.delivery_references(tree, slots, delivered="the delivered block",
+                                  remaining="the remaining block", **context)
+# After delivering b, the stack option has a single planned move.
+assert view["tool.resume(stack)"][0]["load"] == "the remaining block"
+assert view["tool.resume(stack)"][0]["above"] == "the delivered block"
+```
+
+The default display labels are `delivered` and `remaining`. They follow the loads throughout this view, including references to earlier centers in `at_start_of`. The target ID, offset, menu keys and transfer order are unchanged. Use distinct, printable labels of 1–96 characters without surrounding whitespace or collisions with point IDs. For other scene sizes use `placement_references`. Rebuild the view after a reset or interruption.
+
+RUA still has to decide whether to move. The display names describe an earlier event. They cannot identify a new instruction, grant permission, bind tags or replace the original calls. A request to leave both objects alone can use `wait_remaining()` if offered.
+
 ## Correct a rejected answer
 
 The optional [selection client](../rcl/selection.py) can offer one fresh attempt when validation rejects a program **before dispatch**. The operator still makes every choice. For a single program, `select(3)` refers to the third option. A form with four required fields accepts four indices in field order.

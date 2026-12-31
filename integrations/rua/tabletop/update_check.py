@@ -4,7 +4,7 @@ import argparse
 from concurrent.futures import ProcessPoolExecutor
 from itertools import product
 
-from rcl import script
+from rcl import resume, script
 from rcl.adapter import Adapter
 
 from ..plan import execute
@@ -36,6 +36,16 @@ def check(seeds):
             prior, slots = [], LIMIT
             for index, answer in enumerate(answers):
                 tree = host.observe()
+                if index == 1 and method == "resume":
+                    calls, context = updates.window(tree, slots, method, prior)
+                    view = resume.delivery_references(tree, slots, **context)
+                    require(tuple(view) == calls and view[script.REST] == [], "Changed offer after release")
+                    stack, = view["tool.resume(stack)"]
+                    exchange = view["tool.resume(swap)"]
+                    require(stack["load"] == "remaining" and stack["above"] == "delivered"
+                            and [(m["load"], m["at_start_of"]) for m in exchange] ==
+                            [("remaining", ["delivered"]), ("delivered", ["remaining"])],
+                            "Load identities changed in the delivery view")
                 gen = updates.flow(answer, tree, slots, method, index, prior)
                 result = execute(gen, lambda name, args: getattr(host, name)(**args))
                 require(result["status"] == "succeeded" and not host.last_fault, f"Failed {seed} {task} {answer}")

@@ -601,6 +601,22 @@ source = form.bind_call(answer, tree)
 - 对固定点，`at_start_of` 列出首次观测中中心坐标与该点**完全相同**的所有负载，按 ID 排序。列表可为空，也可能包含多个 ID。不会自动匹配最近的物体。当前占用情况需另行判断。
 - 这里只描述计划的目标点。接触、支撑、间距及任务是否完成都要用新的观测验证。保留原始菜单，单独检查授权，只执行原始调用。这项可选检查不会改变默认提示。
 
+### 按第一次交付给物体命名
+
+当任务中有两个负载，用户可能说“剩下的方块”，适配器给出的却是 `a`。`resume.delivery_references` 按首次已核验的搬运动作展示两者的关系。上下文与 `placement_references` 相同。
+
+```python
+view = resume.delivery_references(tree, slots, delivered="the delivered block",
+                                  remaining="the remaining block", **context)
+# After delivering b, the stack option has a single planned move.
+assert view["tool.resume(stack)"][0]["load"] == "the remaining block"
+assert view["tool.resume(stack)"][0]["above"] == "the delivered block"
+```
+
+默认显示名为 `delivered` 和 `remaining`。在这张表中，名称始终跟随负载，包括 `at_start_of` 中对原始中心的引用。目标 ID、偏移、菜单键和搬运顺序保持不变。两个名称需互异，不能与点位 ID 冲突，各含 1–96 个可打印字符，首尾不能有空白。其他负载数量用 `placement_references`。重置或中断后重新构造。
+
+RUA 仍需判断是否应该移动。显示名只描述已发生的事件，不能判定新指令、授予权限、绑定标签或代替原始调用。如果要求两块都不动，且菜单提供了 `wait_remaining()`，可以选择它。
+
 ## 改写被拒绝的回答
 
 如果程序在**下发动作前**被拒绝，可选的[选择客户端](../rcl/selection.py)可以让 RUA 再选一次。所有选项仍由 RUA 决定。单个程序的 `select(3)` 表示第三个选项。四个必填字段则按字段顺序写四个编号。
