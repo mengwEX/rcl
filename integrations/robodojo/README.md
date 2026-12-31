@@ -90,6 +90,18 @@ python -m integrations.robodojo.revise --model "$MODEL" --out runs/revise.json
 python -m integrations.robodojo.revise --replay --out runs/revise.json
 ```
 
+### Mid-motion changes with generated programs
+
+[All 24 episodes](../../results/robodojo/revise.json) at [55ffc92](https://github.com/mengwEX/rcl/commit/55ffc92f5260e1a59aebd73cbef3dacfc10a0c19) passed. The model wrote both programs in every episode. All eight trios had matching prefixes. The change arrived before the next simulation step, including inside an eight-step action chunk. There were 702 steps in total, 480 after the instruction changed.
+
+| New request | Passed | Largest position error after change, mm |
+| --- | ---: | ---: |
+| Wait 800 ms | 8/8 | 0.01493 |
+| Reverse | 8/8 | 0.13784 |
+| Switch arm | 8/8 | 0.18700 |
+
+The median generation took **14.76 s** on CPU. The 95th percentile was 17.19 s (nearest rank over 48 calls). The 40 ms control interval is simulated time. These results do not establish real-time response, handling of an emergency stop or object manipulation. Use `python -m integrations.robodojo.revise --replay` for the recorded exercise.
+
 ## Which position does “from there” mean?
 
 In the [starting point experiment](origins.py) a scripted opening fixes the motion before each change. The local model chooses every continuation. Each of the eight cuts above gets three different requests. Return the active tool to its start, finish 25 mm from that start, or move 25 mm from the current reading. The last two use the same direction. A prefix must match across all nine combinations of request and view at that cut, including the opening input, measured motion, commands and new camera frame.

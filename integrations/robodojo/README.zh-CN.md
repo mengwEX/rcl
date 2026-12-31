@@ -90,6 +90,18 @@ python -m integrations.robodojo.revise --model "$MODEL" --out runs/revise.json
 python -m integrations.robodojo.revise --replay --out runs/revise.json
 ```
 
+### 两段动作都由模型编写
+
+[55ffc92](https://github.com/mengwEX/rcl/commit/55ffc92f5260e1a59aebd73cbef3dacfc10a0c19) 版本的 [24 个回合](../../results/robodojo/revise.json)全部通过。每回合的两段程序都由模型编写。8 组三次重复的切换前记录全部吻合。即使在一批 8 步动作中间换指令，新指令也在下一仿真步前生效。共 702 步，其中更改后 480 步。
+
+| 新请求 | 通过 | 更改后最大位置误差（毫米） |
+| --- | ---: | ---: |
+| 原地等待 800 毫秒 | 8/8 | 0.01493 |
+| 反向移动 | 8/8 | 0.13784 |
+| 换手 | 8/8 | 0.18700 |
+
+CPU 单次生成耗时中位数为 **14.76 秒**，第 95 百分位数为 17.19 秒（对 48 次调用按最近秩法计算）。40 毫秒是仿真控制周期。该结果不能证明实时响应、紧急停机或操作物体的能力。用 `python -m integrations.robodojo.revise --replay` 回放这组记录。
+
 ## 是从起点算，还是从当前位置算？
 
 [起点实验](origins.py)用脚本固定更改前的动作，所有后续程序交给本地模型编写。前述 8 个切换点分别测试三种请求。让活动工具回到起点，移到离起点 25 毫米的位置，或从当前位置移动 25 毫米。后两者方向相同。同一个切换点的三条请求、三种视图共 9 个组合必须有相同的开场输入、实测运动、控制命令和切换时的画面。

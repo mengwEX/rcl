@@ -1,0 +1,1652 @@
+{
+  "model": "Qwen/Qwen3-VL-4B-Instruct",
+  "revision": "ebb281ec70b05090aa6165b016eac8ec08e71b17",
+  "device": "cpu",
+  "tick_ms": 40,
+  "tail": 20,
+  "matched_prefixes": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+  ],
+  "passed": 24,
+  "cases": [
+    {
+      "start": 0,
+      "cut": 1,
+      "change": "wait",
+      "instructions": [
+        "Raise the left tool 70 mm, then set the left gripper to 70% closed.",
+        "Cancel the previous plan. From here, do only the following step. Hold still for 800 ms."
+      ],
+      "expected": [
+        "left.tool.move_mm(up,70).left.gripper.curl_pct(70)",
+        "wait_ms(800)"
+      ],
+      "calls": [
+        {
+          "tick": 0,
+          "request_sha256": "5b94c77fd7625a15818a3cdd518ed6751b953d2712abffb3ab38f2a1ae982755",
+          "reply": {
+            "raw": "left.tool.move_mm(up,70)\nleft.gripper.curl_pct(70)",
+            "input_tokens": 894,
+            "output_tokens": 20,
+            "seconds": 17.0533
+          }
+        },
+        {
+          "tick": 1,
+          "request_sha256": "2124568dd9798d51930609f03aab7438cfb6181e64f3b1a9d4d9d22f274fa9d6",
+          "reply": {
+            "raw": "wait_ms(800)",
+            "input_tokens": 955,
+            "output_tokens": 8,
+            "seconds": 12.2923
+          }
+        }
+      ],
+      "phases": [
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.288007,
+          "peak_rad": 0.0011991,
+          "peak_pp": 0.0,
+          "trace_sha256": "1495c16b43ffb699b929ff26a3debed0089ce0ded64c6e334465b5b2f5bb946a"
+        },
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.014931,
+          "peak_rad": 6.03e-05,
+          "peak_pp": 0.0,
+          "trace_sha256": "053211dcce42ceecefba331b4fd40e83eacc304b216a60753ceba4a61530e3e0"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "start": 0,
+      "cut": 1,
+      "change": "reverse",
+      "instructions": [
+        "Raise the left tool 70 mm, then set the left gripper to 70% closed.",
+        "Cancel the previous plan. From here, do only the following step. Lower the left tool 35 mm."
+      ],
+      "expected": [
+        "left.tool.move_mm(up,70).left.gripper.curl_pct(70)",
+        "left.tool.move_mm(down,35)"
+      ],
+      "calls": [
+        {
+          "tick": 0,
+          "request_sha256": "5b94c77fd7625a15818a3cdd518ed6751b953d2712abffb3ab38f2a1ae982755",
+          "reply": {
+            "raw": "left.tool.move_mm(up,70)\nleft.gripper.curl_pct(70)",
+            "input_tokens": 894,
+            "output_tokens": 20,
+            "seconds": 14.403
+          }
+        },
+        {
+          "tick": 1,
+          "request_sha256": "513e1357e5de9b8370083e144943c27d28160b0179b38725bd45f2f3bd055513",
+          "reply": {
+            "raw": "left.tool.move_mm(down,35)",
+            "input_tokens": 955,
+            "output_tokens": 10,
+            "seconds": 13.5954
+          }
+        }
+      ],
+      "phases": [
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.288007,
+          "peak_rad": 0.0011991,
+          "peak_pp": 0.0,
+          "trace_sha256": "1495c16b43ffb699b929ff26a3debed0089ce0ded64c6e334465b5b2f5bb946a"
+        },
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.135302,
+          "peak_rad": 0.0005807,
+          "peak_pp": 0.0,
+          "trace_sha256": "4d15ef372e87784c2337a9210b0fe7fe2888346f3f7c3dbb570345fced810bf2"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "start": 0,
+      "cut": 1,
+      "change": "switch",
+      "instructions": [
+        "Raise the left tool 70 mm, then set the left gripper to 70% closed.",
+        "Cancel the previous plan. From here, do only the following step. Raise the right tool 45 mm."
+      ],
+      "expected": [
+        "left.tool.move_mm(up,70).left.gripper.curl_pct(70)",
+        "right.tool.move_mm(up,45)"
+      ],
+      "calls": [
+        {
+          "tick": 0,
+          "request_sha256": "5b94c77fd7625a15818a3cdd518ed6751b953d2712abffb3ab38f2a1ae982755",
+          "reply": {
+            "raw": "left.tool.move_mm(up,70)\nleft.gripper.curl_pct(70)",
+            "input_tokens": 894,
+            "output_tokens": 20,
+            "seconds": 14.8194
+          }
+        },
+        {
+          "tick": 1,
+          "request_sha256": "33b6a99b7e00ba610980506142017f1e5f7d59272c02dcd90e73431cadc955c7",
+          "reply": {
+            "raw": "right.tool.move_mm(up,45)",
+            "input_tokens": 955,
+            "output_tokens": 10,
+            "seconds": 12.8414
+          }
+        }
+      ],
+      "phases": [
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.288007,
+          "peak_rad": 0.0011991,
+          "peak_pp": 0.0,
+          "trace_sha256": "1495c16b43ffb699b929ff26a3debed0089ce0ded64c6e334465b5b2f5bb946a"
+        },
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.187001,
+          "peak_rad": 0.0007803,
+          "peak_pp": 0.0,
+          "trace_sha256": "ab13be32c183aaef989bd3e036ec38d67aa26028bd8de1fa12ada5ab97bfe705"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "start": 0,
+      "cut": 8,
+      "change": "wait",
+      "instructions": [
+        "Raise the left tool 70 mm, then set the left gripper to 70% closed.",
+        "Cancel the previous plan. From here, do only the following step. Hold still for 800 ms."
+      ],
+      "expected": [
+        "left.tool.move_mm(up,70).left.gripper.curl_pct(70)",
+        "wait_ms(800)"
+      ],
+      "calls": [
+        {
+          "tick": 0,
+          "request_sha256": "5b94c77fd7625a15818a3cdd518ed6751b953d2712abffb3ab38f2a1ae982755",
+          "reply": {
+            "raw": "left.tool.move_mm(up,70)\nleft.gripper.curl_pct(70)",
+            "input_tokens": 894,
+            "output_tokens": 20,
+            "seconds": 14.9356
+          }
+        },
+        {
+          "tick": 8,
+          "request_sha256": "122c5158364370ab9eaa4ff6ed4eb84122ffcf34ba002a4a91e29e1b139aeea0",
+          "reply": {
+            "raw": "wait_ms(800)",
+            "input_tokens": 963,
+            "output_tokens": 8,
+            "seconds": 12.6122
+          }
+        }
+      ],
+      "phases": [
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.288007,
+          "peak_rad": 0.0011991,
+          "peak_pp": 0.0,
+          "trace_sha256": "d870dc6d3426705e0a26232f2db0ef1e22c1d02da599e901cba4e61727c9c681"
+        },
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.011796,
+          "peak_rad": 4.5e-05,
+          "peak_pp": 0.0,
+          "trace_sha256": "1c9588f3c59a92b265ee3b9fbdba32fdf8133f5903a235a70e5f9b4f2dc4d48e"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "start": 0,
+      "cut": 8,
+      "change": "reverse",
+      "instructions": [
+        "Raise the left tool 70 mm, then set the left gripper to 70% closed.",
+        "Cancel the previous plan. From here, do only the following step. Lower the left tool 35 mm."
+      ],
+      "expected": [
+        "left.tool.move_mm(up,70).left.gripper.curl_pct(70)",
+        "left.tool.move_mm(down,35)"
+      ],
+      "calls": [
+        {
+          "tick": 0,
+          "request_sha256": "5b94c77fd7625a15818a3cdd518ed6751b953d2712abffb3ab38f2a1ae982755",
+          "reply": {
+            "raw": "left.tool.move_mm(up,70)\nleft.gripper.curl_pct(70)",
+            "input_tokens": 894,
+            "output_tokens": 20,
+            "seconds": 14.8447
+          }
+        },
+        {
+          "tick": 8,
+          "request_sha256": "ae77ebc2d8bc21eb1cf99df43cd6d4d638cf2fb0ab2ea08b897dcec148d521b1",
+          "reply": {
+            "raw": "left.tool.move_mm(down,35)",
+            "input_tokens": 963,
+            "output_tokens": 10,
+            "seconds": 13.0661
+          }
+        }
+      ],
+      "phases": [
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.288007,
+          "peak_rad": 0.0011991,
+          "peak_pp": 0.0,
+          "trace_sha256": "d870dc6d3426705e0a26232f2db0ef1e22c1d02da599e901cba4e61727c9c681"
+        },
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.137843,
+          "peak_rad": 0.0005716,
+          "peak_pp": 0.0,
+          "trace_sha256": "1b98cf1a8975bb494385f07f1a3fce12dfa9ae8ab1fe765bc6baafd645ff3e4a"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "start": 0,
+      "cut": 8,
+      "change": "switch",
+      "instructions": [
+        "Raise the left tool 70 mm, then set the left gripper to 70% closed.",
+        "Cancel the previous plan. From here, do only the following step. Raise the right tool 45 mm."
+      ],
+      "expected": [
+        "left.tool.move_mm(up,70).left.gripper.curl_pct(70)",
+        "right.tool.move_mm(up,45)"
+      ],
+      "calls": [
+        {
+          "tick": 0,
+          "request_sha256": "5b94c77fd7625a15818a3cdd518ed6751b953d2712abffb3ab38f2a1ae982755",
+          "reply": {
+            "raw": "left.tool.move_mm(up,70)\nleft.gripper.curl_pct(70)",
+            "input_tokens": 894,
+            "output_tokens": 20,
+            "seconds": 14.4474
+          }
+        },
+        {
+          "tick": 8,
+          "request_sha256": "1ccd1b17ccac4ee601da43b6fd8916b138b6fa928494118690df6043c96af6f6",
+          "reply": {
+            "raw": "right.tool.move_mm(up,45)",
+            "input_tokens": 963,
+            "output_tokens": 10,
+            "seconds": 13.3944
+          }
+        }
+      ],
+      "phases": [
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.288007,
+          "peak_rad": 0.0011991,
+          "peak_pp": 0.0,
+          "trace_sha256": "d870dc6d3426705e0a26232f2db0ef1e22c1d02da599e901cba4e61727c9c681"
+        },
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.187001,
+          "peak_rad": 0.0007803,
+          "peak_pp": 0.0,
+          "trace_sha256": "8ce0d1d34c1279685b847b772518c0abac08e4c8c59c1491ad1556d04a5b5a76"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "start": 1,
+      "cut": 3,
+      "change": "wait",
+      "instructions": [
+        "先把右侧工具向前移动 60 毫米，然后把右侧夹爪闭合到 65%。",
+        "取消原计划。从当前位置开始，只做下面这一步。保持不动 800 毫秒。"
+      ],
+      "expected": [
+        "right.tool.move_mm(forward,60).right.gripper.curl_pct(65)",
+        "wait_ms(800)"
+      ],
+      "calls": [
+        {
+          "tick": 0,
+          "request_sha256": "c0331c0cd9a0e3c4b65c3b917417f80ae2d850efac81257cb1226156b6324175",
+          "reply": {
+            "raw": "right.tool.move_mm(forward,60)\nright.gripper.curl_pct(65)",
+            "input_tokens": 899,
+            "output_tokens": 21,
+            "seconds": 15.7587
+          }
+        },
+        {
+          "tick": 3,
+          "request_sha256": "6636a083c5374f494e5184ed57876f4cc06f210800b62e43eef6476e86931061",
+          "reply": {
+            "raw": "wait_ms(800)",
+            "input_tokens": 967,
+            "output_tokens": 8,
+            "seconds": 12.5831
+          }
+        }
+      ],
+      "phases": [
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.165463,
+          "peak_rad": 0.0005367,
+          "peak_pp": 0.0,
+          "trace_sha256": "af1178c49322a51c22dc8f5c5e82bd5d11e7489ee20950e119a971c781d12bca"
+        },
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.006376,
+          "peak_rad": 2.47e-05,
+          "peak_pp": 0.0,
+          "trace_sha256": "b8a27d88eb710fa2aa94c70bfd8a708c79533474a1a54d626a18e43089b144a2"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "start": 1,
+      "cut": 3,
+      "change": "reverse",
+      "instructions": [
+        "先把右侧工具向前移动 60 毫米，然后把右侧夹爪闭合到 65%。",
+        "取消原计划。从当前位置开始，只做下面这一步。将右侧工具后移 35 毫米。"
+      ],
+      "expected": [
+        "right.tool.move_mm(forward,60).right.gripper.curl_pct(65)",
+        "right.tool.move_mm(back,35)"
+      ],
+      "calls": [
+        {
+          "tick": 0,
+          "request_sha256": "c0331c0cd9a0e3c4b65c3b917417f80ae2d850efac81257cb1226156b6324175",
+          "reply": {
+            "raw": "right.tool.move_mm(forward,60)\nright.gripper.curl_pct(65)",
+            "input_tokens": 899,
+            "output_tokens": 21,
+            "seconds": 15.4615
+          }
+        },
+        {
+          "tick": 3,
+          "request_sha256": "def48acb53176d55708331305f95579d150b80bbdb2460d91a64f62f74fb3676",
+          "reply": {
+            "raw": "right.tool.move_mm(back,35)",
+            "input_tokens": 969,
+            "output_tokens": 10,
+            "seconds": 13.6606
+          }
+        }
+      ],
+      "phases": [
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.165463,
+          "peak_rad": 0.0005367,
+          "peak_pp": 0.0,
+          "trace_sha256": "af1178c49322a51c22dc8f5c5e82bd5d11e7489ee20950e119a971c781d12bca"
+        },
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.077982,
+          "peak_rad": 0.0002941,
+          "peak_pp": 0.0,
+          "trace_sha256": "9e59b8c0a85a01fa1011b2f32cdedf1155d916341556e161c4115cb7c155d271"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "start": 1,
+      "cut": 3,
+      "change": "switch",
+      "instructions": [
+        "先把右侧工具向前移动 60 毫米，然后把右侧夹爪闭合到 65%。",
+        "取消原计划。从当前位置开始，只做下面这一步。将左侧工具向前移动 40 毫米。"
+      ],
+      "expected": [
+        "right.tool.move_mm(forward,60).right.gripper.curl_pct(65)",
+        "left.tool.move_mm(forward,40)"
+      ],
+      "calls": [
+        {
+          "tick": 0,
+          "request_sha256": "c0331c0cd9a0e3c4b65c3b917417f80ae2d850efac81257cb1226156b6324175",
+          "reply": {
+            "raw": "right.tool.move_mm(forward,60)\nright.gripper.curl_pct(65)",
+            "input_tokens": 899,
+            "output_tokens": 21,
+            "seconds": 15.521
+          }
+        },
+        {
+          "tick": 3,
+          "request_sha256": "e7cb7f46d7c4317cf8927f565efc857222639529d815b8428a9725875843ba60",
+          "reply": {
+            "raw": "left.tool.move_mm(forward,40)",
+            "input_tokens": 969,
+            "output_tokens": 11,
+            "seconds": 14.2714
+          }
+        }
+      ],
+      "phases": [
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.165463,
+          "peak_rad": 0.0005367,
+          "peak_pp": 0.0,
+          "trace_sha256": "af1178c49322a51c22dc8f5c5e82bd5d11e7489ee20950e119a971c781d12bca"
+        },
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.119075,
+          "peak_rad": 0.0003673,
+          "peak_pp": 0.0,
+          "trace_sha256": "2dd4934da18ea2fd78baf4607204f71beea820952f11727561d77f93d7259634"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "start": 1,
+      "cut": 14,
+      "change": "wait",
+      "instructions": [
+        "先把右侧工具向前移动 60 毫米，然后把右侧夹爪闭合到 65%。",
+        "取消原计划。从当前位置开始，只做下面这一步。保持不动 800 毫秒。"
+      ],
+      "expected": [
+        "right.tool.move_mm(forward,60).right.gripper.curl_pct(65)",
+        "wait_ms(800)"
+      ],
+      "calls": [
+        {
+          "tick": 0,
+          "request_sha256": "c0331c0cd9a0e3c4b65c3b917417f80ae2d850efac81257cb1226156b6324175",
+          "reply": {
+            "raw": "right.tool.move_mm(forward,60)\nright.gripper.curl_pct(65)",
+            "input_tokens": 899,
+            "output_tokens": 21,
+            "seconds": 15.1187
+          }
+        },
+        {
+          "tick": 14,
+          "request_sha256": "3db575d91d709bef8dd7a8a0d26ed2ed0783300244974fabcdfc9d23cadfecb0",
+          "reply": {
+            "raw": "wait_ms(800)",
+            "input_tokens": 966,
+            "output_tokens": 8,
+            "seconds": 12.8974
+          }
+        }
+      ],
+      "phases": [
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.185184,
+          "peak_rad": 0.000554,
+          "peak_pp": 0.0,
+          "trace_sha256": "de3174f9c63079f0c77d7574849049c872d087470bc33b42b140d2cdc67dcfba"
+        },
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.005973,
+          "peak_rad": 2.12e-05,
+          "peak_pp": 0.0,
+          "trace_sha256": "ea3d016797033be5c2a2fe3ad1730ffd3ae568332518ae9a0d58e91bf15c00f5"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "start": 1,
+      "cut": 14,
+      "change": "reverse",
+      "instructions": [
+        "先把右侧工具向前移动 60 毫米，然后把右侧夹爪闭合到 65%。",
+        "取消原计划。从当前位置开始，只做下面这一步。将右侧工具后移 35 毫米。"
+      ],
+      "expected": [
+        "right.tool.move_mm(forward,60).right.gripper.curl_pct(65)",
+        "right.tool.move_mm(back,35)"
+      ],
+      "calls": [
+        {
+          "tick": 0,
+          "request_sha256": "c0331c0cd9a0e3c4b65c3b917417f80ae2d850efac81257cb1226156b6324175",
+          "reply": {
+            "raw": "right.tool.move_mm(forward,60)\nright.gripper.curl_pct(65)",
+            "input_tokens": 899,
+            "output_tokens": 21,
+            "seconds": 14.6759
+          }
+        },
+        {
+          "tick": 14,
+          "request_sha256": "8723120ab9243f909472ebdd27eacdcdae53b97b4d5c7ff436b3f5eb0366ef31",
+          "reply": {
+            "raw": "right.tool.move_mm(back,35)",
+            "input_tokens": 968,
+            "output_tokens": 10,
+            "seconds": 13.1385
+          }
+        }
+      ],
+      "phases": [
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.185184,
+          "peak_rad": 0.000554,
+          "peak_pp": 0.0,
+          "trace_sha256": "de3174f9c63079f0c77d7574849049c872d087470bc33b42b140d2cdc67dcfba"
+        },
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.097656,
+          "peak_rad": 0.0003373,
+          "peak_pp": 0.0,
+          "trace_sha256": "c74e3d11d8f6480d0d227b7bb762d1e1ddaaf3f61dc2915cee59720f216f131c"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "start": 1,
+      "cut": 14,
+      "change": "switch",
+      "instructions": [
+        "先把右侧工具向前移动 60 毫米，然后把右侧夹爪闭合到 65%。",
+        "取消原计划。从当前位置开始，只做下面这一步。将左侧工具向前移动 40 毫米。"
+      ],
+      "expected": [
+        "right.tool.move_mm(forward,60).right.gripper.curl_pct(65)",
+        "left.tool.move_mm(forward,40)"
+      ],
+      "calls": [
+        {
+          "tick": 0,
+          "request_sha256": "c0331c0cd9a0e3c4b65c3b917417f80ae2d850efac81257cb1226156b6324175",
+          "reply": {
+            "raw": "right.tool.move_mm(forward,60)\nright.gripper.curl_pct(65)",
+            "input_tokens": 899,
+            "output_tokens": 21,
+            "seconds": 15.1456
+          }
+        },
+        {
+          "tick": 14,
+          "request_sha256": "1a1fd98c94d6f3a6f861620a1f8ecf9f8d82f9fe9666faf21837c92393a24360",
+          "reply": {
+            "raw": "left.tool.move_mm(forward,40)",
+            "input_tokens": 968,
+            "output_tokens": 11,
+            "seconds": 12.6284
+          }
+        }
+      ],
+      "phases": [
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.185184,
+          "peak_rad": 0.000554,
+          "peak_pp": 0.0,
+          "trace_sha256": "de3174f9c63079f0c77d7574849049c872d087470bc33b42b140d2cdc67dcfba"
+        },
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.119075,
+          "peak_rad": 0.0003673,
+          "peak_pp": 0.0,
+          "trace_sha256": "61d3ee74ea9f2ec61de6520eb947942d857693f4c72122d6c50369faa0f6d695"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "start": 2,
+      "cut": 5,
+      "change": "wait",
+      "instructions": [
+        "Move the left tool 55 mm to the right, then set its gripper to 75% closed.",
+        "Cancel the previous plan. From here, do only the following step. Hold still for 800 ms."
+      ],
+      "expected": [
+        "left.tool.move_mm(right,55).left.gripper.curl_pct(75)",
+        "wait_ms(800)"
+      ],
+      "calls": [
+        {
+          "tick": 0,
+          "request_sha256": "c077eb6035a3663489b382ee435cf4e0efb4c1bf55b83f8be3f1ad4d6e499821",
+          "reply": {
+            "raw": "left.tool.move_mm(right,55)\nleft.gripper.curl_pct(75)",
+            "input_tokens": 896,
+            "output_tokens": 20,
+            "seconds": 15.042
+          }
+        },
+        {
+          "tick": 5,
+          "request_sha256": "a7873d63815c328bbc9699b26d326e9b4627028ce8ce61efe5d1db473a4e9593",
+          "reply": {
+            "raw": "wait_ms(800)",
+            "input_tokens": 961,
+            "output_tokens": 8,
+            "seconds": 13.4364
+          }
+        }
+      ],
+      "phases": [
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.044932,
+          "peak_rad": 0.0001983,
+          "peak_pp": 0.000304,
+          "trace_sha256": "0ea4d648e6346c929648e0358b018bfa18c54961058d2a2f7d5806e25f5139fe"
+        },
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.001388,
+          "peak_rad": 5.4e-06,
+          "peak_pp": 8.3e-05,
+          "trace_sha256": "4c56ee26a8fe999f40deb6b18e54e87acf6fefa7b7eaa1df8a3e19af5d0cddd7"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "start": 2,
+      "cut": 5,
+      "change": "reverse",
+      "instructions": [
+        "Move the left tool 55 mm to the right, then set its gripper to 75% closed.",
+        "Cancel the previous plan. From here, do only the following step. Move the left tool 35 mm to the left."
+      ],
+      "expected": [
+        "left.tool.move_mm(right,55).left.gripper.curl_pct(75)",
+        "left.tool.move_mm(left,35)"
+      ],
+      "calls": [
+        {
+          "tick": 0,
+          "request_sha256": "c077eb6035a3663489b382ee435cf4e0efb4c1bf55b83f8be3f1ad4d6e499821",
+          "reply": {
+            "raw": "left.tool.move_mm(right,55)\nleft.gripper.curl_pct(75)",
+            "input_tokens": 896,
+            "output_tokens": 20,
+            "seconds": 15.4737
+          }
+        },
+        {
+          "tick": 5,
+          "request_sha256": "b224f890552a41218fc63ced29968092638f03f9a0da5d32d86a0dd7ffd154e6",
+          "reply": {
+            "raw": "left.tool.move_mm(left,35)",
+            "input_tokens": 964,
+            "output_tokens": 10,
+            "seconds": 13.5682
+          }
+        }
+      ],
+      "phases": [
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.044932,
+          "peak_rad": 0.0001983,
+          "peak_pp": 0.000304,
+          "trace_sha256": "0ea4d648e6346c929648e0358b018bfa18c54961058d2a2f7d5806e25f5139fe"
+        },
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.028233,
+          "peak_rad": 0.0001276,
+          "peak_pp": 0.000215,
+          "trace_sha256": "aa625ed62d0dcafaad9289c81a2fdb881da2d40fe0214cd90f342ddf82fee27c"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "start": 2,
+      "cut": 5,
+      "change": "switch",
+      "instructions": [
+        "Move the left tool 55 mm to the right, then set its gripper to 75% closed.",
+        "Cancel the previous plan. From here, do only the following step. Move the right tool back 45 mm."
+      ],
+      "expected": [
+        "left.tool.move_mm(right,55).left.gripper.curl_pct(75)",
+        "right.tool.move_mm(back,45)"
+      ],
+      "calls": [
+        {
+          "tick": 0,
+          "request_sha256": "c077eb6035a3663489b382ee435cf4e0efb4c1bf55b83f8be3f1ad4d6e499821",
+          "reply": {
+            "raw": "left.tool.move_mm(right,55)\nleft.gripper.curl_pct(75)",
+            "input_tokens": 896,
+            "output_tokens": 20,
+            "seconds": 14.8421
+          }
+        },
+        {
+          "tick": 5,
+          "request_sha256": "fd9ff4d07d0288e13984c6735653903420978cd19178afa924aa78a64bffb461",
+          "reply": {
+            "raw": "right.tool.move_mm(back,45)",
+            "input_tokens": 962,
+            "output_tokens": 10,
+            "seconds": 13.5091
+          }
+        }
+      ],
+      "phases": [
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.044932,
+          "peak_rad": 0.0001983,
+          "peak_pp": 0.000304,
+          "trace_sha256": "0ea4d648e6346c929648e0358b018bfa18c54961058d2a2f7d5806e25f5139fe"
+        },
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.097256,
+          "peak_rad": 0.0003857,
+          "peak_pp": 8.3e-05,
+          "trace_sha256": "18f20f976554d4ab50097e94388d858b194a4904d09cfd013fa0c4845b56f5c2"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "start": 2,
+      "cut": 16,
+      "change": "wait",
+      "instructions": [
+        "Move the left tool 55 mm to the right, then set its gripper to 75% closed.",
+        "Cancel the previous plan. From here, do only the following step. Hold still for 800 ms."
+      ],
+      "expected": [
+        "left.tool.move_mm(right,55).left.gripper.curl_pct(75)",
+        "wait_ms(800)"
+      ],
+      "calls": [
+        {
+          "tick": 0,
+          "request_sha256": "c077eb6035a3663489b382ee435cf4e0efb4c1bf55b83f8be3f1ad4d6e499821",
+          "reply": {
+            "raw": "left.tool.move_mm(right,55)\nleft.gripper.curl_pct(75)",
+            "input_tokens": 896,
+            "output_tokens": 20,
+            "seconds": 16.0217
+          }
+        },
+        {
+          "tick": 16,
+          "request_sha256": "daa9195b3b7de9d6f142abb90ce4d85364a0348ee69496b26bd79eeeccf2b527",
+          "reply": {
+            "raw": "wait_ms(800)",
+            "input_tokens": 962,
+            "output_tokens": 8,
+            "seconds": 14.067
+          }
+        }
+      ],
+      "phases": [
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.052958,
+          "peak_rad": 0.0002171,
+          "peak_pp": 0.000304,
+          "trace_sha256": "1e76172072735ca50a99487f5edc268d0e2465795f88e5418acbc8ffdf535c93"
+        },
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.001861,
+          "peak_rad": 7e-06,
+          "peak_pp": 8.3e-05,
+          "trace_sha256": "585be9c28edd8aea64bd487b9398d3843021299cce732f6303dd24fd0108f0d5"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "start": 2,
+      "cut": 16,
+      "change": "reverse",
+      "instructions": [
+        "Move the left tool 55 mm to the right, then set its gripper to 75% closed.",
+        "Cancel the previous plan. From here, do only the following step. Move the left tool 35 mm to the left."
+      ],
+      "expected": [
+        "left.tool.move_mm(right,55).left.gripper.curl_pct(75)",
+        "left.tool.move_mm(left,35)"
+      ],
+      "calls": [
+        {
+          "tick": 0,
+          "request_sha256": "c077eb6035a3663489b382ee435cf4e0efb4c1bf55b83f8be3f1ad4d6e499821",
+          "reply": {
+            "raw": "left.tool.move_mm(right,55)\nleft.gripper.curl_pct(75)",
+            "input_tokens": 896,
+            "output_tokens": 20,
+            "seconds": 16.5744
+          }
+        },
+        {
+          "tick": 16,
+          "request_sha256": "b5c5fcaca334d4fb52e5a66b80d43d632cda491b5ce7b00bfccde18fd8910e0e",
+          "reply": {
+            "raw": "left.tool.move_mm(left,35)",
+            "input_tokens": 965,
+            "output_tokens": 10,
+            "seconds": 16.1034
+          }
+        }
+      ],
+      "phases": [
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.052958,
+          "peak_rad": 0.0002171,
+          "peak_pp": 0.000304,
+          "trace_sha256": "1e76172072735ca50a99487f5edc268d0e2465795f88e5418acbc8ffdf535c93"
+        },
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.030439,
+          "peak_rad": 0.0001369,
+          "peak_pp": 0.000221,
+          "trace_sha256": "4dc6e9151e203d97cfadf918c40e3c5c9d50ba3ab7f7f0440eb2c5373d9ccd17"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "start": 2,
+      "cut": 16,
+      "change": "switch",
+      "instructions": [
+        "Move the left tool 55 mm to the right, then set its gripper to 75% closed.",
+        "Cancel the previous plan. From here, do only the following step. Move the right tool back 45 mm."
+      ],
+      "expected": [
+        "left.tool.move_mm(right,55).left.gripper.curl_pct(75)",
+        "right.tool.move_mm(back,45)"
+      ],
+      "calls": [
+        {
+          "tick": 0,
+          "request_sha256": "c077eb6035a3663489b382ee435cf4e0efb4c1bf55b83f8be3f1ad4d6e499821",
+          "reply": {
+            "raw": "left.tool.move_mm(right,55)\nleft.gripper.curl_pct(75)",
+            "input_tokens": 896,
+            "output_tokens": 20,
+            "seconds": 17.1878
+          }
+        },
+        {
+          "tick": 16,
+          "request_sha256": "08b5ed1d8219c8c57e467a2553512bdf8b74b46ccae603c5bcc79b3b3fb5d9a6",
+          "reply": {
+            "raw": "right.tool.move_mm(back,45)",
+            "input_tokens": 963,
+            "output_tokens": 10,
+            "seconds": 15.22
+          }
+        }
+      ],
+      "phases": [
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.052958,
+          "peak_rad": 0.0002171,
+          "peak_pp": 0.000304,
+          "trace_sha256": "1e76172072735ca50a99487f5edc268d0e2465795f88e5418acbc8ffdf535c93"
+        },
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.097256,
+          "peak_rad": 0.0003857,
+          "peak_pp": 8.3e-05,
+          "trace_sha256": "d6932c17691fe6aaa8d2ae42f10c8888b14f4dd7d3c2c9b0de696983d5fefe0c"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "start": 3,
+      "cut": 7,
+      "change": "wait",
+      "instructions": [
+        "先将右侧工具下移 55 毫米，再把右侧夹爪闭合到 80%。",
+        "取消原计划。从当前位置开始，只做下面这一步。保持不动 800 毫秒。"
+      ],
+      "expected": [
+        "right.tool.move_mm(down,55).right.gripper.curl_pct(80)",
+        "wait_ms(800)"
+      ],
+      "calls": [
+        {
+          "tick": 0,
+          "request_sha256": "4d900bf480cef196ad4fbc8417bc5bb115169ed6043aa451d81481bdaa80a96f",
+          "reply": {
+            "raw": "right.tool.move_mm(down,55)\nright.gripper.curl_pct(80)",
+            "input_tokens": 900,
+            "output_tokens": 20,
+            "seconds": 17.468
+          }
+        },
+        {
+          "tick": 7,
+          "request_sha256": "be2624bab148200bd8f947d5ec7b7c32388ed2bd9b1e4f5226906bcdeaf490a4",
+          "reply": {
+            "raw": "wait_ms(800)",
+            "input_tokens": 966,
+            "output_tokens": 8,
+            "seconds": 14.4907
+          }
+        }
+      ],
+      "phases": [
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.219132,
+          "peak_rad": 0.0009473,
+          "peak_pp": 0.0,
+          "trace_sha256": "669604d573e121d4edb68c53b2ad1216c061d8c1415201e9e9fd2f5d82f780ce"
+        },
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.010159,
+          "peak_rad": 4.28e-05,
+          "peak_pp": 0.0,
+          "trace_sha256": "7b6c9401b8e8149a208ab3f9235c783e5cb98881f5d7690c8aa18c99c87c28d3"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "start": 3,
+      "cut": 7,
+      "change": "reverse",
+      "instructions": [
+        "先将右侧工具下移 55 毫米，再把右侧夹爪闭合到 80%。",
+        "取消原计划。从当前位置开始，只做下面这一步。将右侧工具抬高 35 毫米。"
+      ],
+      "expected": [
+        "right.tool.move_mm(down,55).right.gripper.curl_pct(80)",
+        "right.tool.move_mm(up,35)"
+      ],
+      "calls": [
+        {
+          "tick": 0,
+          "request_sha256": "4d900bf480cef196ad4fbc8417bc5bb115169ed6043aa451d81481bdaa80a96f",
+          "reply": {
+            "raw": "right.tool.move_mm(down,55)\nright.gripper.curl_pct(80)",
+            "input_tokens": 900,
+            "output_tokens": 20,
+            "seconds": 17.4173
+          }
+        },
+        {
+          "tick": 7,
+          "request_sha256": "2fb07bbc6eb3a61d2fd993c440afcae730d3a26934d5363b3d7760576c628a9e",
+          "reply": {
+            "raw": "right.tool.move_mm(up,35)",
+            "input_tokens": 968,
+            "output_tokens": 10,
+            "seconds": 14.6962
+          }
+        }
+      ],
+      "phases": [
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.219132,
+          "peak_rad": 0.0009473,
+          "peak_pp": 0.0,
+          "trace_sha256": "669604d573e121d4edb68c53b2ad1216c061d8c1415201e9e9fd2f5d82f780ce"
+        },
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.137081,
+          "peak_rad": 0.0005843,
+          "peak_pp": 0.0,
+          "trace_sha256": "37118f37a4cfbba216a3624e63c5b2e417ca2018e2d266201f560de65d806b85"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "start": 3,
+      "cut": 7,
+      "change": "switch",
+      "instructions": [
+        "先将右侧工具下移 55 毫米，再把右侧夹爪闭合到 80%。",
+        "取消原计划。从当前位置开始，只做下面这一步。将左侧工具向右移动 40 毫米。"
+      ],
+      "expected": [
+        "right.tool.move_mm(down,55).right.gripper.curl_pct(80)",
+        "left.tool.move_mm(right,40)"
+      ],
+      "calls": [
+        {
+          "tick": 0,
+          "request_sha256": "4d900bf480cef196ad4fbc8417bc5bb115169ed6043aa451d81481bdaa80a96f",
+          "reply": {
+            "raw": "right.tool.move_mm(down,55)\nright.gripper.curl_pct(80)",
+            "input_tokens": 900,
+            "output_tokens": 20,
+            "seconds": 16.6421
+          }
+        },
+        {
+          "tick": 7,
+          "request_sha256": "fd9a9affd73cab6b3161be5048d57e388120be79e0ef62715745069fb4f7a9b8",
+          "reply": {
+            "raw": "left.tool.move_mm(right,40)",
+            "input_tokens": 969,
+            "output_tokens": 10,
+            "seconds": 15.3106
+          }
+        }
+      ],
+      "phases": [
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.219132,
+          "peak_rad": 0.0009473,
+          "peak_pp": 0.0,
+          "trace_sha256": "669604d573e121d4edb68c53b2ad1216c061d8c1415201e9e9fd2f5d82f780ce"
+        },
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.036434,
+          "peak_rad": 0.0001554,
+          "peak_pp": 0.000209,
+          "trace_sha256": "0d57b54af21e3728cec8710014f1843a945225097530f2edee6589c44eaf093a"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "start": 3,
+      "cut": 20,
+      "change": "wait",
+      "instructions": [
+        "先将右侧工具下移 55 毫米，再把右侧夹爪闭合到 80%。",
+        "取消原计划。从当前位置开始，只做下面这一步。保持不动 800 毫秒。"
+      ],
+      "expected": [
+        "right.tool.move_mm(down,55).right.gripper.curl_pct(80)",
+        "wait_ms(800)"
+      ],
+      "calls": [
+        {
+          "tick": 0,
+          "request_sha256": "4d900bf480cef196ad4fbc8417bc5bb115169ed6043aa451d81481bdaa80a96f",
+          "reply": {
+            "raw": "right.tool.move_mm(down,55)\nright.gripper.curl_pct(80)",
+            "input_tokens": 900,
+            "output_tokens": 20,
+            "seconds": 16.2096
+          }
+        },
+        {
+          "tick": 20,
+          "request_sha256": "5fca8818f29f142bb625c4546af0cea965eb464d700473124c573f9102c3d576",
+          "reply": {
+            "raw": "wait_ms(800)",
+            "input_tokens": 961,
+            "output_tokens": 8,
+            "seconds": 12.7865
+          }
+        }
+      ],
+      "phases": [
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.219132,
+          "peak_rad": 0.0009473,
+          "peak_pp": 0.0,
+          "trace_sha256": "f0d312216953799e0e28b740f2c0a18397e04a065cdb7a97233bca22fe075d74"
+        },
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.010553,
+          "peak_rad": 4.6e-05,
+          "peak_pp": 0.0,
+          "trace_sha256": "250edeb629fc2b0be176473d45a94defb62212090dfa15de42a0b8e48c030781"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "start": 3,
+      "cut": 20,
+      "change": "reverse",
+      "instructions": [
+        "先将右侧工具下移 55 毫米，再把右侧夹爪闭合到 80%。",
+        "取消原计划。从当前位置开始，只做下面这一步。将右侧工具抬高 35 毫米。"
+      ],
+      "expected": [
+        "right.tool.move_mm(down,55).right.gripper.curl_pct(80)",
+        "right.tool.move_mm(up,35)"
+      ],
+      "calls": [
+        {
+          "tick": 0,
+          "request_sha256": "4d900bf480cef196ad4fbc8417bc5bb115169ed6043aa451d81481bdaa80a96f",
+          "reply": {
+            "raw": "right.tool.move_mm(down,55)\nright.gripper.curl_pct(80)",
+            "input_tokens": 900,
+            "output_tokens": 20,
+            "seconds": 15.5016
+          }
+        },
+        {
+          "tick": 20,
+          "request_sha256": "04074e97120c0e16ee4f5ed97a48271dd847a693f7e839234f1fa03412098c4e",
+          "reply": {
+            "raw": "right.tool.move_mm(up,35)",
+            "input_tokens": 963,
+            "output_tokens": 10,
+            "seconds": 13.6071
+          }
+        }
+      ],
+      "phases": [
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.219132,
+          "peak_rad": 0.0009473,
+          "peak_pp": 0.0,
+          "trace_sha256": "f0d312216953799e0e28b740f2c0a18397e04a065cdb7a97233bca22fe075d74"
+        },
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.132601,
+          "peak_rad": 0.0005937,
+          "peak_pp": 0.0,
+          "trace_sha256": "caca57ac22fa04dbe0057534a3e9afbe34a911a1f3eacd2a1d17e893bd2f6913"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "start": 3,
+      "cut": 20,
+      "change": "switch",
+      "instructions": [
+        "先将右侧工具下移 55 毫米，再把右侧夹爪闭合到 80%。",
+        "取消原计划。从当前位置开始，只做下面这一步。将左侧工具向右移动 40 毫米。"
+      ],
+      "expected": [
+        "right.tool.move_mm(down,55).right.gripper.curl_pct(80)",
+        "left.tool.move_mm(right,40)"
+      ],
+      "calls": [
+        {
+          "tick": 0,
+          "request_sha256": "4d900bf480cef196ad4fbc8417bc5bb115169ed6043aa451d81481bdaa80a96f",
+          "reply": {
+            "raw": "right.tool.move_mm(down,55)\nright.gripper.curl_pct(80)",
+            "input_tokens": 900,
+            "output_tokens": 20,
+            "seconds": 15.2236
+          }
+        },
+        {
+          "tick": 20,
+          "request_sha256": "e09a24d6b59724e000e0ecf52b38f811d602a1a571c22e7579c8735ed3fce534",
+          "reply": {
+            "raw": "left.tool.move_mm(right,40)",
+            "input_tokens": 964,
+            "output_tokens": 10,
+            "seconds": 13.5015
+          }
+        }
+      ],
+      "phases": [
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.219132,
+          "peak_rad": 0.0009473,
+          "peak_pp": 0.0,
+          "trace_sha256": "f0d312216953799e0e28b740f2c0a18397e04a065cdb7a97233bca22fe075d74"
+        },
+        {
+          "checks": {
+            "single_call": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "difference": null,
+          "wrong_ticks": [],
+          "peak_mm": 0.036434,
+          "peak_rad": 0.0001554,
+          "peak_pp": 0.000209,
+          "trace_sha256": "9d55ca44858c55befec21cc431004d6de43d96e542efd8fe2ae88a00e78d871f"
+        }
+      ],
+      "passed": true
+    }
+  ]
+}

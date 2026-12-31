@@ -75,6 +75,7 @@ if [[ "$mode" == --agent || "$mode" == --all ]]; then
     run_module "$arms" unittest integrations.robodojo.test_policy -q
     run_module "$arms" integrations.robodojo.bridge --replay
     run_module "$arms" integrations.robodojo.interrupt --replay --compare results/robodojo/interrupt-before.json
+    run_module "$arms" integrations.robodojo.revise --replay
     run_module "$arms" integrations.rua.addressing --replay
 fi
 echo "Passed $mode"
