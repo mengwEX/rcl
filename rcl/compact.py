@@ -66,6 +66,26 @@ def default_duration(cap, tick):
     return result
 
 
+def next_wait(tree, *, max_ms=MAX_MS):
+    """Offer one standalone wait for a measured finite clock. This never dispatches or chains waits."""
+    if type(max_ms) is not int or not 1 <= max_ms <= MAX_MS:
+        raise RCLError("BUDGET", "Choose a positive wait limit within one batch")
+    scene = tree.get("scene", {})
+    remaining, tick = scene.get("remaining_ms"), scene.get("tick_ms")
+    if type(remaining) is not int or remaining < 0:
+        raise RCLError("BUDGET", "A finite scene deadline is required")
+    if type(tick) is not int or not 1 <= tick <= MAX_MS or remaining % tick:
+        raise RCLError("TIME_GRID", "Expected an aligned scene clock")
+    if remaining == 0:
+        raise RCLError("EPISODE_ENDED", "Reset before starting another episode")
+    duration = min(remaining, max_ms // tick * tick)
+    if not duration:
+        raise RCLError("TIME_GRID", "The wait limit is shorter than one device tick")
+    if duration == remaining and tree.get("wait_remaining") is True:
+        return "wait_remaining()"
+    return f"wait_ms({duration})"
+
+
 def catalog(tree):
     """Get signatures, units and resolved default times for this exact observation."""
     tick = tree.get("scene", {}).get("tick_ms", 1)

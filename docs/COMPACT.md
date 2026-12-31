@@ -51,6 +51,12 @@ name      = [a-z][a-z0-9_]* ;
 - `quoted_name` is opt-in. Only where both observation and catalog include `"quoted_names": true` may a point ID, direction or axis have ASCII double quotes. `tool.sweep("block","goal")` then compiles identically to `tool.sweep(block,goal)`. No string expressions, escaped contents, arbitrary text, quoted numbers, quoted paths or alternative units are accepted. Existing devices keep the original spelling.
 - Use [canonical RCL](../SPEC.md) for an explicit trajectory mode or a multi-waypoint `path`. A missing compact spelling never implies a missing capability.
 
+## Offering the next wait
+
+For a standalone wait, `rcl.compact.next_wait(tree, max_ms=10000)` returns one existing compact call. Use a checked observation with a finite clock and choose a positive integer limit within the batch budget. The helper rounds the limit down to whole ticks. It rejects a limit below one tick and an invalid or exhausted clock. It uses `wait_remaining()` only when advertised and the whole remaining interval fits. Otherwise it offers the shorter of the aligned limit and the remaining interval as `wait_ms(n)`.
+
+For example, with 13,200 ms left and a 20 ms tick the first offer is `wait_ms(10000)`. After a successful receipt, read the clock and instructions again. If the remaining 3,200 ms should also be spent waiting, a new offer can be `wait_remaining()` or `wait_ms(3200)` depending on the device. Each dispatch still requires its own snapshot and authorization. The helper never rewrites an operator's program or schedules another wait.
+
 ## Optional client reply
 
 An interactive controller can opt into `rcl.compact.read_reply(text, tree)` when it asks a model for either a compact program or a local request to finish. It returns `body`, checked `canonical` source and a Boolean `finish`. Use the original text for the audit trail. The transport limit covers the entire reply.

@@ -9,7 +9,14 @@ from copy import deepcopy
 from examples.arm import BenchArm
 from rcl import MockRobot, RCLError, compile_rcl
 from rcl.adapter import Adapter
-from rcl.compact import COMPACT, catalog, default_duration, expand, read_reply
+from rcl.compact import (
+    COMPACT,
+    catalog,
+    default_duration,
+    expand,
+    next_wait,
+    read_reply,
+)
 from rcl.language import MAX_BYTES
 
 from .test_contract import ROOT
@@ -24,6 +31,48 @@ class CompactTests(unittest.TestCase):
         self.host = Adapter(BenchArm())
         self.tree = self.host.observe()
         self.snap = self.tree["snapshot"]
+
+    def test_next_wait_only_offers_one_checked_batch_and_requires_new_observation(self):
+        class TimedArm(BenchArm):
+            def describe(self):
+                observation = super().describe()
+                observation["scene"]["remaining_ms"] = 13200 - self.tick*10
+                observation["wait_remaining"] = True
+                return observation
+        host = Adapter(TimedArm())
+        first = host.observe()
+        rejected = host.check(first["snapshot"], "wait_remaining()", syntax=COMPACT)
+        self.assertEqual(rejected["error"]["code"], "BUDGET")
+        offered = next_wait(first)
+        self.assertEqual(offered, "wait_ms(10000)")
+        self.assertEqual(host.observe(), first)
+        receipt = host.run("first", first["snapshot"], offered, syntax=COMPACT)
+        self.assertEqual((receipt["elapsed_ms"], receipt["reports"]), (10000, []))
+        self.assertEqual(host.run("stale", first["snapshot"], offered, syntax=COMPACT)["error"]["code"], "STALE")
+        second = host.observe()
+        self.assertEqual(next_wait(second), "wait_remaining()")
+        self.assertEqual(next_wait(second, max_ms=515), "wait_ms(510)")
+        self.assertEqual(host.run("end", second["snapshot"], next_wait(second), syntax=COMPACT)["elapsed_ms"], 3200)
+        with self.assertRaises(RCLError) as cm:
+            next_wait(host.observe())
+        self.assertEqual(cm.exception.detail["code"], "EPISODE_ENDED")
+
+    def test_next_wait_obeys_the_tick_and_never_grants_a_clock(self):
+        scene = self.tree["scene"]
+        with self.assertRaises(RCLError):
+            next_wait(self.tree)
+        scene.update(remaining_ms=3000)
+        self.assertEqual(next_wait(self.tree), "wait_ms(3000)")
+        self.assertNotIn("wait_remaining", self.tree)
+        for cap in (True, None, 0, -1, 10001, 9, 10.5):
+            with self.assertRaises(RCLError):
+                next_wait(self.tree, max_ms=cap)
+        for tick, remaining in [(True, 20), (0, 200), (5, 11), (10, -1), (1, True), (10, 5.0)]:
+            scene.update(tick_ms=tick, remaining_ms=remaining)
+            with self.assertRaises(RCLError):
+                next_wait(self.tree)
+        scene.update(tick_ms=70, remaining_ms=14000)
+        self.assertEqual(next_wait(self.tree), "wait_ms(9940)")
 
     def test_transfer_and_retry(self):
         for model in ("counts", "mm"):
