@@ -33,6 +33,8 @@ if [[ "$mode" == --offline || "$mode" == --all ]]; then
     run_module python3 integrations.rua.call_examples audit
     run_module python3 integrations.rua.retry audit
     run_module python3 integrations.rua.retry_live audit
+    run_module python3 integrations.rua.fingertips audit --development
+    run_module python3 integrations.rua.fingertips audit
     run_module python3 integrations.robodojo.audit --offline-only
 fi
 
@@ -41,6 +43,8 @@ if [[ "$mode" == --humanoid || "$mode" == --all ]]; then
     run_module "$sim" unittest discover -q
     run_module "$sim" benchmarks.index_pad replay
     run_module "$sim" benchmarks.index_pad replay --rotation
+    run_module "$sim" integrations.rua.fingertips replay --development
+    run_module "$sim" integrations.rua.fingertips replay
     for trial in h1hand g1 targeting follow; do
         run_module "$sim" benchmarks.replay --manual "results/manual/vision/$trial.jsonl"
     done

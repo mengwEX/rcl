@@ -103,6 +103,30 @@ left.hand.index.curl_pct(70)
   --reference examples/sim/finger-names.rclc --execute --log runs/fingers-63400.jsonl
 ```
 
+### 明示手部坐标系有什么效果
+
+[实验约定](../integrations/rua/PROTOCOL.md#resolve-index-pad-directions-against-the-hand-frame)要求同一对内保持图像、指令、能力树和控制器一致。Qwen3-VL-4B-Instruct 在 CPU 上每次重置只写一次程序。`plain` 使用原提示和动作菜单，`index` 额外说明手部坐标轴、位移范围以及弯曲与移动的区别。“有效但动作不同”指程序通过校验，编译后的动作与独立参考有差异。只有完全匹配才会执行。时间是共享机器上的模型生成时间总和。
+
+| 样本 | 提示 | 校验拒绝 | 有效但动作不同 | 动作匹配 | 执行成功 | 输入 / 输出词元 | 生成秒数 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 开发 | `plain` | 6 | 1 | 1 | 1/8 | 4816 / 217 | 110.5 |
+| 开发 | `index` | 2 | 2 | 4 | 4/8 | 6000 / 213 | 143.8 |
+| 确认 | `plain` | 16 | 8 | 8 | 8/32 | 19262 / 854 | 387.2 |
+| 确认 | `index` | 3 | 4 | 25 | 25/32 | 23998 / 846 | 475.5 |
+
+[开发集 8 对](../results/rua/index/development.jsonl.gz)中，`index` 多完成 3 个，没有退步。[确认集 32 对](../results/rua/index/test.jsonl.gz)中，**新增成功 17 个，没有退步**。校验有效但动作不同的情况从 8 次减少到 4 次。英文从 1/16 提升至 12/16，中文从 7/16 提升至 13/16。每条确认指令增加 148 个输入词元。结果达到了事先约定的推荐门槛，可在这个 H1Hand 适配器上选用 `--guide index`，默认提示保持原样。
+
+剩余 7 次失败只有两类。4 条要求 1,200 毫秒的指令都选对了方向，却省略了时长。其余 3 条要求右手食指远离中指，模型写了 `right`，在这只手的局部坐标系里实际应写 `left`。校验和参考比较在执行前拦住了这 7 条。短动作完成不代表通过了完整的 Stand 任务。
+
+以下命令先检查提示内容和执行条件，再无模型回放全部初始画面、已派发动作回执和结束画面。
+
+```bash
+for split in --development ""; do
+  python3 -m integrations.rua.fingertips audit $split
+  .venv/bin/python -m integrations.rua.fingertips replay $split
+done
+```
+
 ## MCP 接口约定
 
 - 以 `scripts/rcl-mcp --task reach --camera` 启动，提供可选的 `rcl://camera/{snapshot}` 资源。先调用 `rcl_observe`，把返回的快照令牌原样填入。模拟器返回 480 × 480 的 RGB PNG。客户端指定 `cache_mode="bypass"`。服务端让读图与执行动作互斥，并在截取前后都检查快照。旧令牌会得到 `STALE`，读图不消耗仿真时间。

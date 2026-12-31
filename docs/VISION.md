@@ -103,6 +103,30 @@ With `--fingertips`, `--guide anatomy` exposes [calibrated names](COMPACT.md#a-d
   --reference examples/sim/finger-names.rclc --execute --log runs/fingers-63400.jsonl
 ```
 
+### Did the hand frame change the outcome?
+
+The [protocol](../integrations/rua/PROTOCOL.md#resolve-index-pad-directions-against-the-hand-frame) kept the same image, request, capability tree and controller within each pair. Qwen3-VL-4B-Instruct on CPU wrote one program per reset. `plain` used the original prompt and menu. `index` added the hand axes, displacement limits and distinction between closing and moving. A valid difference passed validation but compiled to a different plan from the independent reference. Only an exact plan could start. Times sum the model calls on a shared machine.
+
+| Split | Guide | Rejected | Valid difference | Match | Completed | Input / output tokens | Generation (s) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Dev | `plain` | 6 | 1 | 1 | 1/8 | 4816 / 217 | 110.5 |
+| Dev | `index` | 2 | 2 | 4 | 4/8 | 6000 / 213 | 143.8 |
+| Test | `plain` | 16 | 8 | 8 | 8/32 | 19262 / 854 | 387.2 |
+| Test | `index` | 3 | 4 | 25 | 25/32 | 23998 / 846 | 475.5 |
+
+On the [eight development pairs](../results/rua/index/development.jsonl.gz), `index` gained three completions and lost none. On the [32 test pairs](../results/rua/index/test.jsonl.gz), it **gained 17 and lost none**. It also halved valid differences from eight to four. English went from 1/16 to 12/16 and Chinese from 7/16 to 13/16. The extra context cost 148 input tokens per test request. This clears the predeclared threshold to offer `--guide index` for this H1Hand adapter. The default prompt stays available.
+
+All seven remaining failures had one of two causes. In all four requests for 1,200 ms the model chose the correct axis and omitted the duration. For the other three it wrote `right` to move the right index away from its middle finger. In this hand frame that motion requires `left`. The checker blocked all seven before motion. A complete short gesture does not establish success on the full Stand task.
+
+Recheck the prompts and gates, then reproduce all opening images, dispatched receipts and final images without the model.
+
+```bash
+for split in --development ""; do
+  python3 -m integrations.rua.fingertips audit $split
+  .venv/bin/python -m integrations.rua.fingertips replay $split
+done
+```
+
 ## MCP contract
 
 - Start `scripts/rcl-mcp --task reach --camera` to expose the optional `rcl://camera/{snapshot}` resource. Read a fresh `rcl_observe` and substitute its opaque token. The simulator returns a 480 × 480 RGB PNG. The client requests `cache_mode="bypass"`. The server serializes reads with dispatch, checks freshness before and after capture and reports `STALE` for old tokens. Reading a frame consumes no simulation time.
