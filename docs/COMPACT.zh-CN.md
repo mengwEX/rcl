@@ -64,6 +64,8 @@ wait_ms(320)
 
 通过 MCP 调用 `rcl_durations(window_ms=160)`，也可以在本地调用 `rcl.usage.durations(tree, window_ms=160)`。省略 `window_ms` 时只按设备时钟计算。可选窗口是 1 到 10,000 毫秒的整数。核对 `snapshot`、`profile`、`syntax` 与动作目录一致。调用名称和单位都沿用原目录。
 
+可运行 `python3 -m rcl durations --window-ms 160` 或 `.venv/bin/python -m rcl.sim durations --task stand --fingertips --window-ms 160`。使用 `rcl.sim serve` 时单独发送一行 `{"method":"durations","window_ms":160}`。快照变更后重新核对[响应](ADAPTER.zh-CN.md#显示动作时长参数)。
+
 - `step_ms` 取设备步长和执行窗口的最小公倍数。设备每 40 毫秒一步、每次下发四步时，间隔为 160 毫秒。
 - 将 `calls` 模板里的 `Nms` 替换为整数和字面后缀 `ms`。单个动作的可用时长从 `first_ms` 到 `last_ms`，含两端，每次增加 `step_ms`。`default_ms` 保持不变。若 `default_fits` 为假，须显式指定时长。无法准确满足请求的时长应拒绝。
 - `wait` 使用整数参数 `wait_ms(N)`，剩余时间不足一个窗口时为 null。`omitted` 列出固定时长、单独按压规则或没有可用窗口的调用。这些调用仍由普通动作目录说明。

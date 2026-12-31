@@ -64,6 +64,8 @@ The two groups take 960 ms. Omitting the final duration uses the device default.
 
 Read `rcl_durations(window_ms=160)` over MCP or call `rcl.usage.durations(tree, window_ms=160)` locally. Omit `window_ms` for the device tick alone. The optional window is an integer from 1 to 10,000 ms. Use the same `snapshot`, `profile` and `syntax` as the catalog. The names and units match its calls.
 
+Try `python3 -m rcl durations --window-ms 160` or `.venv/bin/python -m rcl.sim durations --task stand --fingertips --window-ms 160`. With `rcl.sim serve`, send `{"method":"durations","window_ms":160}` on its own line. Recheck the [response](ADAPTER.md#show-the-duration-argument) after a change of snapshot.
+
 - `step_ms` is the least common multiple of the device tick and the requested window. For a 40 ms tick and four-step dispatches it is 160 ms.
 - In each `calls` template replace `Nms` with an integer and the literal suffix `ms`. Valid individual durations go from `first_ms` through `last_ms` inclusive in increments of `step_ms`. `default_ms` stays unchanged. Use an explicit time when `default_fits` is false. Reject a requested time outside this grid.
 - `wait` uses `wait_ms(N)` with a bare integer or is null when there is no time left for one window. `omitted` lists calls with fixed times, separate hold rules or no fitting duration. The ordinary catalog describes those calls.

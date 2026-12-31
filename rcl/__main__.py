@@ -47,7 +47,8 @@ def print_tree(tree):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("tree", "catalog", "compile", "check", "run"))
+    parser.add_argument("command", choices=("tree", "catalog", "durations", "compile", "check", "run"))
+    parser.add_argument("--window-ms", type=int, help="Consumer window for durations, in ms")
     parser.add_argument("file", nargs="?", help="UTF-8 RCL source or - for stdin")
     parser.add_argument("--preview", action="store_true", help="Include effect schedule with check")
     parser.add_argument("--syntax", choices=("rcl", COMPACT), default="rcl")
@@ -56,13 +57,17 @@ def main():
     parser.add_argument("--gain", type=float, default=1, help="Mock linear travel ratio 0..1")
     parser.add_argument("--json", action="store_true", help="Show full tree as JSON")
     args = parser.parse_intermixed_args()
-    if (args.command in ("tree", "catalog")) != (args.file is None):
-        parser.error("Only tree and catalog take no file")
+    if (args.command in ("tree", "catalog", "durations")) != (args.file is None):
+        parser.error("Only tree, catalog and durations take no file")
+    if args.window_ms is not None and args.command != "durations":
+        parser.error("--window-ms requires durations")
     try:
         robot = MockRobot(args.model, args.support, args.gain)
         tree = robot.observe()
         if args.command == "catalog":
             result = robot.catalog()
+        elif args.command == "durations":
+            result = robot.durations(window_ms=args.window_ms)
         elif args.command == "tree":
             if not args.json:
                 print_tree(tree)

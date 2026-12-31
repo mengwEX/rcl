@@ -148,6 +148,15 @@ python3 -m examples.arm run examples/arm.rcl --model counts
 
 验收时，用同一快照上的 `rcl.usage.durations(tree, window_ms=...)` 逐项对照。要覆盖剩余时间不足一个窗口、设备默认时长落在两个可用值之间的情况。实际请求仍要预检。例如 H1Hand 食指即使有可用时长，也可能需要先站稳。
 
+调用 `host.durations(window_ms=160)`，或用其他语言实现[时长响应格式](../schemas/durations.schema.json)。在同一个暂停的会话内保存观测树和时长响应。单独运行命令行会新建会话。本地试用时先生成参考文件，验收时把它换成驱动返回的结果。安装 `schema` 扩展后可加 `--schema`。语义检查会按原树和窗口核对每条路径、略过原因、签名、默认值和时间。
+
+```bash
+work=$(mktemp -d)
+python3 -m rcl tree --json > "$work/tree.json"
+python3 -m rcl.conformance "$work/tree.json" --window-ms 160 --emit-durations "$work/timing.json"
+python3 -m rcl.conformance "$work/tree.json" --window-ms 160 --durations "$work/timing.json"
+```
+
 ### 点名和机身方向
 
 设备已启用 `reach` 且标定了机身朝向时，可在**该节点的 reach 能力内部**加上 `"move_from_mm": true`，用 `scene.objects` 发布世界坐标点。若发布的是临时起点，应在该组开始时实测。点名只在本机器人当前回合有效，指令环境变化时应使临时点名过期。点名、位置、坐标变换或权限变化时让旧快照失效。找不到指定点就拒绝。宿主在预检前换算[机身方向](COMPACT.zh-CN.md#以指定点为起算点)。驱动收到一次普通的世界坐标到点动作，执行后测量终点，无需增加电机接口。

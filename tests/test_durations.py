@@ -2,13 +2,19 @@
 
 import asyncio
 import importlib.util
+import json
+import subprocess
+import sys
+import tempfile
 import unittest
 from copy import deepcopy
+from pathlib import Path
 
 from examples.arm import BenchArm
 from rcl import MockRobot, RCLError, compile_rcl
 from rcl.adapter import Adapter
 from rcl.compact import catalog, expand
+from rcl.conformance import check_durations, check_schema
 from rcl.usage import durations
 
 from .test_dual import Fixture
@@ -17,6 +23,67 @@ from .test_press import Station
 
 
 class DurationTests(unittest.TestCase):
+    def test_check_complete_view_and_exact_types(self):
+        robot = MockRobot()
+        tree = robot.observe()
+        view = robot.durations()
+        check_durations(tree, view)
+        key = next(iter(view["calls"]))
+        for path, value in (
+            (("syntax",), "compact/other"), (("profile",), "arm/0.2"), (("snapshot",), "other"),
+            (("tick_ms",), True), (("step_ms",), 1.0), (("calls",), {}), (("wait",), None),
+            (("wait", "first_ms"), 2), (("wait", "signature"), "wait_ms(Nms)"),
+            (("calls", key, "signature"), "other.move_mm(Nms)"),
+            (("calls", key, "default_fits"), 1), (("calls", key, "last_ms"), -1),
+            (("omitted", key), "fixed"), (("extra",), True),
+        ):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                changed = deepcopy(view)
+                dest = changed
+                for k in path[:-1]:
+                    dest = dest[k]
+                dest[path[-1]] = value
+                check_durations(tree, changed)
+        with self.assertRaises(ValueError):
+            check_durations(tree, view, window_ms=160)
+        self.assertEqual(robot.observe(), tree)
+
+    @unittest.skipUnless(importlib.util.find_spec("jsonschema"), "Install the schema extra")
+    def test_structural_validation_and_oversize_intersection(self):
+        for robot in (Adapter(Station()), Adapter(Fixture()), MockRobot()):
+            for window in (None, 160, 9999):
+                view = robot.durations(window_ms=window)
+                check_schema(view, "durations")
+                check_durations(robot.observe(), view, window_ms=window)
+        for value in ("wait_ms(10ms)", "wait_ms(Nms)"):
+            view["wait"]["signature"] = value
+            with self.assertRaises(ValueError):
+                check_schema(view, "durations")
+
+    def test_cli_and_independent_capture(self):
+        def run(module, *args, code=0):
+            res = subprocess.run([sys.executable, "-m", module, *args], capture_output=True, text=True)
+            self.assertEqual(res.returncode, code, res.stderr)
+            return res.stdout
+
+        flags = ["--window-ms", "160"]
+        self.assertEqual(json.loads(run("rcl", "durations", *flags))["step_ms"], 160)
+        bad = run("rcl", "durations", "--window-ms", "0", code=2)
+        self.assertEqual(json.loads(bad)["error"]["code"], "TIME_GRID")
+        run("rcl", "catalog", *flags, code=2)
+        run("rcl", "durations", "ignored.rcl", code=2)
+        with tempfile.TemporaryDirectory() as tmp:
+            tree, output = Path(tmp) / "tree", Path(tmp) / "view"
+            tree.write_text(run("rcl", "tree", "--json"), encoding="utf-8")
+            cmd = ["rcl.conformance", tree]
+            if importlib.util.find_spec("jsonschema"):
+                cmd.append("--schema")
+            run(*cmd, "--emit-durations", output, *flags)
+            run(*cmd, "--durations", output, *flags)
+            run(*cmd, "--durations", output, code=2)
+            run(*cmd, "--emit-durations", output, code=2)
+            run(*cmd, *flags, code=2)
+
     def test_unequal_clocks_and_unusable_default(self):
         tree = Adapter(Fixture()).observe()
         cap = next(n for n in tree["nodes"] if n["path"] == "left.gripper")["actions"]["curl"]

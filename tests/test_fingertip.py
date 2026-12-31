@@ -1,6 +1,7 @@
 """Optional physical fingertip translation and shared compact capability checks."""
 
 import importlib.util
+import io
 import json
 import subprocess
 import sys
@@ -135,6 +136,31 @@ class IndexPadTests(unittest.TestCase):
 
     def submit(self, name, code):
         return self.hand.run(name, self.hand.observe()["snapshot"], code, syntax=COMPACT)
+
+    def test_persistent_durations_keep_current_index_state(self):
+        from rcl.conformance import check_durations
+        from rcl.sim.__main__ import serve
+
+        before = self.hand.observe()
+        ask = dict(method="durations", window_ms=160)
+        messages = [ask, dict(ask, window_ms=True), dict(ask, windows_ms=40),
+                    dict(method="observe"), dict(method="run", request_id="stand",
+                    snapshot=before["snapshot"], syntax=COMPACT, source="body.stand(2000ms)"),
+                    ask, dict(method="observe")]
+        out = io.StringIO()
+        serve(self.hand, io.StringIO("\n".join(map(json.dumps, messages))), out)
+        initial, bad, unknown, observed, done, current, final = map(json.loads, out.getvalue().splitlines())
+        self.assertEqual(observed, before)
+        self.assertEqual(bad["error"]["code"], "TIME_GRID")
+        self.assertEqual(unknown["error"]["code"], "INPUT")
+        self.assertEqual(done["status"], "succeeded")
+        self.assertEqual(done["after"], final["snapshot"])
+        self.assertNotEqual(initial["snapshot"], current["snapshot"])
+        check_durations(before, initial, window_ms=160)
+        check_durations(final, current, window_ms=160)
+        self.assertIn("left.hand.index.move_mm", current["calls"])
+        with self.assertRaises(ValueError):
+            check_durations(final, initial, window_ms=160)
 
     def test_driver_scope(self):
         from rcl.sim import Humanoid

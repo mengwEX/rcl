@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rcl:compact:0.4:durations",
+  "title": "Compact RCL motion durations for one observation",
+  "description": "Check against the original tree and consumer window. The intersection step can exceed the entire time budget.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["syntax", "snapshot", "profile", "tick_ms", "step_ms", "calls", "omitted", "wait"],
+  "properties": {
+    "syntax": {"const": "compact/0.4"},
+    "snapshot": {"type": "string", "minLength": 1},
+    "profile": {"type": "string", "pattern": "^(dual_arm/0[.]3|humanoid/0[.]1|[a-z][a-z0-9_]*/0[.]2)$"},
+    "tick_ms": {"$ref": "#/$defs/ms"},
+    "step_ms": {"type": "integer", "minimum": 1, "maximum": 100000000},
+    "calls": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/path"},
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["signature", "first_ms", "last_ms", "default_ms", "default_fits"],
+        "properties": {
+          "signature": {"type": "string", "pattern": "^([a-z][a-z0-9_]*[.])+[a-z][a-z0-9_]*[(]([a-z]+,)*Nms[)]$"},
+          "first_ms": {"$ref": "#/$defs/ms"},
+          "last_ms": {"$ref": "#/$defs/ms"},
+          "default_ms": {"$ref": "#/$defs/ms"},
+          "default_fits": {"type": "boolean"}
+        }
+      }
+    },
+    "omitted": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/path"},
+      "additionalProperties": {"enum": ["fixed", "by_hold", "no_window"]}
+    },
+    "wait": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["signature", "first_ms", "last_ms"],
+      "properties": {
+        "signature": {"const": "wait_ms(N)"},
+        "first_ms": {"$ref": "#/$defs/ms"},
+        "last_ms": {"$ref": "#/$defs/ms"}
+      }
+    }
+  },
+  "$defs": {
+    "path": {"type": "string", "pattern": "^([a-z][a-z0-9_]*[.])+[a-z][a-z0-9_]*$"},
+    "ms": {"type": "integer", "minimum": 1, "maximum": 10000}
+  }
+}

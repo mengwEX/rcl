@@ -215,13 +215,30 @@ def check_catalog(tree, reported):
             _require(type(given) is type(value) and given == value, f"{name}: wrong {field}, expected {value}")
 
 
+def check_durations(tree, view, *, window_ms=None):
+    """Check the complete timing view against the original tree and requested window."""
+    from .usage import durations
+
+    def compare(actual, expected, path):
+        # JSON booleans, integers and floating point values can compare equal in Python.
+        _require(type(actual) is type(expected), f"{path}: expected {type(expected).__name__}")
+        if isinstance(expected, dict):
+            _require(actual.keys() == expected.keys(), f"{path}: missing or unexpected keys")
+            for key, value in expected.items():
+                compare(actual[key], value, f"{path}.{key}")
+        else:
+            _require(actual == expected, f"{path}: expected {expected!r}")
+
+    compare(view, durations(tree, window_ms=window_ms), "durations")
+
+
 def check_schema(value, name):
     """Validate the published JSON structure offline, including installed wheels."""
     try:
         from jsonschema import Draft202012Validator
     except ImportError as exc:
         raise ValueError("Install the schema extra with pip install '.[schema]'") from exc
-    if name not in ("tree", "program", "receipt", "catalog"):
+    if name not in ("tree", "program", "receipt", "catalog", "durations"):
         raise ValueError("Unknown schema")
     root = Path(__file__).resolve().parent
     folder = root / "schemas" if (root / "schemas").is_dir() else root.parent / "schemas"
@@ -240,11 +257,17 @@ def main():
     menus.add_argument("--catalog", type=Path, help="Check a catalog response from the same snapshot")
     menus.add_argument("--emit-catalog", type=Path, help="Create a reference compact catalog for the tree")
     menus.add_argument("--emit-examples", type=Path, help="Create individual tree-checked compact call examples")
+    timing = parser.add_mutually_exclusive_group()
+    timing.add_argument("--durations", type=Path, help="Check a duration view from the same snapshot")
+    timing.add_argument("--emit-durations", type=Path, help="Create reference duration templates")
+    parser.add_argument("--window-ms", type=int, help="Consumer window for the duration view, in ms")
     parser.add_argument("--receipt", type=Path, help="Check a success receipt for exactly one program")
     parser.add_argument("--after", type=Path, help="Next observed tree for --receipt")
     parser.add_argument("--request-id", help="Original request ID for --receipt")
     parser.add_argument("--syntax", choices=("rcl", COMPACT), default="rcl")
     args = parser.parse_args()
+    if args.window_ms is not None and not (args.durations or args.emit_durations):
+        parser.error("--window-ms requires --durations or --emit-durations")
     audit = (args.receipt, args.after, args.request_id)
     if any(item is not None for item in audit) and (not all(audit) or len(args.sources) != 1):
         parser.error("Use one program together with --receipt, --after and --request-id")
@@ -259,6 +282,12 @@ def main():
                 check_schema(menu, "catalog")
             check_catalog(tree, menu)
             print(f"{args.catalog}: {len(menu['calls'])} compact calls match this snapshot")
+        if args.durations:
+            view = json.loads(args.durations.read_text(encoding="utf-8"))
+            if args.schema:
+                check_schema(view, "durations")
+            check_durations(tree, view, window_ms=args.window_ms)
+            print(f"{args.durations}: {len(view['calls'])} motion timings match this snapshot")
         for path in args.sources:
             source = path.read_text(encoding="utf-8")
             program = compile_rcl(expand(source, tree) if args.syntax == COMPACT else source)
@@ -277,6 +306,14 @@ def main():
                 print(f"{args.receipt}: {checked['reports']} reports consistent with {args.request_id}")
                 for ref in checked["later_references"]:
                     print(f"Verify {ref['ref']} independently at the start of group {ref['step']}")
+        if args.emit_durations:
+            from .usage import durations
+            view = durations(tree, window_ms=args.window_ms)
+            if args.schema:
+                check_schema(view, "durations")
+            with args.emit_durations.open("x", encoding="utf-8") as out:
+                json.dump(view, out, indent=2, ensure_ascii=False, allow_nan=False)
+                out.write("\n")
         if args.emit_catalog:
             menu = catalog(tree)
             if args.schema:

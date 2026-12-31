@@ -7,7 +7,7 @@ from pathlib import Path
 
 from ..__main__ import print_tree
 from ..compact import COMPACT
-from ..language import PROFILE, SCENE_PROFILE
+from ..language import PROFILE, SCENE_PROFILE, RCLError
 from . import Humanoid
 from .backend import ROBOTS, TASKS, supported
 from .calibration import push_settings
@@ -25,6 +25,10 @@ def serve(robot, src, dst):
                 reply = robot.observe()
             elif method == "catalog":
                 reply = robot.catalog()
+            elif method == "durations":
+                if request.keys() - {"method", "window_ms"}:
+                    raise ValueError("durations only accepts window_ms")
+                reply = robot.durations(window_ms=request.get("window_ms"))
             elif method == "scene":
                 reply = robot.scene()
             elif method in ("check", "compare", "run"):
@@ -41,6 +45,8 @@ def serve(robot, src, dst):
                     reply = robot.run(request["request_id"], snap, code, syntax=syntax)
             else:
                 raise ValueError("Unknown method")
+        except RCLError as exc:
+            reply = {"status": "rejected", "error": exc.detail}
         except (KeyError, TypeError, ValueError) as exc:
             reply = {"status": "rejected", "error": {"code": "INPUT", "message": str(exc)}}
         print(json.dumps(reply, ensure_ascii=False, allow_nan=False), file=dst, flush=True)
@@ -48,7 +54,8 @@ def serve(robot, src, dst):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["tree", "catalog", "check", "run", "serve"])
+    parser.add_argument("command", choices=["tree", "catalog", "durations", "check", "run", "serve"])
+    parser.add_argument("--window-ms", type=int, help="Consumer window for durations, in ms")
     parser.add_argument("source", nargs="?", help="UTF-8 RCL file or - for stdin")
     parser.add_argument("--preview", action="store_true", help="Include effect schedule with check")
     parser.add_argument("--syntax", choices=("rcl", COMPACT), default="rcl")
@@ -67,6 +74,8 @@ def main():
         parser.error("Seed must be in 0..4294967295")
     if (args.command in ("run", "check")) != bool(args.source):
         parser.error("Only run and check require a source file")
+    if args.window_ms is not None and args.command != "durations":
+        parser.error("--window-ms requires durations")
     if not supported(args.robot, args.task):
         parser.error("G1 supports --task stand only")
     try:
@@ -80,6 +89,11 @@ def main():
         tree = robot.observe()
         if args.command == "catalog":
             result = robot.catalog()
+        elif args.command == "durations":
+            try:
+                result = robot.durations(window_ms=args.window_ms)
+            except RCLError as exc:
+                result = dict(status="rejected", error=exc.detail)
         elif args.command == "tree":
             if not args.json:
                 print_tree(tree)

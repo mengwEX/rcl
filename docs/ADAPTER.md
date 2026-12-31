@@ -148,6 +148,15 @@ The reference MCP server derives [`rcl_durations`](COMPACT.md#motion-duration-or
 
 For a conformance check, compare the complete result with `rcl.usage.durations(tree, window_ms=...)` using the same observation. Include tests for a deadline shorter than one window and a device default that falls between windows. Always preflight the requested move. For instance the H1Hand index can advertise a duration while still needing a stable stance first.
 
+Use `host.durations(window_ms=160)` or implement the [duration schema](../schemas/durations.schema.json) in another language. Save the tree and response from one paused session. Each standalone CLI invocation starts a new session. To try the validator locally, generate a reference first. Replace that file with the adapter's reply when testing a driver. Add `--schema` with the `schema` extra installed. The semantic check also compares every path, omission, signature, default and time against the original tree and window.
+
+```bash
+work=$(mktemp -d)
+python3 -m rcl tree --json > "$work/tree.json"
+python3 -m rcl.conformance "$work/tree.json" --window-ms 160 --emit-durations "$work/timing.json"
+python3 -m rcl.conformance "$work/tree.json" --window-ms 160 --durations "$work/timing.json"
+```
+
 ### Named points and body directions
 
 For an enabled `reach` with a calibrated body yaw, a driver may add `"move_from_mm": true` **inside that node's reach capability**. Publish the world point under `scene.objects`. For a temporary start position, measure it when that group starts. Scope its ID to this robot and episode, expire it when the context changes and invalidate snapshots when an ID, point, transform or permission changes. Reject missing points. The host resolves the [body direction](COMPACT.md#a-displacement-from-a-named-point) before preflight. The driver receives one ordinary world reach and measures its endpoint. No extra actuator interface is required.

@@ -47,6 +47,11 @@ class Session:
     def catalog(self):
         return catalog(self.observe())
 
+    def durations(self, *, window_ms=None):
+        """Return compact timing templates for a single observation without stepping."""
+        from .usage import durations
+        return durations(self.observe(), window_ms=window_ms)
+
     def _prepare(self, snapshot, source, syntax):
         self._require_control()
         if snapshot != self._tree["snapshot"]:
