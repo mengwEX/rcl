@@ -29,6 +29,8 @@ The [optional launcher](../interleave.py) runs one Linux process per study, each
 
 One request occupies the worker until it returns a full reply. There is no shared dialogue, cross-request batching, response cache or retry. Each study retains its own order and every model call. A failed or partial response stops the pipe. At completion, each study must match its planned episode count and the multiset of user-message and full-generation digests, including duplicate replies. The study audits reconstruct prompts and scores separately. Pixel replay checks the image inputs. Generation seconds measure inference in the worker, excluding queue time, and are unsuitable for comparing deployment latency.
 
+One unresponsive worker can block every study on the same GPU. The launcher allows 180 seconds for a complete operator reply once the client has the pipe, including any model startup still in progress. It applies the same limit to worker shutdown. Use `--request-timeout SECONDS` for another limit. A timeout ends this worker and rejects all pending requests. Keep partial folders separate and rerun interrupted studies from the beginning. Never replace an individual problem case.
+
 To reproduce two independent runs, start at the repository root in a full Git clone with the [simulation environments and model](../../../docs/CONTACT.md) installed. Set `MODEL` to the local weight directory. This example only checks paths and exports until you remove `--dry-run`. Each export gets its own generated reports under `results/rua/contact`. The raw episode files and sibling logs and exit codes are under `scratch`. Do not merge a new run into an existing confirmation set.
 
 ```bash

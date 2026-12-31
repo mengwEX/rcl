@@ -8,6 +8,7 @@ import subprocess
 import threading
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -91,18 +92,43 @@ def prepare(jobs):
 class Relay:
     """Only one request may be in flight. A missing reply permanently closes this worker."""
 
-    def __init__(self, proc):
+    def __init__(self, proc, *, timeout=None):
         self.proc = proc
         self.lock = threading.Lock()
         self.failed = False
+        self.timeout = timeout
+
+    @contextmanager
+    def deadline(self, task="complete operator reply"):
+        if self.timeout is None:
+            yield
+            return
+        expired = threading.Event()
+
+        def stop():
+            expired.set()
+            self.proc.kill()
+
+        # The worker can stall even before consuming the first image. Include
+        # the write and any partial line. The timer owns only this child.
+        timer = threading.Timer(self.timeout, stop)
+        timer.start()
+        try:
+            yield
+        finally:
+            timer.cancel()
+            timer.join()  # Never leave an old deadline armed for the next caller.
+            if expired.is_set():
+                raise TimeoutError(f"No {task} in {self.timeout} s")
 
     def exchange(self, request):
         with self.lock:
             require(not self.failed, "Operator unavailable")
             self.failed = True
-            self.proc.stdin.write(request)
-            self.proc.stdin.flush()
-            result = self.proc.stdout.readline()
+            with self.deadline():
+                self.proc.stdin.write(request)
+                self.proc.stdin.flush()
+                result = self.proc.stdout.readline()
             require(result.endswith("\n"), "Operator ended before a complete response")
             response = json.loads(result)
             require(set(response) == {"raw", "input_tokens", "output_tokens", "seconds"}, "Bad operator reply")
@@ -160,8 +186,12 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--job", nargs=3, metavar=("STUDY", "CHECKOUT", "FOLDER"), action="append", required=True)
     p.add_argument("--model", type=Path, required=True)
+    p.add_argument("--request-timeout", type=int, default=180, metavar="SECONDS",
+                   help="Maximum seconds per active request, including initial model load (default 180)")
     p.add_argument("--dry-run", action="store_true", help="Check exports and paths without running simulations")
     args = p.parse_args()
+    if not 1 <= args.request_timeout <= 86400:
+        p.error("Choose a request timeout of 1 to 86400 seconds")
     studies = prepare(args.job)
     model = args.model.resolve(strict=True)
     for study in studies:
@@ -171,13 +201,18 @@ def main():
     cmd = [".venv-rua/bin/python", "-m", "integrations.rua.contact.inference", str(model)]
     with subprocess.Popen(cmd, cwd=studies[0].checkout, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           encoding="utf-8") as proc:
-        relay = Relay(proc)
+        relay = Relay(proc, timeout=args.request_timeout)
         with ThreadPoolExecutor(max_workers=len(studies)) as pool:
             jobs = [pool.submit(simulate, study, model, relay) for study in studies]
-            for job in jobs:
-                job.result()
-        proc.stdin.close()
-        require(proc.wait() == 0, "Inference worker failed")
+        # If several clients fail, surface the original timeout instead of an
+        # incidental "unavailable" from an earlier client in the argument list.
+        errors = [job.exception() for job in jobs if job.exception() is not None]
+        if errors:
+            proc.kill()
+            raise next((e for e in errors if isinstance(e, TimeoutError)), errors[0])
+        with relay.deadline("operator shutdown"):
+            proc.stdin.close()
+            require(proc.wait() == 0, "Inference worker failed")
 
 
 if __name__ == "__main__":
