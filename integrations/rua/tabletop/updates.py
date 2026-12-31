@@ -10,9 +10,12 @@ from . import patterns, spelling
 
 TASKS = ("stop", "stack", "swap")
 METHODS = ("tail", "tail_back", "resume", "resume_back")
-ALL = METHODS+("silent",)
+COUNTED = ("counted", "counted_back")
+FOLLOWUP = ("resume", "resume_back", *COUNTED)
+REPHRASED = tuple("contrast_"+method for method in FOLLOWUP)
+ALL = METHODS+COUNTED+REPHRASED+("silent",)
 LITERAL = ("tail", "tail_back")
-BACK = ("tail_back", "resume_back")
+BACK = tuple(method for method in ALL if method.endswith("_back"))
 BASE = """Operate a robot gripper. Copy exactly one complete line from available_calls.
 No explanations or Markdown. A transfer lifts, carries, releases and retreats.
 Arguments alternate cube, destination. @color selects a cube or pad by color. base is the white pad."""
@@ -28,7 +31,7 @@ stack puts the other cube on the first. swap completes the exchange of their sta
 transfer completes a move to a pad. Use the displayed arguments exactly."""
 
 
-def instruction(task, spec):
+def instruction(task, spec, method=None):
     """The transcript is for the user and auditor. Only the delivered message enters a prompt."""
     color = spec["color"]
     if spec["zh"]:
@@ -38,7 +41,14 @@ def instruction(task, spec):
             "stop": "到这里就停。不要再碰任何方块。",
             "stack": "现在把另一个方块叠在刚才搬的方块上。",
             "swap": "现在把两个方块的原位交换。先把另一个放到第一个的原位，再把第一个放到另一个的原位。",
-        }[task]+"最后张开夹爪，退到离两个方块中心都超过 65 毫米的位置并保持至少 400 毫秒，直到计时结束。"
+        }[task]
+        if method in REPHRASED:
+            update = {
+                "stop": "不用把它们叠起来了。两个方块都留在现在的位置，别再碰它们。",
+                "stack": "别把两块的位置对调。白垫上的那块做底，另一块放在它正上方，搭成两层。",
+                "swap": "别停在现在这个摆法。没搬过的那块先去填刚空出的原位，再让白垫上的那块占它腾出来的位置。",
+            }[task]
+        update += "最后张开夹爪，退到离两个方块中心都超过 65 毫米的位置并保持至少 400 毫秒，直到计时结束。"
     else:
         start = f"Move the {color} cube onto the white pad base. Release and retreat. Await my next message."
         update = {
@@ -46,7 +56,16 @@ def instruction(task, spec):
             "stack": "Now stack the other cube on top of the one you just moved.",
             "swap": "Now exchange their original places. Put the other cube in the first cube's original place, "
                     "then put the first in the other's original place.",
-        }[task]+" Finish fully open and over 65 mm clear of both centers for at least 400 ms until time expires."
+        }[task]
+        if method in REPHRASED:
+            update = {
+                "stop": "Do not stack the cubes. Leave both exactly where they are without touching them again.",
+                "stack": "Do not exchange their places. Make a tower on the white pad. "
+                         "The delivered cube goes underneath the other one.",
+                "swap": "Do not stop with this arrangement. Put the untouched cube where the first began. "
+                        "Then put the cube from the white pad in the spot just vacated.",
+            }[task]
+        update += " Finish fully open and over 65 mm clear of both centers for at least 400 ms until time expires."
     return start+"\n"+update
 
 
@@ -108,6 +127,10 @@ def prompt(tree, text, history, slots, method, prior):
     if context is not None:
         data["latest_message"] = update if method != "silent" else None
         role = NEXT+("" if method in LITERAL else NAMED)
+        if method.removeprefix("contrast_") in COUNTED:
+            counts = resume.transfer_counts(tree, slots, **context)
+            require(set(counts) == set(calls), "Different transfer count options")
+            data["transfers_per_call"] = {call: counts[call] for call in calls}
     return role, json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
 

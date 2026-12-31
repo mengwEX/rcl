@@ -1,0 +1,80 @@
+"""One verified release, six follow-ups. No wording or count is visible in the opening prompt."""
+
+import importlib.util
+import json
+import unittest
+from copy import deepcopy
+
+from integrations.rua import records
+from integrations.rua.tabletop import followup, tasks, transfers, update_study, updates
+from integrations.rua.tabletop.trials import LIMIT
+
+FETCH = all(importlib.util.find_spec(m) for m in ("gymnasium_robotics", "numpy", "mujoco", "PIL"))
+
+
+class FollowupTests(unittest.TestCase):
+    def test_wording_changes_after_release_and_only_in_the_latest_message(self):
+        forms = {updates.instruction(t, tasks.layout("shared", s)) for s in update_study.DEV for t in updates.TASKS}
+        self.assertEqual(len(forms), 12)
+        self.assertEqual(len(followup.design(followup.TEST, forms)), 64)
+        with self.assertRaisesRegex(ValueError, "Unbalanced"):
+            followup.design(followup.TEST[1:], forms)
+        *_, row = next(records.cases("updates", development=True))
+        start = row["turns"][0]
+        tree = start["tree"]
+        before = update_study.decision(row)["tree"]
+        history = [transfers.feedback(start["generation"]["raw"], start["result"])]
+        spec = tasks.layout("shared", row["seed"])
+        openings, requests, counts = set(), set(), set()
+        for method in followup.ARMS:
+            for task in updates.TASKS:
+                text = updates.instruction(task, spec, method)
+                openings.add(updates.prompt(tree, text, [], LIMIT, method, []))
+                role, content = updates.prompt(before, text, history, LIMIT-2, method, [start])
+                msg = json.loads(content)
+                self.assertEqual(role, updates.NEXT+updates.NAMED)
+                requests.add(msg.pop("latest_message"))
+                expected = {"tool.resume(stack)": 1, "tool.resume(swap)": 2, "wait_remaining()": 0}
+                options = list(expected)
+                if method in updates.BACK:
+                    options.reverse()
+                self.assertEqual(msg["available_calls"], options)
+                if "counted" in method:
+                    data = msg.pop("transfers_per_call")
+                    self.assertEqual(data, expected)
+                    self.assertEqual(list(data), options)
+                msg["available_calls"].sort()
+                counts.add(json.dumps(msg))
+        self.assertEqual((len(openings), len(requests), len(counts)), (1, 6, 1))
+        self.assertNotIn("transfers_per_call", openings.pop()[1])
+
+    @unittest.skipUnless(FETCH, "Install the Fetch simulator")
+    def test_all_24_paths_on_one_development_layout(self):
+        from integrations.rua.tabletop.camera import camera
+        from integrations.rua.tabletop.world import World
+
+        groups = {k: [] for k in followup.ARMS}
+        world = World()
+        with camera(world) as render:
+            for method, group in groups.items():
+                for task in updates.TASKS:
+                    pending = ["tool.transfer(@blue,base)"]
+                    if task != "stop":
+                        pending.append(f"tool.resume({task})")
+                    pending.append("wait_remaining()")
+
+                    def act(role, text, png):
+                        return dict(raw=pending.pop(0), input_tokens=1, output_tokens=1, seconds=0.1)
+
+                    group.append(transfers.episode(world, render, act, task, 46080, method, True, shared=True))
+                    self.assertEqual(pending, [])
+        sample = dict(test=[46080], input_allowance=64, additional_clean=4)
+        csv, result = followup.report(groups, sample, ())
+        self.assertEqual(len(csv.splitlines()), 9)
+        self.assertEqual(result["gate"]["all_twelve"], {"resume": [46080], "counted": [46080]})
+        self.assertEqual(result["gate"]["unmatched"], [])
+        self.assertFalse(result["gate"]["supported"])
+        changed = deepcopy(groups)
+        changed["contrast_counted"][0]["turns"][1]["user_sha256"] = "a"*64
+        with self.assertRaisesRegex(ValueError, "Changed operator"):
+            followup.report(changed, sample, ())

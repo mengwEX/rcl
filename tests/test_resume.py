@@ -29,6 +29,9 @@ class ResumeTests(unittest.TestCase):
         self.assertEqual(self.tree["scene"]["tick"], 57)
         self.assertEqual(len(resume.starts(self.context["menu"])), 4)
         rows = resume.offer(self.tree, 16, **self.context)
+        self.assertEqual(resume.transfer_counts(self.tree, 16, **self.context),
+                         {"tool.resume(stack)": 1, "tool.resume(swap)": 2, "wait_remaining()": 0})
+        self.assertEqual(resume.transfer_counts(self.tree, 1, **self.context), {"wait_remaining()": 0})
         self.assertEqual([(r.call, r.bound) for r in rows], [
             ("tool.resume(stack)", "tool.transfer(a,top_b)"),
             ("tool.resume(swap)", "tool.transfer(a,home_b,b,home_a)"),

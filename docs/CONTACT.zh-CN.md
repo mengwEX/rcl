@@ -504,6 +504,12 @@ source = form.bind(answer, tree)
 - 首次搬运后，只有能唯一确定剩余程序的名称才可省略参数。存在歧义时需复制显示的完整参数。显式使用 `literal=True` 时只接收列出的剩余搬运原文。调用 `resume.dispatch` 时传入相同上下文和新请求 ID。客户端会重新检查，再逐步调度。即使下一步失败，已完成的首次搬运仍然生效。重置、中断或无关的状态变化都应清空上下文。
 - 客户端只能在已核实的停顿点交还控制权，无法中止正在执行的动作。用户后续指令与硬件急停的时效和可靠性要求不同。详见[配对实验方案](../integrations/rua/tabletop/PROTOCOL.md#a-second-instruction-after-the-first-delivery)。
 
+### 显示剩余搬运次数
+
+可选接口 `resume.transfer_counts(tree, slots, **context)` 返回当前各个调用名对应的剩余搬运次数。传入与 `resume.offer` 一样的已核实上下文。抓起再放下一次计为一次搬运。上例中 `tool.resume(stack)` 搬一次，`tool.resume(swap)` 搬两次，`wait_remaining()` 搬零次。若只剩一个下发名额，只有等待符合预算。松爪记录不完整或观测过期时，客户端会拒绝产生新选项。
+
+把上例的参数改为 `--transfer counted` 或 `--transfer counted_back`，松爪后就会向 RUA 展示 `transfers_per_call`。倒排只改变显示顺序，仍由 RUA 主动选择调用。次数是计划值，无法保证成功或授权后续动作。搬零次的等待仍会消耗一个下发名额和时间。[措辞对照](../integrations/rua/tabletop/PROTOCOL.md#supplementary-check-with-unfamiliar-follow-up-messages)会检验这条信息能否帮助理解改口后的指令。
+
 ## 改写被拒绝的回答
 
 如果程序在**下发动作前**被拒绝，可选的[选择客户端](../rcl/selection.py)可以让 RUA 再选一次。所有选项仍由 RUA 决定。单个程序的 `select(3)` 表示第三个选项。四个必填字段则按字段顺序写四个编号。

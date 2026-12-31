@@ -92,6 +92,13 @@ def offer(tree, slots, *, start, menu, library, result, previous):
     return tuple(rows)
 
 
+def transfer_counts(tree, slots, **context):
+    """Number of requested pick/place pairs per continuation, after the verified release."""
+    options = offer(tree, slots, **context)
+    return {o.call: 0 if o.bound == script.REST else len(transfer.prepare(o.bound, tree, slots=slots).pairs)
+            for o in options}
+
+
 def dispatch(answer, tree, slots, request, *, literal=False, **context):
     """One explicit choice. Reject missing, ambiguous or stale options before any further dispatch."""
     try:

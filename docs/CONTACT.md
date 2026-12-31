@@ -504,6 +504,12 @@ The names belong to the client's local, inspectable program library. They add no
 - A name alone must identify one remaining program after that first move. Otherwise copy all the arguments shown. Only literal suffixes are accepted in the explicit `literal=True` mode. Use `resume.dispatch` with the same context and a new ID. It repeats the checks before dispatch. A completed prefix stays in effect even if the next command fails. Clear the context on reset, interruption or an unrelated change of state.
 - This client operates at a measured pause. It cannot stop a movement already in progress. A late user instruction and a hardware stop have different timing and reliability requirements. See [the paired protocol](../integrations/rua/tabletop/PROTOCOL.md#a-second-instruction-after-the-first-delivery).
 
+### Count remaining transfers
+
+An optional `resume.transfer_counts(tree, slots, **context)` returns a mapping from each currently offered name to the number of remaining pick/place pairs. Pass the same verified context as for `resume.offer`. In the example above, `tool.resume(stack)` has one pair, `tool.resume(swap)` has two, and `wait_remaining()` has zero. If only one dispatch slot remains, only the wait can fit. An invalid release or an obsolete tree prevents a new offer.
+
+Use `--transfer counted` or `--transfer counted_back` with the example above to show this information as `transfers_per_call` after release. Reversing the order changes the display only. RUA must still explicitly choose a call. A count is a planned number of transfers. It promises neither completion nor readiness to continue. A zero-count wait still consumes a slot and time. The [wording check](../integrations/rua/tabletop/PROTOCOL.md#supplementary-check-with-unfamiliar-follow-up-messages) measures whether this information helps when an instruction changes.
+
 ## Correct a rejected answer
 
 The optional [selection client](../rcl/selection.py) can offer one fresh attempt when validation rejects a program **before dispatch**. The operator still makes every choice. For a single program, `select(3)` refers to the third option. A form with four required fields accepts four indices in field order.

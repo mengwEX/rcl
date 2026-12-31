@@ -141,6 +141,8 @@ def run(stem="shared", methods=METHODS, dev=DEVELOP, test=CONFIRM, pairs=PAIRS, 
             for name, method in arms.items():
                 common.generate(agent, args.folder, name, method, product_list(seeds, tasks), shared=True)
     if args.mode == "fit":
+        if not methods:
+            p.error("This comparison uses a previously archived development split. Start with seal.")
         generate({k: k for k in methods}, dev)
         return
     root = args.root

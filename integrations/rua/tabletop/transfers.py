@@ -257,7 +257,8 @@ def episode(world, render, agent, task, seed, method, color, images=None, *, sha
     observed = registration.observe(render, color) if method in REGISTERED else None
     driver = Driver(log.start, log.step, registration=observed, **profile(method))
     host = Adapter(driver)
-    text = (updates if method in updates.ALL else tasks).instruction(task, world.spec)
+    text = (updates.instruction(task, world.spec, method) if method in updates.ALL
+            else tasks.instruction(task, world.spec))
     history, turns, slots = [], [], trials.LIMIT
     while slots and not repeated(history) and not updates.done(method, turns):
         tree = host.observe()
@@ -294,7 +295,7 @@ def audit(row, task, seed, method, color, *, world=None, render=None, frames=Non
     fixture = "shared" if shared else task
     require(row.get("fixture", task) == fixture, "Wrong tabletop fixture")
     spec = tasks.layout(fixture, seed)
-    text = (updates if method in updates.ALL else tasks).instruction(task, spec)
+    text = updates.instruction(task, spec, method) if method in updates.ALL else tasks.instruction(task, spec)
     require((row["task"], row["seed"], row["instruction"], row["guide"], row["color"], row["operator"]) ==
             (task, seed, text, method, color, checkpoint()), "Unexpected transfer trial")
     params = profile(method)
