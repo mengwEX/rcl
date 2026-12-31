@@ -20,6 +20,21 @@ Send [these three lines](examples/sim/gesture.rclc) as one batch with `syntax="c
 
 **[Try it from a sentence](docs/VISION.md).** A local vision-language model wrote the three lines above separately for H1Hand and G1 over MCP. Start with a preview. In a [complete Reach episode](media/vision.mp4) the operator read two camera frames and issued two batches. The hand was within 5 cm of the goal for 935 of 1,000 control ticks.
 
+## Try RCL without a simulator
+
+With Python 3.10+ and a recent Git, fetch just the language, schemas, examples and guides. The mock robot prints its capability tree and returns a receipt for a greeting. The arm example previews a program without dispatching it. These examples need no model, hardware or third-party Python packages.
+
+```bash
+git clone --filter=blob:none --sparse --depth 1 --single-branch --branch dev/contact https://github.com/mengwEX/rcl.git
+cd rcl
+git sparse-checkout set rcl schemas examples docs
+python3 -m rcl tree
+python3 -m rcl run examples/greet.rcl
+python3 -m examples.arm check examples/arm.rclc --syntax compact/0.4 --preview
+```
+
+To work with the simulation scripts and archived evidence later, run `git sparse-checkout disable` while online. Git will download the remaining files for the checked-out revision. The full setup below assumes a fresh checkout.
+
 ## What happens when a model writes RCL?
 
 **[Follow RUA in simulation](integrations/rua/contact/README.md).** Watch RUA [operate a spring lever](media/spring-lever.mp4), [push a box](media/push-contact.mp4), [follow changing signs](media/junction.mp4) or [handle three requests at the same table](media/shared-table.mp4). Each replay shows a selected case. The report separates model decisions, measured motion and task success.

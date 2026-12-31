@@ -20,6 +20,21 @@ left.hand.index.curl_pct(70)
 
 **[用一句中文直接操作](docs/VISION.zh-CN.md)。** 本地视觉语言模型通过 MCP 分别为 H1Hand 和 G1 写出了上面的三行程序，可以从只预览开始。在[完整 Reach 回合](media/vision.mp4)里，模型读取两次相机画面并下发两批动作，1,000 个控制周期里有 935 个周期手在目标 5 厘米内。
 
+## 不装仿真器也能试用
+
+准备 Python 3.10+ 和较新的 Git，只下载语言实现、数据格式、示例与指南。模拟驱动会打印能力树并返回打招呼动作的回执。机械臂示例只预览程序，不下发动作。这些命令都无需模型、硬件或第三方 Python 包。
+
+```bash
+git clone --filter=blob:none --sparse --depth 1 --single-branch --branch dev/contact https://github.com/mengwEX/rcl.git
+cd rcl
+git sparse-checkout set rcl schemas examples docs
+python3 -m rcl tree
+python3 -m rcl run examples/greet.rcl
+python3 -m examples.arm check examples/arm.rclc --syntax compact/0.4 --preview
+```
+
+要在同一目录里继续运行仿真或查看实验记录，联网执行 `git sparse-checkout disable` 即可补齐当前提交的其余文件。后文的完整安装步骤从一个新目录开始。
+
 ## 让模型实际写 RCL
 
 **[看 RUA 怎样操作仿真机器人](integrations/rua/contact/README.zh-CN.md)。** 可以看它[按压弹簧把手](media/spring-lever.mp4)、[推箱](media/push-contact.mp4)、[跟随变化的路标](media/junction.mp4)，或[在同一张桌面上分别执行三条指令](media/shared-table.mp4)。视频展示选取的案例，报告分别列出模型决策、实测运动和任务结果。
