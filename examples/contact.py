@@ -18,7 +18,7 @@ from rcl.conformance import check_catalog, check_tree
 
 from .vision import LAUNCH, params, read_image
 
-PANELS = {"switch": guides.CLOCKS+paced.METHODS, "echo": echo.ALL+numbered.ALL}
+PANELS = {"switch": guides.CLOCKS+paced.ALL, "echo": echo.ALL+numbered.ALL}
 TASKS = ("push", "maze", "junction", "cue", *PANELS, "fetch-pick", "fetch-push", "fetch-slide",
          "table-match", "table-stack", "table-swap", "table-shared")
 
@@ -120,7 +120,7 @@ async def operate(client, agent, task, text, *, execute=False, learned=False, ou
             (out/f"{index:02}.png").write_bytes(png)
         return tree, png
 
-    if panel in paced.METHODS:
+    if panel in paced.ALL:
         from .scan_client import operate_scan
         return await operate_scan(agent, text, execute, call, observe, log, panel)
     if transfer:
@@ -273,7 +273,7 @@ async def main():
         server = parameters(args.task, args.robot or "h1hand", args.seed, temp, args.calibrated, menu=args.menu,
                             both=args.two_hands, references=args.transfer in REGISTERED, variant=args.variant,
                             pickup_column=args.transfer in COLUMNS, heading=args.heading,
-                            early_press=args.panel in paced.EARLY)
+                            early_press=args.panel in paced.FAST)
         with Inference(args.model) as agent:
             async with Client(server) as client:
                 result = await operate(client, agent, args.task, args.instruction, execute=args.execute,

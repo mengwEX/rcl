@@ -4,16 +4,49 @@ import ctypes.util
 import importlib.util
 import json
 import unittest
+from collections import Counter
 from copy import deepcopy
+from itertools import product
 
-from integrations.rua import case, inspector
+from integrations.rua import case, inspector, records
 from integrations.rua.contact.evidence import ROOT
-from integrations.rua.switch import paced, paced_study, panel, study
+from integrations.rua.switch import paced, paced_study, panel, signature_study, study
 
 from .test_physics import ENABLED
 
 
 class TimingTests(unittest.TestCase):
+    def test_order_map_language_balance_and_goal_construction(self):
+        names = ("left", "right")
+        planned = set(product(product(names, repeat=2), (400, 1000), (0, 1)))
+        self.assertTrue(set(signature_study.DEV).isdisjoint(signature_study.TEST))
+        for cohort in (signature_study.DEV, signature_study.TEST):
+            observed = Counter()
+            for seed in cohort:
+                order = paced.directions(seed)
+                for branch in panel.CHOICES:
+                    colors, mapping, zh = panel.assignment(seed, branch)
+                    observed[order, mapping["red"], zh] += 1
+                    first, second = [dict(zip(names, colors[i:i+2])) for i in (0, 2)]
+                    expected = [mapping[lamp[side]] for lamp in (first, second) for side in order]
+                    self.assertEqual(panel.goals(seed, branch, channels=order), expected)
+            self.assertEqual(observed, dict.fromkeys(planned, 2))
+
+    def test_correct_rule_and_incidental_pass_are_separate(self):
+        seed = signature_study.DEV[0]
+        _, _, _, _, stored = next(x for x in records.cases("timers", development=True) if x[0] == "remaining")
+        first = stored["turns"][0]
+        _, times, _ = panel.assignment(seed, 0)
+        for method in paced.RULES:
+            for a, b in product(("left", "right"), repeat=2):
+                response = f'scan(2,{a},{b},red,{times["red"]},blue,{times["blue"]})'
+                row = dict(seed=seed, method=method, outcome=dict(strict=True),
+                           turns=[dict(first, generation=dict(raw=response))])
+                data = signature_study.decision(row)
+                self.assertTrue(data["durations"])
+                self.assertEqual(data["exact_rule"], (a, b) == paced.directions(seed))
+                self.assertNotEqual(data["mismatch_passed"], data["exact_rule"])
+
     def test_identical_first_instruction_and_opposite_second_signal(self):
         self.assertTrue(set(paced_study.TEST).isdisjoint(panel.DEV))
         for seed in (*panel.DEV, *paced_study.TEST):

@@ -15,7 +15,7 @@ async def operate_scan(agent, text, execute, call, observe, log, method):
     tree = await call("rcl_observe")
     check_tree(tree)
     capability = next(n for n in tree["nodes"] if n["path"] == "left.hand")["actions"]["press"]
-    schedule = signals.EARLIER if method in paced.EARLY else signals.APPROACH
+    schedule = signals.EARLIER if method in paced.FAST else signals.APPROACH
     require(capability["approach_ms"] == schedule, "Schedule does not match the switch")
     seen = {tree["snapshot"]}
     turns, history, frame = [], [], 0

@@ -23,17 +23,33 @@ DEFAULT = ("separate_scans", "rescan", "separate_back", "rescan_back")
 EARLY = tuple("early_"+m for m in DEFAULT)
 METHODS = DEFAULT+EARLY
 TWO = tuple(m for m in METHODS if "rescan" in m)
+FIELDS = ("rule_fields", "rule_fields_back")
+RULES = ("rule_list", "rule_list_back")+FIELDS
+ALL = METHODS+RULES
+FAST = EARLY+RULES
 ROLE = """Operate a switch. Copy exactly ONE complete line from available_calls. No explanation or Markdown.
 scan(count, first channel, second channel, red, red milliseconds, blue, blue milliseconds)
 reads two lamps in the stated order and presses the lever for the time mapped to each measured color.
 Each press includes release. With count 2 the client reads the next panel afresh after the first pair,
 using the same channel order and color rule. With count 1 you choose again after the first pair.
 Follow the user's order and both color durations even if one color is absent now."""
+RULE_ROLE = """Operate a switch. Return ONE scan call. For available_calls copy one complete call.
+For a template fill each {field} with one of its values and remove the braces.
+No spaces, explanation or Markdown.
+"""+ROLE.split("\n", 1)[1]
+
+
+def directions(seed):
+    """Counterbalance all four orders within each language and duration map in a 16-seed block."""
+    colors, mapping, zh = panel.assignment(seed, 0)
+    channels = ("left", "right")
+    return (channels[(colors[0] == panel.BLUE) ^ (mapping[panel.RED] == 1000)],
+            channels[(colors[1] == panel.BLUE) ^ zh])
 
 
 def menu(tree, method):
-    require(method in METHODS, "Unknown scan method")
-    count = 2 if method in TWO else 1
+    require(method in ALL, "Unknown scan method")
+    count = 2 if method in TWO+RULES else 1
     form = scan.offer(tree, "left.hand.press_ms", "lever", 2, ("left", "right"), ("red", "blue"), count)
     rows = [s for s in form.choices() if s.startswith(f"scan({count},")]
     require(len(rows) == 16, "Unexpected switch vocabulary")
@@ -44,10 +60,14 @@ def prompt(tree, text, history, sample, method):
     elapsed = tree["scene"]["tick"]*TICK
     if elapsed >= panel.OFF:
         return guides.COPY, "wait_remaining()"
-    _, rows = menu(tree, method)
+    form, rows = menu(tree, method)
     body = dict(request=text, elapsed_ms=elapsed, previous=history,
                 lights=dict(zip(("left", "right"), guides.readings(sample))), available_calls=rows)
-    return ROLE, json.dumps(body, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    if method in FIELDS:
+        del body["available_calls"]
+        body.update(form.signature(2, reverse=method.endswith("_back")))
+    return RULE_ROLE if method in RULES else ROLE, json.dumps(
+        body, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
 
 def reading(tree, sample):
@@ -190,7 +210,7 @@ def operate(device, task, method, vision, seed, branch):
 
 
 def episode(env, render, robot, settings, agent, method, vision, seed, branch, images=None, *, saved=None):
-    approach = EARLIER if method in EARLY else APPROACH
+    approach = EARLIER if method in FAST else APPROACH
     driver = None
     if env:
         from .device import Station
@@ -199,7 +219,8 @@ def episode(env, render, robot, settings, agent, method, vision, seed, branch, i
                          series=True, clock=True, approach_ms=approach)
     signals = list(trials.sensor(saved["trace"])) if saved else None
     device = Playback(Adapter(driver) if driver else None, render, signals, agent, images, saved)
-    task = panel.instruction(seed)
+    channels = directions(seed) if method in RULES else None
+    task = panel.instruction(seed, channels=channels)
     start, turns, end = operate(device, task, method, vision, seed, branch)
     tool = next(n for n in start["nodes"] if n["path"] == "left.hand")
     require(tool["actions"]["press"]["approach_ms"] == approach, "Changed actuator schedule")
@@ -207,7 +228,8 @@ def episode(env, render, robot, settings, agent, method, vision, seed, branch, i
     require(start["scene"]["tick"] == 0 and end["scene"]["tick"] == trace["ticks"] and
             not device.steps and not device.frames and not device.replies, "Wrong length or extra records")
     return dict(seed=seed, robot=robot, branch=branch, instruction=task, operator=checkpoint(), method=method,
-                vision=vision, start=start, turns=turns, end=end, trace=trace, outcome=panel.outcome(seed, branch, trace))
+                vision=vision, start=start, turns=turns, end=end, trace=trace,
+                outcome=panel.outcome(seed, branch, trace, channels=channels))
 
 
 def audit(row, robot, settings, method, vision, seed, branch, *, env=None, render=None):

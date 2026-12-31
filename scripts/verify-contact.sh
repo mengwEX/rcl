@@ -70,7 +70,10 @@ check_study "$sim" switch.posture mechanical
 check_study "$sim" switch.latency mechanical
 check_study "$sim" switch.latency mechanical --earlier
 check_study "$sim" switch.spacing mechanical
-if [[ "$mode" == replay ]]; then "$sim" -m integrations.rua.switch.scan_replay; fi
+if [[ "$mode" == replay ]]; then
+    "$sim" -m integrations.rua.switch.scan_replay
+    "$sim" -m integrations.rua.switch.scan_replay --signatures
+fi
 check_study "$sim" navigation.calibration mechanical
 check_study "$sim" navigation.junction_calibration mechanical
 check_study "$sim" navigation.junction_calibration mechanical --heading

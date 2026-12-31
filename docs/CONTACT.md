@@ -577,3 +577,21 @@ while plan.remaining:
 - Reserve the longest possible series within one request and all repetitions against a finite scene clock. Recheck before each request. Stop on missing selected measurements, a skipped or duplicate receipt, a changed clock or capability, an active switch, incomplete samples or any execution fault. Never invent values for unreadable sensors. The client owns episode identity and must discard the plan on interruption or reset.
 - If `plan.remaining` is positive, set `tree = after`, sample again, then bind, preview and dispatch under a new request ID. Register the image digest and all channel readings against **that** observation. A fresh registration can have identical pixels. The sensor adapter is responsible for freshness. Discard the plan after its last series. Waiting or further action requires a separate decision.
 - The robot only sees ordinary measured press requests. It declares the earliest allowable activation (`approach_ms`), release time and sampling capabilities. It should retain its local controller while the operator decides. The [timing experiment](../integrations/rua/switch/PROTOCOL.md#charged-decisions-and-fresh-readings) distinguishes a change of controller schedule from a reduction in model calls.
+
+### Display scan arguments independently
+
+Listing all possible calls can hide the distinction between the first and second channel. For a known count of two, `form.signature(2)` returns a template and field choices.
+
+```json
+{
+  "template": "scan(2,{channel1},{channel2},red,{red_ms},blue,{blue_ms})",
+  "fields": {
+    "channel1": ["left", "right"],
+    "channel2": ["left", "right"],
+    "red_ms": [400, 1000],
+    "blue_ms": [400, 1000]
+  }
+}
+```
+
+The operator emits a complete call such as `scan(2,right,left,red,400,blue,1000)`. Braces appear only in the description. The client supplies the template. Never execute a template supplied by the operator. For a given count, the longest hold determines the reservation. Exclude any duration that cannot fit and raise `BUDGET` if none fit. The remaining choices combine independently, even if the full menu would exceed 128 rows. `reverse=True` reverses each field's alternatives, preserving channel positions and label order. A client that fixes the count must check it as well as calling `prepare`, which accepts any count within the limit. See the [paired study](../integrations/rua/switch/PROTOCOL.md#complete-calls-or-fields-for-a-changing-signal) and the `--panel rule_fields` option on `switch`.

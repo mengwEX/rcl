@@ -30,7 +30,7 @@ def location(folder, robot, name, seed, branch):
 
 
 def runner(method):
-    return paced if method in paced.METHODS else trials
+    return paced if method in paced.ALL else trials
 
 
 def generate(args, robots, active, arms, seeds, choices=panel.CHOICES):

@@ -577,3 +577,21 @@ while plan.remaining:
 - 先按最长可能的按压时长检查单次请求上限和全部扫描的剩余预算。每次派发前还要重新检查。所选通道缺读、回执缺失或重复、时钟或能力变化、开关未松开、采样不完整或执行故障时立即停止。不能补猜读数。客户端管理回合身份，中断或重置时丢弃计划。
 - 若 `plan.remaining` 大于零，令 `tree = after`，重新采样、绑定、预检，使用新的请求 ID 执行。图像摘要和全部通道的测量必须关联到**本次观测**。不同时间的两张图可能像素完全相同，传感器适配器负责保证新鲜度。计划结束后，等待或其他动作需要另行决定。
 - 机器人仍只接收常规按压请求。实现方声明最早允许的起按时间 `approach_ms`、松开时长与采样能力。等待 Agent 决策时本地控制器应继续工作。[计时实验](../integrations/rua/switch/PROTOCOL.md#charged-decisions-and-fresh-readings)分开测量控制器时序变化和减少模型调用各自的效果。
+
+### 分开显示扫描参数
+
+列出全部调用时，模型容易忽略第一和第二个通道的区别。已知需要扫描两次时，`form.signature(2)` 返回调用模板和每个字段的选项。
+
+```json
+{
+  "template": "scan(2,{channel1},{channel2},red,{red_ms},blue,{blue_ms})",
+  "fields": {
+    "channel1": ["left", "right"],
+    "channel2": ["left", "right"],
+    "red_ms": [400, 1000],
+    "blue_ms": [400, 1000]
+  }
+}
+```
+
+操作者输出完整调用，例如 `scan(2,right,left,red,400,blue,1000)`。花括号只用于说明。模板由客户端提供，不能执行操作者提供的模板。次数固定后，时间预算取决于最长按压。排除超时的选项，所有选项都超时会触发 `BUDGET`。其余字段可独立组合，完整菜单超过 128 行时也能用。`reverse=True` 会反转每个字段里的选项顺序，保留通道位置和标签顺序。`prepare` 接受上限内的任意次数，固定次数的客户端需要另行检查。可看[配对实验](../integrations/rua/switch/PROTOCOL.md#complete-calls-or-fields-for-a-changing-signal)，或在 `switch` 中用 `--panel rule_fields`。

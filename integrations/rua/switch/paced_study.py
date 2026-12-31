@@ -67,14 +67,17 @@ def evaluate(entries, robots, arms, seeds, active):
     return scores
 
 
-def development(root, folder, stem, methods, dev, test):
+def development(root, folder, stem, methods, dev, test, *, reference="early_rescan", diagnostics=None):
     active, robots = study.settings(root), [study.DEV_ROBOT]
     source, ledger = (root/f"{stem}-{s}" for s in ("development.jsonl.gz", "policy.json"))
     arms = {m: [m, "live"] for m in methods}
     entries = list(read(source)) if folder is None else study.collect(folder, robots, arms, dev)
     scores = evaluate(entries, robots, arms, dev, active)[study.DEV_ROBOT]
+    if diagnostics:
+        for e in entries:
+            scores[e["name"]].update(diagnostics(e["rows"]))
     policy = dict(active=active, scores=scores, records=fingerprint(entries), test=list(test), charge_ms=paced.COST,
-                  arms=dict(arms, gray=["early_rescan", "gray"], stale=["early_rescan", "stale"]))
+                  arms=dict(arms, gray=[reference, "gray"], stale=[reference, "stale"]))
     if folder is not None:
         save_rows(source, entries)
         save(ledger, policy)

@@ -2,6 +2,7 @@
 
 import unittest
 from copy import deepcopy
+from itertools import product
 
 from integrations.rua import records
 from integrations.rua.switch.guides import readings
@@ -93,4 +94,28 @@ class ScanTests(unittest.TestCase):
                            tuple("abcdefghi")+("left", "right"), ["red", "blue"], 2)
         with self.assertRaises(RCLError):
             offer.choices()
+        self.assertEqual(offer.signature(2)["fields"]["channel1"], list(offer.channels))
         offer.prepare(RULE, self.tree)
+
+    def test_field_signature_preserves_the_exact_programs_and_clock(self):
+        for tree in (self.tree, self.next):
+            offer = scan.offer(tree, "left.hand.press_ms", "lever", 2, ["left", "right"], ["red", "blue"], 2)
+            for n, reverse in product((1, 2), (False, True)):
+                rows = [s for s in offer.choices() if s.startswith(f"scan({n},")]
+                if not rows:
+                    with self.assertRaises(RCLError):
+                        offer.signature(n)
+                    continue
+                signature = offer.signature(n, reverse=reverse)
+                fields = signature["fields"]
+                expanded = [signature["template"].format(**dict(zip(fields, values)))
+                            for values in product(*fields.values())]
+                self.assertEqual(expanded, rows[::-1] if reverse else rows)
+                fields["channel1"].clear()
+                self.assertTrue(fields["channel2"])
+                self.assertTrue(offer.signature(n)["fields"]["channel1"])
+        for n in (0, True, 3, 2.0):
+            with self.assertRaises(RCLError):
+                self.offer.signature(n)
+        with self.assertRaises(RCLError):
+            self.offer.signature(2, reverse=1)

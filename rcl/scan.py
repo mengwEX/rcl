@@ -34,6 +34,28 @@ class Offer:
     def public(self):
         return dict(self.switch.public(), channels=list(self.channels), labels=list(self.labels), max_scans=self.limit)
 
+    def signature(self, repeat, *, reverse=False):
+        """Describe the exact choices for one repeat count without listing their Cartesian product."""
+        if type(repeat) is not int or not 1 <= repeat <= self.limit:
+            raise RCLError("BUDGET", "Choose an offered scan count")
+        if type(reverse) is not bool:
+            raise RCLError("INPUT", "Expected a boolean order flag")
+        # The reservation depends on the maximum duration, so the remaining fields are independent.
+        times = [t for t in self.switch.choices if self._fits(repeat, t)]
+        if not times:
+            raise RCLError("BUDGET", "No scan of this length fits the remaining clock")
+        direction = -1 if reverse else 1
+        args, fields = [str(repeat)], {}
+        for i in range(1, self.switch.count+1):
+            name = f"channel{i}"
+            args.append("{"+name+"}")
+            fields[name] = list(self.channels[::direction])
+        for label in self.labels:
+            name = label+"_ms"
+            args.extend([label, "{"+name+"}"])
+            fields[name] = times[::direction]
+        return dict(template="scan("+",".join(args)+")", fields=fields)
+
     def choices(self):
         """Optional bounded menu. Do not silently discard valid choices to make a menu fit."""
         switch = self.switch
