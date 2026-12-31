@@ -1,0 +1,6 @@
+method,n,strict,first,wrong_first,no_lift,order,stages,required,finished,stable_pair,clear,drops,calls,batches,plans,rejected,partial,recovered,errors,input_tokens,output_tokens,multi_load,multi_load_ticks,strict_wait,clean_wait,resets,all_three,all_clean,at_least_two,hazard,distinct_sources,match,stack,swap
+checked,192,49,184,0,8,169,575,896,49,49,184,0,200,920,184,16,0,0,"{'ok': 184, 'PROJECTED_OCCUPIED': 12, 'SELF_REFERENCE': 4}",157779,2436,0,0,49,49,64,0,0,0,0,37,49,0,0
+examples,192,42,184,0,8,145,516,896,42,42,184,0,200,920,184,16,0,0,"{'ok': 184, 'ROLE': 14, 'SELF_REFERENCE': 2}",170826,2494,0,0,42,42,64,0,0,0,0,6,0,42,0
+per_move,192,87,179,0,13,149,645,896,87,87,179,0,205,847,179,26,0,0,"{'ok': 179, 'PROJECTED_OCCUPIED': 24, 'ROLE': 2}",178192,3086,0,0,87,87,64,0,0,28,0,63,37,50,0
+routine,192,53,141,0,51,119,432,896,53,53,141,0,253,705,141,112,0,0,"{'ROLE': 68, 'ok': 141, 'ARITY': 38, 'SELF_REFERENCE': 6}",233249,3675,0,0,53,53,64,0,0,0,0,17,0,53,0
+gray,192,47,94,98,0,76,434,896,47,61,192,0,192,960,192,0,0,0,{'ok': 192},161675,3008,0,0,47,47,64,0,0,14,0,64,14,33,0
