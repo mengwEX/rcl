@@ -4,6 +4,10 @@
 
 The operator reads a camera frame and an observation tree, writes RCL, receives measured results and decides again. We use [Qwen3-VL-4B-Instruct](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct/tree/ebb281ec70b05090aa6165b016eac8ec08e71b17) with fixed weights, greedy decoding and up to 144 output tokens per turn. These experiments test an agent interface in simulation. All scoring here is independent of RoboDojo.
 
+## A wrong rule can pass by coincidence
+
+[Watch three H1Hand simulations together](../../../media/frame-memory.mp4). The third hold depends on the right light in the earlier view. In A and B, RUA chose `second.right`. The program passed when both right lights were red. Changing just the earlier right light made the same hold 580 ms too long. In C the form fixed the panel for each position. RUA chose `first.right` and held for 380 ms against a target of 400 ms. The video uses development seed 43520 and includes English and Simplified Chinese captions. [See group totals and the example filter](../../../docs/RSI.md#which-passes-can-teach-the-next-attempt).
+
 ## A new instruction after release
 
 [Watch the 17-second replay](../../../media/follow-up.mp4). All three runs begin with the same request to move the red cube onto the white pad. RUA writes `tool.transfer(@red,base)`. After the jaws open and retreat at 2.28 s, the operator sees the next message for the first time. The camera, state and motion match up to that point. RUA responds with `wait_remaining()`, `tool.resume(stack)` or `tool.resume(swap)`. The client checks the actual delivery receipts before allowing a continuation.

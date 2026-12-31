@@ -4,6 +4,10 @@
 
 操作者读取相机画面和观测树，编写 RCL，查看实测反馈，再决定下一步。实验用 [Qwen3-VL-4B-Instruct](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct/tree/ebb281ec70b05090aa6165b016eac8ec08e71b17)，固定权重，贪心解码，每轮最多输出 144 个 token。这里测量的是仿真中的 Agent 接口能力，全部成绩独立于 RoboDojo。
 
+## 规则写错也可能碰巧通过
+
+[同时观看三次 H1Hand 仿真](../../../media/frame-memory.mp4)。第三次按压取决于旧画面的右灯。前两栏中 RUA 都写成了 `second.right`。两屏的右灯都是红色时它通过了。只改第一屏的右灯，实测时长就多出 580 毫秒。第三栏限定每个位置可选的观测时刻，RUA 自己选了 `first.right`，按了 380 毫秒，目标为 400 毫秒。视频取自开发种子 43520，含简体中文和英文字幕。[查看完整统计与示范筛选](../../../docs/RSI.zh-CN.md#哪些成功案例适合教给下一轮)。
+
 ## 松爪后收到新指令
 
 [观看 17 秒仿真回放](../../../media/follow-up.mp4)。三次都先要求把红色方块搬到白色圆垫上。RUA 写下 `tool.transfer(@red,base)`。直到 2.28 秒松开夹爪并退离后，才收到下一条指令。此前三次的相机画面、设备状态和运动轨迹完全一致。面对停止、叠放和交换三个要求，RUA 分别写出 `wait_remaining()`、`tool.resume(stack)` 和 `tool.resume(swap)`。客户端核对第一段的实测回执后才允许续做。

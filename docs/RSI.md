@@ -74,6 +74,8 @@ python3 -m integrations.rua.orders --development --studies hands prefixes update
 
 ## Which passes can teach the next attempt?
 
+[Watch the 25-second replay](../media/frame-memory.mp4) with optional English and Simplified Chinese captions. A and B show the same program under different lights. B and C show the same lights with different choices of measurement time. The [renderer](../integrations/rua/switch/frame_video.py) checks every decision image and replays each motion. Explanatory pauses add five seconds to the 20-second simulation.
+
 Seed 43520 asks RUA to use the **earlier right** lamp and the **current left** lamp. With a reversed list it read **both current** lamps. On branch 0 the two possible right lamps were both red, so the wrong rule passed. Branch 2 changed the earlier right lamp to blue. The same response now held the lever for 980 ms instead of the requested 400. Limiting each position to its required time still left RUA to select each side and both durations. It chose the correct rule on all four branches of this particular start.
 
 On all 64 reversed-order development trials, [unrestricted fields](../results/rua/contact/rows-policy.json) passed physically 25 times, including 21 responses with an incorrect rule. [Time-specific fields](../results/rua/contact/frames-policy.json) passed 42 times, including 5 such mismatches. One correct rule failed when RUA later wrote `wait_` twice. With time-specific fields, each order passed all four branches at 7 of 16 starts, but only **two starts** passed under both orders.
