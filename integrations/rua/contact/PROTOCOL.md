@@ -276,6 +276,8 @@ Before collecting the remaining confirmations, specify a short comparison for th
 
 For the first two rows use `a_complete` and `b_complete` in the paired scorecard. The other rows use `both` from the order comparison for each interface, including its reversed counterpart. The units are resets within a study. They are not interchangeable with individual episodes or RoboDojo points.
 
+Run `python3 -m integrations.rua.representative` on the six completed studies to recompute all ten rows from raw trials. The [reader](../representative.py) checks the instruction, initial state and camera across the two guides as well as across orders. It reports the reset IDs gained and lost, including when the total stays the same. For `updates` it also counts delivered stop messages across both orders and the number followed by at least one new motion. Each stop trial contributes at most one to either count.
+
 ## When would stopping after the first refusal discard useful work?
 
 This supplementary analysis compares **model call budgets** on existing trajectories. It cannot modify the experiments, improve their recorded outcomes, recover a task or identify the result of a different answer. An application could ask the owner for new information instead of spending the remaining calls. No such prompt is sent here.
