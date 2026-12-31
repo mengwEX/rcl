@@ -4,7 +4,8 @@ import copy
 import re
 import unittest
 
-from examples.arm import BenchArm
+from examples import recovery
+from examples.arm import NATIVE, BenchArm
 from rcl.adapter import Adapter
 from rcl.conformance import check_schema
 
@@ -26,6 +27,9 @@ class PublicTests(unittest.TestCase):
                     self.assertTrue(path.exists(), str(path))
 
     def test_guide_code_in_both_languages(self):
+        for kind in ("rcl", "rclc", "bash", "python"):
+            self.assertEqual(blocks("docs/AGENT.md", kind), blocks("docs/AGENT.zh-CN.md", kind))
+        self.assertEqual(blocks("docs/AGENT.md", "rclc"), [recovery.REVISED])
         for kind in ("rcl", "json", "bash", "python"):
             self.assertEqual(blocks("docs/ADAPTER.md", kind), blocks("docs/ADAPTER.zh-CN.md", kind))
         for kind in ("rclc", "ebnf", "bash"):
@@ -43,6 +47,17 @@ class PublicTests(unittest.TestCase):
             for kind in ("rcl", "rclc", "bash", "python"):
                 with self.subTest(guide=site, kind=kind):
                     self.assertEqual(blocks(prefix+".md", kind), blocks(prefix+".zh-CN.md", kind))
+
+    def test_redraft_and_lost_reply(self):
+        for model in NATIVE:
+            for gain, rise, grip, ticks, status in ((1, 40, 50, 160, "succeeded"), (.8, 32, 0, 80, "failed")):
+                row = recovery.exercise(model, gain)
+                self.assertEqual((row["first_error"], row["status"], row["extra_ticks"]), ("ARITY", status, 0))
+                self.assertEqual((row["rise_mm"], row["gripper_pct"], row["ticks"]), (rise, grip, ticks))
+                self.assertEqual(row["elapsed_ms"], ticks*10)
+            for answer, reason in ((recovery.DRAFT, "ARITY"), (recovery.REVISED.replace("up", "down"), "different")):
+                row = recovery.exercise(model, 1, answer)
+                self.assertEqual((row["ticks"], row["blocked"]), (0, reason))
 
     @unittest.skipUnless(Draft202012Validator, "Optional dependency: jsonschema")
     def test_receipt_envelope(self):
