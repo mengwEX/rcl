@@ -86,6 +86,33 @@ python3 -m integrations.rua.case reselect 46684 --method flipped --context match
 python3 -m integrations.rua.tabletop.retarget --comparison
 ```
 
+### 换一张桌子验证等价名称
+
+[观看 16 秒对照回放](../media/equivalent.mp4)。三个回合里，RUA 的第一次回答完全相同。菜单中有 `tool.apply(transfer,@blue,@red,@blue,@red)`。`transfer` 后前两个参数指定方块，后两个指定圆垫。
+
+```rclc
+tool.apply(transfer,@blue,@red,p,q)
+```
+
+起点 52003 上，`p` 是蓝垫，`q` 是红垫。按原规则要求逐字复制，这条回答连续被拒绝两次。输入相同时，[别名检查](../rcl/macro.py)把两种写法都解析为先 `tool.transfer(a,p)`、后 `tool.transfer(b,q)`。搬运完，RUA 主动发出 `wait_remaining()`。换到起点 52012，同样的两个 ID 依次指向红垫和蓝垫，回答两次都被拒绝。最后一栏的物理布局和前两栏不同。
+
+在 [64 个新起点](../results/rua/tabletop/equivalent.csv)上，每处测试两种接口、两种菜单顺序和三条指令。等价名称在 18 个起点上共改变了 22 次执行，全部物理达标。原来有 4 局能通过重试修好。提升全部来自同色配对，叠放和换位都没有提升。
+
+| 合并正排和倒排的结果 | 逐字复制 | 允许等价名称 |
+| --- | ---: | ---: |
+| 物理达标 | 294/384 | 312/384 |
+| 全程无拒绝且主动等待并达标 | 288/384 | 310/384 |
+| 同一起点六局全部无拒绝、主动等待并达标 | 18/64 | 23/64 |
+| 模型调用次数 | 776 | 771 |
+
+[事先固定的验收条件](../results/rua/tabletop/equivalent.json)通过。新增五个起点，没有丢失原来的成功起点。新接受的回合没有掉落或同时抓起两块。证据只支持这个可选的名称匹配规则。仍然拒绝猜测目标、更改顺序或执行菜单外的搬运计划。[渲染程序](../integrations/rua/tabletop/alias_video.py)会核对模型输入画面和完整运动轨迹。两侧被拒的回合没有派发动作，记录器保持原姿态以便比较。
+
+```bash
+python3 -m integrations.rua.case equivalent 52003 --method opposite --context match
+python3 -m integrations.rua.case equivalent 52003 --method same_ids_back --context match
+python3 -m integrations.rua.case equivalent 52012 --method same_ids_back --context match
+```
+
 ## 选项倒排后，同一局还能过吗
 
 在 H1Hand [开发实验](../results/rua/contact/hands-development.jsonl.gz)的 15 个有效起点上，手部菜单正排通过 9 个，倒排通过 2 个。两次通过的起点中只有 **1 个**也通过了正排。共用桌面实验在第一次放下方块后分别发来停手、叠放和交换的要求。每次都须全程无报错、主动等待并达标。一个起点有两种顺序、三条指令，**六局全过**才算两种顺序都通过。

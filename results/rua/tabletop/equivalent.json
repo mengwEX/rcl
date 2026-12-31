@@ -1,0 +1,412 @@
+{
+  "policy": "dea4ea2eacfd0a6ad7987f8326bea6fb9d48ba124eb2fc1d09416ea14305ec30",
+  "records": "f47191d6277f2be354122cdb03e424dae75dea23da7e5d0cc8ed6d40383166d5",
+  "gate": {
+    "original": [
+      52001,
+      52015,
+      52017,
+      52018,
+      52022,
+      52028,
+      52029,
+      52031,
+      52032,
+      52034,
+      52044,
+      52053,
+      52056,
+      52058,
+      52060,
+      52061,
+      52062,
+      52063
+    ],
+    "adjusted": [
+      52001,
+      52003,
+      52015,
+      52017,
+      52018,
+      52019,
+      52022,
+      52026,
+      52028,
+      52029,
+      52031,
+      52032,
+      52034,
+      52044,
+      52046,
+      52053,
+      52056,
+      52058,
+      52059,
+      52060,
+      52061,
+      52062,
+      52063
+    ],
+    "gained": [
+      52003,
+      52019,
+      52026,
+      52046,
+      52059
+    ],
+    "lost": [],
+    "supported": true
+  },
+  "effects": {
+    "same_ids": {
+      "actions": [
+        {
+          "key": [
+            52000,
+            "match"
+          ],
+          "edits": [
+            {
+              "turn": 0,
+              "raw": "tool.apply(transfer,@blue,@red,p,q)",
+              "listed": "tool.apply(transfer,@blue,@red,@blue,@red)",
+              "bound": "tool.transfer(b,p)\ntool.transfer(a,q)"
+            }
+          ],
+          "strict": true
+        },
+        {
+          "key": [
+            52019,
+            "match"
+          ],
+          "edits": [
+            {
+              "turn": 0,
+              "raw": "tool.apply(transfer,@blue,@red,p,q)",
+              "listed": "tool.apply(transfer,@blue,@red,@blue,@red)",
+              "bound": "tool.transfer(b,p)\ntool.transfer(a,q)"
+            }
+          ],
+          "strict": true
+        },
+        {
+          "key": [
+            52021,
+            "match"
+          ],
+          "edits": [
+            {
+              "turn": 0,
+              "raw": "tool.apply(transfer,@red,@blue,p,q)",
+              "listed": "tool.apply(transfer,@red,@blue,@red,@blue)",
+              "bound": "tool.transfer(b,p)\ntool.transfer(a,q)"
+            }
+          ],
+          "strict": true
+        },
+        {
+          "key": [
+            52026,
+            "match"
+          ],
+          "edits": [
+            {
+              "turn": 0,
+              "raw": "tool.apply(transfer,@blue,@red,p,q)",
+              "listed": "tool.apply(transfer,@blue,@red,@blue,@red)",
+              "bound": "tool.transfer(b,p)\ntool.transfer(a,q)"
+            }
+          ],
+          "strict": true
+        },
+        {
+          "key": [
+            52027,
+            "match"
+          ],
+          "edits": [
+            {
+              "turn": 0,
+              "raw": "tool.apply(transfer,@red,@blue,p,q)",
+              "listed": "tool.apply(transfer,@red,@blue,@red,@blue)",
+              "bound": "tool.transfer(b,p)\ntool.transfer(a,q)"
+            }
+          ],
+          "strict": true
+        },
+        {
+          "key": [
+            52036,
+            "match"
+          ],
+          "edits": [
+            {
+              "turn": 0,
+              "raw": "tool.apply(transfer,@blue,@red,p,q)",
+              "listed": "tool.apply(transfer,@blue,@red,@blue,@red)",
+              "bound": "tool.transfer(b,p)\ntool.transfer(a,q)"
+            }
+          ],
+          "strict": true
+        },
+        {
+          "key": [
+            52038,
+            "match"
+          ],
+          "edits": [
+            {
+              "turn": 0,
+              "raw": "tool.apply(transfer,@red,@blue,p,q)",
+              "listed": "tool.apply(transfer,@red,@blue,@red,@blue)",
+              "bound": "tool.transfer(b,p)\ntool.transfer(a,q)"
+            }
+          ],
+          "strict": true
+        },
+        {
+          "key": [
+            52039,
+            "match"
+          ],
+          "edits": [
+            {
+              "turn": 0,
+              "raw": "tool.apply(transfer,@blue,@red,p,q)",
+              "listed": "tool.apply(transfer,@blue,@red,@blue,@red)",
+              "bound": "tool.transfer(b,p)\ntool.transfer(a,q)"
+            }
+          ],
+          "strict": true
+        },
+        {
+          "key": [
+            52059,
+            "match"
+          ],
+          "edits": [
+            {
+              "turn": 0,
+              "raw": "tool.apply(transfer,@blue,@red,p,q)",
+              "listed": "tool.apply(transfer,@blue,@red,@blue,@red)",
+              "bound": "tool.transfer(b,p)\ntool.transfer(a,q)"
+            }
+          ],
+          "strict": true
+        }
+      ],
+      "drift": [],
+      "matched_failures": [],
+      "new_incidents": [],
+      "lost": [],
+      "extra_calls": false,
+      "passed": true
+    },
+    "same_ids_back": {
+      "actions": [
+        {
+          "key": [
+            52000,
+            "match"
+          ],
+          "edits": [
+            {
+              "turn": 0,
+              "raw": "tool.apply(transfer,@blue,@red,p,q)",
+              "listed": "tool.apply(transfer,@blue,@red,@blue,@red)",
+              "bound": "tool.transfer(b,p)\ntool.transfer(a,q)"
+            }
+          ],
+          "strict": true
+        },
+        {
+          "key": [
+            52003,
+            "match"
+          ],
+          "edits": [
+            {
+              "turn": 0,
+              "raw": "tool.apply(transfer,@blue,@red,p,q)",
+              "listed": "tool.apply(transfer,@blue,@red,@blue,@red)",
+              "bound": "tool.transfer(a,p)\ntool.transfer(b,q)"
+            }
+          ],
+          "strict": true
+        },
+        {
+          "key": [
+            52005,
+            "match"
+          ],
+          "edits": [
+            {
+              "turn": 0,
+              "raw": "tool.apply(transfer,@red,@blue,p,q)",
+              "listed": "tool.apply(transfer,@red,@blue,@red,@blue)",
+              "bound": "tool.transfer(a,p)\ntool.transfer(b,q)"
+            }
+          ],
+          "strict": true
+        },
+        {
+          "key": [
+            52010,
+            "match"
+          ],
+          "edits": [
+            {
+              "turn": 0,
+              "raw": "tool.apply(transfer,@red,@blue,p,q)",
+              "listed": "tool.apply(transfer,@red,@blue,@red,@blue)",
+              "bound": "tool.transfer(a,p)\ntool.transfer(b,q)"
+            }
+          ],
+          "strict": true
+        },
+        {
+          "key": [
+            52016,
+            "match"
+          ],
+          "edits": [
+            {
+              "turn": 0,
+              "raw": "tool.apply(transfer,@blue,@red,p,q)",
+              "listed": "tool.apply(transfer,@blue,@red,@blue,@red)",
+              "bound": "tool.transfer(a,p)\ntool.transfer(b,q)"
+            }
+          ],
+          "strict": true
+        },
+        {
+          "key": [
+            52019,
+            "match"
+          ],
+          "edits": [
+            {
+              "turn": 0,
+              "raw": "tool.apply(transfer,@blue,@red,p,q)",
+              "listed": "tool.apply(transfer,@blue,@red,@blue,@red)",
+              "bound": "tool.transfer(b,p)\ntool.transfer(a,q)"
+            }
+          ],
+          "strict": true
+        },
+        {
+          "key": [
+            52036,
+            "match"
+          ],
+          "edits": [
+            {
+              "turn": 0,
+              "raw": "tool.apply(transfer,@blue,@red,p,q)",
+              "listed": "tool.apply(transfer,@blue,@red,@blue,@red)",
+              "bound": "tool.transfer(b,p)\ntool.transfer(a,q)"
+            }
+          ],
+          "strict": true
+        },
+        {
+          "key": [
+            52039,
+            "match"
+          ],
+          "edits": [
+            {
+              "turn": 0,
+              "raw": "tool.apply(transfer,@blue,@red,p,q)",
+              "listed": "tool.apply(transfer,@blue,@red,@blue,@red)",
+              "bound": "tool.transfer(b,p)\ntool.transfer(a,q)"
+            }
+          ],
+          "strict": true
+        },
+        {
+          "key": [
+            52043,
+            "match"
+          ],
+          "edits": [
+            {
+              "turn": 0,
+              "raw": "tool.apply(transfer,@blue,@red,p,q)",
+              "listed": "tool.apply(transfer,@blue,@red,@blue,@red)",
+              "bound": "tool.transfer(a,p)\ntool.transfer(b,q)"
+            }
+          ],
+          "strict": true
+        },
+        {
+          "key": [
+            52046,
+            "match"
+          ],
+          "edits": [
+            {
+              "turn": 0,
+              "raw": "tool.apply(transfer,@blue,@red,p,q)",
+              "listed": "tool.apply(transfer,@blue,@red,@blue,@red)",
+              "bound": "tool.transfer(a,p)\ntool.transfer(b,q)"
+            }
+          ],
+          "strict": true
+        },
+        {
+          "key": [
+            52047,
+            "match"
+          ],
+          "edits": [
+            {
+              "turn": 0,
+              "raw": "tool.apply(transfer,@blue,@red,q,p)",
+              "listed": "tool.apply(transfer,@blue,@red,@blue,@red)",
+              "bound": "tool.transfer(a,q)\ntool.transfer(b,p)"
+            }
+          ],
+          "strict": true
+        },
+        {
+          "key": [
+            52048,
+            "match"
+          ],
+          "edits": [
+            {
+              "turn": 0,
+              "raw": "tool.apply(transfer,@blue,@red,p,q)",
+              "listed": "tool.apply(transfer,@blue,@red,@blue,@red)",
+              "bound": "tool.transfer(a,p)\ntool.transfer(b,q)"
+            }
+          ],
+          "strict": true
+        },
+        {
+          "key": [
+            52049,
+            "match"
+          ],
+          "edits": [
+            {
+              "turn": 0,
+              "raw": "tool.apply(transfer,@red,@blue,p,q)",
+              "listed": "tool.apply(transfer,@red,@blue,@red,@blue)",
+              "bound": "tool.transfer(a,p)\ntool.transfer(b,q)"
+            }
+          ],
+          "strict": true
+        }
+      ],
+      "drift": [],
+      "matched_failures": [],
+      "new_incidents": [],
+      "lost": [],
+      "extra_calls": false,
+      "passed": true
+    }
+  }
+}

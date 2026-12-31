@@ -91,9 +91,9 @@ def timeline(row):
     return actions
 
 
-def replay(row):
+def replay(row, **view_angles):
     world, frames, first = World(), [], []
-    with camera(world) as view, presentation(world) as side:
+    with camera(world) as view, presentation(world, **view_angles) as side:
         def observe(*, color, projections=None):
             data = view(color=color, projections=projections)
             if projections is None and not first:

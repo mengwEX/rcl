@@ -51,11 +51,14 @@ Use [one server session](ADAPTER.md#3-connect-rua) for all calls. The [compact M
 | RUA output | Receiver | What goes to the device |
 | --- | --- | --- |
 | `left.hand.move_mm(up,40)` | Compact host | One checked displacement |
+| `wait_remaining()` | Compact host when explicitly enabled | Final hold for the measured time left in the task |
 | `body.visit(@red,@blue)` | Optional [visit client](../rcl/visit.py) | One `body.go(id)` at a time, with fresh sign bindings |
 | `tool.transfer(a,spare,b,home_a,a,home_b)` | Optional [transfer client](../rcl/transfer.py) | Six separately checked picks and releases |
+| `tool.apply(transfer,@blue,@red,p,q)` | Optional [pattern client](../rcl/macro.py) | Resolve cubes and pads by role, then check and dispatch each pick and release |
+| `tool.resume(stack)` | Optional [continuation client](../rcl/resume.py) | After verified release, pick the other cube and place it on the first |
 | `scan(2,left,right,red,1000,blue,400)` | Optional [scan client](../examples/scan_client.py) | One press series per panel, with a fresh reading after release |
 
-Only offer client forms you implement. A compact host by itself cannot interpret the last three rows. Do not guess missing actions. Read the [contact and mobility contracts](CONTACT.md) for binding, measurement and error rules. Inspect [RUA failures](RSI.md) before selecting a guide.
+Offer only the forms you implement. Expand client calls before sending them to a compact host. In the `apply` example, [two different spellings](RSI.md#accepting-equivalent-names-on-a-fresh-table) may name the same action on one observation and different actions on another. Bind every argument against the current tree. Never infer a missing action from a rejection. Read the [contact and mobility contracts](CONTACT.md) for binding, measurement and error rules.
 
 ## A short prompt for a compact writer
 

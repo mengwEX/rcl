@@ -28,7 +28,7 @@ TITLES = {"match": "Match each cube to its pad", "stack": "Stack both cubes on t
 
 
 @contextmanager
-def presentation(world):
+def presentation(world, *, azimuth=138, elevation=-29):
     """Viewer-only angle with a studio floor and no controller handles. The RUA camera stays unchanged."""
     model = world.model
     v = model.vis.global_
@@ -40,7 +40,7 @@ def presentation(world):
             cam = mj.MjvCamera()
             mj.mjv_defaultCamera(cam)
             cam.lookat[:] = [1.305, .75, .455]
-            cam.distance, cam.azimuth, cam.elevation = .81, 138, -29
+            cam.distance, cam.azimuth, cam.elevation = .81, azimuth, elevation
             floor = model.geom("floor0").id
             handle = model.body("robot0:mocap").id
 

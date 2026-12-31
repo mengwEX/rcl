@@ -86,6 +86,33 @@ python3 -m integrations.rua.case reselect 46684 --method flipped --context match
 python3 -m integrations.rua.tabletop.retarget --comparison
 ```
 
+### Accepting equivalent names on a fresh table
+
+[Watch the 16-second comparison](../media/equivalent.mp4). RUA gave the same first answer in three recorded episodes. The menu offered `tool.apply(transfer,@blue,@red,@blue,@red)`. The first two arguments after `transfer` name the cubes. The next two name the pads.
+
+```rclc
+tool.apply(transfer,@blue,@red,p,q)
+```
+
+On reset 52003, `p` was blue and `q` was red. Exact copying rejected the reply twice. On the same inputs the [alias check](../rcl/macro.py) resolved both spellings to `tool.transfer(a,p)` followed by `tool.transfer(b,q)`. RUA then requested `wait_remaining()`. On reset 52012 the same IDs pointed to red then blue. Neither attempt was accepted. This last example is a different physical layout.
+
+We tested that rule on [64 new resets](../results/rua/tabletop/equivalent.csv) with two guides, two menu orders and three instructions per start. An alternate spelling changed execution 22 times across 18 starts. All 22 passed physically. Four of the original runs had already recovered on a retry. All changes occurred on color matching. Stacking and exchange had no gains.
+
+| Across both menu orders | Exact copy | Equivalent names |
+| --- | ---: | ---: |
+| Physical passes | 294/384 | 312/384 |
+| Clean passes with explicit wait | 288/384 | 310/384 |
+| All six trials clean at one start | 18/64 | 23/64 |
+| Model calls | 776 | 771 |
+
+The [predefined check](../results/rua/tabletop/equivalent.json) passed. Five starts were gained and none lost. No newly accepted episode dropped a cube or lifted two together. This is limited evidence for the optional receiver. It does not justify guessing a target, correcting an order or accepting an unlisted plan. The [renderer](../integrations/rua/tabletop/alias_video.py) verifies the operator images and the full trajectory. The two rejected episodes dispatch nothing. The recorder holds their pose for comparison.
+
+```bash
+python3 -m integrations.rua.case equivalent 52003 --method opposite --context match
+python3 -m integrations.rua.case equivalent 52003 --method same_ids_back --context match
+python3 -m integrations.rua.case equivalent 52012 --method same_ids_back --context match
+```
+
 ## Does the same case pass when the menu is reversed?
 
 On 15 eligible H1Hand [development starts](../results/rua/contact/hands-development.jsonl.gz), the original hand menu passed 9 and the reversed one passed 2. Only **one** start passed both. On the shared table, each start has three requests after a verified delivery. RUA must handle stop, stack and swap without an error and wait explicitly. A start counts only when **all six** trials pass.

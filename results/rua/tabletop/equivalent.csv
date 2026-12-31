@@ -1,0 +1,5 @@
+method,n,matches,matched_strict,strict,clean_wait,all_clean,match,stack,swap,rejected,calls,input_tokens,output_tokens
+semantic,192,0,0,145,143,27,43,43,59,59,387,279506,3480
+same_ids,192,9,9,154,152,30,52,43,59,40,386,270950,3392
+opposite,192,0,0,149,145,29,53,36,60,49,389,276788,3458
+same_ids_back,192,13,13,158,158,32,62,36,60,27,385,265008,3330
