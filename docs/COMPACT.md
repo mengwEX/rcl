@@ -4,6 +4,8 @@
 
 **Status** · Optional source syntax `compact/0.4` for RUA. Select it explicitly on the request. The default `rcl` continues to require a profile header, explicit quantities and timing. The robot still advertises its own profile, such as `humanoid/0.2`. Both syntaxes compile to the same [program](../schemas/program.schema.json) and use the same driver and [receipt](../schemas/receipt.schema.json).
 
+Dual-arm clients can offer an optional [gripper target for a tool chain](DUAL-ARM.md#repeating-a-gripper-target). Bind the answer before ordinary compact parsing.
+
 ## A first program
 
 Stand for two seconds, raise both hands 100 mm together and then close the left index finger to 70% of calibrated travel.

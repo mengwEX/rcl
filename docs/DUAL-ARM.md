@@ -45,3 +45,33 @@ Some simulators ask for a whole sequence of references before the next observati
 The low-level `sample_group` accepts `pose`, `curl` and `wait`. The [`cartesian_group` resolver](../rcl/dual.py) and `plan` also handle advertised `reach`, body-frame `move` and body-frame `rotate`. The resolver holds orientation for translations as a local controller choice. It rotates body axes by the published yaw and applies a rotation around the current tool origin. The X5 bridge faces world +Y, so body left maps to world −X. Resolve references at each real group boundary. The nominal sampler assumes a static scene. Drivers with additional modes must implement their own trajectories and checks.
 
 Check component order, handedness, tool offsets, timing, gripper calibration, limits and workspace on each new device. [Compact RCL](COMPACT.md) expands directly into this profile.
+
+## Repeating a gripper target
+
+A driver can start each group from its measured state. When the fingers meet an object, an observed closure of 55% can differ from the requested 60%. Reusing that reading as the next setpoint can let the load slip even if tool tracking remains accurate.
+
+After checking the grasp, a client can offer [`with_curl_pct`](../rcl/grip.py) for one arm. This form repeats an explicit closure target for a bounded chain of tool moves. Use the same observation to bind the answer and run the regular preflight.
+
+```python
+from rcl import grip
+from rcl.compact import expand
+
+form = grip.offer(tree, "left")
+options = form.public()
+reply = "with_curl_pct(60,left.tool.move_mm(up,60).left.tool.move_mm(forward,90,640ms))"
+source = form.bind(reply, tree)
+canonical = expand(source, tree)
+```
+
+On an arm with an 800 ms default this produces two groups.
+
+```text
+parallel(left.tool.move_mm(up,60),left.gripper.curl_pct(60,800ms))
+parallel(left.tool.move_mm(forward,90,640ms),left.gripper.curl_pct(60,640ms))
+```
+
+- Offer only the selected arm’s enabled tool moves with independent locks and a shared duration range. If `default_ms` is null, supply an explicit duration on that move.
+- Use dots between moves. The form occupies a whole batch. Each move costs two actions. The ordinary clock, workspace, rate and remaining time checks still apply. No nested group, arm change, implicit release or persistent mode is allowed.
+- Send only the expanded program through the normal driver. Each closure is interpolated from the current measurement over its paired move. This controls position. It supplies no force command or proof of grasp. Reobserve before release and verify the object after it settles.
+
+Run `python3 -m unittest tests.test_grip` for equivalence, conflict, stale observation and limit checks.

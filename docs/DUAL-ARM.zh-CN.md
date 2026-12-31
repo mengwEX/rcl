@@ -45,3 +45,33 @@ rcl("dual_arm/0.3")
 底层 `sample_group` 接收 `pose`、`curl`、`wait`。[`cartesian_group`](../rcl/dual.py) 和 `plan` 还支持已声明的 `reach`、机身坐标系下的 `move` 与 `rotate`。参考控制器选择在平移时保持朝向。它按声明的机身偏航角旋转坐标轴，再绕当前工具原点旋转。X5 桥接器的机身朝世界 +Y，因此机身左侧对应世界 −X。实际执行要在各组开始时重新解析目标。名义采样假设场景静止。额外模式的轨迹和检查由适配器实现。
 
 接入新设备前应验证分量顺序、左右侧、工具偏移、时间粒度、夹爪标定、关节限位和工作空间。[简写语法](COMPACT.zh-CN.md) 可直接展开到此规格。
+
+## 移动时重复夹爪闭合目标
+
+驱动逐组读取实际状态。夹住物体时，闭合目标即使是 60%，实测也可能只有 55%。下一组如果直接用测得的开度做目标，工具位姿跟踪准确时物体也可能滑落。
+
+核对抓取结果后，客户端可为选中的手臂提供 [`with_curl_pct`](../rcl/grip.py)。它在有限的一串工具动作中逐段重复指定的闭合目标。绑定回答和常规预检应使用同一份观测。
+
+```python
+from rcl import grip
+from rcl.compact import expand
+
+form = grip.offer(tree, "left")
+options = form.public()
+reply = "with_curl_pct(60,left.tool.move_mm(up,60).left.tool.move_mm(forward,90,640ms))"
+source = form.bind(reply, tree)
+canonical = expand(source, tree)
+```
+
+如果工具动作默认用时 800 毫秒，展开后有两组。
+
+```text
+parallel(left.tool.move_mm(up,60),left.gripper.curl_pct(60,800ms))
+parallel(left.tool.move_mm(forward,90,640ms),left.gripper.curl_pct(60,640ms))
+```
+
+- 仅提供选定手臂上已启用、资源锁独立、时长范围有交集的动作。`default_ms` 为空时，为该动作显式指定时长。
+- 用点连接每段动作。整个写法独占一批，每段占两个动作名额。仍需检查时间粒度、工作空间、速率和剩余时间。禁止嵌套分组或中途换臂。结束时不会自动松手，也不会给以后批次设置默认状态。
+- 只将展开后的程序交给常规驱动。每段从实测闭合度插值到指定值，用时与配对移动相同。这是位置目标。它没有给出力控制命令，也无法证明抓取成功。松手前要重新观测，松手后要等物体稳定再验收。
+
+运行 `python3 -m unittest tests.test_grip` 验证等价展开、锁冲突、过期观测和各项限制。
