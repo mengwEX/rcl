@@ -109,6 +109,25 @@ python -m benchmarks.index_pad replay --rotation
 python -m rcl.sim run --task stand --robot h1hand --seed 63400 --fingertips --finger-names --syntax compact/0.4 examples/sim/finger-names.rclc
 ```
 
+### 更换双指指令
+
+使用 `Humanoid("stand", "h1hand", fingertips=True, interrupt_pads=True)` 时，控制方可以在 20 毫秒一次的参考值之间中断等时长的双指平移。中断后的等待期间，控制器持续跟踪中断时测得的位置，直到新动作开始。默认策略会执行完当前组。见[适配器约定](ADAPTER.zh-CN.md#每次下发参考值前检查指令)和[实验方案](../benchmarks/PROTOCOL.md#superseding-an-h1hand-index-movement)。
+
+我们在 800 毫秒双指移动的六个时刻分别改口，然后等待至原程序本应结束的时刻。每秒采样 50 次。改口后 800 毫秒内，**两根手指**的指腹始终距改口时的实测世界坐标不超过 1.5 毫米才算达标。表中时间是收到信号后仍执行旧请求的仿真时长，不含传输和语言理解。
+
+| [18 个新起点](../results/fingers/revision-test.json.gz) | 达标 | 漂移中位数 / 最大值 | 额外时长中位数 / 最大值 |
+| --- | ---: | ---: | ---: |
+| 执行完当前组 | 13/108 | 2.942 / 10.742 毫米 | 400 / 780 毫秒 |
+| 逐周期检查，中断后主动保持 | 92/108 | 0.729 / 2.286 毫米 | 0 / 0 毫秒 |
+
+逐周期检查时，90 次提前改口全部达标，最大漂移 1.138 毫米。在第 800 毫秒改口时动作恰好结束，两种控制器都进入普通等待，只有 2/18 达标。所有改口用例都没有执行后续卷指，双脚全程保持支撑。没有改口的对照轨迹逐帧一致。[六个开发起点](../results/fingers/revision-development.json.gz)上的达标数分别为 5/36 和 31/36。每个起点都做了多次配对仿真。
+
+```bash
+python3 -m benchmarks.index_revision audit
+.venv/bin/python -m benchmarks.index_revision replay --development
+.venv/bin/python -m benchmarks.index_revision replay
+```
+
 ## 复现评测表格
 
 ```bash

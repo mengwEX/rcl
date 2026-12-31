@@ -19,7 +19,7 @@ def _cap(lock, **options):
 class Humanoid(Session):
     def __init__(self, task="reach", robot="h1hand", seed=0, profile=SCENE_PROFILE,
                  compensate=False, balance=True, on_tick=None, sweep=None, two_hands=False, park_m=None,
-                 fingertips=False, finger_names=False):
+                 fingertips=False, finger_names=False, interrupt_pads=False):
         if profile not in (PROFILE, SCENE_PROFILE):
             raise ValueError("Unsupported profile")
         self.task, self.robot, self.profile = task, robot, profile
@@ -30,6 +30,9 @@ class Humanoid(Session):
         if finger_names and not fingertips:
             raise ValueError("Named finger directions require index-pad control")
         self.finger_names = finger_names
+        if interrupt_pads and not fingertips:
+            raise ValueError("Interruptible pads require index-pad control")
+        self.interrupt_pads = interrupt_pads
         if two_hands and (profile != SCENE_PROFILE or compensate):
             raise ValueError("Two-hand Push requires humanoid/0.2 without compensation")
         self.two_hands = two_hands
@@ -66,6 +69,7 @@ class Humanoid(Session):
         else:
             self.controller = backend.ReachController(self.u, self.compensate)
         self.pads = {}
+        self._pad_holds = []
         if self.fingertips:
             from .fingertip import IndexPad
             self.pads = {side + ".hand.index": IndexPad(self.u, side) for side in ("left", "right")}
@@ -124,7 +128,10 @@ class Humanoid(Session):
                         curl["min_ms"] = self.controller.min_curl_ms
                         add(path, "finger", curl=curl)
                         if path in self.pads:
-                            nodes[-1]["actions"]["move"] = self.pads[path].capability(finger_names=self.finger_names)
+                            move = self.pads[path].capability(finger_names=self.finger_names)
+                            if self.interrupt_pads:
+                                move["revision_tick_ms"] = 20
+                            nodes[-1]["actions"]["move"] = move
             add(f"{side}.foot", "foot")
         return dict(profile=self.profile, robot=self.env.spec.id, snapshot=uuid4().hex, nodes=nodes)
 
@@ -214,6 +221,10 @@ class Humanoid(Session):
     def _tick(self, plans, i):
         c = self.controller
         if self.task == "stand":
+            for hold in self._pad_holds:
+                pad = hold["pad"]
+                c.targets[pad.side] = hold["anchor"]
+                pad.servo(c, pad.guide(c, hold, hold["start"]))
             for p in plans:
                 f = min(1.0, (i + 1) * 20 / (p["action"]["ms"] * 0.7))
                 if "pad" in p:
@@ -249,7 +260,15 @@ class Humanoid(Session):
             return self._execute_path(step, plans[0], result)
         duration = max((p["action"]["ms"] for p in plans), default=group.get("wait_ms"))
         standing = 0
+        stream = self._stream_moves(group.get("do", []))
+        superseded = False
+        self._admit_group(step, result)
+        if plans:
+            self._pad_holds.clear()
         for i in range(duration // 20):
+            if i and stream and self._instruction_changed():
+                superseded = True
+                break
             self._tick(plans, i)
             result["elapsed_ms"] += 20
             if plans and plans[0]["op"] == "stand":
@@ -261,9 +280,18 @@ class Humanoid(Session):
             if self.episode.done:
                 break
         self._refresh()
-        interrupted = (i + 1) * 20 < duration
+        interrupted = superseded or (i + 1) * 20 < duration
         for plan in plans:
             result["reports"].append(self._report(plan, step, standing, interrupted))
+        if superseded:
+            # Subsequent waits hold the measured cut position. Never
+            # continue the old interpolation or restore simulator state.
+            for plan in plans:
+                pad = plan["pad"]
+                self._pad_holds.append(dict(pad=pad, start=pad.position(), rotation=pad.frame(),
+                                            anchor=self.u.data.site(pad.side + "_hand").xpos.copy()))
+            result["status"] = "interrupted"
+            raise RCLError("STALE", "Instruction changed during movement", step=step)
         if interrupted:
             raise RCLError("EPISODE_ENDED", "Environment ended during this step", step=step)
 

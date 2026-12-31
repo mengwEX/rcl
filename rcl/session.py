@@ -68,6 +68,18 @@ class Session:
                 result["status"] = "interrupted" if step else "rejected"
                 raise RCLError("STALE", "The instruction changed. Observe before replanning", step=step)
 
+    def _instruction_changed(self):
+        with self._instruction_lock:
+            return self._instruction_revision != self._batch_revision
+
+    def _stream_moves(self, actions):
+        """All members share the clock, the same end time and the same cut."""
+        return bool(actions) and all(
+            a["op"] == "move" and a["ms"] == actions[0]["ms"]
+            and "revision_tick_ms" in self._nodes[a["target"]]["actions"]["move"]
+            for a in actions
+        )
+
     def _preflight(self, program, planned_ms):
         """Check backend-specific timing and feasibility, without stepping."""
 
@@ -156,8 +168,8 @@ class Session:
             result["status"] = "failed"
             for i, group in enumerate(program["steps"]):
                 check_group(group.get("do", []), self._nodes, i, self._tree.get("scene"))
-                # This check admits a whole group, including its parallel actions. A signal arriving
-                # during the group takes effect at the next boundary. Never split a device command.
+                # Never split a device command. Some controllers can check
+                # for revised instructions between synchronized references.
                 self._admit_group(i, result)
                 self._execute_step(i, group, result)
                 if any(r["status"] == "failed" for r in result["reports"]):

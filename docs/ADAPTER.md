@@ -249,6 +249,19 @@ The reference host ignores repeats and older numbers. On change, throw away queu
 
 Run `.venv/bin/python -m examples.revision` after the [simulator setup](SIMULATION.md). On H1Hand, a change after 20 ms of a parallel 800 ms movement still allows 780 ms of that group under the default policy. The subsequent curl never starts. A change before dispatch runs neither action. These times refer to the simulation clock.
 
+### Check for replacement between references
+
+An adapter can offer `move.revision_tick_ms` equal to `scene.tick_ms`. The compact call advertises the same value. The host checks for a new instruction before each reference when every group member is a `move` with that field and the durations match. All members share one check. Other groups retain the normal group boundary. The owner still controls revision numbers.
+
+The [arm example](../examples/stream.py) implements `StreamingDriver.move_stream(group)`. Enter the context without moving. The function it yields advances exactly one scene tick, then returns `Feedback` with elapsed time and measured displacements **since group start** in source order. Check each sample. On exit, close the stream without advancing it or flushing buffered references into the robot. Keep device-specific control running locally. A missing sample, inconsistent clock or uncertain exit disables further dispatch. Keep using `execute` for ordinary groups.
+
+A revision before the first reference starts no motion. A partial group returns `interrupted` for every member, including one already within tolerance. A change at the final tick leaves that group's reports intact. A reported driver fault takes precedence. This interface limits new references. The [index-pad experiment](SIMULATION.md#replacing-a-two-finger-command) measures subsequent motion separately.
+
+```bash
+python3 -m examples.stream
+python3 -m unittest tests.test_stream
+```
+
 ## Withdrawing control
 
 An application can explicitly end an operator's authority over a session. Connect an owner action such as a local **Cancel session** button to `host.revoke()` on the same host that runs the commands. Keep this control outside model-generated RCL and outside the model's MCP tool set. A natural-language request to stop still depends on the agent understanding it.

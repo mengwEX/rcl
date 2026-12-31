@@ -109,6 +109,25 @@ To use anatomical directions, enable `--finger-names` together with `--fingertip
 python -m rcl.sim run --task stand --robot h1hand --seed 63400 --fingertips --finger-names --syntax compact/0.4 examples/sim/finger-names.rclc
 ```
 
+### Replacing a two-finger command
+
+With `Humanoid("stand", "h1hand", fingertips=True, interrupt_pads=True)`, a new owner instruction can interrupt an equal-duration pair of pad translations between 20 ms references. During subsequent waits the controller targets the measured positions at interruption until a new action starts. The default policy completes the active group. See the [driver contract](ADAPTER.md#check-for-replacement-between-references) and the [protocol](../benchmarks/PROTOCOL.md#superseding-an-h1hand-index-movement).
+
+We changed the request at six points in an 800 ms two-finger movement, then waited until the original program would have ended. A pair passes the drift check when **both** pads stay within 1.5 mm of their measured world positions at the change throughout the next 800 ms. We sampled at 50 Hz. The time column measures extra simulated time spent on the old request after the signal. Transport and language understanding are outside the test.
+
+| [18 new starts](../results/fingers/revision-test.json.gz) | Within limit | Median / max drift | Median / max extra time |
+| --- | ---: | ---: | ---: |
+| Finish current group | 13/108 | 2.942 / 10.742 mm | 400 / 780 ms |
+| Check every tick and hold on interruption | 92/108 | 0.729 / 2.286 mm | 0 / 0 ms |
+
+All 90 early changes met the limit with per-tick checks. The largest excursion was 1.138 mm. At 800 ms the movement was already complete, so both controllers used the ordinary wait. Only 2/18 then stayed within the limit. The follow-up curl never started in any changed case. No pair lost double support. Both policies preserved every control trajectory without a change. On [six development starts](../results/fingers/revision-development.json.gz) the counts were 5/36 and 31/36. These are repeated simulator measurements on the same starts.
+
+```bash
+python3 -m benchmarks.index_revision audit
+.venv/bin/python -m benchmarks.index_revision replay --development
+.venv/bin/python -m benchmarks.index_revision replay
+```
+
 ## Reproduce the tables
 
 ```bash

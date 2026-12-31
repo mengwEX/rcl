@@ -30,6 +30,9 @@
                "properties": {"args": {"enum": [["object"], ["target"]]}}},
       "else": {"not": {"required": ["steps"]}},
       "allOf": [{
+        "if": {"required": ["revision_tick_ms"]},
+        "then": {"properties": {"op": {"const": "move"}}}
+      }, {
         "if": {"required": ["direction_names"]},
         "then": {"required": ["directions"], "properties": {"op": {"const": "move"}, "frame": {"const": "hand"}}}
       }, {
@@ -80,6 +83,7 @@
         "ms": {"$ref": "#/$defs/ms"},
         "frame": {"enum": ["world", "body", "hand"]},
         "direction_frame": {"const": "body"},
+        "revision_tick_ms": {"$ref": "#/$defs/ms"},
         "direction_names": {
           "type": "object", "minProperties": 1,
           "propertyNames": {"enum": ["toward_palm", "toward_back", "away_from_middle"]},

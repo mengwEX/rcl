@@ -168,6 +168,10 @@ def check_tree(tree):
         for op, cap in node["actions"].items():
             _require(op in ops, f"{path}: unsupported operation {op}")
             _capability(path, op, cap, paths, tick)
+            if "revision_tick_ms" in cap:
+                interval = cap["revision_tick_ms"]
+                _require(profile != PROFILE and op == "move" and type(interval) is int and interval == tick,
+                         f"{path}: revision checks require a move on the scene clock")
             if "direction_names" in cap:
                 try:
                     direction_names(node, op, cap)

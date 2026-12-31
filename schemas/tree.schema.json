@@ -115,6 +115,7 @@
       "then": {"required": ["min_m"], "properties": {"frame": {"const": "hand"}}},
       "properties": {
         "frame": {"enum": ["body", "hand"]},
+        "revision_tick_ms": {"$ref": "#/$defs/ms"},
         "direction_names": {
           "type": "object", "minProperties": 1,
           "propertyNames": {"enum": ["toward_palm", "toward_back", "away_from_middle"]},

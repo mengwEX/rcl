@@ -3,7 +3,7 @@
 import math
 from copy import deepcopy
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Callable, ContextManager, Protocol
 from uuid import uuid4
 
 from . import press
@@ -35,6 +35,12 @@ class Driver(Protocol):
 
     def execute(self, group: dict) -> Feedback:
         """Start an entire group, hold shorter members and measure at group end."""
+        ...
+
+
+class StreamingDriver(Driver, Protocol):
+    def move_stream(self, group: dict) -> ContextManager[Callable[[], Feedback]]:
+        """Yield one synchronized advance function. Each reading is cumulative from group start."""
         ...
 
 
@@ -143,6 +149,9 @@ class Adapter(Session):
             raise ValueError("The host owns the instruction revision")
         tree["snapshot"] = token
         check_tree(tree)
+        if (any("revision_tick_ms" in cap for n in tree["nodes"] for cap in n["actions"].values())
+                and not callable(getattr(self.driver, "move_stream", None))):
+            raise ValueError("Streamed moves require a move_stream implementation")
         return tree
 
     def _disable(self, exc):
@@ -186,6 +195,28 @@ class Adapter(Session):
             self._disable(exc)
             raise RCLError("FEEDBACK_LOST", "Driver preflight unavailable") from exc
 
+    def _stream(self, group, step, duration, scene, caps, result):
+        tick = scene["tick_ms"]
+        last, reports = None, []
+        with self.driver.move_stream(deepcopy(group)) as advance:
+            for elapsed in range(tick, duration + 1, tick):
+                if self._instruction_changed():
+                    return last, reports, True
+                sample = advance()
+                if (not isinstance(sample, Feedback) or type(sample.elapsed_ms) is not int
+                        or sample.elapsed_ms != elapsed or len(sample.actuals) != len(caps)
+                        or any(v is None for v in sample.actuals)):
+                    raise ValueError("Missing or mistimed move sample")
+                result["elapsed_ms"] += tick
+                reports = [_report(step, a, cap, scene, value)
+                           for a, cap, value in zip(group["do"], caps, sample.actuals)]
+                last = sample
+                if sample.fault:
+                    break
+        if last is None or (not last.fault and last.elapsed_ms != duration):
+            raise ValueError("Move stream ended without a complete reading")
+        return last, reports, False
+
     def _execute_step(self, step, group, result):
         actions = group.get("do", [])
         duration = max((a["ms"] for a in actions), default=group.get("wait_ms"))
@@ -199,15 +230,20 @@ class Adapter(Session):
             raise
         self._admit_group(step, result)
         reports = []
+        stream = self._stream_moves(actions)
+        superseded = False
         try:
-            feedback = self.driver.execute(deepcopy(group))
-            if not isinstance(feedback, Feedback) or len(feedback.actuals) != len(actions):
-                raise ValueError("Expected one measurement per action")
-            if type(feedback.elapsed_ms) is not int or feedback.elapsed_ms < 0:
-                raise ValueError("Invalid driver duration")
-            result["elapsed_ms"] += feedback.elapsed_ms
-            for a, cap, value in zip(actions, caps, feedback.actuals):
-                reports.append(_report(step, a, cap, scene, value))
+            if stream:
+                feedback, reports, superseded = self._stream(group, step, duration, scene, caps, result)
+            else:
+                feedback = self.driver.execute(deepcopy(group))
+                if not isinstance(feedback, Feedback) or len(feedback.actuals) != len(actions):
+                    raise ValueError("Expected one measurement per action")
+                if type(feedback.elapsed_ms) is not int or feedback.elapsed_ms < 0:
+                    raise ValueError("Invalid driver duration")
+                result["elapsed_ms"] += feedback.elapsed_ms
+                for a, cap, value in zip(actions, caps, feedback.actuals):
+                    reports.append(_report(step, a, cap, scene, value))
             gaps = [(r["action"]["target"], r["gap_samples_m"]) for r in reports if "gap_samples_m" in r]
             for target, samples in gaps:
                 if samples[0] != self._nodes[target]["state"]["gap_m"]:
@@ -218,6 +254,10 @@ class Adapter(Session):
                 if samples[0] != self._nodes[target]["state"]["switches"][ref]:
                     raise ValueError("Press onset differs from the switch observation")
             self._refresh(new_token=False)
+            if stream:
+                elapsed = 0 if feedback is None else feedback.elapsed_ms
+                if self._tree["scene"]["tick"] != scene["tick"] + elapsed // scene["tick_ms"]:
+                    raise ValueError("Move clock disagrees with the observed scene")
             for target, ref, samples in switches:
                 if samples[-1] != self._nodes[target]["state"]["switches"][ref]:
                     raise ValueError("Press result differs from the switch observation")
@@ -240,6 +280,13 @@ class Adapter(Session):
                 result["reports"].append(_report(step, actions[i], caps[i], scene, None))
             raise RCLError("FEEDBACK_LOST", "Driver feedback unavailable", step=step) from exc
         result["reports"].extend(reports)
+        if superseded:
+            if not reports:
+                self._admit_group(step, result)
+            for report in reports:
+                report["status"] = "interrupted"
+            result["status"] = "interrupted"
+            raise RCLError("STALE", "Instruction changed during movement", step=step)
         for report, cap in zip(reports, caps):
             action = report["action"]
             if action["op"] == "step":
