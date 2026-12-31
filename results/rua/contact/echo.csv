@@ -1,0 +1,11 @@
+robot,method,n,resets,complete_sets,clean_prefix_sets,four_replies,changed_first,old_duration,new_duration,unstable,strict,first,second,in_window,timing,complete,calls,valid,errors,input_tokens,output_tokens
+h1,forget,64,16,0,0,0,0,0,0,0,0,0,0,0,0,0,128,0,{'SYNTAX': 128},60736,1664
+h1,timeline,64,16,0,0,0,0,0,0,0,0,0,0,0,0,0,128,0,{'SYNTAX': 128},60736,1664
+h1,channels,64,16,0,0,0,0,0,0,0,0,0,0,0,0,0,128,0,{'SYNTAX': 128},60736,1664
+h1,hide_past,64,16,0,0,0,8,0,0,0,0,0,0,0,0,0,128,0,{'SYNTAX': 128},60608,1664
+h1,hide_present,64,16,0,0,0,0,0,0,0,0,0,0,0,0,0,128,0,{'SYNTAX': 128},60736,1664
+h1hand,forget,64,16,0,0,0,0,0,0,0,0,0,0,0,0,0,128,0,{'SYNTAX': 128},60718,1628
+h1hand,timeline,64,16,0,0,0,0,0,0,0,0,0,0,0,0,0,128,0,{'SYNTAX': 128},60718,1628
+h1hand,channels,64,16,0,0,0,0,0,0,0,0,0,0,0,0,0,128,0,{'SYNTAX': 128},60718,1628
+h1hand,hide_past,64,16,0,0,0,14,0,0,0,0,0,0,0,0,0,128,0,{'SYNTAX': 128},60608,1664
+h1hand,hide_present,64,16,0,0,0,0,0,0,0,0,0,0,0,0,0,128,0,{'SYNTAX': 128},60718,1628

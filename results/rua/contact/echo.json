@@ -1,0 +1,100 @@
+{
+  "policy": "78b316a8d709f311ab802165349d9a1ae5ee3fa4e273d85eff076efff8575fca",
+  "records": "b65855958985031c4c738d7548c0b9d6bf6179beb148a24dd34f8136a22a281b",
+  "changes": {
+    "h1": [
+      {
+        "start": "forget",
+        "candidate": "timeline",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "forget",
+        "candidate": "channels",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "timeline",
+        "candidate": "channels",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "hide_past",
+        "candidate": "channels",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "hide_present",
+        "candidate": "channels",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      }
+    ],
+    "h1hand": [
+      {
+        "start": "forget",
+        "candidate": "timeline",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "forget",
+        "candidate": "channels",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "timeline",
+        "candidate": "channels",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "hide_past",
+        "candidate": "channels",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "hide_present",
+        "candidate": "channels",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      }
+    ]
+  }
+}
