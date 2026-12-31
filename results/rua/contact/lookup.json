@@ -1,0 +1,73 @@
+{
+  "policy": "c5a560be5f09f8af273e1e4c0231243a9cbc85aaed63885cfaafa250c935749f",
+  "records": "401f3fd87e67b7a5d2a7fba52e5b95446a55a9ba7763452565f466c77ccc9a87",
+  "changes": {
+    "h1": [
+      {
+        "start": "slots_memory",
+        "candidate": "slot_map",
+        "gained": [
+          45318,
+          45322
+        ],
+        "lost": [],
+        "sign_test": 0.5,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "hide_past",
+        "candidate": "slot_map",
+        "gained": [
+          45318,
+          45322
+        ],
+        "lost": [],
+        "sign_test": 0.5,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "hide_present",
+        "candidate": "slot_map",
+        "gained": [
+          45318,
+          45322
+        ],
+        "lost": [],
+        "sign_test": 0.5,
+        "new_unstable": [],
+        "supported": false
+      }
+    ],
+    "h1hand": [
+      {
+        "start": "slots_memory",
+        "candidate": "slot_map",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "hide_past",
+        "candidate": "slot_map",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "hide_present",
+        "candidate": "slot_map",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      }
+    ]
+  }
+}

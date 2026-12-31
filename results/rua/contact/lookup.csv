@@ -1,0 +1,9 @@
+robot,method,n,resets,complete_sets,clean_prefix_sets,four_replies,changed_first,old_duration,new_duration,unstable,strict,first,second,in_window,timing,complete,calls,valid,errors,input_tokens,output_tokens,same_reply_sets,four_bound_sets,repeated_start,bound,unavailable,correct_sources,correct_map,correct_rule
+h1,slots_memory,64,16,0,16,0,0,32,32,0,16,64,16,64,16,64,192,192,{},85376,1920,16,0,56,64,0,,,
+h1,slot_map,64,16,2,16,2,0,29,32,0,29,64,29,32,29,32,201,128,"{'ARITY': 64, 'NO_REFERENCE': 9}",104640,3661,2,1,0,30,0,25,30,25
+h1,hide_past,64,16,0,16,0,0,0,0,0,0,64,0,0,0,0,204,64,"{'ARITY': 46, 'NO_READING': 88, 'NO_REFERENCE': 6}",118616,4060,6,0,0,0,38,0,0,0
+h1,hide_present,64,16,0,16,0,0,0,0,0,0,64,0,0,0,0,200,64,"{'NO_READING': 132, 'ARITY': 4}",115864,3724,15,0,0,0,62,0,0,0
+h1hand,slots_memory,64,16,0,16,0,0,32,32,0,16,64,16,64,16,64,192,192,{},85376,1920,16,0,56,64,0,,,
+h1hand,slot_map,64,16,0,16,2,0,20,23,0,20,64,20,23,20,23,209,110,"{'ARITY': 90, 'NO_REFERENCE': 9}",113705,4197,2,0,0,20,0,15,20,15
+h1hand,hide_past,64,16,0,16,0,0,0,0,0,0,64,0,0,0,0,206,64,"{'ARITY': 58, 'NO_READING': 76, 'NO_REFERENCE': 8}",120098,4232,4,0,0,0,32,0,0,0
+h1hand,hide_present,64,16,0,16,0,0,0,0,0,0,64,0,0,0,0,202,64,"{'NO_READING': 120, 'ARITY': 18}",117340,3896,14,0,0,0,56,0,0,0
