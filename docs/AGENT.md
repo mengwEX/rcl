@@ -51,6 +51,7 @@ Use [one server session](ADAPTER.md#3-connect-rua) for all calls. The [compact M
 | RUA output | Receiver | What goes to the device |
 | --- | --- | --- |
 | `left.hand.move_mm(up,40)` | Compact host | One checked displacement |
+| `@other.hand.index.move_mm(up,6)` | [Peer selector](#the-same-hand-or-the-other-hand) | One offered compact motion on the explicitly paired side |
 | `wait_remaining()` | Compact host when explicitly enabled | Final hold for the measured time left in the task |
 | `body.visit(@red,@blue)` | Optional [visit client](../rcl/visit.py) | One `body.go(id)` at a time, with fresh sign bindings |
 | `tool.transfer(a,spare,b,home_a,a,home_b)` | Optional [transfer client](../rcl/transfer.py) | Six separately checked picks and releases |
@@ -60,6 +61,39 @@ Use [one server session](ADAPTER.md#3-connect-rua) for all calls. The [compact M
 | `scan(2,left,right,red,1000,blue,400)` | Optional [scan client](../examples/scan_client.py) | One press series per panel, with a fresh reading after release |
 
 Offer only the forms you implement. Expand client calls before sending them to a compact host. In the `apply` example, [two different spellings](RSI.md#accepting-equivalent-names-on-a-fresh-table) may name the same action on one observation and different actions on another. Bind every argument against the current tree. Never infer a missing action from a rejection. Read the [contact and mobility contracts](CONTACT.md) for binding, measurement and error rules.
+
+## The same hand or the other hand
+
+An optional [peer selector](../rcl/peers.py) gives a client two names in a single decision. `@same` is the root established by prior evidence. `@other` is its unique counterpart in a pair chosen by the application. The paths must be present, disjoint and have the same role. Pick any two compatible roots, such as two hands, two grippers or two sides. Keep the original offer with the request and give RUA only the description. If a movement had several participants or the pairing is ambiguous, ask for an explicit target.
+
+```python
+from rcl import MockRobot, peers
+from rcl.compact import COMPACT
+from rcl.receipt import verify_success
+
+robot = MockRobot()
+first = robot.observe()
+source = "left.hand.index.move_mm(up,6)"
+receipt = robot.run("first", first["snapshot"], source, syntax=COMPACT)
+current = robot.observe()
+verify_success(first, source, receipt, current, request_id="first", syntax=COMPACT)
+origin = receipt["reports"][0]["action"]["target"].split(".")[0]
+counterpart = {"left": "right", "right": "left"}[origin]
+options = peers.offer(current, origin, counterpart, [
+    "left.hand.index.move_mm(up,6)",
+    "right.hand.index.move_mm(up,6)",
+    "wait_ms(800)",
+])
+print(options.describe())
+answer = "@other.hand.index.move_mm(up,6)"
+bound = options.bind(answer, robot.observe())
+assert bound == "right.hand.index.move_mm(up,6)"
+print(robot.check(current["snapshot"], bound, syntax=COMPACT))
+```
+
+Here the example supplies the second answer and stops at preflight. In an agent, take the answer from RUA and send the bound compact call with the original snapshot and a fresh request ID. The [tests](../tests/test_peers.py) exercise both humanoid and dual-arm trees. A customer adapter needs only its usual observation, capability checks, dispatch and measured receipt.
+
+The client accepts 1 to 128 literal options, each a single compact motion rooted in the pair or a `wait_ms`. It validates those options on the current tree. Settlement of a prior movement does not grant future permission. A changed observation, even with a reused token, invalidates the offer. Never substitute these names inside arguments. Direction and distance are explicit for each option. For example, on a device with anatomical directions, the two sides can map the same named direction to different axes. Preserve the chosen option and recheck it at the device.
 
 ## A short prompt for a compact writer
 

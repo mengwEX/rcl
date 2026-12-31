@@ -51,6 +51,7 @@ tool.gripper.curl_pct(50)
 | RUA 输出 | 谁处理 | 设备最终收到的动作 |
 | --- | --- | --- |
 | `left.hand.move_mm(up,40)` | 支持简写的宿主 | 一次经过预检的平移 |
+| `@other.hand.index.move_mm(up,6)` | [成对部件选择器](#用同一只手还是另一只手) | 在明确配对的另一侧执行所选的单条简写动作 |
 | `wait_remaining()` | 明确启用了该能力的简写宿主 | 按实测剩余时间保持到任务结束 |
 | `body.visit(@red,@blue)` | 可选[路标客户端](../rcl/visit.py) | 每段重新查找路标并下发一次 `body.go(id)` |
 | `tool.transfer(a,spare,b,home_a,a,home_b)` | 可选[搬运客户端](../rcl/transfer.py) | 六次分别预检的抓取或释放 |
@@ -60,6 +61,39 @@ tool.gripper.curl_pct(50)
 | `scan(2,left,right,red,1000,blue,400)` | 可选[扫描客户端](../examples/scan_client.py) | 每块面板一组按压，松开后重新读图 |
 
 只向模型展示已实现的写法。客户端要先展开调用，再把具体动作交给简写宿主。以上面的 `apply` 为例，[两种拼法](RSI.zh-CN.md#换一张桌子验证等价名称)在同一个起点可能表达相同的搬运，换个布局就可能变成不同动作。每个参数都要根据当前观测树绑定。遇到拒绝时，不可猜测缺失的动作。绑定、测量和失败条件见[接触与移动约定](CONTACT.zh-CN.md)。
+
+## 用同一只手还是另一只手
+
+可选的[成对部件选择器](../rcl/peers.py)在一次决策中提供两个名字。`@same` 指向已有证据确认的部件根节点，`@other` 指向应用指定的这一对中唯一的另一个部件。两条路径必须都存在，子树不能重叠，角色必须相同。例如，可以明确指定两只手、两个夹爪或身体两侧。客户端保存本次请求的原始选项，只向 RUA 展示说明。如果前次动作涉及多个部件，或配对关系不明确，就要求指定具体目标。
+
+```python
+from rcl import MockRobot, peers
+from rcl.compact import COMPACT
+from rcl.receipt import verify_success
+
+robot = MockRobot()
+first = robot.observe()
+source = "left.hand.index.move_mm(up,6)"
+receipt = robot.run("first", first["snapshot"], source, syntax=COMPACT)
+current = robot.observe()
+verify_success(first, source, receipt, current, request_id="first", syntax=COMPACT)
+origin = receipt["reports"][0]["action"]["target"].split(".")[0]
+counterpart = {"left": "right", "right": "left"}[origin]
+options = peers.offer(current, origin, counterpart, [
+    "left.hand.index.move_mm(up,6)",
+    "right.hand.index.move_mm(up,6)",
+    "wait_ms(800)",
+])
+print(options.describe())
+answer = "@other.hand.index.move_mm(up,6)"
+bound = options.bind(answer, robot.observe())
+assert bound == "right.hand.index.move_mm(up,6)"
+print(robot.check(current["snapshot"], bound, syntax=COMPACT))
+```
+
+示例直接给出第二次选择，停在预检。接入智能体时，改由 RUA 选择，再用原快照和新的请求编号派发绑定后的简写指令。[测试](../tests/test_peers.py)涵盖人形与双臂设备。厂商适配器沿用原来的观测、能力检查、派发和实测回执接口。
+
+客户端接收 1 至 128 个选项，每项为两个子树之一上的单个简写动作或一条 `wait_ms`。所有选项都要根据当前树校验。上次动作已核验并不授予下一次执行许可。观测一旦变化，即便快照编号被复用，原选项也会失效。参数内部不替换名字。每个选项都明确写出方向和距离。例如，支持解剖方向时，两侧可以将同名方向映射到不同的轴。保留模型的选择，并在设备端重新检查。
 
 ## 给简写模型的简短提示
 
