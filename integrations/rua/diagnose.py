@@ -49,6 +49,29 @@ def inspect(turns):
             scene["tick"]*scene["tick_ms"]), retry, progressed
 
 
+def rule_agreement(study, row):
+    """Where one rule covers the remaining presses, check the rule even on physical passes."""
+    from .switch import lookup_study, paced, panel, signature_study
+
+    turns = row["turns"]
+    if study in ("lookup", "rows", "frames") and len(turns) > 1:
+        turn = turns[1]
+        scene = turn["tree"]["scene"]
+        if turn.get("bound") and scene["tick"]*scene["tick_ms"] == 6800:
+            return lookup_study.compare_rule(row, turn)
+    if study == "signatures":
+        detail = signature_study.decision(row)
+        if detail["valid_rule"]:
+            return detail["sides"], detail["durations"]
+    if study == "paced" and row["method"] in paced.TWO:
+        first = turns[0]
+        raw = first["generation"]["raw"].strip()
+        if raw in paced.menu(first["tree"], row["method"])[1]:
+            _, mapping, _ = panel.assignment(row["seed"], 0)
+            return (raw.split(",")[1:3] == ["left", "right"],
+                    raw.endswith(f',red,{mapping["red"]},blue,{mapping["blue"]})'))
+
+
 def sample(study, context, row, score):
     """Keep measured task symptoms distinct from parser or execution errors."""
     o = row["outcome"]
@@ -64,6 +87,11 @@ def sample(study, context, row, score):
     elif study in records.LEVER:
         signals.update(missed_first_pair=not o["first"], missed_second_pair=not o["second"], unstable=not o["stable"],
                        unfinished=not o["complete"], outside_window=not o["in_window"])
+        rule = rule_agreement(study, row)
+        if rule is not None:
+            signals.update(wrong_source=not rule[0], wrong_map=not rule[1],
+                           passed_with_wrong_rule=score.strict and not all(rule),
+                           failed_with_exact_rule=not score.strict and all(rule))
     elif study in records.FETCH:
         signals.update(no_contact=not o["touched"], no_lift=context == "pick" and not o["lifted"],
                        missed_goal=not o["success"], dropped=o["dropped"])
@@ -81,7 +109,7 @@ def group(study, method, context, language, data):
                        advanced_after_rejection=0, advanced_and_strict=0, passed_without_error=0,
                        missed_without_error=0)
     retries, symptoms = Counter(), Counter()
-    issues = {}
+    issues, examples = {}, {}
     for key, score, first, retry, progressed, signals in data:
         if not score.eligible:
             continue
@@ -95,13 +123,16 @@ def group(study, method, context, language, data):
         if retry:
             retries[retry] += 1
         symptoms.update(signals)
+        new = [name for name in signals if name not in examples]
+        if first or not score.primary or new:
+            args = [study, str(key), "--development", "--method", method, "--context", context]
+            if language:
+                args += ["--language", language]
+            command = shlex.join(["python3", "-m", "integrations.rua.case", *args])
+            examples.update(dict.fromkeys(new, command))
         if first or not score.primary:
             state, code, turn, ms = first or ("missed_without_error", None, None, None)
             if (state, code) not in issues:
-                args = [study, str(key), "--development", "--method", method, "--context", context]
-                if language:
-                    args += ["--language", language]
-                command = shlex.join(["python3", "-m", "integrations.rua.case", *args])
                 issues[state, code] = dict(status=state, code=code, episodes=0, strict=0, example_turn=turn,
                                            example_ms=ms, example=command)
             bucket = issues[state, code]
@@ -113,7 +144,7 @@ def group(study, method, context, language, data):
     require(sum(retries.values()) == counters["rejected"], "Missing second replies")
     return dict(method=method, context=context, language=language, episodes=len(data),
                 excluded=len(data)-counters["eligible"], counts=dict(counters), after_rejection=dict(retries),
-                symptoms=dict(symptoms), first=firsts)
+                symptoms=dict(symptoms), examples=examples, first=firsts)
 
 
 def report(study, method=None, context=None, language=None, *, root=HERE):
@@ -143,6 +174,9 @@ def render(summary):
         for k in ("after_rejection", "symptoms"):
             if block[k]:
                 lines.append("  "+k+"  "+"  ".join(f"{a}={b}" for a, b in block[k].items()))
+        for name in ("passed_with_wrong_rule", "failed_with_exact_rule"):
+            if name in block["examples"]:
+                lines.append(f"  {name}    "+block["examples"][name])
         for b in block["first"]:
             problem = " ".join(x for x in (b["status"], b["code"]) if x)
             where = f" (turn {b['example_turn']}, {b['example_ms']} ms)" if b["example_turn"] else ""

@@ -9,6 +9,16 @@ CANDIDATE = "slot_map"
 TEST = tuple(range(45312, 45328))
 
 
+def compare_rule(row, turn):
+    """Score an already bound four-line response against the instruction, before looking at motion."""
+    require(turn.get("bound") and row["method"] in numbered.MAPS, "Expected a bound channel map")
+    _, _, a, b, mapping, _ = echo.assignment(row["seed"], row["branch"])
+    parts = turn["generation"]["raw"].split()
+    addressed = (parts[1], parts[3]) == ("first."+echo.SIDES[a], "second."+echo.SIDES[b])
+    mapped = {k: int(v) for k, v in zip(parts[4::2], parts[5::2])} == mapping
+    return addressed, mapped
+
+
 def diagnostic(rows):
     """Score first responses at 6.8 s separately from subsequent attempts and physical results."""
     same = bound = blocked = sources = times = exact = repeat = four = 0
@@ -28,11 +38,7 @@ def diagnostic(rows):
             bound += 1
             if r["method"] not in numbered.MAPS:
                 continue
-            # The verified form has exactly two numbered selectors and two distinct labeled durations.
-            _, _, a, b, mapping, _ = echo.assignment(r["seed"], r["branch"])
-            parts = raw.split()
-            addressed = (parts[1], parts[3]) == ("first."+echo.SIDES[a], "second."+echo.SIDES[b])
-            mapped = {k: int(v) for k, v in zip(parts[4::2], parts[5::2])} == mapping
+            addressed, mapped = compare_rule(r, turn)
             sources += addressed
             times += mapped
             exact += addressed and mapped

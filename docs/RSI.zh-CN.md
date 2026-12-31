@@ -72,6 +72,22 @@ python3 -m integrations.rua.tabletop.retarget
 python3 -m integrations.rua.orders --development --studies hands prefixes updates
 ```
 
+## 哪些成功案例适合教给下一轮
+
+种子 43520 要求读取**上一屏的右灯**和**当前屏的左灯**。选项倒排后，RUA 把两次都写成了当前屏。分支 0 的两屏右灯恰好都是红色，规则写错也过了。分支 2 只把上一屏右灯换成蓝色。相同的回答让把手按了 980 毫秒，要求是 400 毫秒。将每个位置限定在相应时刻后，RUA 仍需自己选左右和两个颜色的时长。在这个起点的四个分支里，它都选对了。
+
+倒排选项的全部 64 局开发样本中，[不限定时刻](../results/rua/contact/rows-policy.json)时物理成功 25 局，其中 21 局规则写错。[限定时刻](../results/rua/contact/frames-policy.json)后物理成功 42 局，其中 5 局规则写错。还有一局规则写对了，但收尾连续两次只写了 `wait_`，没有完成。限定时刻后两种排列各有 7/16 个起点四个分支全过，取交集却只剩 **2 个起点**。
+
+[示范筛选器](../integrations/rua/switch/demonstrations.py)先复核开发档案。一个起点的所有分支和两种排列都必须全程无报错、物理成功、通道与时长规则完全正确，且规则原文字节一致，才会提出供复核的示范。保留的 43525 和 43528 恰好都要求两次读右灯、红灯按 1000 毫秒，只覆盖八种组合中的一种。筛选器会列出缺失组合，不会编造示范、自动启用提示或读取确认集。
+
+```bash
+python3 -m integrations.rua.diagnose frames --method per_frame_back
+python3 -m integrations.rua.case rows 43520/0 --development --method map_rows_back --context h1hand
+python3 -m integrations.rua.case rows 43520/2 --development --method map_rows_back --context h1hand
+python3 -m integrations.rua.case frames 43520/2 --development --method per_frame_back --context h1hand
+python3 -m integrations.rua.switch.demonstrations --study frames
+```
+
 ## 哪些环节能自动改进
 
 本项目的递归自我改进实验（RSI）限定在 **RUA 看到的动作调用说明**和**哪些预检错误值得重写一次**。程序分析开发集失败原因，用同一个冻结模型和 MuJoCo 评估候选改动。达标的说明进入下一轮，未达标的丢弃并保留记录。人负责制定候选范围、复核和发布。代码不会改模型权重、执行模型输出的宿主代码或改动真机控制器。

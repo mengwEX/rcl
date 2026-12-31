@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from integrations.rua import diagnose
+from integrations.rua.switch import demonstrations
 
 
 def turn(raw, **kwargs):
@@ -33,6 +34,32 @@ class DiagnoseTests(unittest.TestCase):
         self.assertEqual(diagnose.inspect(turns), (("failed", "LIMIT", 1, 340), "no_next_reply", False))
         turns.append(turn("c", result=dict(status="succeeded", legs=[dict(receipt=dict(elapsed_ms=40))])))
         self.assertEqual(diagnose.inspect(turns), (("failed", "LIMIT", 1, 340), "changed_not_rejected", True))
+
+    def test_rule_mismatch_is_visible_even_when_physics_passes(self):
+        old, = diagnose.report("rows", method="map_rows_back")["groups"]
+        self.assertEqual(old["counts"]["strict"], 25)
+        self.assertEqual(old["symptoms"]["passed_with_wrong_rule"], 21)
+        self.assertIn("43520/0", old["examples"]["passed_with_wrong_rule"])
+        result = diagnose.report("frames", method="per_frame_back")
+        new, = result["groups"]
+        self.assertEqual(new["counts"]["strict"], 42)
+        self.assertEqual(new["symptoms"]["passed_with_wrong_rule"], 5)
+        self.assertEqual(new["symptoms"]["failed_with_exact_rule"], 1)
+        self.assertIn("43530/3", diagnose.render(result))
+        self.assertIn("--development", shlex.split(new["examples"]["failed_with_exact_rule"]))
+
+    def test_physical_success_alone_does_not_make_a_demonstration(self):
+        row = next(r for m, _, _, key, r in diagnose.records.cases("rows", development=True)
+                   if key == "43520/0" and m == "map_rows_back")
+        self.assertTrue(row["outcome"]["strict"])
+        self.assertEqual(demonstrations.screen("rows", [row]), {"reasons": ["rule"]})
+        result, = demonstrations.derive("frames")["groups"]
+        self.assertEqual(result["executions_per_start"], 8)
+        self.assertEqual([v["seed"] for v in result["samples"]], [43525, 43528])
+        self.assertEqual(result["covered"], 1)
+        self.assertEqual(len(result["missing"]), 7)
+        self.assertFalse(result["coverage_complete"])
+        self.assertEqual(len(result["rejected"])+len(result["samples"]), result["starts"])
 
     def test_success_with_an_error_is_not_necessarily_a_recovery(self):
         blocked = turn("x", check=dict(status="rejected", error=dict(code="SYNTAX")))

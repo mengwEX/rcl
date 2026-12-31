@@ -72,6 +72,22 @@ The [order analysis](../integrations/rua/orders.py) checks the original instruct
 python3 -m integrations.rua.orders --development --studies hands prefixes updates
 ```
 
+## Which passes can teach the next attempt?
+
+Seed 43520 asks RUA to use the **earlier right** lamp and the **current left** lamp. With a reversed list it read **both current** lamps. On branch 0 the two possible right lamps were both red, so the wrong rule passed. Branch 2 changed the earlier right lamp to blue. The same response now held the lever for 980 ms instead of the requested 400. Limiting each position to its required time still left RUA to select each side and both durations. It chose the correct rule on all four branches of this particular start.
+
+On all 64 reversed-order development trials, [unrestricted fields](../results/rua/contact/rows-policy.json) passed physically 25 times, including 21 responses with an incorrect rule. [Time-specific fields](../results/rua/contact/frames-policy.json) passed 42 times, including 5 such mismatches. One correct rule failed when RUA later wrote `wait_` twice. With time-specific fields, each order passed all four branches at 7 of 16 starts, but only **two starts** passed under both orders.
+
+The [example filter](../integrations/rua/switch/demonstrations.py) rechecks development records before suggesting a rule for review. Require a clean physical pass, exact selectors and durations, and one byte-identical rule across every branch and both orders. The two retained starts, 43525 and 43528, both used the same right/right rule with red at 1000 ms. That covers only one of eight combinations. The filter reports the missing combinations. It never fabricates examples, automatically enables a prompt, or reads confirmation results.
+
+```bash
+python3 -m integrations.rua.diagnose frames --method per_frame_back
+python3 -m integrations.rua.case rows 43520/0 --development --method map_rows_back --context h1hand
+python3 -m integrations.rua.case rows 43520/2 --development --method map_rows_back --context h1hand
+python3 -m integrations.rua.case frames 43520/2 --development --method per_frame_back --context h1hand
+python3 -m integrations.rua.switch.demonstrations --study frames
+```
+
 ## What learns
 
 The recursive self-improvement (RSI) experiments in this project search over **the usage guide shown to RUA** and **which preflight errors warrant a second draft**. A deterministic learner reads development failures and evaluates candidates with the same frozen model and MuJoCo. It can adopt a better guide for the next round or discard it. A person designs the search space and decides whether to publish or enable any change. The process never edits weights, executes model-supplied host code or changes a live controller.
