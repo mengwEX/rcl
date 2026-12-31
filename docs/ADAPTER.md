@@ -150,6 +150,26 @@ For a ROS 2 bridge, the adapter can act as an [action client](https://design.ros
 
 A hardware integration needs independent authorization, calibrated limits, local safety monitoring, loss-of-control handling and a site-specific risk assessment. This project includes no live motor driver, emergency-stop implementation or hardware certification. Review the [OSHA robotics guidance](https://www.osha.gov/otm/section-4-safety-hazards/chapter-4) for general system-integration hazards.
 
+### Check a completed batch without a robot
+
+Record one request and its observations in **the same session**. The example uses an in-memory driver and writes three files to a new directory. The next command rechecks them offline. Pass the original ID from your dispatch ledger. A later call to `tree` would open another session.
+
+```bash
+tmp=$(mktemp -d)
+python3 -m examples.arm run examples/arm.rcl --model counts --record "$tmp/arm"
+python3 -m rcl.conformance "$tmp/arm/before.json" examples/arm.rcl \
+  --request-id example --receipt "$tmp/arm/receipt.json" --after "$tmp/arm/after.json"
+python3 -m integrations.rua.receipt_audit
+```
+
+For compact source pass `--syntax compact/0.4` on both commands. With the schema extra, add `--schema` to the conformance command to verify all four JSON structures. Only a reported success is eligible. The checker matches the request and snapshot pair, identity, total time (including waits and parallel groups), measured tick advance when available, report count, order, units, measurements, arithmetic and advertised tolerances. A wait contributes time and zero action reports.
+
+In Python call [`verify_success(before, source, receipt, after, request_id=key, syntax="rcl")`](../rcl/receipt.py). It assumes the original advertised tolerances throughout the batch. References resolve at group start. If the second group reaches `goal`, the opening tree alone cannot establish its later position. The checker tests the arithmetic against the reported group goal and lists these points in `later_references` for review against group-start measurements. Group indices begin at zero.
+
+A discrepancy raises `RCLError`. The ordinary compact command path in `transfer.dispatch` preserves the receipt and next observation and returns a failed result on a discrepancy. Keep any reported effects and reconcile before moving. This check cannot establish sensor authenticity, independent task success or permission to retry.
+
+The final [archive check](../integrations/rua/receipt_audit.py) covers 10,067 reported successes across 3,280 lever, navigation and tabletop episodes. It checks 20,969 action reports and includes 2,203 wait-only receipts. It counts 153 failed receipts separately.
+
 ## Withdrawing control
 
 An application can explicitly end an operator's authority over a session. Connect an owner action such as a local **Cancel session** button to `host.revoke()` on the same host that runs the commands. Keep this control outside model-generated RCL and outside the model's MCP tool set. A natural-language request to stop still depends on the agent understanding it.

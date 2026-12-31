@@ -109,11 +109,14 @@ def main():
     parser.add_argument("command", choices=("tree", "catalog", "check", "run", "mcp"))
     parser.add_argument("source", type=Path, nargs="?")
     parser.add_argument("--preview", action="store_true", help="Include effect schedule with check")
+    parser.add_argument("--record", type=Path, help="Save the matched before, receipt and after files in a new folder")
     parser.add_argument("--syntax", choices=("rcl", COMPACT), default="rcl")
     parser.add_argument("--model", choices=NATIVE, default="mm")
     args = parser.parse_args()
     if (args.command in ("check", "run")) != bool(args.source):
         parser.error("Only check and run require a file")
+    if args.record and args.command != "run":
+        parser.error("--record requires run")
     host = Adapter(BenchArm(args.model))
     if args.command == "mcp":
         from rcl.mcp_server import server_for
@@ -127,9 +130,16 @@ def main():
     result = host.catalog() if args.command == "catalog" else host.observe()
     if args.source:
         source = args.source.read_text(encoding="utf-8")
+        before = result
+        if args.record:
+            args.record.mkdir(mode=0o700)
         snapshot = result["snapshot"]
         result = (host.check(snapshot, source, syntax=args.syntax, preview=args.preview) if args.command == "check"
                   else host.run("example", snapshot, source, syntax=args.syntax))
+        if args.record:
+            for name, data in (("before", before), ("receipt", result), ("after", host.observe())):
+                with (args.record / f"{name}.json").open("x", encoding="utf-8") as out:
+                    print(json.dumps(data, indent=2, allow_nan=False), file=out)
     print(json.dumps(result, indent=2, allow_nan=False))
     return {"rejected": 2, "failed": 3}.get(result.get("status"), 0)
 

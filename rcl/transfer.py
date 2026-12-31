@@ -6,11 +6,12 @@ import re
 from dataclasses import dataclass, replace
 
 from . import handling
-from .adapter import _report
 from .checker import validate
 from .compact import COMPACT, QUOTED_NAME, expand
 from .conformance import check_tree
 from .language import NAME, RCLError, check_source, compile_rcl
+from .receipt import measured as _measured
+from .receipt import verify_success
 
 MAX_PAIRS = 3
 CALL = re.compile(r"([a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*)\.transfer\(([^()\n]*)\)")
@@ -49,32 +50,6 @@ def _empty(tree, item, target, radius):
     if any(name != item and obj["role"] == "object" and math.dist(obj["position_m"], xyz) <= radius
            for name, obj in points.items()):
         raise RCLError("OCCUPIED", "Another object is already near the destination", target=target)
-
-
-def _measured(tree, step, action, report):
-    """Use the same reporter as the adapter, including clamp samples and path segments."""
-    nodes = {n["path"]: n for n in tree["nodes"]}
-    op = action["op"]
-    cap = nodes[action["target"]]["actions"][op]
-    try:
-        if op == "clamp":
-            value = report["gap_samples_m"]
-        elif op == "press":
-            value = report["active_samples"]
-            if "contact_window_ms" in cap:
-                value = dict(active_samples=value, contact_samples=report["contact_samples"])
-        elif op == "path":
-            value = report["measurements"]
-            if (len(value) != len(action["points"]) or
-                    any(m["elapsed_ms"] != p["ms"] for m, p in zip(value, action["points"])) or
-                    any(m["error_m"] > cap["max_via_error_m"] for m in value[:-1])):
-                return False
-        else:
-            value = report["actual"]
-        expected = _report(step, action, cap, tree["scene"], value)
-        return expected["status"] == "succeeded" and expected == report
-    except (KeyError, TypeError, ValueError, IndexError):
-        return False
 
 
 @dataclass(frozen=True)
@@ -213,8 +188,13 @@ def dispatch(source, tree, slots, request, *, max_pairs=MAX_PAIRS, prior_snapsho
             receipt = yield "run", dict(args, request_id=key)
             item["receipt"] = receipt
             item["after"] = after = yield "observe", {}
+            if not isinstance(receipt, dict) or receipt.get("status") not in (
+                    "succeeded", "failed", "interrupted", "rejected"):
+                raise RCLError("RECEIPT", "Missing or unknown action result")
             if receipt.get("request_id") != key:
                 raise RCLError("STALE", "Receipt belongs to a different request")
+            if plan is None and receipt["status"] == "succeeded":
+                verify_success(tree, call, receipt, after, request_id=key, syntax=COMPACT)
             if plan is None or receipt["status"] != "succeeded":
                 return dict(status=receipt["status"], error=receipt.get("error"), preview=preview, legs=legs)
             plan = plan.advance(tree, receipt, after)

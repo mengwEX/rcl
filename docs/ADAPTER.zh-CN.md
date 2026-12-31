@@ -150,6 +150,26 @@ python3 -m examples.arm run examples/arm.rcl --model counts
 
 接入真机还需独立授权、限位标定、本地安全监测、失联处置和现场风险评估。仓库未提供真机电机驱动、急停实现或硬件安全认证。系统集成风险可参考 [OSHA 机器人安全指引](https://www.osha.gov/otm/section-4-safety-hazards/chapter-4)。
 
+### 离线核验一次已完成的批次
+
+在**同一会话**里保存原始请求和前后观测。下面的示例用内存驱动器在新目录里写入三个文件，再离线核对。请求 ID 应取自派发记录。另一次单独的 `tree` 调用会开启新会话。
+
+```bash
+tmp=$(mktemp -d)
+python3 -m examples.arm run examples/arm.rcl --model counts --record "$tmp/arm"
+python3 -m rcl.conformance "$tmp/arm/before.json" examples/arm.rcl \
+  --request-id example --receipt "$tmp/arm/receipt.json" --after "$tmp/arm/after.json"
+python3 -m integrations.rua.receipt_audit
+```
+
+使用紧凑语法时，两条命令都要传 `--syntax compact/0.4`。安装 schema 扩展后，可给验收命令加上 `--schema`，同时检查四份 JSON 的结构。核验只针对声称成功的回执。程序核对请求 ID、前后快照、设备身份、含等待和并行组的总时长、场景时钟（若有）、动作报告的数量、顺序、单位、测量、误差计算和声明的容差。纯等待消耗时间，没有动作报告。
+
+Python 入口是 [`verify_success(before, source, receipt, after, request_id=key, syntax="rcl")`](../rcl/receipt.py)。它假设整批沿用初始观测的容差。目标引用在每组开始时才解析。例如第二组要触达 `goal`，光凭首次观测无法确定该时刻目标所在的位置。核验程序按报告中的目标点重算误差，并在 `later_references` 列出需要用组首测量另行核对的引用。组号从零开始。
+
+发现不一致会抛出 `RCLError`。通过 `transfer.dispatch` 执行普通紧凑指令时，客户端保留原回执和新观测，返回失败。保留已发生的动作效果，先对账再继续。核验不能证明传感器真实性、任务达标或允许重试。
+
+最后一条[归档核验命令](../integrations/rua/receipt_audit.py)覆盖开关、导航和桌面仿真的 3,280 局，核对其中 10,067 张成功回执和 20,969 份动作报告。成功回执中有 2,203 张纯等待回执，另有 153 张失败回执单独计数。
+
 ## 撤销控制权
 
 应用可以明确结束某个会话的操作权限。例如，将本地的**取消会话**按钮接到实际执行命令的宿主对象上，调用 `host.revoke()`。模型生成的 RCL 以及模型可用的 MCP 工具都不能重新授权。自然语言中的“停下”仍依赖 Agent 正确理解。

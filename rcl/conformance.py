@@ -224,8 +224,14 @@ def main():
     menus.add_argument("--catalog", type=Path, help="Check a catalog response from the same snapshot")
     menus.add_argument("--emit-catalog", type=Path, help="Create a reference compact catalog for the tree")
     menus.add_argument("--emit-examples", type=Path, help="Create individual tree-checked compact call examples")
+    parser.add_argument("--receipt", type=Path, help="Check a success receipt for exactly one program")
+    parser.add_argument("--after", type=Path, help="Next observed tree for --receipt")
+    parser.add_argument("--request-id", help="Original request ID for --receipt")
     parser.add_argument("--syntax", choices=("rcl", COMPACT), default="rcl")
     args = parser.parse_args()
+    audit = (args.receipt, args.after, args.request_id)
+    if any(item is not None for item in audit) and (not all(audit) or len(args.sources) != 1):
+        parser.error("Use one program together with --receipt, --after and --request-id")
     try:
         tree = json.loads(args.tree.read_text(encoding="utf-8"))
         if args.schema:
@@ -244,6 +250,17 @@ def main():
                 check_schema(program, "program")
             ms = validate(program, tree)
             print(f"{path}: valid for this snapshot, {ms} ms")
+            if args.receipt:
+                from .receipt import verify_success
+                receipt = json.loads(args.receipt.read_text(encoding="utf-8"))
+                after = json.loads(args.after.read_text(encoding="utf-8"))
+                if args.schema:
+                    check_schema(receipt, "receipt")
+                    check_schema(after, "tree")
+                checked = verify_success(tree, source, receipt, after, request_id=args.request_id, syntax=args.syntax)
+                print(f"{args.receipt}: {checked['reports']} reports consistent with {args.request_id}")
+                for ref in checked["later_references"]:
+                    print(f"Verify {ref['ref']} independently at the start of group {ref['step']}")
         if args.emit_catalog:
             menu = catalog(tree)
             if args.schema:
