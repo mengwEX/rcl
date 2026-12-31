@@ -243,6 +243,25 @@ wait_remaining()
 .venv/bin/python -m examples.contact --task table-swap --seed 12864 --transfer project "Exchange the two cubes. Start with red. Put it on spare and release before moving the other cube. Finish with jaws open, clear of both cubes."
 ```
 
+### 核对预期的最终落点
+
+把目标落点和为此提出的程序分开保存。可选的[落点检查客户端](../rcl/expect.py)能在发出第一次抓取前识别只写了一半的交换操作。
+
+```python
+from rcl import expect
+
+goal = "tool.expect(a,home_b,b,home_a)"
+proposal = "tool.transfer(a,base,b,home_a,a,home_b)\nwait_remaining()"
+effect = expect.preview(goal, proposal, tree, slots=7)
+requests = expect.dispatch(goal, proposal, tree, 7, "exchange")
+```
+
+在同一个搬运工具上声明一到三对 `object,target`，物体和目标各自不能重复。ID 以开头的观测树为准，`tags=True` 可用无歧义的 `@tag`，`on(x)` 目标跟随锚点。声明只保存在客户端，不占用动作槽位，也不授予权限。程序仍需正常逐步派发、核验回执。修改方案时保留调用方给出的目标。指令或起始观测改变后应重新确认。
+
+从程序里删去 `a,home_b`，a 就留在临时垫上。`PROJECTED_GOAL` 会在发出请求前指出第一对未满足的落点。执行成功后，客户端用最后一次观测复核所有落点，有等待时也会等到等待结束。目标的捕获半径内只能有指定物体。最终不符时，返回 `failed` 和 `GOAL`，保留已执行步骤。设备不兼容或固定目标移位可能返回 `STALE`。客户端不会自行补步、撤销动作或重放失败请求。
+
+[回顾性复核](../results/rua/tabletop/expectations.csv)给[同一桌面实验](../results/rua/tabletop/shared.csv)的提案提供了**已知正确的最终落点**。960 个首轮提案中原本有 80 个未通过预检。新检查可在其余 880 个中拦下 588 个，保留全部 278 个完整通过的样例。还有 14 个落点正确但任务未通过。仅凭落点无法核验顺序、抓取经过或稳定性。这项检查不给 Agent 加分。复核命令为 `python3 -m integrations.rua.tabletop.expectation_audit --check`。
+
 ### 检查抓取上方空间
 
 开发样本 12858 先把 b 放在 a 上，接着又试图从下方抽走 a，结果夹爪同时提起了两块。对于从上向下接近的夹爪，可以在 `handling` 里声明 `"pickup_column": {"radius_m": 0.04, "height_m": 0.125}`。这组尺寸只用于当前仿真。不同设备要在场景坐标系里分别标定半径和高度，数值都必须为正。几何假设不成立时省略该字段。

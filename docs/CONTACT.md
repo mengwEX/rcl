@@ -243,6 +243,25 @@ In the [review example](../integrations/rua/tabletop/drafts.py), `--transfer rer
 .venv/bin/python -m examples.contact --task table-swap --seed 12864 --transfer project "Exchange the two cubes. Start with red. Put it on spare and release before moving the other cube. Finish with jaws open, clear of both cubes."
 ```
 
+### Check the intended final placements
+
+Keep a placement request separate from the program proposed to achieve it. The optional [expectation client](../rcl/expect.py) can reject a partial exchange before sending the first pick.
+
+```python
+from rcl import expect
+
+goal = "tool.expect(a,home_b,b,home_a)"
+proposal = "tool.transfer(a,base,b,home_a,a,home_b)\nwait_remaining()"
+effect = expect.preview(goal, proposal, tree, slots=7)
+requests = expect.dispatch(goal, proposal, tree, 7, "exchange")
+```
+
+Supply one to three distinct `object,target` pairs on the same handling tool. Resolve IDs against the starting tree. Use `tags=True` for unambiguous `@tag` references. An `on(x)` target follows its anchor. The declaration stays in the client. It costs no action slot and grants no authority. The program still needs the normal dispatch loop and receipts. Keep the caller's goal fixed across revisions and discard it when the instruction or starting observation changes.
+
+Removing `a,home_b` from the program leaves a on the temporary pad. `PROJECTED_GOAL` reports the first unmet pair before any request. After successful execution the client checks all declared pairs in the last observation, including after a wait. Each object must be alone within the tool's capture radius of its destination. A final mismatch reports `failed` with `GOAL` and preserves the executed legs. An incompatible device or shifted fixed destination can instead report `STALE`. The client never synthesizes a missing transfer, undoes motion or repeats a failed request.
+
+The [retrospective audit](../results/rua/tabletop/expectations.csv) supplies **known correct destinations** to proposals from the [shared table](../results/rua/tabletop/shared.csv). Of 960 initial proposals, 80 already failed preflight. The additional check would reject 588 of 880 accepted proposals and preserve all 278 clean passes. Another 14 met the final placements but failed the full task. Placements cannot establish the requested order, grasp history or stability. This check gives no new agent credit. Reproduce with `python3 -m integrations.rua.tabletop.expectation_audit --check`.
+
 ### Check the pickup column
 
 Development program 12858 placed b on a and then tried to lift a from underneath it. Both cubes rose in the gripper. A tool with a top-down approach can now declare `"pickup_column": {"radius_m": 0.04, "height_m": 0.125}` inside `handling`. These dimensions are simulation-specific. Calibrate both positive distances in the scene frame on each device. Omit the field if this geometric assumption is inappropriate.

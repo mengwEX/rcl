@@ -56,19 +56,23 @@ def project(source, tree, *, slots=script.MAX_SLOTS, tags=False):
     return result
 
 
+def require_clear(effect):
+    """Report the first obstruction in a projection before the client sends anything."""
+    for i, move in enumerate(effect["moves"]):
+        if move.get("blocked_by"):
+            raise RCLError("PROJECTED_BLOCKED", "Earlier placement may obstruct a later pickup",
+                           pair=i, target=move["object"], blocked_by=move["blocked_by"])
+        if move["occupied_by"]:
+            raise RCLError("PROJECTED_OCCUPIED", "A later destination may be occupied",
+                           pair=i, target=move["target"], occupied_by=move["occupied_by"])
+
+
 def dispatch(source, tree, slots, request):
     """Optional conservative preflight of literal scripts. Always repeat measured checks on dispatch."""
     try:
         check_source(source)
         if "\n" in source.strip() or ".transfer" in source:
-            effect = project(source, tree, slots=slots)
-            for i, move in enumerate(effect["moves"]):
-                if move.get("blocked_by"):
-                    raise RCLError("PROJECTED_BLOCKED", "Earlier placement may obstruct a later pickup",
-                                   pair=i, target=move["object"], blocked_by=move["blocked_by"])
-                if move["occupied_by"]:
-                    raise RCLError("PROJECTED_OCCUPIED", "A later destination may be occupied",
-                                   pair=i, target=move["target"], occupied_by=move["occupied_by"])
+            require_clear(project(source, tree, slots=slots))
     except RCLError as exc:
         return dict(status="rejected", error=exc.detail, preview=None, legs=[])
     return (yield from script.dispatch(source, tree, slots, request))
