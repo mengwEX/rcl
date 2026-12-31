@@ -80,6 +80,19 @@ On a [separate 144 instructions](../results/rua/call-examples.csv) each guide sa
 
 For a Reach or Push trial, use `--guide targeting --retry-policy results/rua/retry-policy.json` to reproduce the [learned rule](RSI.md#which-errors-justify-a-second-draft). It asks for a fresh draft with device examples only after `SYNTAX`. The alternative `--retry-examples` accepts six rejection codes. The two switches are mutually exclusive. Both leave valid programs untouched, including ones with the wrong intent. Neither resends a motion request. Keep the independent reference check when one is available.
 
+## Move the pads of two index fingers
+
+Start [H1Hand Stand with calibrated pads](SIMULATION.md) and ask for two opposite motions. The guide reads both calls from the catalog. Directions are relative to the hand at the beginning of the group. `up` goes toward the back of the hand and `down` goes toward the palm. The outward direction for the left index is `right`. For the right index it is `left`. Always check the local frame, even if the camera looks straight at the robot.
+
+```bash
+.venv-rua/bin/python -m examples.vision '先站稳 2 秒。左手食指指腹向手背移动 8 毫米，同时让右手食指指腹向掌心移动 8 毫米。' \
+  --fingertips --guide index --device cpu --seed 62859 \
+  --reference examples/sim/pads.rclc --execute \
+  --log runs/pads-62859.jsonl --frames runs/pads-62859
+```
+
+Use `--device cpu` for local BF16 inference or omit it for CUDA. The camera still requires EGL. The [reference](../examples/sim/pads.rclc) stays outside the model input. The host runs the proposal only after validation and an exact comparison of the compiled actions. A mismatch exits with code 5 and leaves the simulation at tick zero. Omit `--execute` for a preview. To reproduce a measured motion, run `.venv/bin/python -m benchmarks.replay --manual runs/pads-62859.jsonl`.
+
 ## MCP contract
 
 - Start `scripts/rcl-mcp --task reach --camera` to expose the optional `rcl://camera/{snapshot}` resource. Read a fresh `rcl_observe` and substitute its opaque token. The simulator returns a 480 × 480 RGB PNG. The client requests `cache_mode="bypass"`. The server serializes reads with dispatch, checks freshness before and after capture and reports `STALE` for old tokens. Reading a frame consumes no simulation time.

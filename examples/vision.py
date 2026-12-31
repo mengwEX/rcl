@@ -55,6 +55,8 @@ async def operate(client, operator, instruction, *, execute=False, reference=Non
             row = dict(tool=tool, args=args, result=result)
             if tool == "rcl_observe" and compensate:
                 row["compensate"] = True
+            if tool == "rcl_observe" and "left.hand.index" in result["scene"]["sites"]:
+                row["fingertips"] = True
             with log.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(row, allow_nan=False, ensure_ascii=False)+"\n")
 
@@ -76,8 +78,10 @@ async def operate(client, operator, instruction, *, execute=False, reference=Non
 
     tree = await call("rcl_observe")
     check_tree(tree)
-    if (batches > 1 or guide != "plain" or codes) and not tree["scene"]["objects"]:
-        raise ValueError("Use one plain generation for a gesture")
+    if (batches > 1 or guide not in ("plain", "index") or codes) and not tree["scene"]["objects"]:
+        raise ValueError("Use one plain or index generation for a gesture")
+    if guide == "index" and (tree["scene"]["objects"] or batches != 1 or codes):
+        raise ValueError("Use index guidance only for a single Stand batch")
     if retry_examples and guide == "examples":
         raise ValueError("Examples are already in the first request")
     image, digest = await capture(tree, "before")
@@ -130,10 +134,12 @@ async def operate(client, operator, instruction, *, execute=False, reference=Non
     return turns[0] if batches == 1 else dict(status=turns[-1]["status"], turns=turns)
 
 
-def params(robot, task, seed, compensate=False):
+def params(robot, task, seed, compensate=False, *, fingertips=False):
     args = ["--camera", "--robot", robot, "--task", task, "--seed", str(seed)]
     if compensate:
         args.append("--compensate")
+    if fingertips:
+        args.append("--fingertips")
     env = {"MUJOCO_GL": os.getenv("MUJOCO_GL", "egl")}
     if "RCL_HB_PATH" in os.environ:
         env["RCL_HB_PATH"] = str(Path(os.environ["RCL_HB_PATH"]).resolve())
@@ -147,8 +153,10 @@ async def main():
     p.add_argument("--robot", choices=["h1", "h1hand", "g1"], default="h1hand")
     p.add_argument("--seed", type=int, default=805)
     p.add_argument("--compensate", action="store_true")
-    p.add_argument("--guide", choices=["plain", "targeting", "examples"], default="plain",
-                   help="Reach/Push guide. Examples are generated from the current capability tree.")
+    p.add_argument("--fingertips", action="store_true", help="Enable H1Hand Stand index-pad motion")
+    p.add_argument("--device", choices=("cuda", "cpu"), default="cuda", help="Inference device")
+    p.add_argument("--guide", choices=["plain", "targeting", "examples", "index"], default="plain",
+                   help="Use index with --fingertips. Targeting and examples are for Reach/Push.")
     retry = p.add_mutually_exclusive_group()
     retry.add_argument("--retry-examples", action="store_true",
                        help="After a syntax or naming error, ask once more with checked examples before any motion.")
@@ -166,8 +174,12 @@ async def main():
         p.error("G1 supports only Stand")
     if args.batches > 1 and (not args.execute or args.task == "stand"):
         p.error("Two batches require --execute and --task reach or push")
-    if (args.guide != "plain" or args.retry_examples) and args.task == "stand":
-        p.error("Additional guides require --task reach or push")
+    if args.fingertips and (args.robot != "h1hand" or args.task != "stand" or args.compensate):
+        p.error("Fingertips require H1Hand Stand without --compensate")
+    if args.guide == "index" and not args.fingertips:
+        p.error("Index guidance requires --fingertips")
+    if (args.guide not in ("plain", "index") or args.retry_examples) and args.task == "stand":
+        p.error("Other guides require --task reach or push")
     if args.retry_examples and args.guide == "examples":
         p.error("Choose either --guide examples or --retry-examples")
     if args.retry_policy and args.guide != "targeting":
@@ -181,9 +193,10 @@ async def main():
     if any(path and path.exists() for path in (args.log, args.frames)):
         p.error("Choose a fresh output path")
     reference = args.reference.read_bytes().decode() if args.reference else None
-    operator = Operator(args.model)
+    operator = Operator(args.model, device=args.device)
     checkpoint = "local" if args.model else MODEL+"@"+REVISION
-    async with Client(params(args.robot, args.task, args.seed, args.compensate)) as client:
+    rpc = params(args.robot, args.task, args.seed, args.compensate, fingertips=args.fingertips)
+    async with Client(rpc) as client:
         result = await operate(client, operator, args.instruction, execute=args.execute, reference=reference,
                                log=args.log, frames=args.frames, compensate=args.compensate, checkpoint=checkpoint,
                                batches=args.batches, guide=args.guide, retry_examples=args.retry_examples,

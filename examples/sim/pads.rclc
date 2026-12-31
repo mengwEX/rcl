@@ -1,0 +1,2 @@
+body.stand(2000ms)
+parallel(left.hand.index.move_mm(up,8),right.hand.index.move_mm(down,8))

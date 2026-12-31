@@ -43,11 +43,30 @@ and move_mm for a direction. A sustained target takes one call with a duration.
 """+"\n".join(calls.values())
 
 
+def index_guide(tree, menu):
+    """Hand axes for H1Hand Stand. Derive the offered directions from this observation only."""
+    if tree["profile"] != "humanoid/0.2" or not tree["robot"].startswith("h1hand-stand"):
+        raise ValueError("Index guidance requires H1Hand Stand")
+    lines = ["For a finger PAD displacement, move the named index. Reserve hand.move_mm for the whole hand. "
+             "Use curl_pct only for a requested closure percentage.",
+             "In the hand frame up means toward the back of the hand, down means toward its palm. "
+             "Use the side-specific transverse direction to move an index away from its middle finger."]
+    for side, outward in (("left", "right"), ("right", "left")):
+        path = side + ".hand.index.move_mm"
+        call = menu["calls"].get(path)
+        if (not call or call.get("frame") != "hand" or set(call.get("directions", [])) != {"up", "down", outward}):
+            raise ValueError("Enable --fingertips to expose the two calibrated index pads")
+        lines.append(f"{path}(direction,distance)  up=back of hand  down=palm  {outward}=away from middle. "
+                     f"Range {call['min_mm']:g} to {call['max_mm']:g} mm. Default {call['ms']} ms.")
+    return "\n".join(lines)
+
+
 def messages(tree, menu, instruction, image, previous=None, guide="plain"):
     """Only pass the public observation. The comparison reference stays outside the model call."""
     if "body.stand" in menu["calls"]:
         view = dict(instruction=instruction, available={k: v["ms"] for k, v in menu["calls"].items()})
-        return model_messages(BASE, view, image)
+        role = BASE + "\n" + index_guide(tree, menu) if guide == "index" else BASE
+        return model_messages(role, view, image)
 
     def mm(items):
         return {k: [round(1000*x, 2) for x in v["position_m"]] for k, v in items.items()}

@@ -80,6 +80,19 @@ left.hand.index.curl_pct(70)
 
 在 Reach 或 Push 实验中，加上 `--guide targeting --retry-policy results/rua/retry-policy.json` 可复现[学习到的规则](RSI.zh-CN.md#哪些错误值得再写一次)。只有 `SYNTAX` 会触发使用设备示例重写。另一选项 `--retry-examples` 允许六种拒绝码，两者互斥。已通过预检的程序即使意图有误也不会重写。两种选项都不会重发运动请求。有独立参考程序时，建议保留比较步骤。
 
+## 同时移动两只手的食指指腹
+
+启用 [H1Hand Stand 的指腹控制](SIMULATION.zh-CN.md)，让两只手的食指向相反方向移动。引导从能力表读取两只手的调用。方向以动作组开始时的手部坐标系为准。`up` 指向手背，`down` 指向掌心。食指远离中指时，左手用 `right`，右手用 `left`。即使相机正对机器人，也要以局部坐标系为准。
+
+```bash
+.venv-rua/bin/python -m examples.vision '先站稳 2 秒。左手食指指腹向手背移动 8 毫米，同时让右手食指指腹向掌心移动 8 毫米。' \
+  --fingertips --guide index --device cpu --seed 62859 \
+  --reference examples/sim/pads.rclc --execute \
+  --log runs/pads-62859.jsonl --frames runs/pads-62859
+```
+
+`--device cpu` 使用本机 CPU 进行 BF16 推理，省略此参数默认使用 CUDA。相机仍需 EGL。模型看不到[参考程序](../examples/sim/pads.rclc)。宿主先校验，再核对编译后的动作，完全匹配才会运行。不匹配时退出码为 5，仿真停在第 0 帧。只预览时去掉 `--execute`。已有实测动作可用 `.venv/bin/python -m benchmarks.replay --manual runs/pads-62859.jsonl` 回放。
+
 ## MCP 接口约定
 
 - 以 `scripts/rcl-mcp --task reach --camera` 启动，提供可选的 `rcl://camera/{snapshot}` 资源。先调用 `rcl_observe`，把返回的快照令牌原样填入。模拟器返回 480 × 480 的 RGB PNG。客户端指定 `cache_mode="bypass"`。服务端让读图与执行动作互斥，并在截取前后都检查快照。旧令牌会得到 `STALE`，读图不消耗仿真时间。
