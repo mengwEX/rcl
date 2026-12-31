@@ -5,7 +5,7 @@ from copy import deepcopy
 
 from integrations.rua.navigation import junction, routes
 from integrations.rua.plan import execute
-from rcl import RCLError, references, visit
+from rcl import MockRobot, RCLError, references, visit
 from rcl.adapter import Adapter
 from rcl.compact import COMPACT
 
@@ -59,6 +59,51 @@ class VisitTests(unittest.TestCase):
         self.tree["scene"]["remaining_ms"] = 4700
         self.assertFalse(visit.options(self.tree)["tokens"])
         self.assertEqual(self.driver.tick, 0)
+
+    def test_requested_tags_explain_ambiguity_and_absence_without_substitution(self):
+        points = self.tree["scene"]["objects"]
+        points["a"]["tags"].append("red")
+        before = deepcopy(self.tree)
+        tokens = ["@blue", "@red", "@pink", "@blue"]
+        objects = references.tag_status(self.tree, "object", tokens)
+        self.assertEqual(list(objects), tokens[:3])
+        self.assertEqual(objects, {"@blue": {"status": "UNIQUE", "object": "crate"},
+                                   "@red": {"status": "NO_REFERENCE"}, "@pink": {"status": "NO_REFERENCE"}})
+        targets = references.tag_status(self.tree, "target", tuple(tokens))
+        self.assertEqual(targets, {"@blue": {"status": "UNIQUE", "target": "a"},
+                                   "@red": {"status": "AMBIGUOUS"}, "@pink": {"status": "NO_REFERENCE"}})
+        for role, results in (("object", objects), ("target", targets)):
+            for tag, record in results.items():
+                if record["status"] == "UNIQUE":
+                    self.assertEqual(references.resolve(tag, role, points, True), record[role])
+                else:
+                    with self.assertRaises(RCLError) as exc:
+                        references.resolve(tag, role, points, True)
+                    self.assertEqual(exc.exception.detail["code"], record["status"])
+        self.assertEqual(self.tree, before)
+        self.assertEqual(self.driver.tick, 0)
+
+    def test_tag_status_is_per_observation_and_does_not_add_defaults(self):
+        labels = ["@green"]
+        first = references.tag_status(self.tree, "target", labels)
+        self.assertEqual(first["@green"]["target"], "c")
+        self.switch(self.driver)
+        second = references.tag_status(self.host.observe(), "target", labels)
+        self.assertEqual(second["@green"]["target"], "b")
+        self.assertEqual(first["@green"]["target"], "c")
+        self.assertEqual(references.tag_status(self.tree, "target", []), {})
+        for value in ("blue", "@", "@Blue", "@red ", "on(@red)", "a", 1, None, []):
+            with self.subTest(token=value), self.assertRaises(RCLError) as error:
+                references.tag_status(self.tree, "object", ["@blue", value])
+            self.assertEqual(error.exception.detail["code"], "SYNTAX")
+        with self.assertRaises(ValueError):
+            references.tag_status(self.tree, "target", "@blue")
+        with self.assertRaises(ValueError):
+            references.tag_status(self.tree, "body", labels)
+        for fn in (references.selectors, lambda tree, role: references.tag_status(tree, role, labels)):
+            with self.assertRaises(RCLError) as error:
+                fn(MockRobot().observe(), "object")
+            self.assertEqual(error.exception.detail["code"], "UNSUPPORTED")
 
     def test_preview_and_actual_binding(self):
         self.driver.change = self.switch

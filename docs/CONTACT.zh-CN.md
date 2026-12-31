@@ -294,6 +294,20 @@ requests = expect.dispatch(goal, proposal, tree, 7, "exchange", tags=True)
 
 `rcl.references.selectors(tree, role)` 返回从 `@tag` 写法到标识的排序映射。它会在指定的 `object` 或 `target` 角色内排除歧义。同一个颜色在物体和目标两个参数位上可以各有一个唯一匹配。映射只对当前观测有效。
 
+指令指定颜色时，先保留这个要求，再核对画面。即使 `selectors` 没列出指定标签，也可以用 `tag_status` 查明原因。
+
+```python
+from rcl import references
+
+wanted = ["@red", "@blue"]
+objects = references.tag_status(tree, "object", wanted)
+targets = references.tag_status(tree, "target", wanted)
+```
+
+传入由完整 `@tag` 字符串构成的列表或元组。每个不同标签返回一项，按首次出现的顺序排列。例如只有蓝色方块带颜色、两块垫子都有颜色时，`objects["@red"]` 为 `{"status":"NO_REFERENCE"}`。红色垫子可以让 `targets["@red"]` 返回 `{"status":"UNIQUE","target":"pad_r"}`。如果有两个蓝色方块，则蓝色物体对应 `{"status":"AMBIGUOUS"}`。只有唯一匹配时才返回 `object` 或 `target` 标识。
+
+查询不会发出命令。每次观测更新后都要重新查。保留 `expect_first` 中指定的标签，派发前检查完整计划。缺失或有歧义时要说明原因。如果请求允许等待，且设备有有限时钟，可以另行提供等待选项。只有取得实测等待回执才算等待。抓取被拒只能证明这次抓取没有获准。
+
 对于会变色的路标，`rcl.visit.options(tree, slots=6)` 返回 `tokens`、`max_tags` 和 `ms_per_tag`。它只列出当前唯一、有效的目标参数，不提供行走顺序。如果剩余时间或名额不足一段，或者没有可用标签，返回空列表，容量为零。实际程序仍需调用 `prepare`，每段行走都要核对新观测。
 
 `--sign-guide tokens` 添加可写的参数列表。`--sign-guide scoped` 只展示该列表，省略重复的编号映射。`--heading` 启用专门为这个仿真路口标定的行走修正。

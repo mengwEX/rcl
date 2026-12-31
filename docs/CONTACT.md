@@ -294,6 +294,20 @@ In the tabletop example, `--transfer column` adds the measured guard, `preflight
 
 For tag references, `rcl.references.selectors(tree, role)` returns a sorted mapping from exact `@tag` spellings to IDs. It excludes ambiguous matches within `object` or `target`. The same spelling can unambiguously name a load and a destination in different argument positions. This mapping belongs to the current observation.
 
+When an instruction names a specific color, preserve that requirement before checking the camera. Use `tag_status` to explain a requested selector even when it is missing from `selectors`.
+
+```python
+from rcl import references
+
+wanted = ["@red", "@blue"]
+objects = references.tag_status(tree, "object", wanted)
+targets = references.tag_status(tree, "target", wanted)
+```
+
+Pass a list or tuple of exact `@tag` spellings. The result has one entry per distinct tag, in first-seen order. For example, if only the blue cube has a color and both pads have colors, `objects["@red"]` is `{"status":"NO_REFERENCE"}`. A red pad can give `targets["@red"]` equal to `{"status":"UNIQUE","target":"pad_r"}`. Two blue cubes yield `{"status":"AMBIGUOUS"}` for the blue object. Only a unique match includes an `object` or `target` ID.
+
+Lookup issues no command. Refresh it on each new observation. Keep the requested tag in `expect_first` and check the complete plan before dispatch. When required evidence is missing or ambiguous, report that condition. If the request allows waiting, offer it separately on devices with a finite clock. Require a measured wait receipt before counting a wait. A rejected pickup alone shows only that the pickup was refused.
+
 For changing signs, `rcl.visit.options(tree, slots=6)` returns `tokens`, `max_tags` and `ms_per_tag`. Its vocabulary lists only uniquely resolved, currently valid target arguments. It suggests no order. With no remaining leg or no eligible tags it lists no tokens and reports zero capacity. Call `prepare` on the actual program and check each new observation during travel.
 
 Use `--sign-guide tokens` to add this vocabulary, or `--sign-guide scoped` to show it without repeating the ID map. `--heading` applies the separately calibrated movement correction on this simulated junction.

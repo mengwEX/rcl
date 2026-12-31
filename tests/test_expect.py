@@ -4,7 +4,7 @@ import unittest
 from copy import deepcopy
 
 from integrations.rua.plan import execute
-from rcl import RCLError, expect
+from rcl import RCLError, expect, references
 from rcl.adapter import Adapter
 
 from .test_contact import ContactArm
@@ -60,6 +60,31 @@ class Placements(unittest.TestCase):
         self.assertEqual(expect.preview(goal, raw, self.tree, tags=True)["expected"]["pairs"],
                          [["block", "goal"], ["b", "top"]])
         self.refuse("tool.expect(b,top)", "tool.transfer(b,top,block,goal)", "PROJECTED_GOAL")
+
+    def test_missing_or_ambiguous_first_color_never_substitutes_a_load_or_a_wait(self):
+        labels = ["@red", "@blue"]
+        points = self.tree["scene"]["objects"]
+        points["goal"]["tags"] = ["red"]
+        want = self.want + "\ntool.expect_first(@red)"
+        for state in ("NO_REFERENCE", "AMBIGUOUS", "UNIQUE"):
+            if state == "NO_REFERENCE":
+                del points["block"]["tags"]
+            elif state == "AMBIGUOUS":
+                points["block"]["tags"] = ["red"]
+                points["b"]["tags"].append("red")
+            else:
+                points["b"]["tags"].remove("red")
+            matches = references.tag_status(self.tree, "object", labels)
+            self.assertEqual(matches["@blue"], {"status": "UNIQUE", "object": "b"})
+            self.assertEqual(matches["@red"]["status"], state)
+            if state == "UNIQUE":
+                verified = expect.preview(want, self.full, self.tree, tags=True)
+                self.assertEqual(verified["first_pick"], matches["@red"]["object"])
+            else:
+                plan = expect.dispatch(want, self.full, self.tree, 8, "goal", tags=True)
+                result = execute(plan, lambda *_: self.fail("unexpected dispatch"))
+                self.assertEqual(result["error"]["code"], state)
+                self.assertEqual(result["legs"], [])
 
     def test_pickup_order_is_independent_of_declaration_order(self):
         other = "tool.transfer(b,goal,block,y,b,x)\nwait_remaining()"

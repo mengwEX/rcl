@@ -25,17 +25,41 @@ def unique(token, candidates):
     return candidates[0]
 
 
-def selectors(tree, role):
-    """Return only the role's unambiguous tag spellings, in lexical order and independent of task."""
+def _matches(tree, role):
     check_tree(tree)
     if role not in ("object", "target"):
         raise ValueError("Expected object or target")
+    if "scene" not in tree:
+        raise RCLError("UNSUPPORTED", "Tag lookup needs a measured scene")
     matches = {}
     for name, point in tree["scene"]["objects"].items():
         if point["role"] == role:
             for tag in point.get("tags", []):
                 matches.setdefault("@"+tag, []).append(name)
+    return matches
+
+
+def selectors(tree, role):
+    """Return only the role's unambiguous tag spellings, in lexical order and independent of task."""
+    matches = _matches(tree, role)
     return {key: names[0] for key, names in sorted(matches.items()) if len(names) == 1}
+
+
+def tag_status(tree, role, tokens):
+    """Explain the requested @tags in this observation. Only unique matches expose an ID."""
+    matches = _matches(tree, role)
+    if not isinstance(tokens, (list, tuple)):
+        raise ValueError("Expected a list or tuple of @tags")
+    out = {}
+    for token in tokens:
+        if not isinstance(token, str) or not token.startswith("@") or not NAME.fullmatch(token[1:]):
+            raise RCLError("SYNTAX", "Expected an @tag")
+        names = matches.get(token, ())
+        if len(names) == 1:
+            out[token] = {"status": "UNIQUE", role: names[0]}
+        else:
+            out[token] = {"status": "AMBIGUOUS" if names else "NO_REFERENCE"}
+    return out
 
 
 def resolve(token, role, points, tags):
