@@ -4,6 +4,12 @@
 
 The operator reads a camera frame and an observation tree, writes RCL, receives measured results and decides again. We use [Qwen3-VL-4B-Instruct](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct/tree/ebb281ec70b05090aa6165b016eac8ec08e71b17) with fixed weights, greedy decoding and up to 144 output tokens per turn. These experiments test an agent interface in simulation. All scoring here is independent of RoboDojo.
 
+## A new instruction after release
+
+[Watch the 17-second replay](../../../media/follow-up.mp4). All three runs begin with the same request to move the red cube onto the white pad. RUA writes `tool.transfer(@red,base)`. After the jaws open and retreat at 2.28 s, the operator sees the next message for the first time. The camera, state and motion match up to that point. RUA responds with `wait_remaining()`, `tool.resume(stack)` or `tool.resume(swap)`. The client checks the actual delivery receipts before allowing a continuation.
+
+This is a selected successful [development example](../../../results/rua/tabletop/updates-development.jsonl.gz) at seed 46085. Among 32 resets, all three tasks finished without errors on 21 with the named calls and 4 with the remaining transfers spelled out. Reversing menu order changed those counts to 16 and 20. In the forward order RUA still moved after 5 of 32 stop requests with the named guide and 17 of 32 with the literal guide. [Explicit owner withdrawal](../../../docs/ADAPTER.md#withdrawing-control) is a separate signal.
+
 ## One table, three requests
 
 [Watch the three trials together](../../../media/shared-table.mp4). All three started with the same RGB frame, observations, system instructions and available calls. The user asked to start with red and either match the pads, stack on white or exchange positions. RUA chose a different program each time and issued its own final wait. The exchange placed the red cube on white, moved blue to red’s original position, then picked up red again. The gripper made six separately checked moves and waited for 1,560 ms.

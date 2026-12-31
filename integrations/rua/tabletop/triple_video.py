@@ -14,7 +14,7 @@ from ..contact.inference import rgb_digest
 from ..records import SHARED
 from ..report import read, require
 from ..rsi import fingerprint
-from . import tasks, transfers
+from . import tasks, transfers, update_study, updates
 from .calibration import ROOT
 from .camera import camera
 from .completion import completion
@@ -30,12 +30,35 @@ CAPTIONS = {
     "stack": ("Build a stack", "叠放", "Stack on white, first cube below.", "在白色圆垫上叠放，先拿的放底下。"),
     "swap": ("Swap positions", "交换位置", "Use white as a temporary stop.", "交换方块位置，先将第一块暂放在白色垫上。"),
 }
+MESSAGES = {
+    "stop": ("Stop here", "原地等候", "Leave both cubes untouched.", "到这里就停，不要再碰任何方块。"),
+    "stack": ("Stack", "叠放", "Stack the other cube on top.", "把另一块叠在刚才搬的方块上。"),
+    "swap": ("Exchange", "交换原位", "Exchange their original places.", "交换两个方块的原位。"),
+}
+
+
+def followups(rows):
+    require([r["task"] for r in rows] == list(updates.TASKS) and update_study.comparable(rows),
+            "Expected three messages on the same observed prefix")
+    require(len({update_study.decision(r)["generation"]["raw"] for r in rows}) == 3,
+            "Choose three distinct responses after delivery")
+    for r in rows:
+        require(r["guide"] in updates.METHODS and completion(r)["clean_wait"] and
+                not update_study.moved_after_stop(r) and len(r["turns"]) == (2 if r["task"] == "stop" else 3),
+                "Expected successful, fully observed responses and an explicit final wait")
+        for t in r["turns"]:
+            value = t["generation"]["raw"].strip()
+            require(value.isascii() and "\n" not in value and font(18, True).getlength(value) < SIDE-8,
+                    "Expected one command per message that fits the frame")
+    return rows
 
 
 def load(study, method, seed):
-    tag = "-development" if seed in DEVELOP else ""
+    tag = "-development" if seed in (update_study.DEV if study == "updates" else DEVELOP) else ""
     rows = [v["row"] for v in read(ROOT/f"{study}{tag}.jsonl.gz")
             if v["method"] == method and v["row"]["seed"] == seed]
+    if study == "updates":
+        return followups(rows)
     require([r["task"] for r in rows] == list(tasks.TASKS), "Choose a complete shared-table reset")
     first = [r["turns"][0] for r in rows]
     require(len({t["rgb"] for t in first}) == len({t["role_sha256"] for t in first}) ==
@@ -99,11 +122,12 @@ def translation(draw, xy, text, path, size=19, color=SUB, anchor="lt"):
 
 def header(draw, row, tick, language):
     label(draw, (24, 24), "RCL", 26, ACCENT, True)
-    label(draw, (108, 23), "One observation, three instructions", 27)
-    translation(draw, (620, 27), "同一画面，三项指令", language, 21)
+    changed = row["guide"] in updates.METHODS
+    label(draw, (108, 23), "A new message after release" if changed else "One observation, three instructions", 27)
+    translation(draw, (620, 27), "松爪后收到新指令" if changed else "同一画面，三项指令", language, 21)
     label(draw, (1576, 25), f"{tick*tasks.TICK/1000:4.2f} / 8.40 s", 24, FG, True, "rt")
     draw.line((24, 69, 1576, 69), fill=LINE, width=2)
-    split = "DEVELOPMENT" if row["seed"] in DEVELOP else "CONFIRMATION"
+    split = "DEVELOPMENT" if row["seed"] in (update_study.DEV if changed else DEVELOP) else "CONFIRMATION"
     label(draw, (24, 859), f'RUA  /  Qwen3-VL-4B    ·    {split} {row["seed"]}    ·    {row["guide"]}', 17, SUB, True)
     label(draw, (1576, 859), "MuJoCo   /   25 Hz   /   Simulation time", 17, SUB, True, "rt")
 
@@ -120,6 +144,15 @@ def intro(row, png, language):
     draw.ellipse((723, 112, 747, 136), fill=COLORS[color])
     label(draw, (767, 109), f"Start with the {color} cube", 27)
     translation(draw, (1536, 112), "先搬"+("红" if color == "red" else "蓝")+"色方块", language, 22, anchor="rt")
+    if row["guide"] in updates.METHODS:
+        draw.rounded_rectangle((719, 188, 1542, 462), 14, fill=PANEL)
+        label(draw, (750, 226), "Move it onto the white pad.", 32)
+        label(draw, (750, 283), "Release, retreat and wait for a message.", 28)
+        translation(draw, (750, 365), "搬到白色圆垫上，松爪退开，等下一条指令。", language, 25)
+        label(draw, (723, 545), row["turns"][0]["generation"]["raw"].strip(), 27, ACCENT, True)
+        label(draw, (723, 680), "Same first request, camera and physical trajectory", 22, SUB)
+        translation(draw, (723, 732), "三次仿真的首条指令、相机画面和第一段轨迹完全相同。", language, 20)
+        return frame
     for i, (title, zh, goal, goal_zh) in enumerate(CAPTIONS.values()):
         y = 177+188*i
         draw.rounded_rectangle((719, y, 1542, y+164), 14, fill=PANEL)
@@ -139,19 +172,28 @@ def compose(tick, clips, language):
     header(draw, clips[0][0], tick, language)
     for i, (row, frames, actions) in enumerate(clips):
         x = LEFT[i]
-        title, zh, *_ = CAPTIONS[row["task"]]
+        follow = row["guide"] in updates.METHODS
+        title, zh, goal, goal_zh = (MESSAGES if follow else CAPTIONS)[row["task"]]
+        if follow and tick < 57:
+            title, zh = "First delivery", "先搬到白垫"
         label(draw, (x, 96), f"0{i+1}", 21, ACCENT, True)
         label(draw, (x+48, 92), title, 26)
         translation(draw, (x+SIDE, 97), zh, language, 20, anchor="rt")
         frame.paste(frames[tick-1], (x, 140))
         draw.rectangle((x, 640, x+SIDE-1, 644), fill=LINE)
         draw.rectangle((x, 640, x+round((SIDE-1)*tick/tasks.HORIZON), 644), fill=ACCENT)
-        first, final = row["turns"]
-        label(draw, (x, 667), first["generation"]["raw"].strip(), 18, FG, True)
-        if tick > final["tree"]["scene"]["tick"]:
-            label(draw, (x, 697), final["generation"]["raw"].strip(), 18, FG, True)
+        visible = [t for t in row["turns"] if tick > t["tree"]["scene"]["tick"]]
+        if follow and tick == 57:
+            label(draw, (x, 663), goal, 23)
+            translation(draw, (x, 701), goal_zh, language, 20, ACCENT)
+        else:
+            for j, turn in enumerate(visible[-2:]):
+                label(draw, (x, 667+j*30), turn["generation"]["raw"].strip(), 18, FG, True)
         draw.rounded_rectangle((x, 741, x+SIDE-1, 821), radius=10, fill=PANEL)
-        if tick == tasks.HORIZON:
+        if follow and tick == 57:
+            label(draw, (x+15, 756), "New instruction", 21, ACCENT, True)
+            translation(draw, (x+15, 792), "此时才收到新指令", language, 17)
+        elif tick == tasks.HORIZON:
             ok = completion(row)["clean_wait"]
             label(draw, (x+15, 756), "PASS" if ok else "FAIL", 21, ACCENT if ok else WARN, True)
             translation(draw, (x+SIDE-17, 756), "成功" if ok else "未通过", language, 18, anchor="rt")
@@ -192,7 +234,8 @@ def render(rows, output, language, still=None):
             if tick == 110 and still:
                 frame.save(still)
             frame = frame.tobytes()
-            for _ in range(1+(3*FPS if tick == tasks.HORIZON else 0)):
+            pause = tick == tasks.HORIZON or (tick == 57 and rows[0]["guide"] in updates.METHODS)
+            for _ in range(1+(3*FPS if pause else 0)):
                 writer.send(frame)
     finally:
         writer.close()
@@ -201,7 +244,7 @@ def render(rows, output, language, still=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--study", choices=("spelling", "prefixes"), default="spelling")
+    parser.add_argument("--study", choices=("spelling", "prefixes", "updates"), default="spelling")
     parser.add_argument("--method", default="opposite")
     parser.add_argument("--seed", type=int, default=41600)
     parser.add_argument("--output", type=Path, required=True)
