@@ -13,9 +13,10 @@ SHARED = ("shared", "patterns", "bindings", "spelling", "prefixes", "updates", "
 TABLETOP = ("table", "workbench", "transfer", "script", "references", "drafts", "access", "selection",
             "lessons", "filtering", *SHARED)
 STUDIES = PUSH+MAZE+SIGNS+LEVER+FETCH+TABLETOP
-# The additional wording split is available to the case reader only. It has its own
-# protocol, so it must stay out of the registry and all summaries based on STUDIES.
-CASE_STUDIES = STUDIES+("followup",)
+# Reuse the individual trial scorers only. These two studies have separate protocols
+# and stay out of the registry and all summaries based on STUDIES.
+ADDITIONAL = {"followup": "updates", "equivalent": "spelling"}
+CASE_STUDIES = STUDIES+tuple(ADDITIONAL)
 
 
 def tabletop_tasks(study):
@@ -25,12 +26,12 @@ def tabletop_tasks(study):
 
 def directory(study, root=HERE):
     require(study in CASE_STUDIES, "Unknown comparison")
-    return root/("tabletop" if study in TABLETOP or study == "followup" else "contact")
+    return root/("tabletop" if study in TABLETOP or study in ADDITIONAL else "contact")
 
 
 def cases(study, root=HERE, *, development=False):
     """Yield the condition, device or task, language stratum, observation key and raw episode."""
-    require(not development or study not in ("approach", "followup"), f"No live development split for {study}")
+    require(not development or study not in ("approach", *ADDITIONAL), f"No live development split for {study}")
     suffix = "-development" if development else ""
     for entry in read(directory(study, root)/f"{study}{suffix}.jsonl.gz"):
         if study in LEVER:

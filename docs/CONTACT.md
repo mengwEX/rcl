@@ -547,6 +547,21 @@ if not edits:
 
 Each edit gives a zero-based transfer `step`, the resolved `load` and target IDs `before` and `after`. An alias for the same object makes no difference. A different pattern, tool or load sequence raises `SCOPE`. A missing argument, ambiguous name, extra wait or invalid call also stops the correction. Never guess what an incomplete program meant. A nonempty list only describes the change. Check the offered row, projected path, budget and fresh device state before dispatch. The [development comparison](RSI.md#can-a-correction-change-the-task) shows why this restriction needs an independent reason.
 
+### Accepting another name for the same point
+
+A list of valid calls may show `@blue` where a user sees pad `p` on the work surface. A client can opt into [alias matching](../rcl/macro.py) for a list of already checked `apply` calls and an optional `wait_remaining()`. Build the offer from the observation used to prompt RUA. Keep it until the answer arrives.
+
+```python
+from rcl import macro
+
+offer = macro.alias_menu(tree, available_calls, slots=remaining, library=library)
+index, listed = offer.bind(answer, tree, slots=remaining, library=library)
+```
+
+The one-based index and `listed` text identify the exact offered row. On [start 46684](RSI.md#a-rejected-program-can-already-describe-the-right-motion), `tool.apply(transfer,@blue,@red,p,q)` and `tool.apply(transfer,@blue,@red,@blue,@red)` both resolve to `tool.transfer(b,p)` followed by `tool.transfer(a,q)`. This relies on measured tags. A color is resolved within the role of the argument, so a blue cube and a blue pad may share the same tag.
+
+The complete transfer sequences, tool and pattern must match. Reject an ambiguous name, duplicate equivalent rows or a change in the observation, library or dispatch budget. This form accepts one call without internal spaces or an appended wait. Record the answer, offered row and resolved transfers separately. Matching permits no motion by itself. Submit the original listed call to the usual planner and verify the receipts. The [comparison](../integrations/rua/tabletop/PROTOCOL.md#can-the-same-plan-use-a-different-name-for-a-point) keeps exact copying as the control. Use `--transfer same_ids` or `--transfer same_ids_back` to opt in with the tabletop client.
+
 ## Reading a changing signal between press sequences
 
 Use an optional [scan form](../rcl/scan.py) when **the rule stays constant and the signal can change**. In this example RUA writes one line.

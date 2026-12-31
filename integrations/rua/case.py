@@ -53,8 +53,7 @@ def conversation(row):
 def details(study, selected):
     method, context, language, key, row = selected
     output = ["  ".join(str(k) for k in (study, key, context, language, method) if k != "")]
-    if study == "followup":
-        study = "updates"  # Same device, episode scoring and receipts, different study-level gate.
+    study = records.ADDITIONAL.get(study, study)
     messages = list(conversation(row)) if study == "updates" else []
     output.append(messages[0]["instruction"] if messages else row["instruction"])
     announced = False
@@ -82,6 +81,9 @@ def details(study, selected):
             output.append(f"  simulated decision delay {cost} ms")
             if observed:
                 output.append(f"  new panel at {observed[0]} ms {observed[1]}")
+        matched = (row["turns"][i-1].get("result") or {}).get("matched_call")
+        if matched:
+            output.append(f"  matched menu call {matched!r}")
         if extra and extra[0]:
             output.append(f"  resolved {extra[0]!r}")
         output.append("  "+status+("  "+error if error else ""))
@@ -105,7 +107,7 @@ def job(study, method, row, development, root=HERE):
     """Pass a singleton batch through the study's own verifier, with RGB checking enabled."""
     folder = records.directory(study, root)
     batch = [row]
-    if study in records.TABLETOP or study == "followup":
+    if study in records.TABLETOP or study in records.ADDITIONAL:
         from .tabletop import study as bench
         from .tabletop import transfer_study
         runner = bench if study in ("table", "workbench") else transfer_study

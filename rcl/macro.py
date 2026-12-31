@@ -2,7 +2,7 @@
 
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from itertools import permutations
 
 from . import projection, references, routine, script, selection, transfer
@@ -124,6 +124,58 @@ def destination_changes(previous, replacement, tree, *, library, tags=False):
         raise RCLError("SCOPE", "A destination edit must preserve the tool, pattern and ordered loads")
     return [dict(step=i, load=load, before=a, after=b)
             for i, ((load, a), (_, b)) in enumerate(zip(before, after)) if a != b]
+
+
+def _meaning(line, tree, library):
+    """Only the point arguments of a single offered application have alternate spellings."""
+    if line == script.REST:
+        return ("", "", line)
+    match = CALL.fullmatch(line)
+    if not match or any(c.isspace() for c in line):
+        raise RCLError("SYNTAX", "Expected one apply call with literal IDs or unique tags")
+    name = match[2].split(",", 1)[0]
+    return match[1], name, bind(line, tree, library=library, tags=True)
+
+
+def _context(tree, library):
+    try:
+        return transfer._encode((tree, library))
+    except (TypeError, ValueError) as exc:
+        raise RCLError("INPUT", "Expected a serializable observation and pattern library") from exc
+
+
+@dataclass(frozen=True)
+class AliasMenu:
+    """Match an alternate spelling to a unique, already offered plan. This never dispatches it."""
+
+    slots: int
+    calls: tuple
+    meanings: tuple = field(repr=False)
+    context: str = field(repr=False)
+
+    def bind(self, answer, tree, *, slots, library):
+        check_source(answer)
+        if type(slots) is not int or slots != self.slots or self.context != _context(tree, library):
+            raise RCLError("STALE", "Use the original observation, pattern library and budget")
+        meaning = _meaning(answer.strip(), tree, library)
+        if meaning not in self.meanings:
+            raise RCLError("NO_CHOICE", "No offered application has that pattern and ordered transfers")
+        index = self.meanings.index(meaning)
+        return index+1, self.calls[index]
+
+
+def alias_menu(tree, calls, *, slots, library):
+    """A client can opt into equivalent IDs and tags on its current list of checked choices."""
+    check_tree(tree)
+    if (type(slots) is not int or slots < 1 or not isinstance(library, dict)
+            or not isinstance(calls, (tuple, list)) or not 1 <= len(calls) <= selection.MAX_CHOICES
+            or not all(isinstance(line, str) for line in calls)):
+        raise RCLError("INPUT", "Expected a bounded program menu, budget and pattern library")
+    check_source("\n".join(calls))
+    meanings = tuple(_meaning(line, tree, library) for line in calls)
+    if len(set(meanings)) != len(meanings):
+        raise RCLError("AMBIGUOUS", "Offer one spelling per resolved application")
+    return AliasMenu(slots, tuple(calls), meanings, _context(tree, library))
 
 
 def dispatch(source, tree, slots, request, *, library, tags=False):

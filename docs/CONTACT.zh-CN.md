@@ -547,6 +547,21 @@ if not edits:
 
 每条改动列出从零开始的搬运序号 `step`、实际负载 ID `load` 和修改前后的目标 ID `before`、`after`。同一物体的不同别名视为相同。动作模式、工具或负载顺序变化会触发 `SCOPE`。缺参数、名称有歧义、额外等待和无效调用也会使检查中止。不可补猜原意。非空列表只说明改了什么，派发前仍要检查候选项、预演路径、预算和设备当前状态。[开发集对照](RSI.zh-CN.md#改写会不会换了任务)说明为何需要独立依据来限定修改范围。
 
+### 允许同一个点有不同写法
+
+菜单里写的是 `@blue`，桌面上标的是垫子 `p`。对已经检查的 `apply` 调用列表和可选的 `wait_remaining()`，客户端可以开启[别名匹配](../rcl/macro.py)。用提示 RUA 时的观测生成选项，保留到收到回答。
+
+```python
+from rcl import macro
+
+offer = macro.alias_menu(tree, available_calls, slots=remaining, library=library)
+index, listed = offer.bind(answer, tree, slots=remaining, library=library)
+```
+
+返回的序号从 1 开始，`listed` 是原菜单中的整行。在[起点 46684](RSI.zh-CN.md#被拒绝的写法也可能已经表达了正确动作)，`tool.apply(transfer,@blue,@red,p,q)` 和 `tool.apply(transfer,@blue,@red,@blue,@red)` 都展开为 `tool.transfer(b,p)` 和 `tool.transfer(a,q)` 两次搬运。这取决于实测标签。颜色在参数指定的角色内解析，因此蓝色方块和蓝色目标垫可以共用标签。
+
+完整搬运顺序、工具和动作模式必须相同。名称有歧义、菜单有多条等价选项、观测变化、动作库或派发预算改变，都会拒绝。每次只接受一条内部无空格的调用，不可追加等待。分别保存原始回答、匹配的菜单行和实际动作。匹配本身不会执行动作，还需把原菜单行送入正常的路径检查并核验回执。[实验](../integrations/rua/tabletop/PROTOCOL.md#can-the-same-plan-use-a-different-name-for-a-point)保留逐字复制作为对照。桌面客户端可用 `--transfer same_ids` 或 `--transfer same_ids_back` 开启。
+
 ## 连续按压时重新读取信号
 
 当**操作规则不变、传感器读数会变**时，客户端可以提供 [scan 表单](../rcl/scan.py)。RUA 只需写一行。

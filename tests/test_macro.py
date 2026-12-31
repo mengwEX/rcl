@@ -98,6 +98,45 @@ class MacroTests(unittest.TestCase):
             with self.assertRaises(RCLError):
                 changes(original, raw)
 
+    def test_alias_menu_compares_roles_and_full_ordered_transfers(self):
+        points = self.tree["scene"]["objects"]
+        points["goal"]["tags"] = ["red"]
+        points["left"]["tags"] = ["blue"]
+        library = dict(BOOK, equivalent=BOOK["two"])
+        listed = "tool.apply(two,@red,@blue,@red,@blue)"
+        literal = "tool.apply(two,block,other,goal,left)"
+        menu = macro.alias_menu(self.tree, [listed, "wait_remaining()"], slots=7, library=library)
+
+        def resolve(source, **kwargs):
+            return menu.bind(source, self.tree, **{"slots": 7, "library": library, **kwargs})
+
+        for raw in (listed, literal, "tool.apply(two,@red,other,goal,@blue)"):
+            self.assertEqual(resolve(raw), (1, listed))
+        self.assertEqual(resolve("wait_remaining()"), (2, "wait_remaining()"))
+        for raw in (literal.replace("two", "equivalent"), literal.replace("goal,left", "left,goal"),
+                    literal.replace("block,other", "other,block"), literal.replace("goal", "block"),
+                    literal.replace(",", ", "), literal+"\nwait_remaining()", "wait_ms(1000)", SWAP):
+            with self.subTest(raw=raw), self.assertRaises(RCLError):
+                resolve(raw)
+        with self.assertRaisesRegex(RCLError, "one spelling"):
+            macro.alias_menu(self.tree, [listed, literal], slots=7, library=library)
+        for change in (dict(slots=6), dict(slots=True), dict(library=BOOK)):
+            with self.assertRaises(RCLError) as e:
+                resolve(literal, **change)
+            self.assertEqual(e.exception.detail["code"], "STALE")
+        points["left"]["tags"] = ["red"]
+        with self.assertRaises(RCLError) as e:
+            resolve(literal)
+        self.assertEqual(e.exception.detail["code"], "STALE")
+        with self.assertRaises(RCLError) as e:
+            macro.alias_menu(self.tree, [listed], slots=7, library=library)
+        self.assertEqual(e.exception.detail["code"], "AMBIGUOUS")
+
+    def test_alias_menu_requires_complete_bounded_calls(self):
+        for calls in (None, [], [None], [SWAP]*129, [SWAP+"\nwait_remaining()"], [""]):
+            with self.assertRaises(RCLError):
+                macro.alias_menu(self.tree, calls, slots=7, library=BOOK)
+
     def test_offers_have_no_unbound_parameters_or_implicit_waits(self):
         options = macro.menu(self.tree, "tool", slots=7, library=BOOK)
         rows = options.rows()

@@ -11,6 +11,7 @@ from ..rsi import read_json
 from . import patterns, relations
 
 METHODS = ("sources", "consistent", "all_tags", "semantic", "opposite")
+BY_ID = {"same_ids": "semantic", "same_ids_back": "opposite"}
 FILTERED = ("consistent", "semantic", "opposite")
 ALIASED = ("all_tags", "semantic", "opposite")
 MEANING = """Choose the program that satisfies the entire instruction. Check which cube goes first.
@@ -72,6 +73,7 @@ def offers(tree, slots, method):
 
 
 def prompt(tree, text, history, slots, method):
+    method = BY_ID.get(method, method)
     calls = offers(tree, slots, method)
     if calls == [script.REST]:
         return TIMER, script.REST
@@ -111,11 +113,25 @@ def revise_flow(raw, tree, slots, method, index, prior):
 
 
 def flow(raw, tree, slots, method, index):
+    base = BY_ID.get(method, method)
+    matched = None
     try:
         check_source(raw)
-        if raw.strip() not in offers(tree, slots, method):
-            raise RCLError("NO_CHOICE", "Copy one available call exactly")
+        calls = offers(tree, slots, base)
+        if raw.strip() not in calls:
+            if method in BY_ID:
+                library = patterns.library("named")
+                menu = macro.alias_menu(tree, calls, slots=slots, library=library)
+                try:
+                    _, matched = menu.bind(raw, tree, slots=slots, library=library)
+                except RCLError:
+                    pass  # Preserve the original rejection and model feedback.
+            if matched is None:
+                raise RCLError("NO_CHOICE", "Copy one available call exactly")
     except RCLError as exc:
         return dict(status="rejected", error=exc.detail, preview=None, legs=[])
-    return (yield from macro.dispatch(raw, tree, slots, f"rua-{index}", library=patterns.library("named"),
-                                     tags=method in ALIASED))
+    result = yield from macro.dispatch(matched or raw, tree, slots, f"rua-{index}", library=patterns.library("named"),
+                                       tags=base in ALIASED)
+    if matched is not None:
+        result["matched_call"] = matched
+    return result

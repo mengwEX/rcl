@@ -43,8 +43,8 @@ GUARDED = ("column", "preflight", "access")
 REFERENCES = ("linked", "attributes", "aliases")
 LEARNED = lessons.METHODS+lessons.FILTERED+("per_move",)+patterns.METHODS
 PROGRAMS = menus.METHODS+LEARNED+bindings.METHODS+spelling.METHODS+prefixes.METHODS+reconsider.ALL
-REGISTERED = REFERENCES+drafts.METHODS+PROGRAMS+updates.ALL
-COLUMNS = GUARDED+PROGRAMS+updates.ALL
+REGISTERED = REFERENCES+drafts.METHODS+PROGRAMS+updates.ALL+tuple(spelling.BY_ID)
+COLUMNS = GUARDED+PROGRAMS+updates.ALL+tuple(spelling.BY_ID)
 BASE = """Operate the simulated gripper with RCL. Read the requested order and colors from the instruction.
 Inspect the camera image. The labels beside cubes and pads are their IDs. Keep the same IDs when they move.
 Return just one complete executable line. Do not include prose, quotes or code fences.
@@ -129,7 +129,7 @@ def prompt(tree, text, history, slots, method, prior=()):
         return updates.prompt(tree, text, history, slots, method, prior)
     if method in prefixes.METHODS:
         return prefixes.prompt(tree, text, history, slots, method)
-    if method in spelling.METHODS:
+    if method in spelling.METHODS or method in spelling.BY_ID:
         return spelling.prompt(tree, text, history, slots, method)
     if method in bindings.METHODS:
         return bindings.prompt(tree, text, history, slots, method)
@@ -229,7 +229,7 @@ def flow(raw, tree, slots, method, index, prior=()):
         return updates.flow(raw, tree, slots, method, index, prior)
     if method in prefixes.METHODS:
         return prefixes.flow(raw, tree, slots, method, index)
-    if method in spelling.METHODS:
+    if method in spelling.METHODS or method in spelling.BY_ID:
         return spelling.flow(raw, tree, slots, method, index)
     if method in bindings.METHODS:
         return bindings.flow(raw, tree, slots, method, index)
