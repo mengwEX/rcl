@@ -140,6 +140,18 @@ python3 -m examples.arm run examples/arm.rcl --model counts
 
 可用[快照相机](VISION.zh-CN.md#mcp-接口约定)向视觉模型提供 PNG。调用 `server_for(host, camera=read_png)`，传入同步、无参并返回图像字节的回调。取与观测状态同步采集的帧，相关图像或状态改变时使快照失效。服务端在回调前后检查快照，并与动作下发共用同一把锁。锁本身无法保证外部实时相机与状态同步。无法保证一致时就不提供该资源。参考仿真器在两批动作之间暂停时钟。
 
+### 点名和机身方向
+
+设备已启用 `reach` 且标定了机身朝向时，可在**该节点的 reach 能力内部**加上 `"move_from_mm": true`，用 `scene.objects` 发布世界坐标点。若发布的是临时起点，应在该组开始时实测。点名只在本机器人当前回合有效，指令环境变化时应使临时点名过期。点名、位置、坐标变换或权限变化时让旧快照失效。找不到指定点就拒绝。宿主在预检前换算[机身方向](COMPACT.zh-CN.md#以指定点为起算点)。驱动收到一次普通的世界坐标到点动作，执行后测量终点，无需增加电机接口。
+
+两种编码器执行[同一段程序](../examples/from-point.rclc)，终点都是 (400, 25, 300) 毫米。去掉 `--move-from-mm` 可验证拒绝行为。
+
+```bash
+python3 -m examples.arm catalog --move-from-mm
+python3 -m examples.arm run examples/from-point.rclc --syntax compact/0.4 --move-from-mm --model mm
+python3 -m examples.arm run examples/from-point.rclc --syntax compact/0.4 --move-from-mm --model counts
+```
+
 ## 4. 接入验收
 
 1. 用[能力树 Schema](../schemas/tree.schema.json)和 `python3 -m rcl.conformance tree.json program.rcl` 检查导出的树。命令只读取离线数据，不能证明轨迹实际可行。

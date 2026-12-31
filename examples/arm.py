@@ -19,10 +19,11 @@ NATIVE = ("mm", "counts")
 class BenchArm:
     """A stationary TCP and a gripper. World and aligned base coincide here."""
 
-    def __init__(self, model="mm", *, gain=1.0):
+    def __init__(self, model="mm", *, gain=1.0, move_from_mm=False):
         if model not in NATIVE or not 0 <= gain <= 1:
             raise ValueError("Invalid arm configuration")
         self.model, self.gain = model, gain
+        self.move_from_mm = move_from_mm
         self.open_gap = 80 if model == "mm" else 1200
         self.raw_gap = self.open_gap
         self.raw_position = self._encode([0.30, 0, 0.25])
@@ -51,6 +52,8 @@ class BenchArm:
                            tolerance_m=0.001)
         move = dict(translation, frame="body", directions=list(DIRECTIONS), max_m=0.15)
         reach = dict(translation, frame="world", modes=["track"], low_m=list(LOW), high_m=list(HIGH))
+        if self.move_from_mm:
+            reach["move_from_mm"] = True
         curl = dict(enabled=True, locks=["tool.gripper"], min_ms=200, max_ms=3000,
                     min_fraction=0.0, max_fraction=1.0, tolerance_fraction=0.01)
         nodes = [
@@ -112,12 +115,13 @@ def main():
     parser.add_argument("--record", type=Path, help="Save the matched before, receipt and after files in a new folder")
     parser.add_argument("--syntax", choices=("rcl", COMPACT), default="rcl")
     parser.add_argument("--model", choices=NATIVE, default="mm")
+    parser.add_argument("--move-from-mm", action="store_true", help="Offer one body offset from a named point")
     args = parser.parse_args()
     if (args.command in ("check", "run")) != bool(args.source):
         parser.error("Only check and run require a file")
     if args.record and args.command != "run":
         parser.error("--record requires run")
-    host = Adapter(BenchArm(args.model))
+    host = Adapter(BenchArm(args.model, move_from_mm=args.move_from_mm))
     if args.command == "mcp":
         from rcl.mcp_server import server_for
 

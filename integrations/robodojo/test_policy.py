@@ -160,6 +160,42 @@ class ProgramTests(unittest.TestCase):
         with self.assertRaises(RCLError):
             agent.preflight("left.tool.reach(left_start)", ep.observation_tree())
 
+    def test_anchor_view_uses_only_sensor_data_and_the_enabled_interface(self):
+        import json
+
+        from .anchor_view import VIEWS, Anchored
+        from .origin_view import Origins
+
+        def packet(view, detail):
+            ep = Anchored(view) if view else Origins("references")
+            ep.observe(deepcopy(self.start), "Go", IMAGES)
+            ep.plan_next(self.operator)
+            ep.observe(agent.state_from_rows(ep.pending.popleft().reshape(2, 8)), detail, IMAGES)
+            tree = ep.observation_tree()
+            check_tree(tree)
+            info = json.loads(ep.messages(tree)[1]["content"][-1]["text"])
+            self.assertEqual(info.pop("instruction"), detail)
+            return ep, tree, info
+
+        self.assertEqual(packet(None, "Go back")[2], packet("references", "Go back")[2])
+        for view in VIEWS:
+            ep, tree, info = packet(view, "Move up")
+            self.assertEqual(info, packet(view, "回到起点")[2])
+            samples = [v for k, v in info.items() if k.startswith("examples_only")]
+            self.assertEqual(len(samples), int(view in ("examples", "combined")))
+            for sample in samples:
+                self.assertEqual(set(sample), {"left"})
+                self.assertEqual(len(sample["left"]), 3)
+                for source in sample["left"].values():
+                    agent.preflight(source, tree)
+            names = info["calls_default_ms"]
+            self.assertNotIn("right.tool.move_from_mm(id,direction,distance)", names)
+            self.assertEqual("left.tool.move_from_mm(id,direction,distance)" in names,
+                             view in ("directional", "combined"))
+            ep.observe(deepcopy(self.start), "Other", IMAGES)
+            with self.assertRaises(RCLError):
+                agent.preflight("left.tool.move_from_mm(left_start,up,10)", ep.observation_tree())
+
     def test_start_of_second_group_is_the_latest_reading(self):
         from .origin_view import Origins
 

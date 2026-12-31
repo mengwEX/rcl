@@ -108,6 +108,34 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "signature"):
             check_schema(bad, "catalog")
 
+    def test_point_direction_requires_an_explicit_reach_capability(self):
+        cap = next(n for n in self.tree["nodes"] if n["path"] == "tool")["actions"]["reach"]
+        cap["move_from_mm"] = True
+        check_tree(self.tree)
+        reported = catalog(self.tree)
+        key = "tool.move_from_mm"
+        spec = reported["calls"][key]
+        self.assertEqual(spec["op"], "reach")
+        self.assertEqual(spec["frame"], "world")
+        self.assertEqual(spec["direction_frame"], "body")
+        self.assertEqual(spec["signature"], key+"(id,direction,distance)")
+        self.assertIn(key, examples(self.tree)["examples"])
+        check_catalog(self.tree, reported)
+        if Draft202012Validator:
+            check_schema(self.tree, "tree")
+            check_schema(reported, "catalog")
+        del spec["direction_frame"]
+        with self.assertRaises(ValueError):
+            check_catalog(self.tree, reported)
+        if Draft202012Validator:
+            with self.assertRaises(ValueError):
+                check_schema(reported, "catalog")
+        for disabled in (False, 1, "true"):
+            cap["move_from_mm"] = disabled
+            with self.assertRaises(ValueError):
+                check_tree(self.tree)
+            self.assertNotIn(key, catalog(self.tree)["calls"])
+
     def test_offline_cli(self):
         with tempfile.TemporaryDirectory() as tmp:
             tree, path = (Path(tmp)/f"{k}.json" for k in ("tree", "catalog"))

@@ -140,6 +140,18 @@ Verify the physical endpoints of every closure capability. A drive can deliberat
 
 An optional [snapshot camera](VISION.md#mcp-contract) can expose a PNG to a visual operator. Call `server_for(host, camera=read_png)` with a synchronous zero-argument callback that returns the image bytes. Use a frame sampled with the observed state. Invalidate the snapshot when the relevant image or state changes. The server checks the snapshot before and after the callback under the same lock as motion dispatch. This lock alone cannot synchronize a separate live camera. Omit the resource if the adapter cannot establish a coherent observation. The reference simulator pauses its clock between batches.
 
+### Named points and body directions
+
+For an enabled `reach` with a calibrated body yaw, a driver may add `"move_from_mm": true` **inside that node's reach capability**. Publish the world point under `scene.objects`. For a temporary start position, measure it when that group starts. Scope its ID to this robot and episode, expire it when the context changes and invalidate snapshots when an ID, point, transform or permission changes. Reject missing points. The host resolves the [body direction](COMPACT.md#a-displacement-from-a-named-point) before preflight. The driver receives one ordinary world reach and measures its endpoint. No extra actuator interface is required.
+
+The same [program](../examples/from-point.rclc) reaches (400, 25, 300) mm on both encoders. Run it without `--move-from-mm` to check rejection.
+
+```bash
+python3 -m examples.arm catalog --move-from-mm
+python3 -m examples.arm run examples/from-point.rclc --syntax compact/0.4 --move-from-mm --model mm
+python3 -m examples.arm run examples/from-point.rclc --syntax compact/0.4 --move-from-mm --model counts
+```
+
 ## 4. Verify an implementation
 
 1. Validate a recorded tree with the [tree schema](../schemas/tree.schema.json) and `python3 -m rcl.conformance tree.json program.rcl`. The CLI is offline. It checks the declared contract and cannot prove physical feasibility.

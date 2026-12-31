@@ -275,6 +275,7 @@
       "$ref": "#/$defs/capability",
       "required": ["frame", "low_m", "high_m", "tolerance_m", "modes"],
       "properties": {
+        "move_from_mm": {"const": true},
         "frame": {"const": "world"},
         "low_m": {"$ref": "#/$defs/xyz"},
         "high_m": {"$ref": "#/$defs/xyz"},

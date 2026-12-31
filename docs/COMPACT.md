@@ -108,6 +108,7 @@ The catalog lists complete names, argument names, default milliseconds, locks an
 | `reach(id)` | Resolve a named world point at the start of this group |
 | `reach_mm(x,y,z)` | Reach a world point in millimetres |
 | `offset_mm(id,dx,dy,dz)` | Add a world displacement in mm to the object's position in this **snapshot** and emit a literal point |
+| `move_from_mm(id,direction,distance)` | Add a positive distance in a body direction to the named point in this **snapshot**. Requires `reach.move_from_mm=true` |
 | `approach(id)` | Visit a world-Z standoff and descend to a snapshot point. Requires `path.approach` |
 | `sweep(object,target)` | Four calibrated waypoints for a horizontal stroke. Requires `path.sweep` and runs alone |
 | `press_ms(id,hold)` | Choose an integer from `holds_ms` for the switch activation. Add `overhead_ms` to get total duration. No duration override. For a repeated trailing hold see [max_presses](CONTACT.md#ordered-holds-on-one-switch). |
@@ -116,7 +117,15 @@ The catalog lists complete names, argument names, default milliseconds, locks an
 | `body.go(id)`, `body.go_mm(x,y)` | Move the base to a waypoint or world XY. Requires `mobile/0.2` |
 | `pose_mm(x,y,z,qx,qy,qz,qw)` | World position in mm and unit quaternion, available on [dual_arm/0.3](DUAL-ARM.md) |
 
-Each signature permits a final duration, including `stand(2000ms)`. Use `track` when listed for `reach`, otherwise use `linear`. All three point spellings lower to `reach`. For each coordinate of `offset_mm` calculate `1000 × snapshot_m + delta_mm` in decimal, round half to even to six fractional digits of a millimetre and validate the resulting literal against the workspace. On any relevant change the host must invalidate the snapshot. Reobserve after a moving target changes. Offsets never follow a target implicitly.
+For calls with adjustable duration, append it as the last argument, e.g. `stand(2000ms)`. All point forms lower to `reach`. Use `track` when listed for `reach`, otherwise use `linear`. For each coordinate of `offset_mm` calculate `1000 × snapshot_m + delta_mm` in decimal, round half to even to six fractional digits of a millimetre and validate the resulting literal against the workspace. On any relevant change the host must invalidate the snapshot. Reobserve after a moving target changes. Offsets never follow a target implicitly.
+
+### A displacement from a named point
+
+`tool.move_mm(right,25)` moves relative to the tool's current position. `tool.move_from_mm(goal,right,25)` goes directly to a point 25 mm to the robot's right of `goal`. The latter uses **one reach** from the current pose. It never visits `goal` first. For a return without any offset, use `tool.reach(goal)`. Only use the names in this observation.
+
+The catalog declares `op="reach"`, `frame="world"` and `direction_frame="body"`. Choose the unit vector along forward (+X), left (+Y), up (+Z), back (−X), right (−Y) or down (−Z). Rotate it about world Z by `scene.body_yaw_rad` at the snapshot. Multiply by the positive distance in millimetres. Apply the `offset_mm` rule above to the resulting world vector. The offset measures distance from the named point. The actual tool displacement can be longer. Preflight the full reach, including its trajectory and physical limits.
+
+The [two encoder fixtures](ADAPTER.md#named-points-and-body-directions) face world +X, so right is −Y. The [X5 experiment](../integrations/robodojo/README.md) faces world +Y, so right is +X. A profile that omits the opt-in continues to reject this spelling.
 
 For `timing="by_hold"`, `ms` reports the total at the default hold. RUA must explicitly select a hold. For `timing="fixed"`, omit the duration or use exactly the listed segment sum. Otherwise use `default_ms` when declared, within the action range and aligned to the device clock. See [contact and mobility](CONTACT.md) for the expansions.
 

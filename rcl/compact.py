@@ -1,5 +1,6 @@
 """Opt-in, snapshot-bound RCL source for agents. Expand into the existing profiles."""
 
+import math
 import re
 from dataclasses import dataclass
 from decimal import ROUND_HALF_EVEN, Decimal
@@ -7,6 +8,7 @@ from decimal import ROUND_HALF_EVEN, Decimal
 from . import handling
 from .checker import validate
 from .language import (
+    DIRECTIONS,
     MAX_ITEMS,
     MAX_MS,
     MAX_WIDTH,
@@ -28,6 +30,7 @@ SIGNATURES = {
     "reach": ("reach", "id"),
     "reach_mm": ("reach", "x,y,z"),
     "offset_mm": ("reach", "id,dx,dy,dz"),
+    "move_from_mm": ("reach", "id,direction,distance"),
     "move_mm": ("move", "direction,distance"),
     "step_mm": ("step", "direction,distance"),
     "rotate_deg": ("rotate", "axis,angle"),
@@ -44,6 +47,8 @@ SIGNATURES = {
 
 
 def _supports(verb, cap):
+    if verb == "move_from_mm":
+        return cap is not None and cap.get(verb) is True
     return bool(cap) and (verb not in ("sweep", "approach") or verb in cap)
 
 
@@ -100,6 +105,8 @@ def catalog(tree):
                                ms=_duration(verb, cap, tick), locks=cap["locks"][:])
             if "frame" in cap:
                 calls[path]["frame"] = cap["frame"]
+            if verb == "move_from_mm":
+                calls[path]["direction_frame"] = "body"
             if op in ("move", "step") and "min_m" in cap:
                 calls[path].update(directions=cap["directions"][:], min_mm=cap["min_m"]*1000,
                                    max_mm=cap["max_m"]*1000, tolerance_mm=cap["tolerance_m"]*1000)
@@ -123,6 +130,20 @@ def catalog(tree):
     if tree.get("wait_remaining") is True:
         result["wait_remaining"] = True
     return result
+
+
+def _displacement(yaw, direction, distance):
+    """A body-relative displacement at this snapshot, independent of the tool pose."""
+    if direction not in DIRECTIONS:
+        raise RCLError("DIRECTION", "Use forward, back, left, right, up or down")
+    length = Decimal(distance)
+    if length <= 0:
+        raise RCLError("RANGE", "Distance must be positive")
+    if type(yaw) not in (int, float) or not math.isfinite(yaw):
+        raise RCLError("FRAME", "A finite body yaw is required")
+    c, s = math.cos(yaw), math.sin(yaw)
+    x, y, z = DIRECTIONS[direction]
+    return [Decimal(str(k))*length for k in (c*x-s*y, s*x+c*y, z)]
 
 
 def _offset(point, delta):
@@ -195,7 +216,7 @@ class _Compact(_Parser):
         op, fields = SIGNATURES[verb]
         cap = node["actions"].get(op)
         if not _supports(verb, cap):
-            missing = verb if verb in ("sweep", "approach") else op
+            missing = verb if verb in ("sweep", "approach", "move_from_mm") else op
             raise RCLError("UNSUPPORTED", f"{target} lacks {missing}", target=target, op=op)
         if not cap["enabled"]:
             raise RCLError("DISABLED", cap["reason"], target=target, op=op)
@@ -231,11 +252,14 @@ class _Compact(_Parser):
         if verb == "approach":
             return approach(self.scene, target, cap, args[0], ms)
         if op == "reach":
-            if verb == "offset_mm":
+            if verb in ("offset_mm", "move_from_mm"):
                 obj = self.scene.get("objects", {}).get(args[0])
                 if obj is None:
                     raise RCLError("NO_REFERENCE", f"Unknown scene object {args[0]}")
-                args = _offset(obj["position_m"], args[1:])+["world"]
+                delta = args[1:]
+                if verb == "move_from_mm":
+                    delta = _displacement(self.scene.get("body_yaw_rad"), *delta)
+                args = _offset(obj["position_m"], delta)+["world"]
             elif verb == "reach_mm":
                 args = [v+"mm" for v in args]+["world"]
             if "track" not in cap["modes"]:

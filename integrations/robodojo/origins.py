@@ -150,19 +150,19 @@ def measure(case, trace, response):
     }
 
 
-def compare(model, bench, case, old=None):
+def compare(model, bench, case, old=None, *, views=VIEWS, episode=Origins):
     from .policy.RUA import deploy
     from .policy.RUA import model as policy
 
     cut = case["cut"]
     baseline = None
     results = {}
-    for view in VIEWS:
+    for view in views:
         cell = CameraCell(bench, model.info, cut, case["instructions"])
         saved = None if old is None else old["views"][view]
         response = Intervention(model, cell, case, saved)
         with (
-            patch.object(policy, "Episode", partial(Origins, view)),
+            patch.object(policy, "Episode", partial(episode, view)),
             patch.object(model, "operator", response),
         ):
             deploy.eval_one_episode(cell, Client(model))
@@ -183,19 +183,19 @@ def compare(model, bench, case, old=None):
         require(baseline == prefix, "Different opening or image")
         results[view] = measure(case, cell.steps, response)
     goals = [v["goal_mm"] for v in results.values()]
-    require(goals[0] == goals[1] == goals[2], "Different geometric goals")
+    require(all(goal == goals[0] for goal in goals), "Different geometric goals")
     return {**case, "matched": baseline, "views": results}
 
 
-def run(assets, model_path, archive=None):
+def collect(assets, model_path, archive, *, cases, views, episode):
     model, device = load_policy(assets, model_path, archive)
     bench = Bench(assets, assets)
     rows = []
     try:
-        for i, case in enumerate(trials()):
+        for i, case in enumerate(cases):
             old = None if archive is None else archive["cases"][i]
-            row = compare(model, bench, case, old)
-            if i % 3:
+            row = compare(model, bench, case, old, views=views, episode=episode)
+            if i % len(GOALS):
                 require(row["matched"] == rows[-1]["matched"], "Different prefixes for contrast requests")
             rows.append(row)
             print(i + 1, case["goal"], *(int(v["passed"]) for v in row["views"].values()), flush=True)
@@ -212,9 +212,12 @@ def run(assets, model_path, archive=None):
     }
 
 
-def main():
-    result = experiment("origins", __doc__, run)
-    for view in VIEWS:
+def run(assets, model_path, archive=None):
+    return collect(assets, model_path, archive, cases=trials(), views=VIEWS, episode=Origins)
+
+
+def summary(result, views):
+    for view in views:
         print(
             view,
             {
@@ -225,4 +228,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    summary(experiment("origins", __doc__, run), VIEWS)

@@ -144,6 +144,69 @@ class CompactTests(unittest.TestCase):
         self.assertIn("reach(goal,linear,800ms)", expand("tool.reach(goal)", tree))
         self.assertIn("world,linear,800ms", expand("tool.reach_mm(300,10,320)", tree))
 
+    def test_named_offset_is_one_reach_and_uses_snapshot_body_yaw(self):
+        tree = self.tree
+        node = next(n for n in tree["nodes"] if n["path"] == "tool")
+        cap = node["actions"]["reach"]
+        source = "tool.move_from_mm(goal,right,25)"
+        self.assertNotIn("tool.move_from_mm", catalog(tree)["calls"])
+        with self.assertRaises(RCLError) as err:
+            expand(source, tree)
+        self.assertEqual(err.exception.detail["code"], "UNSUPPORTED")
+        cap["move_from_mm"] = True
+        cap["modes"] = ["linear"]
+        tree["scene"]["body_yaw_rad"] = math.pi/2
+        for direction, xyz in {
+                "right": "25,0,0", "left": "-25,0,0", "forward": "0,25,0",
+                "back": "0,-25,0", "up": "0,0,25", "down": "0,0,-25"}.items():
+            self.assertEqual(expand(source.replace("right", direction), tree),
+                             expand("tool.offset_mm(goal,"+xyz+")", tree))
+        tree["scene"]["body_yaw_rad"] = math.pi/4
+        result = expand("tool.move_from_mm(goal,forward,20,1000ms)", tree)
+        self.assertIn("tool.reach(414.142136mm,64.142136mm,300mm,world,linear,1000ms)", result)
+        self.assertEqual(len(compile_rcl(result)["steps"]), 1)
+        tree["quoted_names"] = True
+        self.assertEqual(result, expand('tool.move_from_mm("goal","forward",20,1000ms)', tree))
+        tree["scene"]["objects"]["goal"]["position_m"][0] += .025
+        self.assertIn("439.142136mm", expand("tool.move_from_mm(goal,forward,20,1000ms)", tree))
+
+    def test_one_point_offset_on_two_native_axis_orders(self):
+        source = (ROOT / "examples/from-point.rclc").read_text()
+        for model in ("mm", "counts"):
+            driver = BenchArm(model, move_from_mm=True)
+            host = Adapter(driver)
+            snap = host.observe()["snapshot"]
+            match = host.compare(snap, source, "tool.reach_mm(400,25,300)", syntax=COMPACT)
+            self.assertEqual(match, {"status": "match", "planned_ms": 800})
+            self.assertEqual(host.compare(snap, source, "tool.move_mm(right,25)", syntax=COMPACT)["status"],
+                             "different")
+            self.assertEqual(driver.tick, 0)
+            first = host.run("new", snap, source, syntax=COMPACT)
+            self.assertEqual(first["status"], "succeeded")
+            self.assertEqual(first, host.run("new", snap, source, syntax=COMPACT))
+            self.assertEqual(host.run("stale", snap, source, syntax=COMPACT)["error"]["code"], "STALE")
+            self.assertEqual(driver.tick, 80)
+            self.assertEqual(driver.position(), [.4, .025, .3])
+
+    def test_named_offset_rejects_an_unusable_point_frame_or_distance(self):
+        tree = self.tree
+        cap = next(n for n in tree["nodes"] if n["path"] == "tool")["actions"]["reach"]
+        cap["move_from_mm"] = True
+        for args, code in [
+            ("missing,right,5", "NO_REFERENCE"), ("goal,inward,5", "DIRECTION"),
+            ("goal,right,0", "RANGE"), ("goal,right,-5", "RANGE"), ("goal,up,999", "LIMIT"),
+            ("goal,left,25mm", "UNIT"), ("goal,forward", "ARITY"),
+            ("goal,right,5,60ms", "LIMIT"),
+        ]:
+            with self.subTest(args=args), self.assertRaises(RCLError) as err:
+                expand(f"tool.move_from_mm({args})", tree)
+            self.assertEqual(err.exception.detail["code"], code)
+        for bad in (None, True, float("inf"), float("nan")):
+            tree["scene"]["body_yaw_rad"] = bad
+            with self.assertRaises(RCLError) as err:
+                expand("tool.move_from_mm(goal,right,10)", tree)
+            self.assertEqual(err.exception.detail["code"], "FRAME")
+
     def test_line_boundaries_are_sequential(self):
         first, second = CALLS.splitlines()
         for sep in (".", "\n", "\r\n", "\n .", " // description\n  ", "\n\n"):

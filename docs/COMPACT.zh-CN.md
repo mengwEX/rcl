@@ -108,6 +108,7 @@ finish()
 | `reach(id)` | 在本动作组开始时解析世界点名称 |
 | `reach_mm(x,y,z)` | 到达以毫米表示的世界坐标点 |
 | `offset_mm(id,dx,dy,dz)` | 在**当前快照**里读取目标点，加上世界坐标系下的毫米偏移，再展开为坐标字面量 |
+| `move_from_mm(id,direction,distance)` | 在**当前快照**里相对指定点沿机身方向偏移一段正距离，要求 `reach.move_from_mm=true` |
 | `approach(id)` | 先到快照点上方，再下降到该点。设备必须声明 `path.approach` |
 | `sweep(object,target)` | 按设备标定做四段水平推扫，必须独立成批。要求 `path.sweep` |
 | `press_ms(id,hold)` | 以毫秒指定开关的有效时间。从 `holds_ms` 中选一个整数，动作总时长为该数加 `overhead_ms`。禁止另填时长。可选的重复时长参数见 [max_presses](CONTACT.zh-CN.md#对同一开关依次按压)。 |
@@ -116,7 +117,15 @@ finish()
 | `body.go(id)`、`body.go_mm(x,y)` | 按路标或世界坐标移动机体原点。仅限 `mobile/0.2` |
 | `pose_mm(x,y,z,qx,qy,qz,qw)` | 毫米世界坐标和单位四元数，见[双臂规格](DUAL-ARM.zh-CN.md) |
 
-上表每项均可在末尾追加时长，例如 `stand(2000ms)`。三种到点写法都展开为 `reach`，支持 `track` 时优先使用，否则使用 `linear`。`offset_mm` 的每个坐标按十进制计算 `1000 × snapshot_m + delta_mm`，以最接近值舍入到毫米的小数点后六位，正好居中时取偶数。再检查目标是否在工作空间内。相关状态变化时宿主必须使旧快照失效。目标移动后请重新观测，偏移指令不会隐式追踪。
+允许自定时长的调用可在末尾追加时长，例如 `stand(2000ms)`。各种到点写法都展开为 `reach`，支持 `track` 时优先使用，否则使用 `linear`。`offset_mm` 的每个坐标按十进制计算 `1000 × snapshot_m + delta_mm`，以最接近值舍入到毫米的小数点后六位，正好居中时取偶数。再检查目标是否在工作空间内。相关状态变化时宿主必须使旧快照失效。目标移动后请重新观测，偏移指令不会隐式追踪。
+
+### 以指定点为起算点
+
+`tool.move_mm(right,25)` 从工具当前位置向右移动 25 毫米。`tool.move_from_mm(goal,right,25)` 则从当前姿态直接移到 `goal` 右侧 25 毫米的位置。后者只下发**一次到点动作**，不途经 `goal`。要回到该点，直接用 `tool.reach(goal)`。只能引用当前观测中的点名。
+
+目录标注 `op="reach"`、`frame="world"` 和 `direction_frame="body"`。选取机身坐标系的单位向量，前为 +X、左为 +Y、上为 +Z、后为 −X、右为 −Y、下为 −Z。按快照中 `scene.body_yaw_rad` 绕世界 Z 轴旋转，将结果乘以毫米表示的正距离，再按上述 `offset_mm` 规则叠加世界坐标偏移。这里的距离相对于指定点。工具实际要走的距离可能更长，驱动仍需预检完整到点轨迹和物理限制。
+
+[两种编码器示例](ADAPTER.zh-CN.md#点名和机身方向)都朝世界 +X，右方为 −Y。[X5 实验](../integrations/robodojo/README.zh-CN.md)朝世界 +Y，右方为 +X。没有声明此能力的设备继续拒绝该写法。
 
 标记 `timing="by_hold"` 时，`ms` 是默认保持时间对应的总时长。RUA 要显式选择保持时间。标记 `timing="fixed"` 时，只能省略时长或明确写出各段时长之和。其他动作省略时长时优先取设备声明的 `default_ms`，它必须在时长范围内且与周期对齐。见[接触与移动](CONTACT.zh-CN.md)中的展开规则。
 

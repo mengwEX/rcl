@@ -34,6 +34,10 @@ def _values(verb, node, cap, scene):
                 yield [name, dest]
     elif verb == "go_mm":
         yield [_number(500*(lo+hi)) for lo, hi in zip(cap["low_xy_m"], cap["high_xy_m"])]
+    elif verb == "move_from_mm":
+        for key in sorted(scene.get("objects", {})):
+            for direction in ("up", "down"):
+                yield [key, direction, "20"]
     elif verb in ("go", "reach", "approach", "offset_mm", "pick", "place"):
         for key in sorted(scene.get("objects", {})):
             if verb != "offset_mm":

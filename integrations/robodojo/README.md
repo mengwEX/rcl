@@ -133,6 +133,26 @@ The [72 continuations](../../results/robodojo/origins.json) used Qwen3-VL-4B-Ins
 
 For all 24 start-relative offsets the model generated `move_mm` from the current reading. Even the two new successes used literal `reach_mm` coordinates. No reply in `references` actually called `reach(id)` or `offset_mm`. The extra presentation helped on two returns and lost no earlier passes, but this run cannot attribute the difference to invoking a named point. The most useful counterexample is a request pair with the same camera frame, direction and distance and different origins. An apparently reasonable 25 mm motion can answer the wrong question. Median model times were 13.47, 14.43 and 15.58 s respectively. The 40 ms simulation clock pauses during generation.
 
+## Does an explicit origin help?
+
+[Eight different openings](anchors.py) use each arm in both English and Chinese. Two cuts per opening and three continuation goals give 48 requests. Offsets of 20, 30, 35 and 40 mm cover all six directions. For each cut, all twelve continuations must start with the same observed motion and pixels. Apply the earlier path checks unchanged.
+
+| View | Named coordinates and `offset_mm` | [`move_from_mm`](../../docs/COMPACT.md#a-displacement-from-a-named-point) | Worked examples |
+| --- | --- | --- | --- |
+| `references` | Yes | | |
+| `examples` | Yes | | Yes |
+| `directional` | Yes | Yes | |
+| `combined` | Yes | Yes | Yes |
+
+The [view generator](anchor_view.py) receives the same measured start in all four views. Examples always contrast return, 12 mm forward of the start, and 12 mm forward from here. They use the active tool identified from the interrupted group. They never choose a direction, distance or origin from the new request. Switching the directional form on adds the signature and its explanation. The worked start-relative example then uses that signature.
+
+Report the three goal counts and strict 48-request totals per view. Count paired gains and losses from adding the directional form with and without examples. Also count actual use of the new call. Keep current-position losses visible. An optional form stays experimental if it fails to increase start-relative offset successes or loses current-position controls in either comparison. The separate X5 deployment remains unchanged.
+
+```bash
+python -m integrations.robodojo.anchors --model "$MODEL" --out runs/anchors.json
+python -m integrations.robodojo.anchors --replay --out runs/anchors.json
+```
+
 ## Separate imitation control
 
 The original [experiment plan](PROTOCOL.md) and [policy documentation](policy/RCL/README.md) describe the control. It tests how much detail a short RCL program can preserve. The motion predictor uses 96×72 head RGB, causal proprioception and language features. It outputs one endpoint and hierarchical midpoint corrections. An equal-parameter network with a dense output head supplies a comparison. Each had 2,177,920 parameters and trained for 40 epochs on one RTX 5070 with seed 0 and batch size 512. [Training logs](../../results/robodojo/training/) · [Data manifest](policy/RCL/data_manifest.json)

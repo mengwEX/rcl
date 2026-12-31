@@ -81,6 +81,8 @@ def _capability(path, op, cap, paths, tick):
                  and all(l <= h for l, h in zip(cap["low_m"], cap["high_m"])),
                  f"{key}: invalid workspace")
     if op == "reach":
+        _require("move_from_mm" not in cap or cap["move_from_mm"] is True,
+                 f"{key}: move_from_mm must be an explicit opt-in")
         _require(cap["modes"] and set(cap["modes"]) <= {"linear", "track"},
                  f"{key}: invalid interpolation modes")
     if op == "path":
