@@ -14,6 +14,25 @@ def turn(raw, **kwargs):
 
 
 class DiagnoseTests(unittest.TestCase):
+    def test_identical_answer_does_not_prove_an_identical_prompt(self):
+        a = turn("x", check=dict(status="rejected", error=dict(code="LIMIT")), role="r", rgb="f", user_sha256="u")
+        b = dict(a, role_sha256=a["role"])
+        del b["role"]
+        self.assertEqual(diagnose.repeated_input(a, b), "same_input")
+        self.assertEqual(diagnose.repeated_input(a, dict(b, role_sha256="new")), "changed_input")
+        del b["role_sha256"]
+        self.assertEqual(diagnose.repeated_input(a, b), "unknown_input")
+        self.assertEqual(diagnose.repeated_input(a, dict(b, rgb="new")), "changed_input")
+        c = dict(b, user_sha256="reply")
+        data = [(None, None, None, i, dict(turns=[a, t])) for i, t in enumerate([a, b, c])]
+        with patch.object(diagnose.records, "STUDIES", ("lookup", "approach")), \
+                patch.object(diagnose.records, "cases", return_value=data) as calls, \
+                patch.object(diagnose, "assess", return_value=SimpleNamespace(eligible=True, strict=False)):
+            study, total = diagnose.overview()
+        calls.assert_called_once_with("lookup", diagnose.HERE, development=True)
+        self.assertEqual(total["repeated"], 3)
+        self.assertEqual([study[k] for k in ("changed_input", "same_input", "unknown_input")], [1, 1, 1])
+
     def test_lookup_is_development_only(self):
         original = diagnose.records.cases
         with patch.object(diagnose.records, "cases", wraps=original) as calls:

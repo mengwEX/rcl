@@ -20,13 +20,16 @@ python3 -m integrations.rua.case lookup 43520/0 --development --method slot_map 
 
 ## 少问一次会漏掉动作吗
 
-43 项实验共记录 9,394 局开发数据，其中 9,353 局符合各自的统计条件。3,137 局出现过拒绝，第一次被拒后有 2,451 局原样重复了回答，输入提示可能已经变了。另一个需要看的数字是 366 局在被拒后又推进了仿真时钟，其中 122 局最终严格通过。同一起点会在多种方法和任务中复用，这些数字用于分析交互次数。
+9,353 局符合统计条件的开发记录里，3,137 局出现过拒绝。第一次被拒后有 2,451 局原样重复了回答，其中 **2,420 局的输入已经变了**。只有 31 局的系统消息、用户消息和画面摘要全部相同。摘要能识别差异，无法说明具体哪个词或哪个像素起了作用。仅缓存完全相同的输入，覆盖不到大多数重复回答。
+
+366 局在被拒后又推进了仿真时钟，其中 122 局最终严格通过。[分项统计](../results/rua/rsi/redraft-development.csv)覆盖 43 项实验、9,394 局开发记录。同一起点会在多种方法和任务中复用，这些数字用于分析交互次数。
 
 [离线分析](../integrations/rua/redraft.py)选出 2,717 局。它们先前没有故障，第一次预检拒绝符合条件，而且有后续回答。我们检查后面是否**只剩同一观测上的再次拒绝**。开发集里有 3 个错误码在各自至少 12 个不同种子上符合条件，涉及 206 局。再区分机器人配置、错误来源和是否第一步，可以得到 10 种[具体组合](../results/rua/rsi/redraft-policy.json)，涉及 642 局。例如，仅凭 `BATCH` 无法判断，`contact_arm/0.2` 第一步预检遇到 `BATCH` 才符合其中一条。
 
 这两套规则都没有接管机器人。我们在另 36 项实验开始前写下了[比较方式](../integrations/rua/contact/PROTOCOL.md#when-would-stopping-after-the-first-refusal-discard-useful-work)。哪怕任务最终失败，只要任何一局会漏掉后续观测变化或操作，就否决该规则。这里只估计可省的模型调用。传输超时和执行中断都不适用。
 
 ```bash
+python3 -m integrations.rua.diagnose overview
 python3 -m integrations.rua.redraft development --check
 ```
 

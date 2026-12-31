@@ -6,7 +6,7 @@ import shlex
 from collections import Counter, defaultdict
 
 from . import records
-from .report import HERE, require
+from .report import HERE, require, table
 from .scorecard import assess
 
 PROBLEMS = {"rejected", "failed", "interrupted"}
@@ -185,15 +185,69 @@ def render(summary):
     return "\n".join(lines)
 
 
+def repeated_input(a, b):
+    """Compare recorded model inputs. Some early archives did not record a role digest."""
+    def digests(t):
+        return t.get("role", t.get("role_sha256")), t.get("user_sha256"), t.get("rgb")
+
+    pairs = list(zip(digests(a), digests(b)))
+    if any(x and y and x != y for x, y in pairs):
+        return "changed_input"
+    if all(x and y for x, y in pairs):
+        return "same_input"
+    return "unknown_input"
+
+
+def overview(root=HERE):
+    """Count recorded decisions, never average scores or treat repeated fixtures as independent."""
+    rows, totals = [], Counter()
+    for study in records.STUDIES:
+        if study == "approach":
+            continue
+        n = Counter(episodes=0, eligible=0, rejected=0, repeated=0, changed_input=0, same_input=0,
+                    unknown_input=0, changed_rejected=0, changed_not_rejected=0, no_next_reply=0,
+                    advanced_after_rejection=0, advanced_and_strict=0)
+        for *_, row in records.cases(study, root, development=True):
+            n["episodes"] += 1
+            score = assess(study, row)
+            if not score.eligible:
+                continue
+            n["eligible"] += 1
+            turns = row["turns"]
+            _, retry, progressed = inspect(turns)
+            if retry is None:
+                continue
+            n["rejected"] += 1
+            n[retry] += 1
+            if retry == "repeated":
+                i = next(i for i, t in enumerate(turns) if decision(t)["status"] == "rejected")
+                n[repeated_input(turns[i], turns[i+1])] += 1
+            n["advanced_after_rejection"] += int(progressed)
+            n["advanced_and_strict"] += int(progressed and score.strict)
+        require(n["changed_input"]+n["same_input"]+n["unknown_input"] == n["repeated"],
+                "Missing input comparison")
+        require(n["repeated"]+n["changed_rejected"]+n["changed_not_rejected"]+n["no_next_reply"] == n["rejected"],
+                "Unclassified reply")
+        totals.update(n)
+        rows.append(dict(study=study, **n))
+    return rows+[dict(study="total", **totals)]
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("study", choices=records.STUDIES)
+    p.add_argument("study", choices=records.STUDIES+("overview",))
     p.add_argument("--method")
     p.add_argument("--context", help="Robot or task")
     p.add_argument("--language", choices=("en", "zh"), help="Only for separately tagged language cohorts")
     p.add_argument("--json", action="store_true")
     args = p.parse_args()
     try:
+        if args.study == "overview":
+            if args.method or args.context or args.language:
+                p.error("Choose an individual study to filter conditions")
+            rows = overview()
+            print(json.dumps(rows, indent=2) if args.json else table(rows).rstrip())
+            return
         result = report(args.study, args.method, args.context, args.language)
     except (ValueError, FileNotFoundError) as exc:
         p.error(str(exc))

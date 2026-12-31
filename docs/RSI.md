@@ -20,13 +20,16 @@ On the shared table, RUA sometimes exchanged the two destination colors. A call 
 
 ## Would one fewer answer have discarded an action?
 
-The first rejection in 3,137 of 9,353 eligible development episodes was followed by the identical string 2,451 times. A repeated string need not mean identical model inputs. There were also 366 episodes in which the clock advanced again after rejection, including 122 strict passes. The totals cover 43 studies and 9,394 recorded episodes, with repeated physical starts across methods and tasks. These are counts of decisions under different interfaces.
+Of 9,353 eligible development episodes, 3,137 included a rejection. RUA repeated the exact same string immediately after the first rejection 2,451 times. In **2,420 of those repeats** at least one of the recorded inputs changed. Only 31 repeated answers followed identical system, user and camera digests. The comparison detects a difference without attributing it to a particular word or image feature. A cache keyed by identical inputs would miss most of these repeats.
+
+In 366 episodes the clock advanced again after rejection, including 122 strict passes. The [counts by study](../results/rua/rsi/redraft-development.csv) cover 43 studies and 9,394 recorded episodes. Different conditions reuse starts. The table counts decisions under each interface.
 
 The [offline budget study](../integrations/rua/redraft.py) narrows this to 2,717 cases with an eligible preflight error, no earlier fault and another recorded answer. It asks whether the rest of the episode was **only** more refusals at the same measured state. On development, three error codes meet that condition on at least twelve distinct seed numbers each. They cover 206 cases. Looking at the profile, source of the error and whether this was the opening turn yields ten [specific combinations](../results/rua/rsi/redraft-policy.json) covering 642 cases. For example, `BATCH` alone fails the test, while `BATCH` on the opening check of `contact_arm/0.2` qualifies.
 
 These rules have no authority over a robot. We [specified a separate comparison](../integrations/rua/contact/PROTOCOL.md#when-would-stopping-after-the-first-refusal-discard-useful-work) on 36 studies before generating those runs. A single later observation change or action vetoes the rule, even in a failed episode. The measured quantity is avoidable model calls. Transport timeouts and interrupted commands are outside the decision.
 
 ```bash
+python3 -m integrations.rua.diagnose overview
 python3 -m integrations.rua.redraft development --check
 ```
 
