@@ -76,3 +76,29 @@ references for a group containing only equally long pad movements.
   only if it preserves both controls, eliminates extra streamed references
   after the signal, improves the paired threshold count and introduces no
   support losses. Keep missed tolerances and other failures visible.
+
+## Holding a completed pad movement
+
+The preceding comparison left the final 800 ms boundary unchanged. On those
+18 starts both controllers kept only 2 pairs within 1.5 mm. Test whether an
+explicit controller option to keep the **measured** terminal pad positions
+during subsequent waits reduces this residual motion. Keep instruction checks
+enabled on both sides. No blending with requested endpoints after a change.
+
+- Inspect seeds 63700–63705 during development. Freeze before measuring
+  63740–63757. Cross every start with three direction pairs (up/down,
+  down/up and both away from middle), three durations (600, 800 and 1,600 ms)
+  and both policies. Use 10 mm for up/down and 6 mm outward.
+- After the standard 2,000 ms stand, replace the instruction on the final
+  tick of the pair. The old 40% curl must never start. Wait 200 ms, observe
+  again and wait another 1,400 ms. Issue a new left 40% curl for 800 ms
+  under a new request ID and verify actual closure. Keep its result separate.
+- Match both trajectories through the signal, both motion reports and the
+  measured time. Require the same results on an unmodified command with an
+  immediate curl for each direction at 800 ms, without a signal or wait.
+- Use the same paired 3D threshold during the first 800 ms after the change.
+  Report the complete 1,600 ms hold too. Include peak and median deviations,
+  gains, losses, support failures, and later curl failures. Count any failed
+  movement as a miss. Prefer the option only with at least one gain, no losses
+  at 800 ms and no new support or curl failures. No policy changes on the
+  new starts. These are short simulations, with no official task score.
