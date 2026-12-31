@@ -155,6 +155,30 @@ def run(assets):
                 passed=sum(row["passed"] for row in rows), cases=rows)
 
 
+def compare(before, after):
+    """Compare the current replay with the archived adapter on matching prefixes."""
+    for key in ("tick_ms", "operator", "horizon", "programs", "controls"):
+        require(before[key] == after[key], "Changed control or task")
+    changes = [(kind, cut) for kind in CHANGE for cut in CUTS]
+    for record in (before, after):
+        rows = record["cases"]
+        require([(r["change"], r["cut"]) for r in rows] == changes, "Changed interruption schedule")
+        require(record["passed"] == sum(r["passed"] for r in rows), "Inconsistent passes")
+        for row in rows:
+            require(row["after_ticks"] == HORIZON-row["cut"] and
+                    type(row["non_hold_references"]) is int and
+                    0 <= row["non_hold_references"] <= row["after_ticks"] and
+                    row["passed"] is (row["non_hold_references"] == 0), "Invalid hold count")
+    for old, new in zip(before["cases"], after["cases"], strict=True):
+        require(old["prefix_sha256"] == new["prefix_sha256"], "Unmatched intervention prefix")
+        require(new["passed"] and new["first_z_reference_mm"] == 0 and
+                (new["fresh_wait_calls"] > 0) == (new["change"] == "replace"),
+                "Expected an observed hold or a new wait program")
+    for label, record in (("earlier", before), ("current", after)):
+        print(label, record["passed"], "passes,", sum(r["non_hold_references"] for r in record["cases"]),
+              "non-hold references in", sum(r["after_ticks"] for r in record["cases"]), "steps")
+
+
 def main():
     os.environ.setdefault("MUJOCO_GL", "egl")
     parser = argparse.ArgumentParser(description=__doc__)
@@ -162,13 +186,18 @@ def main():
     parser.add_argument("--assets", type=Path, default=DEFAULT)
     parser.add_argument("--out", type=Path, default=ROOT/"results/robodojo/interrupt.json")
     parser.add_argument("--replay", action="store_true")
+    parser.add_argument("--compare", type=Path, help="Also compare an earlier archive with this replay")
     args = parser.parse_args()
+    if args.compare and not args.replay:
+        parser.error("--compare requires --replay")
     if not args.replay and args.out.exists():
         raise FileExistsError(args.out)
     sys.path.insert(0, str(args.dojo.resolve()))
     result = run(args.assets)
     if args.replay:
         require(result == json.loads(args.out.read_text()), "Changed result or physical trace")
+        if args.compare:
+            compare(json.loads(args.compare.read_text()), result)
     else:
         with args.out.open("x") as f:
             json.dump(result, f, allow_nan=False, indent=2)

@@ -50,6 +50,29 @@ bash scripts/run-dojo.sh --run
 
 `--run` repeats the independent camera probe, verifies the checkpoint and requests native evaluation. The script stops before any benchmark episode if it cannot read a spatially varying RGB image. Inspect the new directory under `runs/`. Retain every outcome. No fallback replaces a missing camera with privileged state.
 
+## Changes inside an action chunk
+
+The model can return eight ticks at once. The [deployment loop](policy/RUA/deploy.py) consumes one per observation. The old loop could keep lifting or close a gripper after the request changed. Once a reference had reached the client, clearing the model's queue alone did not remove it.
+
+The [independent MuJoCo test](interrupt.py) runs two X5 cells for 40 ticks at 40 ms each. One lifts its left tool by 80 mm and then closes the gripper to 80%. After 1, 7, 8, 9, 19 or 20 steps, remove the instruction, remove the head view, or replace the instruction with a request to wait. The other cell continues a right-arm program. Only the model replies are scripted. The test runs the XPolicyLab observation and action adapters and the MuJoCo controllers. It does not run a RoboDojo layout or measure language understanding.
+
+| Check | [Original](../../results/robodojo/interrupt-before.json) | [Revised](../../results/robodojo/interrupt.json) |
+| --- | ---: | ---: |
+| Cases with only holds after the change | 2/18 | 18/18 |
+| Non-hold references in the next 528 steps | 288 | 0 |
+| Largest additional upward motion | 75.9604 mm | 0.01645 mm |
+| Largest absolute change in gripper closure | 29.08503 pp | 0 pp |
+
+For a hold, all 16 command fields must match an observation taken at or after the change and no later than the command, within `1e-6` in the native units. The two control runs and every pre-change sequence match across versions. In every trial, the other cell's commands and measured trajectory match its full control run. With a replacement request the operator generates a new wait. Missing input produces a hold without generation. The remaining motion is measured on this unloaded fixture. These values do not establish a hardware stop distance.
+
+The Agent checks both queues at each observation. Install all three files together as described in the [policy guide](policy/RUA/README.md). To replay the current implementation and compare it with the archived measurements, run this from the RCL root after Agent setup.
+
+```bash
+.venv-rua/bin/python -m integrations.robodojo.interrupt --replay --compare results/robodojo/interrupt-before.json
+```
+
+To reproduce the earlier run, use a separate checkout at `4ec0fc9` with the same dependencies. Run the command with `--replay --out results/robodojo/interrupt-before.json` in place of `--replay --compare …`.
+
 ## Separate imitation control
 
 The original [experiment plan](PROTOCOL.md) and [policy documentation](policy/RCL/README.md) describe the control. It tests how much detail a short RCL program can preserve. The motion predictor uses 96×72 head RGB, causal proprioception and language features. It outputs one endpoint and hierarchical midpoint corrections. An equal-parameter network with a dense output head supplies a comparison. Each had 2,177,920 parameters and trained for 40 epochs on one RTX 5070 with seed 0 and batch size 512. [Training logs](../../results/robodojo/training/) · [Data manifest](policy/RCL/data_manifest.json)

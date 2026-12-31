@@ -172,6 +172,12 @@ A discrepancy raises `RCLError`. The ordinary compact command path in `transfer.
 
 The final [archive check](../integrations/rua/receipt_audit.py) covers 10,067 reported successes across 3,280 lever, navigation and tabletop episodes. It checks 20,969 action reports and includes 2,203 wait-only receipts. It counts 153 failed receipts separately.
 
+## When a request changes during a streamed action
+
+Bind the plan and every buffered reference to the request that produced them. A transport can have a second queue on the receiving side. Returning a chunk to that queue does not mean the controller has applied it. Where the controller permits replacement between ticks, check the request and required observations again before consuming a cached reference. On a change, drop the unexecuted part in both places. Do this separately for each robot. Report any interrupted group without asserting that it reached its endpoint.
+
+The [X5 simulation](../integrations/robodojo/README.md#changes-inside-an-action-chunk) checks the instruction and head view every 40 ms. While either is missing it commands a hold from measured state. A new valid request needs a new plan. The simulated tool can still move after the hold. Each implementation should document its actual cancellation boundary, observed settling and behavior under loss of input. A change to the request does not grant control or restore revoked access.
+
 ## Withdrawing control
 
 An application can explicitly end an operator's authority over a session. Connect an owner action such as a local **Cancel session** button to `host.revoke()` on the same host that runs the commands. Keep this control outside model-generated RCL and outside the model's MCP tool set. A natural-language request to stop still depends on the agent understanding it.

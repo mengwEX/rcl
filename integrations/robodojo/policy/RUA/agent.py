@@ -156,8 +156,22 @@ class Episode:
         self.source = None
         self.canonical = None
         self.state = None
+        self.scope = None
 
     def observe(self, state, detail, images):
+        # An observation can arrive between two ticks inside a returned chunk.
+        # Invalidate now, even if the original inputs return before plan_next.
+        scope = (detail, "cam_head" in images)
+        if self.scope is not None and self.scope != scope:
+            if self.last is not None:
+                self.memory.append(dict(program=self.source, interrupted=dict(
+                    instruction_changed=self.scope[0] != detail,
+                    head_availability_changed=self.scope[1] != scope[1],
+                    pending_ticks=len(self.pending), queued_groups=len(self.queue))))
+            self.pending.clear()
+            self.queue.clear()
+            self.last = self.source = self.canonical = None
+        self.scope = scope
         self.state, self.detail, self.images = state, detail, images
 
     def plan_next(self, operator):

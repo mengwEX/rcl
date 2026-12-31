@@ -6,7 +6,7 @@ A frozen [Qwen3-VL-4B-Instruct](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct
 
 ## Installation
 
-Use the upstream RoboDojo checkout with its XPolicyLab submodule and the ARX X5 configuration. From RCL run `bash scripts/setup-dojo.sh --agent`, which installs this folder with the shared launchers materialized. For a manual install, use `cp -RL` from the repository so that the four symlinks are followed. Use a separate Python 3.11 policy environment with a CUDA GPU. The scripts below run inside `XPolicyLab/policy/RUA`. Set `RCL_SOURCE` to an absolute local checkout for development. The default installer uses PyTorch 2.8 with CUDA 12.8.
+Use the upstream RoboDojo checkout with its XPolicyLab submodule and the ARX X5 configuration. From RCL run `bash scripts/setup-dojo.sh --agent`, which installs this folder with the shared launchers materialized. For a manual install, use `cp -RL` from the repository to follow the three launcher symlinks. Keep `agent.py`, `model.py` and `deploy.py` from the same revision. Use a separate Python 3.11 policy environment with a CUDA GPU. The scripts below run inside `XPolicyLab/policy/RUA`. Set `RCL_SOURCE` to an absolute local checkout for development. The default installer uses PyTorch 2.8 with CUDA 12.8.
 
 ```bash
 bash install.sh
@@ -31,5 +31,7 @@ EVAL_ENV_TYPE=debug DEBUG_OBS_ENCODED=1 bash eval.sh RoboDojo stack_bowls qwen3v
 The diagnostic client lacks the official detail description. These runs exercise transport and hold behavior. To test actual program generation without benchmark layouts, use the [independent workcell](https://github.com/mengwEX/rcl/tree/main/integrations/rua). For a fixed native evaluation use the [local run instructions](https://github.com/mengwEX/rcl/tree/main/integrations/robodojo) on a supported system.
 
 Supported configuration is `arx_x5 / ee` only, with batch deployment enabled. XPolicyLab decodes the image stream and packs robot state. Only `extra_info.detailed_instruction` supplies task language. A missing instruction or head image produces a hold. The same prompt, model and decoding settings serve every task. The 8-tick maximum chunk, limited recent memory and lack of metric depth may restrict performance. Aperture readings can represent commands. They cannot prove contact or grasp. There are no official results or submissions.
+
+On every observation, both the model and the deployment loop check the trimmed Detail Description and whether a head color frame is present. A change drops all remaining references and unstarted groups in that slot. Missing input results in a hold. With valid new input the operator plans from the measured state. An interrupted program in recent history has no tracking verdict. Its `pending_ticks` counts only references still in the model process. The deployment loop may have discarded additional references. The two queues are independent of other active environments.
 
 The launchers and deployment loop derive from the Apache-2.0 XPolicyLab demo policy. They were adapted for RCL, local environments and loopback ports.

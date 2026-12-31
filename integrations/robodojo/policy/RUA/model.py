@@ -14,6 +14,7 @@ from XPolicyLab.utils.process_data import (
 )
 
 from .agent import CAMERAS, Episode, state_from_rows
+from .deploy import color, instruction
 from .vision import Operator
 
 HERE = Path(__file__).resolve().parent
@@ -42,17 +43,15 @@ class Model(ModelTemplate):
 
     def _observe(self, obs, idx):
         rows = pack_robot_state(obs, self.mode, self.info).reshape(len(self.info["arm_dim"]), -1)
-        detail = (obs.get("extra_info") or {}).get("detailed_instruction")
-        if not isinstance(detail, str):
-            detail = ""
         images = {}
         for name in CAMERAS:
-            if name in obs.get("vision", {}):
-                rgb = np.asarray(obs["vision"][name]["color"])
-                if rgb.dtype != np.uint8 or rgb.ndim != 3 or rgb.shape[-1] != 3:
+            frame = color(obs, name)
+            if frame is not None:
+                rgb = np.asarray(frame)
+                if rgb.dtype != np.uint8 or rgb.ndim != 3 or rgb.shape[-1] != 3 or not rgb.size:
                     raise ValueError("Expected a decoded RGB view")
                 images[name] = rgb.copy()
-        self.slots.setdefault(idx, Episode()).observe(state_from_rows(rows), detail.strip(), images)
+        self.slots.setdefault(idx, Episode()).observe(state_from_rows(rows), instruction(obs), images)
 
     def update_obs(self, obs):
         self.current = int(obs.get("env_idx", 0))

@@ -1,5 +1,6 @@
 """Optional X5 protocol tests. Run from the repository with the policy Python."""
 
+import asyncio
 import os
 import sys
 import unittest
@@ -72,6 +73,38 @@ class ProgramTests(unittest.TestCase):
         self.assertFalse(ep.queue)
         self.assertEqual(len(ep.pending), 8)
         np.testing.assert_allclose(ep.pending[-1], ROWS.ravel(), atol=1e-7)
+
+    def test_changed_inputs_cancel_a_partial_group_and_the_unstarted_close(self):
+        for detail, views in [("", IMAGES), ("Translate", {}), ("Wait", IMAGES)]:
+            with self.subTest(detail=detail):
+                ep = agent.Episode()
+                ep.observe(self.start, "Translate", IMAGES)
+                ep.plan_next(self.operator)
+                for _ in range(8):
+                    sent = ep.pending.popleft()
+                current = agent.state_from_rows(sent.reshape(2, 8))
+                ep.observe(current, detail, views)
+                wait = SimpleNamespace(generate=lambda _: SimpleNamespace(raw="wait_ms(320)"))
+                ep.plan_next(wait if detail and views else None)
+                self.assertFalse(ep.queue)
+                np.testing.assert_allclose(list(ep.pending), [sent]*8, atol=1e-7)
+                self.assertNotIn("within_reference", ep.memory[-1])
+                self.assertEqual(ep.memory[-1]["interrupted"]["queued_groups"], 1)
+                self.assertEqual(ep.memory[-1]["interrupted"]["pending_ticks"], 12)
+
+    def test_an_intervening_gap_cancels_even_if_the_same_request_returns(self):
+        ep = agent.Episode()
+        ep.observe(self.start, "Translate", IMAGES)
+        ep.plan_next(self.operator)
+        ep.pending.clear()
+        end = ep.last[0]
+        ep.observe(end, "Translate", {})
+        ep.observe(end, "Translate", IMAGES)
+        ep.plan_next(SimpleNamespace(generate=lambda _: SimpleNamespace(raw="wait_ms(320)")))
+        self.assertEqual(ep.source, "wait_ms(320)")
+        self.assertEqual(len(ep.pending), 8)
+        self.assertNotIn("within_reference", ep.memory[-1])
+        np.testing.assert_allclose(ep.pending[-1], agent.as_array(end), atol=1e-7)
 
     def test_invalid_input_and_no_detail_hold(self):
         ep = agent.Episode()
@@ -173,6 +206,88 @@ class BridgeTests(unittest.TestCase):
                                  extra_info={"detailed_instruction": "Move up"},
                                  instruction="ignore", task_id="private", seed=17))
 
+    def test_deploy_interrupts_a_chunk_and_uses_the_observed_hold(self):
+        from .policy.RUA import deploy
+        from .policy.RUA import model as rua
+        with patch.object(rua, "Operator") as factory:
+            factory.return_value.generate.side_effect = [
+                SimpleNamespace(raw="left.tool.move_mm(up,80).left.gripper.curl_pct(30)"),
+                SimpleNamespace(raw="wait_ms(320)"),
+            ]
+            model = rua.Model(self.cfg)
+            seen = []
+            steps = []
+
+            def call(func_name, obs=None):
+                if func_name == "get_action":
+                    seen.append(len(steps))
+                method = getattr(model, func_name)
+                return method() if obs is None else method(obs)
+
+            def read():
+                obs = deepcopy(self.obs[0])
+                if steps:
+                    obs["state"] = deepcopy(steps[-1])
+                if len(steps) == 1:
+                    obs["extra_info"]["detailed_instruction"] = " Move up "
+                    obs["vision"]["cam_head"]["color"].fill(88)
+                if len(steps) == 2:
+                    obs["vision"].clear()
+                if len(steps) >= 3:
+                    obs["extra_info"]["detailed_instruction"] = "Wait here"
+                return obs
+
+            env = SimpleNamespace(is_episode_end=lambda: len(steps) == 10, get_obs=read,
+                                  take_action=steps.append)
+            deploy.eval_one_episode(env, SimpleNamespace(call=call))
+            self.assertEqual(seen, [0, 2, 3])
+            self.assertAlmostEqual(steps[1]["left_ee_pose"][2], 1.008, places=6)
+            for step in steps[2:]:
+                for key in steps[1]:
+                    np.testing.assert_allclose(step[key], steps[1][key], atol=1e-7)
+            self.assertEqual(factory.return_value.generate.call_count, 2)
+
+    def test_deploy_refills_only_changed_or_empty_slots_under_a_changing_mask(self):
+        from .policy.RUA import deploy
+        from .policy.RUA import model as rua
+        with patch.object(rua, "Operator") as factory:
+            factory.return_value.generate.return_value = SimpleNamespace(raw="left.tool.move_mm(up,80)")
+            model = rua.Model(self.cfg)
+            filled, steps = [], {2: [], 5: []}
+            def n():
+                return len(steps[2])
+
+            def call(func_name, obs=None):
+                if func_name == "get_action_batch":
+                    filled.append((n(), list(obs)))
+                method = getattr(model, func_name)
+                return method() if obs is None else method(obs)
+
+            def read(ids):
+                observations = []
+                for idx in reversed(ids):
+                    obs = deepcopy(self.obs[0 if idx == 5 else 1])
+                    if steps[idx]:
+                        obs["state"] = deepcopy(steps[idx][-1])
+                    if idx == 5 and n() >= 3:
+                        obs["extra_info"].clear()
+                    observations.append(obs)
+                return observations
+
+            def advance(actions, ids):
+                for idx, action in zip(ids, actions, strict=True):
+                    steps[idx].append(action)
+
+            env = SimpleNamespace(is_episode_end=lambda: n() == 18,
+                                  get_running_env_idx_list=lambda: [2] if n() >= 12 else [5, 2],
+                                  get_obs_batch=read, take_action_batch=advance)
+            deploy.eval_one_episode_batch(env, SimpleNamespace(call=call))
+            self.assertEqual(filled, [(0, [5, 2]), (3, [5]), (8, [2]), (11, [5]), (16, [2])])
+            for idx in (2, 5):
+                expected = 1 + .004*np.minimum(np.arange(1, len(steps[idx])+1), 3 if idx == 5 else 18)
+                np.testing.assert_allclose([s["left_ee_pose"][2] for s in steps[idx]], expected, atol=1e-7)
+            self.assertEqual(factory.return_value.generate.call_count, 2)
+
     def test_order_active_mask_and_reset(self):
         from XPolicyLab.utils.action_chunks import validate_action_batch
 
@@ -197,6 +312,64 @@ class BridgeTests(unittest.TestCase):
                 model.update_obs_batch([self.obs[0], self.obs[0]])
             model.reset()
             self.assertEqual(model.slots, {})
+
+    def test_mid_chunk_withdrawal_over_websocket(self):
+        sys.path.insert(0, str(DOJO / "XPolicyLab"))
+        self.addCleanup(sys.path.remove, str(DOJO / "XPolicyLab"))
+        from client_server.ws.model_client import WsModelClient
+        from client_server.ws.model_server import PolicyServer, PolicyServerConfig
+        from XPolicyLab.utils.process_data import encode_image_bit
+
+        from .policy.RUA import deploy
+        from .policy.RUA import model as rua
+
+        def play(url, encoded):
+            steps = {2: [], 5: []}
+
+            def observe(ids):
+                obs = deepcopy(self.obs)
+                for row in obs:
+                    idx = row["env_idx"]
+                    if steps[idx]:
+                        row["state"] = steps[idx][-1]
+                    if idx == 5 and len(steps[idx]) >= 5:
+                        row["extra_info"]["detailed_instruction"] = ""
+                    if encoded:
+                        frame = row["vision"]["cam_head"]
+                        jpeg = encode_image_bit(frame["color"])
+                        frame["color"] = jpeg if idx == 2 else np.frombuffer(jpeg, np.uint8)
+                return obs
+
+            def apply(actions, ids):
+                for idx, action in zip(ids, actions, strict=True):
+                    steps[idx].append(action)
+
+            env = SimpleNamespace(is_episode_end=lambda: len(steps[2]) == 12,
+                                  get_running_env_idx_list=lambda: [2, 5],
+                                  get_obs_batch=observe, take_action_batch=apply)
+            client = WsModelClient(url=url, evaluation_id="local", trial_id="x5-"+str(int(encoded)),
+                                   request_timeout_s=5, close_timeout_s=2)
+            try:
+                deploy.eval_one_episode_batch(env, client)
+            finally:
+                client.close()
+            for idx, limit in ((2, 12), (5, 5)):
+                np.testing.assert_allclose([s["left_ee_pose"][2] for s in steps[idx]],
+                                           1 + .004*np.minimum(np.arange(1, 13), limit), atol=1e-7)
+
+        async def exercise(model):
+            server = PolicyServer(model, PolicyServerConfig(host="127.0.0.1", port=0))
+            await server.start()
+            try:
+                for encoded in (False, True):
+                    await asyncio.wait_for(asyncio.to_thread(play, server.url, encoded), timeout=35)
+            finally:
+                await server.stop()
+
+        with patch.object(rua, "Operator") as factory:
+            factory.return_value.generate.return_value = SimpleNamespace(raw="left.tool.move_mm(up,80)")
+            asyncio.run(exercise(rua.Model(self.cfg)))
+            self.assertEqual(factory.return_value.generate.call_count, 4)
 
     @unittest.skipUnless((WEIGHTS/"weights.safetensors").is_file(), "Optional published control weights")
     def test_control_reversed_batch_matches_single(self):
