@@ -237,22 +237,30 @@ const label=k=>{
 const make=(tag,content,cls)=>{const e=document.createElement(tag);e.textContent=content;if(cls)e.className=cls;return e};
 const context=g=>[key(titles[g.study]),key(contexts[g.context]||g.context),g.language.toUpperCase()].filter(Boolean).join("  /  ");
 const group=()=>groups[Number($("context").value)];
-let focusSeed;
+let focusSeed, currentStudy;
 function fill(select,options,value) {
  select.replaceChildren(...options.map(([k,v])=>new Option(v,k)));
  select.value=String(value);
 }
 function configure(i,a,b) {
  const g=groups[i];
+ currentStudy=g.study;
  const keys=Object.keys(g.arms);
  const arms=keys.map(k=>[k,label(k)]);
  const d=defaults[g.study]||[keys[0],keys[keys.length-1]];
- fill($("a"),arms,a||(keys.includes(d[0])?d[0]:keys[0]));
- fill($("b"),arms,b||(keys.includes(d[1])?d[1]:keys[keys.length-1]));
+ fill($("a"),arms,keys.includes(a)?a:(keys.includes(d[0])?d[0]:keys[0]));
+ fill($("b"),arms,keys.includes(b)?b:(keys.includes(d[1])?d[1]:keys[keys.length-1]));
  compare();
 }
 function category(x,y){
  return !x[0]?"excluded":x[1]?(y[1]?"both":"loss"):(y[1]?"gain":"none");
+}
+function orderRule(k){
+ const study=group().study;
+ if(k==="strict_exact_rule")return tr("all branches and exact rule","全部分支成功且规则正确");
+ if(k==="strict_wait")return tr("all tasks with explicit wait","全部任务成功并主动等待");
+ if(k==="clean_wait")return isShared(study)?tr("all tasks clean","全部任务无拒绝且达标"):tr("clean wait","无拒绝且等待达标");
+ return isLever(study)?tr("all branches","全部分支"):tr("strict pass","严格通过");
 }
 function score(id,rows){
  const eligible=Object.values(rows).filter(r=>r[0][0]);
@@ -283,7 +291,16 @@ function score(id,rows){
  }
  if(group().wait)info+="  ·  "+tr("All with explicit wait","三项均主动等待且达标")+" "+group().wait[$(id).value]+" / "+n;
  if(group().formats)info+="  ·  "+tr("Correction offered","收到改写选项")+" "+eligible.filter(r=>r[1].some(t=>t.length>=9)).length;
- if(info)track.after(make("small",info,"extra"));
+ const pair=group().orders?.[$(id).value];
+ if(info||pair){
+  const extra=make("small",info,"extra");
+  if(pair){
+   if(info)extra.append(document.createElement("br"));
+   extra.append(tr("Both orders","两种顺序都通过")+" · "+orderRule(pair.requires)+"  ",
+                make("b",pair.both.length+" / "+pair.resets));
+  }
+  track.after(extra);
+ }
  return pct;
 }
 function criteria(study){
@@ -390,7 +407,13 @@ function draw(node,g,method,s){
  const head=make("div","","row");
  head.append(make("h3",label(method)),make("b",!o[0]?key(kindNames.excluded):o[1]?tr("Pass","成功"):tr("Fail","失败"),!o[0]?"muted":o[1]?"good":"bad"));
  const data=make("div","","facts");
- for(const [name,value] of facts(g.study,o)){
+ const details=facts(g.study,o);
+ const pair=g.orders?.[method];
+ if(pair&&o[0]){
+  const passed=pair.both.includes(Number(s.split("/")[0]));
+  details.push([tr("Whole reset in both orders","同一起点两种顺序全部达标"),passed?tr("Yes","是"):tr("No","否")]);
+ }
+ for(const [name,value] of details){
   const part=make("span",name+"  ");part.append(make("b",String(value)));data.append(part);
  }
  node.replaceChildren(head,data);
@@ -430,24 +453,43 @@ function select(s){
  $("classification").textContent=key(kindNames[category(g.arms[a][s][0],g.arms[b][s][0])]);
  $("request").textContent=text[g.seeds[s]];
  draw($("first"),g,a,s);draw($("second"),g,b,s);
+ const view=new URLSearchParams({study:g.study,context:g.context});
+ if(g.language)view.set("language",g.language);
+ for(const [k,v] of Object.entries({a,b,seed:s,ui:tr("en","zh")}))view.set(k,v);
+ // Keep a portable bookmark. Sandboxed previews can disallow changes to the address.
+ try{history.replaceState(null,"","#"+view)}catch{}
 }
-function localize(){
+function localize(view=null){
  document.documentElement.lang=tr("en","zh-CN");
  document.title=tr("RCL · Simulation evidence","RCL · 仿真实验记录");
  $("language").textContent=tr("简体中文","English");
- $("heading").textContent=tr("Strict passes on paired resets","同场景严格成功率对比");
+ $("heading").textContent=tr("Strict passes by episode","逐回合严格成功率对比");
  $("scope").textContent="Qwen3-VL-4B  ·  "+episodes.toLocaleString(document.documentElement.lang)+tr(" live simulation episodes"," 次模型闭环仿真");
  $("contextLabel").textContent=tr("Study and robot or task","实验与机器人或任务");
  $("aLabel").textContent=tr("Reference","对照条件");$("bLabel").textContent=tr("Comparison","比较条件");
  $("footnote").textContent=tr("Independent simulations · No RoboDojo scores","独立仿真 · 无 RoboDojo 官方分数");
- const i=Number($("context").value),a=$("a").value,b=$("b").value;
+ const i=view?view.i:Number($("context").value);
+ const a=view?view.a:$("a").value,b=view?view.b:$("b").value;
  fill($("context"),groups.map((g,n)=>[n,context(g)]),i);
  configure(i,a,b);
 }
+function restore(){
+ const params=new URLSearchParams(location.hash.slice(1));
+ const i=groups.findIndex(g=>g.study===params.get("study")&&g.context===params.get("context")&&
+   g.language===(params.get("language")||""));
+ if(["en","zh"].includes(params.get("ui")))zh=params.get("ui")==="zh";
+ focusSeed=i<0?null:params.get("seed");
+ localize(i<0?{i:0}:{i,a:params.get("a"),b:params.get("b")});
+}
 $("language").onclick=()=>{zh=!zh;localize()};
-$("context").onchange=()=>{focusSeed=null;configure(Number($("context").value))};
+$("context").onchange=()=>{
+ const same=group().study===currentStudy;
+ if(!same)focusSeed=null;
+ configure(Number($("context").value),same?$("a").value:null,same?$("b").value:null);
+};
 $("a").onchange=$("b").onchange=compare;
-localize();
+window.addEventListener("hashchange",restore);
+restore();
 </script>
 </body>
 </html>

@@ -67,6 +67,15 @@ The [device-specific sweep trials](../../../results/rua/contact/push.json) reach
 
 ## Inspect one decision or reproduce a failure
 
+To compare cases in a browser, generate a local report from the archives in your checkout. Open `runs/maze.html` and select a seed. The address remembers the study, task, two methods, case and interface language. A bookmark like `#study=finish&context=h1hand&a=terminal&b=refresh&seed=20016&ui=en` selects one paired trajectory. The replay commands under each program use the same IDs.
+
+```bash
+mkdir -p runs
+python3 -m integrations.rua.inspector --studies finish --output runs/maze.html
+```
+
+In [studies with paired menus](../orders.py) the bars count individual episodes. The **both orders** line requires one start to pass every required alternative with the same guide in both orders. Follow-up tasks share a seed across stop, stack and exchange. Changing task within that comparison preserves your selected start and methods.
+
 The first two commands need only Python 3.10+. In the first case RUA repeated a numbered answer that the guide could not parse. Neither attempt moved the hand. In the second, one call resolves to three transfers. See each executed action and its timing. Add `--json` for the complete row, including observations and receipts.
 
 The last two commands use the [simulator environments](../../../docs/CONTACT.md) to replay one archived trial with camera checks. No model weights are needed.

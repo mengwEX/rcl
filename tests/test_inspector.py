@@ -3,7 +3,7 @@
 import json
 import unittest
 
-from integrations.rua import inspector
+from integrations.rua import inspector, orders, records
 from integrations.rua.contact.evidence import ROOT
 from integrations.rua.report import read
 
@@ -71,3 +71,18 @@ class InspectorTests(unittest.TestCase):
         inspector.shared_totals("updates", blocks, [summary])
         with self.assertRaisesRegex(ValueError, "CSV mismatch"):
             inspector.shared_totals("updates", blocks, [dict(summary, after_stop=0)])
+
+    def test_both_orders_share_a_reset_across_three_requests(self):
+        keys = {(context, ""): {} for context in records.tabletop_tasks("updates")}
+        data = orders.collect("updates", inspector.HERE, True, orders.PAIRS["updates"])
+        inspector.paired_orders("updates", data, keys)
+        for block in keys.values():
+            pairs = block["orders"]
+            self.assertEqual(pairs["tail"]["other"], "tail_back")
+            self.assertEqual(pairs["tail"]["requires"], "clean_wait")
+            self.assertEqual(len(pairs["tail"]["both"]), 1)
+            self.assertEqual(len(pairs["resume"]["both"]), 16)
+            self.assertEqual(pairs["resume"]["both"], pairs["resume_back"]["both"])
+        del data["all", ""]["tail_back"]
+        with self.assertRaisesRegex(ValueError, "Unpaired order"):
+            inspector.paired_orders("updates", data, keys)

@@ -67,6 +67,15 @@ wait_remaining()
 
 ## 查看一次决策或复现一次失败
 
+要在浏览器中对照案例，可以用仓库内的记录生成本地报告。打开 `runs/maze.html` 后选择种子，地址会记住实验、任务、两种方法、案例和界面语言。例如 `#study=finish&context=h1hand&a=terminal&b=refresh&seed=20016&ui=zh` 会选中同一起点的两条轨迹。每段源码下的复现命令对应同一组编号。
+
+```bash
+mkdir -p runs
+python3 -m integrations.rua.inspector --studies finish --output runs/maze.html
+```
+
+在[调换菜单顺序的实验](../orders.py)中，条形图统计单局成功。“两种顺序都通过”要求同一起点、同一方法在两种排列下都通过全部指定分支。中途改指令的停手、堆叠和换位共用起点。在这组实验内切换任务，会保留已选起点和两种方法。
+
 前两条命令只需 Python 3.10+。第一例中 RUA 连续两次填了编号和时长，当时的指引无法解析，两次都没有动手。第二例的一条调用展开为三次搬运，可以逐步查看执行动作和计时。加 `--json` 可导出包含观测与回执的完整记录。
 
 后两条命令使用[仿真环境](../../../docs/CONTACT.zh-CN.md)重放一局存档并核对相机画面，不需要模型权重。

@@ -65,17 +65,22 @@ def observed(study, row):
     return Trial(opening, scored.eligible, passed, scored.strict, scored.incident)
 
 
+def register(groups, study, method, context, language, key, row):
+    """Preserve branch identities when the same physical reset appears under several tasks."""
+    bucket = "all" if study in records.SHARED else context
+    part = context if study in records.SHARED else str(key).split("/")[-1]
+    data = groups.setdefault((bucket, language), {}).setdefault(method, {})
+    identity = row["seed"], part
+    require(identity not in data, "Duplicate trial in order comparison")
+    data[identity] = observed(study, row)
+
+
 def collect(study, root, dev, pairs):
     methods = {name for pair in pairs for name in pair}
-    groups = defaultdict(lambda: defaultdict(dict))
+    groups = {}
     for method, context, language, key, row in records.cases(study, root, development=dev):
         if method in methods:
-            bucket = "all" if study in records.SHARED else context
-            part = context if study in records.SHARED else str(key).split("/")[-1]
-            data = groups[bucket, language][method]
-            identity = row["seed"], part
-            require(identity not in data, "Duplicate trial in order comparison")
-            data[identity] = observed(study, row)
+            register(groups, study, method, context, language, key, row)
     require(groups and all(arms.keys() == methods for arms in groups.values()),
             f"Incomplete display orders in {study}")
     return groups

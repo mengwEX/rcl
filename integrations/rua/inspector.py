@@ -5,6 +5,7 @@ import csv
 import json
 from pathlib import Path
 
+from . import orders
 from .contact.calibration import strict as push_pass
 from .navigation.calibration import strict as maze_pass
 from .navigation.junction import exit_index
@@ -177,6 +178,26 @@ def shared_totals(study, by_key, rows):
                 g.setdefault("wait", {})[method] = facts["all_wait"]
 
 
+def paired_orders(study, observed, by_key):
+    """Attach whole-reset intersections to each applicable condition, including shared-table tasks."""
+    if study not in orders.PAIRS:
+        return
+    require(observed, "Missing display order comparisons")
+    for (name, language), methods in observed.items():
+        totals = {}
+        for a, b in orders.PAIRS[study]:
+            require(a in methods and b in methods, "Unpaired order in viewer")
+            counts, sets = orders.evaluate(methods[a], methods[b], repetitions(study))
+            for method, other in ((a, b), (b, a)):
+                require(method not in totals, "Ambiguous counterpart")
+                totals[method] = dict(other=other, both=sets["both"], resets=counts["resets"],
+                                      requires=orders.criterion(study))
+        contexts = tabletop_tasks(study) if name == "all" else [name]
+        for context in contexts:
+            by_key[context, language]["orders"] = totals
+    require(all("orders" in block for block in by_key.values()), "Incomplete order evidence")
+
+
 def dataset(studies=STUDIES, root=HERE):
     ids, groups, n = {}, {}, 0
 
@@ -185,7 +206,8 @@ def dataset(studies=STUDIES, root=HERE):
 
     for study in studies:
         prefix = directory(study, root)
-        by_key = {}
+        by_key, observed = {}, {}
+        paired = {m for pair in orders.PAIRS.get(study, ()) for m in pair}
         for method, name, lang, seed, r in cases(study, root):
             key = (name, lang)
             block = by_key.setdefault(key, dict(study=study, context=name, language=lang, arms={}, seeds={}))
@@ -198,8 +220,11 @@ def dataset(studies=STUDIES, root=HERE):
             utterance = block["seeds"].setdefault(seed, code(r["instruction"]))
             require(utterance == code(r["instruction"]), "Unpaired request")
             available[seed] = summarize(study, r, code)
+            if method in paired:
+                orders.register(observed, study, method, name, lang, seed, r)
             n += 1
 
+        paired_orders(study, observed, by_key)
         with (prefix/(study+".csv")).open(encoding="utf-8", newline="") as stream:
             rows = [v for v in csv.DictReader(stream) if v.get("task") != "all"]
         if study in SHARED:
