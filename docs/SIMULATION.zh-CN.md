@@ -1,0 +1,113 @@
+# 在仿真中运行 RCL
+
+[English](SIMULATION.md) · [项目首页](../README.zh-CN.md) · [实现适配器](ADAPTER.zh-CN.md) · [评测结果](EVALUATION.zh-CN.md)
+
+后端通过[原版 HumanoidBench](https://github.com/carlosferrazza/humanoid-bench/tree/cb1189039151c8aadaaa987b442da54383c87fab) 调用 [MuJoCo](https://mujoco.readthedocs.io/en/stable/overview.html)，用 Gymnasium 的 `reset` 和 `step` 驱动仿真。每个控制周期含 10 个 2 毫秒的物理步。收到等待指令时，50 Hz 的控制器继续工作。两次请求之间仿真时钟暂停，统计的仿真时间不包括 RUA 推理和通信。
+
+## 安装
+
+以下流程在 WSL 的 Linux x86_64、CPython 3.12 和 CPU 推理环境中验证过。建议安装 Git、Bash 和 uv。没有 uv 时请准备好 Python 3.12、venv 和 pip。从仓库根目录运行。
+
+```bash
+bash scripts/setup-sim.sh
+source .venv/bin/activate
+python -m unittest discover -v
+```
+
+脚本将依赖装进 `.venv`，并把指定提交的上游源码取到 `.external/humanoid-bench`。已有同版本源码时，可以在安装前把环境变量 `RCL_HB_PATH` 设为其绝对路径，运行时也要保留。上述本地目录均不随仓库分发。详见[仿真依赖](../requirements-sim.txt)和[首轮环境记录](../results/holdout/manifest.json)。核心语言和桌面机械臂示例只用 Python 标准库。缺少可选依赖时，相应测试会跳过。
+
+## 交互操作
+
+每次启动 CLI 都会新建会话。如需连续操作，使用 `serve`、MCP 服务或复用同一个 Python 对象。种子为 32 位无符号整数。适配器用同一枚种子分别初始化姿态和任务采样的随机数生成器。
+
+```bash
+python -m rcl.sim tree --task stand --robot g1 --json > g1-tree.json
+python -m rcl.conformance g1-tree.json examples/sim/fingers.rcl
+python -m rcl.sim check examples/sim/fingers.rcl --task stand --robot g1
+python -m rcl.sim run examples/sim/balance.rcl --task stand --robot h1
+python -m rcl.sim run examples/sim/gesture.rcl --task stand --robot h1hand
+python -m rcl.sim run examples/sim/reach.rcl --task reach --seed 106 --compensate
+python -m rcl.sim serve --task push --seed 805
+```
+
+在 `serve` 中每行发送一个 JSON 对象。先发 `{"method":"observe"}`，再发 `{"method":"check","snapshot":"…","source":"…"}`。把 `method` 改为 `run` 并添加唯一的 `request_id` 即可调度动作。`{"method":"scene"}` 只返回传感器数据。`snapshot` 必须原样取自本进程当前的观测。CLI 退出码 0、2、3、4 分别表示成功、拒绝、动作失败和中断。任务是否得分要另外查看回合结果。
+
+```python
+from rcl.sim import Humanoid
+
+with Humanoid("reach", "h1hand", seed=106, compensate=True) as robot:
+    for i in range(2):
+        tree = robot.observe()
+        source = 'rcl("humanoid/0.2").left.hand.reach(goal,10000ms)'
+        assert robot.check(tree["snapshot"], source)["status"] == "valid"
+        result = robot.run(f"batch-{i}", tree["snapshot"], source)
+        print(result["status"], result["episode"]["passed"])
+        if result["episode"]["passed"] is not None:
+            break
+```
+
+独立的 [MCP 客户端](../examples/mcp_operator.py)把观察、检查和执行请求写入**新建的**日志文件。参见 [RUA 示例](../examples/rua.py)了解如何自动发现能力，或用[视觉操作器](VISION.zh-CN.md)把一句话和当前画面转为程序。[适配器指南](ADAPTER.zh-CN.md#3-供-rua-操作)里有客户端配置。
+
+```bash
+python -m examples.mcp_operator --task push --seed 805 --log runs/operator.jsonl
+python -m benchmarks.replay --manual results/manual/push-805.jsonl
+python -m benchmarks.replay h1hand/push/recover/102
+python -m benchmarks.replay --from-dir results/paths h1hand/push/packed/309
+python -m benchmarks.replay --from-dir results/portable g1/stand/portable/500
+```
+
+回放器重新初始化场景，按原顺序执行归档程序，逐项核对初始场景、状态、耗时、动作报告、误差和回合状态。快照标识会重新生成。其余数值要求精确相等。CPU 数学库、依赖版本或上游提交不同可能引起数值分歧。报告差异时请附运行环境和第一个不一致的字段。
+
+### 手动推箱示例
+
+选择种子 805。在 MCP 客户端中逐行提交以下四个批次，每批结束后观察更新的场景。这是[已记录的操作](../results/manual/push-805.jsonl)，坐标只适用于这个起点。
+
+```text
+rcl("humanoid/0.2").left.hand.reach(36cm,-20cm,1.11m,world,500ms)
+rcl("humanoid/0.2").left.hand.path(world,via(65cm,-20cm,1.06m,1000ms),to(69cm,16cm,1.06m,1300ms))
+rcl("humanoid/0.2").left.hand.path(world,via(55cm,8cm,1.12m,240ms),via(54cm,33cm,1.12m,240ms),to(74cm,49cm,1.12m,240ms))
+rcl("humanoid/0.2").left.hand.path(world,via(98cm,39cm,1.12m,400ms),via(104cm,33cm,1.03m,600ms),to(72cm,14cm,1.03m,1160ms))
+```
+
+第一批让手到达起始位置。第二批把箱子推过了目标，手也没到达指定终点。第三批根据实测箱子位置绕到另一侧，手仍偏离终点。第四批轨迹还在执行时，箱子进入目标区域，任务随即结束。全程 244 个控制周期。这次操作没有检验箱子能否一直留在圈内。
+
+## 复现评测表格
+
+```bash
+python3 -m benchmarks.audit
+python -m benchmarks.audit --physics --workers 7
+python -m benchmarks.run --start 100 --count 100 --workers 7 --out runs/initial
+python -m benchmarks.run --suite paths --start 300 --count 100 --workers 7 --out runs/paths
+python -m benchmarks.run --suite portable --start 500 --count 100 --workers 7 --out runs/portable
+python -m benchmarks.run --suite fingers --start 500 --count 100 --workers 7 --out runs/fingers
+for suite in initial paths portable fingers; do
+    python -m benchmarks.analyze "runs/$suite"
+done
+```
+
+`audit` 读取四组归档并重算指标，保留原始结果。`run` 在不同目录中重新规划和执行。内存不足时将 `--workers` 设为 1。要快速检查安装，可以在初始实验的 `run` 命令中使用 `--count 1 --robots h1hand --tasks reach`。加 `--resume` 能复用本地已完成且参数一致的批次。请保留完整尝试记录，避免在重复实验里只选高分。
+
+## ROS 2 遥测与视频
+
+```bash
+mkdir -p runs
+python -m benchmarks.replay h1hand/push/recover/102 --bag runs/push-102
+python -m benchmarks.replay --manual results/manual/push-805.jsonl --video runs/manual.mp4
+python -m benchmarks.transfer_video --out runs/transfer.mp4
+python -m benchmarks.render h1hand/push/recover/102 h1hand/stand/motions/100 h1hand/reach/corrected/106 --seconds 10 --out runs/tasks.mp4
+```
+
+使用新的 bag 目录。[rosbags](https://ternaris.gitlab.io/rosbags/topics/rosbag2.html) 会写出兼容 ROS 2 Jazzy 的 SQLite3 记录，再读回核对。[示例 bag](../results/ros/push-102/) 含 189 个控制周期的 6 路遥测和 8 对程序与回执，共 1,150 条消息。时间戳从仿真时间零开始。已有兼容的 ROS 2 环境时可用 `ros2 bag info results/ros/push-102` 查看。记录和校验都无需启动 ROS 守护进程或连接机器人。
+
+| `/rcl_sim/` 下的话题 | 类型 | 内容 |
+| --- | --- | --- |
+| `joint_states` | `sensor_msgs/msg/JointState` | 按关节地址提取的铰链关节位置和速度 |
+| `pelvis` | `geometry_msgs/msg/PoseStamped` | 浮动基座位姿，四元数转换为 xyzw 顺序 |
+| `left_hand`、`right_hand`、`goal`、`box` | `geometry_msgs/msg/PointStamped` | 场景里存在这些对象时，记录其世界坐标 |
+| `source`、`receipt` | `std_msgs/msg/String` | 调度前的 RCL 源码和返回时的 JSON 回执 |
+
+视频使用 EGL、imageio-ffmpeg 自带的本地 H.264 编码器和 DejaVu 字体。无画面运行及 ROS 导出无需渲染器。彩色标记和手部轨迹只用于画面注释，录制期间不改变物理参数或奖励。多任务视频中每段最多十秒，跨机型视频只对比完全相同的首批动作。
+
+### 适配器边界
+
+这里的适配器在 H1、H1Hand 和 G1 上支持 Stand，在 H1 与 H1Hand 上支持 Reach 和 Push。上游 Stand 环境初始化 G1 时会改变全局高度常量。RCL 拒绝在同一进程内重叠运行 G1 和 H1 的 Stand 会话，并在关闭 G1 时恢复原值。请用上下文管理器，或显式关闭会话。并行仿真使用独立进程，[评测脚本](../benchmarks/run.py)已经这样处理。

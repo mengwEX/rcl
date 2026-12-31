@@ -1,6 +1,6 @@
 # What did RCL change in simulation?
 
-[README](../README.md) · [Protocol](../benchmarks/PROTOCOL.md) · [Reproduction commands](SIMULATION.md#reproduce-the-tables) · [简体中文概览](../README.zh-CN.md)
+[README](../README.md) · [Protocol](../benchmarks/PROTOCOL.md) · [Reproduction commands](SIMULATION.md#reproduce-the-tables) · [简体中文](EVALUATION.zh-CN.md)
 
 Can an operator specify a physical effect once and let a local controller do the fast work? We measured **task outcome, control accuracy and communication cost separately**. All 2,900 rows are complete, scripted [HumanoidBench](https://humanoid-bench.github.io/) episodes with access to simulator measurements. We used its original [tasks, scoring and weights](https://github.com/carlosferrazza/humanoid-bench/tree/cb1189039151c8aadaaa987b442da54383c87fab). The [paper](https://arxiv.org/abs/2403.10506) describes the benchmark. These results characterize these particular controllers and planners. They cannot establish visual reasoning, LLM throughput, physical safety or real-world success.
 

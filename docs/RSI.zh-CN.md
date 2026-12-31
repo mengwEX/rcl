@@ -288,7 +288,7 @@ parallel(left.hand.index.curl_pct(34))
 
 [分组统计](../results/rua/retry.csv) · [增益与采用决定](../results/rua/retry.json) · [全部观测、回答与回执](../results/rua/retry.jsonl.gz)
 
-前 3 条命令用 Python 3.10+ 即可重新拟合并核对存档。第 4 条通过[模拟器](SIMULATION.md)重放验证集的动作。
+前 3 条命令用 Python 3.10+ 即可重新拟合并核对存档。第 4 条通过[模拟器](SIMULATION.zh-CN.md)重放验证集的动作。
 
 ```bash
 python3 -m integrations.rua.retry fit --out fitted-policy.json
@@ -308,7 +308,7 @@ python3 -m integrations.rua.retry_live audit
 
 ## 复现或扩展
 
-从仓库根目录执行。第一条仅需要 Python 3.10+，可以检查公开结果与采纳决策。其他命令使用[人形仿真环境](SIMULATION.md)和 CPU 重放，无需下载模型权重。渲染视频需要 EGL。
+从仓库根目录执行。第一条仅需要 Python 3.10+，可以检查公开结果与采纳决策。其他命令使用[人形仿真环境](SIMULATION.zh-CN.md)和 CPU 重放，无需下载模型权重。渲染视频需要 EGL。
 
 ```bash
 bash scripts/verify.sh --offline

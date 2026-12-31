@@ -55,7 +55,7 @@ RUA 读取观测、选择动作、编写 RCL、检查回执，再决定下一步
 | [192 条全新人工草稿](../../results/rua/agreement.csv) | 直接复核漏放 50/96 份错误草稿。另一次调用只读指令独立转写，再用 `compare` 比对，漏放 0/96，正确草稿 96/96 均通过。每次复核平均输出由 8.8 增至 30.2 个 token。 | 记录差异供检查。合成错误的频率和形式不代表真实分布。同一模型的两次调用可能重复同一种错误。 |
 | [120 对人形动作分组](../../results/rua/grouping.csv) | `parallel(a,b)` 通过 111 条，实验写法 `a & b` 通过 118 条。两组都完成全部 60 条同时动作。新写法在串行任务上新增 9 条、回退 2 条，仅节省 0.54% token。 | 保留 `parallel`。候选写法未达到事先规定的无回退和节省 5% token 的条件。公开语法不接受 `&`。 |
 
-人形实验在有效动作完成后继续运行 HumanoidBench Stand 到回合结束，并同时核对请求内容、实测动作和站立成绩。复核实验额外在仿真中执行改写结果以评估效果。`compare` 接口本身绝不下发动作。历史的 [2,900 个脚本回合](../../docs/EVALUATION.md)单独统计。
+人形实验在有效动作完成后继续运行 HumanoidBench Stand 到回合结束，并同时核对请求内容、实测动作和站立成绩。复核实验额外在仿真中执行改写结果以评估效果。`compare` 接口本身绝不下发动作。历史的 [2,900 个脚本回合](../../docs/EVALUATION.zh-CN.md)单独统计。
 
 ## 完整路径与时序
 
@@ -93,7 +93,7 @@ python -m integrations.rua.pointing --audit --backend isaac --settling
 
 [发布页](https://github.com/mengwEX/rcl/releases/tag/v0.2.1-alpha.1)提供 `rua-rgb.tar.gz`。执行 `python -m integrations.rua.images rua-rgb.tar.gz` 可按日志里的像素摘要校验 1,109 张去重后的 PNG。`replay` 也接受 `--stage initial`、`examples` 或 `lines`。点号限定版需要使用[对应历史解析器](https://github.com/mengwEX/rcl/commit/b2d52a5)。`report` 会核对全部 384 个语言实验回合和 700 次生成，不修改已有结果。
 
-人形任务使用单独的 [HumanoidBench 环境](../../docs/SIMULATION.md)。分组和复核实验在 CPU 上可能耗时数分钟。
+人形任务使用单独的 [HumanoidBench 环境](../../docs/SIMULATION.zh-CN.md)。分组和复核实验在 CPU 上可能耗时数分钟。
 
 ```bash
 bash scripts/setup-sim.sh

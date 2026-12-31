@@ -98,7 +98,7 @@ assert host.run("lift-1", tree["snapshot"], source) == reply
 
 ## 3. 供 RUA 操作
 
-在仓库根目录执行。前四条只需 Python 3.10+。后两条请先[安装仿真环境](SIMULATION.md)。
+在仓库根目录执行。前四条只需 Python 3.10+。后两条请先[安装仿真环境](SIMULATION.zh-CN.md)。
 
 ```bash
 python3 -m examples.arm tree --model counts > arm-tree.json

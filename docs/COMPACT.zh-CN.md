@@ -131,7 +131,7 @@ python3 -m examples.arm check examples/arm.rclc --syntax compact/0.4 --preview
 .venv/bin/python -m examples.compact --model mm
 ```
 
-最后两条需要先完成[仿真安装](SIMULATION.md)以使用 MCP。另见[语法测试](../tests/test_compact.py)、[复核测试](../tests/test_preview.py)和[操作实验方案](../integrations/rua/PROTOCOL.md)。
+最后两条需要先完成[仿真安装](SIMULATION.zh-CN.md)以使用 MCP。另见[语法测试](../tests/test_compact.py)、[复核测试](../tests/test_preview.py)和[操作实验方案](../integrations/rua/PROTOCOL.md)。
 
 ## 验证第三方动作目录
 

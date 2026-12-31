@@ -1,6 +1,6 @@
 # Run RCL in simulation
 
-[README](../README.md) · [简体中文快速开始](../README.zh-CN.md) · [Adapter guide](ADAPTER.md) · [Evaluation](EVALUATION.md)
+[README](../README.md) · [简体中文](SIMULATION.zh-CN.md) · [Adapter guide](ADAPTER.md) · [Evaluation](EVALUATION.md)
 
 The backend uses [MuJoCo](https://mujoco.readthedocs.io/en/stable/overview.html) through an unmodified [HumanoidBench checkout](https://github.com/carlosferrazza/humanoid-bench/tree/cb1189039151c8aadaaa987b442da54383c87fab). It calls Gymnasium's reset and step methods. One control tick advances ten 2 ms physics steps. The 50 Hz controller keeps running through waits. The benchmark clock pauses between calls, so elapsed simulation time excludes RUA reasoning and transport latency.
 

@@ -121,7 +121,7 @@ python -m examples.mcp_operator --task stand --program examples/sim/gesture.rclc
 python -m benchmarks.replay --manual runs/gesture.jsonl
 ```
 
-安装后运行 `python -m examples.rua` 或 `python -m examples.rua --arm`，同一个示例客户端会从树里找出可执行 `reach` 的部位。参见 [MCP 配置](docs/ADAPTER.zh-CN.md#3-供-rua-操作)和[仿真复现说明](docs/SIMULATION.md)。
+安装后运行 `python -m examples.rua` 或 `python -m examples.rua --arm`，同一个示例客户端会从树里找出可执行 `reach` 的部位。参见 [MCP 配置](docs/ADAPTER.zh-CN.md#3-供-rua-操作)和[仿真复现说明](docs/SIMULATION.zh-CN.md)。
 
 只试语言可以跳过仿真安装。Python 3.10+ 在项目根目录运行 `python3 -m rcl tree` 与 `python3 -m rcl run examples/greet.rcl`。这两个命令使用 [0.1 MockRobot](docs/MOCK.md)，只验证协议。运行测试用 `python3 -m unittest discover -v`。
 
