@@ -1,4 +1,4 @@
-"""Inject an owner revocation after the first release on development starts. No model calls or task credit."""
+"""Inject an owner revocation after the first release. No model calls or task credit."""
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor
@@ -17,17 +17,29 @@ from .calibration import ROOT
 BOUNDARY = 57
 
 
-def inputs(root):
-    groups = review.collect(read(root/"updates-development.jsonl.gz"))
-    require(tuple(groups) == updates.METHODS and
-            review.digest(groups) == read_json(root/"updates-policy.json")["records"], "Unverified updates")
+def inputs(root, *, followup_stops=False):
+    if followup_stops:
+        from . import followup
+        source, ledger = "followup", "followup"
+        methods, seeds = followup.ARMS, followup.TEST
+    else:
+        source, ledger = "updates-development", "updates-policy"
+        methods, seeds = updates.METHODS, update_study.DEV
+    groups = review.collect(read(root/f"{source}.jsonl.gz"))
+    require(tuple(groups) == methods and
+            review.digest(groups) == read_json(root/f"{ledger}.json")["records"], "Unverified updates")
+    selected = []
     for method, rows in groups.items():
-        require([(r["seed"], r["task"]) for r in rows] == list(product(update_study.DEV, updates.TASKS)),
+        require([(r["seed"], r["task"]) for r in rows] == list(product(seeds, updates.TASKS)),
                 "Expected all update controls, including failures")
         for row in rows:
+            # The evaluator selects the cohort. The owner revokes every replay without reading text.
+            if followup_stops and row["task"] != "stop":
+                continue
             transfers.audit(row, row["task"], row["seed"], method, True, shared=True)
             require(update_study.decision(row), "Expected a measured release before the message")
-    return [row for rows in groups.values() for row in rows]
+            selected.append(row)
+    return selected
 
 
 def dispatches(row):
@@ -120,9 +132,12 @@ def main():
     p.add_argument("mode", choices=("collect", "audit", "replay"))
     p.add_argument("--workers", type=int, default=2)
     p.add_argument("--root", type=Path, default=ROOT)
+    p.add_argument("--followup-stops", action="store_true",
+                   help="Replay all stop requests from both wordings, with an independent owner signal")
     args = p.parse_args()
-    rows = inputs(args.root)
-    files = (args.root/f"withdrawal.{ext}" for ext in ("jsonl.gz", "json", "csv"))
+    rows = inputs(args.root, followup_stops=args.followup_stops)
+    stem = "withdrawal-stops" if args.followup_stops else "withdrawal"
+    files = (args.root/f"{stem}.{ext}" for ext in ("jsonl.gz", "json", "csv"))
     archive, ledger, sheet = files
     if args.mode != "audit":
         work = [rows[i:i+12] for i in range(0, len(rows), 12)]

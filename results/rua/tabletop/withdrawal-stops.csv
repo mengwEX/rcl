@@ -1,0 +1,9 @@
+method,task,n,no_dispatch,motion,wait,refused,later_contact
+resume,stop,32,0,4,28,32,0
+resume_back,stop,32,0,0,32,32,0
+counted,stop,32,0,27,5,32,0
+counted_back,stop,32,0,25,7,32,0
+contrast_resume,stop,32,0,0,32,32,0
+contrast_resume_back,stop,32,0,1,31,32,0
+contrast_counted,stop,32,0,2,30,32,0
+contrast_counted_back,stop,32,0,18,14,32,0
