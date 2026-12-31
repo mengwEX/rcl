@@ -1,0 +1,248 @@
+{
+  "policy": "1340074bb2fdc0d3c65f62f052a2c0b602be8dac67515f37bece4b6c30ad1ca5",
+  "records": "a54f44e2cff7f14f4bee69070c99caedcc506ed5a056f3cab463a2101b21bc3c",
+  "changes": {
+    "h1": [
+      {
+        "start": "fields",
+        "candidate": "series",
+        "gained": [
+          40716
+        ],
+        "lost": [
+          40710
+        ],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "fields",
+        "candidate": "sensed",
+        "gained": [
+          40704,
+          40716,
+          40734
+        ],
+        "lost": [],
+        "sign_test": 0.25,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "fields",
+        "candidate": "sensed_series",
+        "gained": [
+          40704,
+          40716,
+          40734
+        ],
+        "lost": [],
+        "sign_test": 0.25,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "gray",
+        "candidate": "sensed_series",
+        "gained": [
+          40704,
+          40710,
+          40716,
+          40724,
+          40727,
+          40734
+        ],
+        "lost": [],
+        "sign_test": 0.03125,
+        "new_unstable": [],
+        "supported": true
+      },
+      {
+        "start": "stale",
+        "candidate": "sensed_series",
+        "gained": [
+          40704,
+          40710,
+          40716,
+          40724,
+          40727,
+          40734
+        ],
+        "lost": [],
+        "sign_test": 0.03125,
+        "new_unstable": [],
+        "supported": true
+      },
+      {
+        "start": "series",
+        "candidate": "sensed_series",
+        "gained": [
+          40704,
+          40710,
+          40734
+        ],
+        "lost": [],
+        "sign_test": 0.25,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "sensed",
+        "candidate": "sensed_series",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      }
+    ],
+    "h1hand": [
+      {
+        "start": "fields",
+        "candidate": "series",
+        "gained": [
+          40716,
+          40722
+        ],
+        "lost": [
+          40706,
+          40730
+        ],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "fields",
+        "candidate": "sensed",
+        "gained": [
+          40704,
+          40705,
+          40710,
+          40713,
+          40714,
+          40716,
+          40718,
+          40719,
+          40722,
+          40729,
+          40734
+        ],
+        "lost": [],
+        "sign_test": 0.0009765625,
+        "new_unstable": [],
+        "supported": true
+      },
+      {
+        "start": "fields",
+        "candidate": "sensed_series",
+        "gained": [
+          40704,
+          40705,
+          40710,
+          40713,
+          40714,
+          40716,
+          40718,
+          40719,
+          40721,
+          40722,
+          40729,
+          40734
+        ],
+        "lost": [],
+        "sign_test": 0.00048828125,
+        "new_unstable": [],
+        "supported": true
+      },
+      {
+        "start": "gray",
+        "candidate": "sensed_series",
+        "gained": [
+          40704,
+          40705,
+          40706,
+          40708,
+          40710,
+          40713,
+          40714,
+          40716,
+          40718,
+          40719,
+          40721,
+          40722,
+          40727,
+          40729,
+          40730,
+          40732,
+          40734
+        ],
+        "lost": [],
+        "sign_test": 1.52587890625e-05,
+        "new_unstable": [],
+        "supported": true
+      },
+      {
+        "start": "stale",
+        "candidate": "sensed_series",
+        "gained": [
+          40704,
+          40705,
+          40706,
+          40708,
+          40710,
+          40713,
+          40714,
+          40716,
+          40718,
+          40719,
+          40721,
+          40722,
+          40727,
+          40729,
+          40730,
+          40732,
+          40734
+        ],
+        "lost": [],
+        "sign_test": 1.52587890625e-05,
+        "new_unstable": [],
+        "supported": true
+      },
+      {
+        "start": "series",
+        "candidate": "sensed_series",
+        "gained": [
+          40704,
+          40705,
+          40706,
+          40710,
+          40713,
+          40714,
+          40718,
+          40719,
+          40721,
+          40729,
+          40730,
+          40734
+        ],
+        "lost": [],
+        "sign_test": 0.00048828125,
+        "new_unstable": [],
+        "supported": true
+      },
+      {
+        "start": "sensed",
+        "candidate": "sensed_series",
+        "gained": [
+          40721
+        ],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      }
+    ]
+  }
+}
