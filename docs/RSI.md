@@ -88,6 +88,10 @@ python3 -m integrations.rua.case frames 43520/2 --development --method per_frame
 python3 -m integrations.rua.switch.demonstrations --study frames
 ```
 
+In the [two-panel rule experiment](../results/rua/contact/signatures-policy.json), the operator writes one rule and the client reads a new image after release. A [four-field template](CONTACT.md#display-scan-arguments-independently) expands to exactly the same 16 programs in the same order as the list. For each order, the template reduced input tokens from 34,176 to 26,368 in 32 trials. With full calls RUA wrote the exact requested rule in 18/32 trials and 8/32 reversed. With fields the counts were 24/32 and 20/32. It assigned durations correctly every time with fields but still chose incorrect sides.
+
+Of 16 development starts, the [filter](../results/rua/contact/demonstrations.json) retained 3 from the list and 7 from the fields. The two sets cover 2/8 and 5/8 rule combinations respectively. Each start has two possible second panels and two menu orders. The fixed system message describes both representations. The 600 ms cost per decision is charged on the simulated clock. Actual model latency is recorded separately.
+
 ## What learns
 
 The recursive self-improvement (RSI) experiments in this project search over **the usage guide shown to RUA** and **which preflight errors warrant a second draft**. A deterministic learner reads development failures and evaluates candidates with the same frozen model and MuJoCo. It can adopt a better guide for the next round or discard it. A person designs the search space and decides whether to publish or enable any change. The process never edits weights, executes model-supplied host code or changes a live controller.

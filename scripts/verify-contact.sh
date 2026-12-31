@@ -70,6 +70,7 @@ check_study "$sim" switch.posture mechanical
 check_study "$sim" switch.latency mechanical
 check_study "$sim" switch.latency mechanical --earlier
 check_study "$sim" switch.spacing mechanical
+python3 -m integrations.rua.switch.demonstrations --check
 if [[ "$mode" == replay ]]; then
     "$sim" -m integrations.rua.switch.scan_replay
     "$sim" -m integrations.rua.switch.scan_replay --signatures

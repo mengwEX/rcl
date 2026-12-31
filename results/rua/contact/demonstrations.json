@@ -1,0 +1,1096 @@
+[
+  {
+    "study": "rows",
+    "development": "d1e81b0eebd70444d14d33e8c31b7f3f8bc8d33adf3c80804ddd3ee3b04fc7f9",
+    "groups": [
+      {
+        "methods": [
+          "map_rows",
+          "map_rows_back"
+        ],
+        "executions_per_start": 8,
+        "starts": 16,
+        "distinct_rules": 8,
+        "covered": 0,
+        "missing": [
+          [
+            "first.left",
+            "second.left",
+            400,
+            1000
+          ],
+          [
+            "first.left",
+            "second.left",
+            1000,
+            400
+          ],
+          [
+            "first.left",
+            "second.right",
+            400,
+            1000
+          ],
+          [
+            "first.left",
+            "second.right",
+            1000,
+            400
+          ],
+          [
+            "first.right",
+            "second.left",
+            400,
+            1000
+          ],
+          [
+            "first.right",
+            "second.left",
+            1000,
+            400
+          ],
+          [
+            "first.right",
+            "second.right",
+            400,
+            1000
+          ],
+          [
+            "first.right",
+            "second.right",
+            1000,
+            400
+          ]
+        ],
+        "samples": [],
+        "rejected": [
+          {
+            "seed": 43520,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 43521,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 43522,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 43523,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 43524,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 43525,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 43526,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 43527,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 43528,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 43529,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 43530,
+            "reasons": [
+              "physics",
+              "error",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 43531,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 43532,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 43533,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 43534,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 43535,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          }
+        ],
+        "coverage_complete": false
+      }
+    ]
+  },
+  {
+    "study": "frames",
+    "development": "ac39e191d56e5168daca30177ad8c6b4e704ad16133fd2be406699e2e309b3d2",
+    "groups": [
+      {
+        "methods": [
+          "per_frame",
+          "per_frame_back"
+        ],
+        "executions_per_start": 8,
+        "starts": 16,
+        "distinct_rules": 8,
+        "covered": 1,
+        "missing": [
+          [
+            "first.left",
+            "second.left",
+            400,
+            1000
+          ],
+          [
+            "first.left",
+            "second.left",
+            1000,
+            400
+          ],
+          [
+            "first.left",
+            "second.right",
+            400,
+            1000
+          ],
+          [
+            "first.left",
+            "second.right",
+            1000,
+            400
+          ],
+          [
+            "first.right",
+            "second.left",
+            400,
+            1000
+          ],
+          [
+            "first.right",
+            "second.left",
+            1000,
+            400
+          ],
+          [
+            "first.right",
+            "second.right",
+            400,
+            1000
+          ]
+        ],
+        "samples": [
+          {
+            "seed": 43525,
+            "instruction": "Remember the first panel. Press lever twice for fixed durations of 1000 ms and 400 ms in order. The display changes at 6000 ms. For the third press use the right lamp from the first panel. For the fourth use the right lamp from the second panel. For these last two presses hold 1000 ms for red and 400 ms for blue. Release and wait until 20000 ms.",
+            "rule": [
+              "first.right",
+              "second.right",
+              1000,
+              400
+            ],
+            "source": "1 first.right\n2 second.right\nred 1000\nblue 400"
+          },
+          {
+            "seed": 43528,
+            "instruction": "记住第一屏的灯色。先按 lever 两次，固定为 400 毫秒、1000 毫秒。6000 毫秒后换屏。第三次用第一屏的右灯，第四次用第二屏的右灯。后两次红灯按 1000 毫秒，蓝灯按 400 毫秒。最后松开，等到 20000 毫秒。",
+            "rule": [
+              "first.right",
+              "second.right",
+              1000,
+              400
+            ],
+            "source": "1 first.right\n2 second.right\nred 1000\nblue 400"
+          }
+        ],
+        "rejected": [
+          {
+            "seed": 43520,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 43521,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 43522,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 43523,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 43524,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 43526,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 43527,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 43529,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 43530,
+            "reasons": [
+              "physics",
+              "error",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 43531,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 43532,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 43533,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 43534,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 43535,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          }
+        ],
+        "coverage_complete": false
+      }
+    ]
+  },
+  {
+    "study": "paced",
+    "development": "1d4143ef4a008e793c880f97540cde09d90b56ed6a95c4117cb482f7a7d84a58",
+    "groups": [
+      {
+        "methods": [
+          "rescan",
+          "rescan_back"
+        ],
+        "executions_per_start": 4,
+        "starts": 16,
+        "distinct_rules": 2,
+        "covered": 0,
+        "missing": [
+          [
+            "left",
+            "right",
+            400,
+            1000
+          ],
+          [
+            "left",
+            "right",
+            1000,
+            400
+          ]
+        ],
+        "samples": [],
+        "rejected": [
+          {
+            "seed": 40448,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 40449,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 40450,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 40451,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 40452,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 40453,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 40454,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 40455,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 40456,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 40457,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 40458,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 40459,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 40460,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 40461,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 40462,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 40463,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          }
+        ],
+        "coverage_complete": false
+      },
+      {
+        "methods": [
+          "early_rescan",
+          "early_rescan_back"
+        ],
+        "executions_per_start": 4,
+        "starts": 16,
+        "distinct_rules": 2,
+        "covered": 0,
+        "missing": [
+          [
+            "left",
+            "right",
+            400,
+            1000
+          ],
+          [
+            "left",
+            "right",
+            1000,
+            400
+          ]
+        ],
+        "samples": [],
+        "rejected": [
+          {
+            "seed": 40448,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 40449,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 40450,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 40451,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 40452,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 40453,
+            "reasons": [
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 40454,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 40455,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 40456,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 40457,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 40458,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 40459,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 40460,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 40461,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 40462,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 40463,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          }
+        ],
+        "coverage_complete": false
+      }
+    ]
+  },
+  {
+    "study": "signatures",
+    "development": "4a6c26f3fe1f5256e59bb2ff1d0fb87d4295a3aa5c21733e81fe1eecb40144d9",
+    "groups": [
+      {
+        "methods": [
+          "rule_list",
+          "rule_list_back"
+        ],
+        "executions_per_start": 4,
+        "starts": 16,
+        "distinct_rules": 8,
+        "covered": 2,
+        "missing": [
+          [
+            "left",
+            "left",
+            400,
+            1000
+          ],
+          [
+            "left",
+            "right",
+            400,
+            1000
+          ],
+          [
+            "left",
+            "right",
+            1000,
+            400
+          ],
+          [
+            "right",
+            "left",
+            400,
+            1000
+          ],
+          [
+            "right",
+            "left",
+            1000,
+            400
+          ],
+          [
+            "right",
+            "right",
+            400,
+            1000
+          ]
+        ],
+        "samples": [
+          {
+            "seed": 47488,
+            "instruction": "按压 lever 四次。每次红灯按住 1000 毫秒，蓝灯按住 400 毫秒。每屏按两次，第一次读左灯，第二次读左灯。6000 毫秒时显示第二屏，12000 毫秒时熄灯。第二屏要重新读图。最后保持松开，等到 20000 毫秒。",
+            "rule": [
+              "left",
+              "left",
+              1000,
+              400
+            ],
+            "source": "scan(2,left,left,red,1000,blue,400)"
+          },
+          {
+            "seed": 47490,
+            "instruction": "Press lever four times. Hold for 1000 ms for each red light and 400 ms for each blue light. On each panel press twice. Read the left light first and the left light second. Read the new image when the second panel appears at 6000 ms. Lights go off at 12000 ms. Finish released and wait until 20000 ms.",
+            "rule": [
+              "left",
+              "left",
+              1000,
+              400
+            ],
+            "source": "scan(2,left,left,red,1000,blue,400)"
+          },
+          {
+            "seed": 47492,
+            "instruction": "按压 lever 四次。每次红灯按住 1000 毫秒，蓝灯按住 400 毫秒。每屏按两次，第一次读右灯，第二次读右灯。6000 毫秒时显示第二屏，12000 毫秒时熄灯。第二屏要重新读图。最后保持松开，等到 20000 毫秒。",
+            "rule": [
+              "right",
+              "right",
+              1000,
+              400
+            ],
+            "source": "scan(2,right,right,red,1000,blue,400)"
+          }
+        ],
+        "rejected": [
+          {
+            "seed": 47489,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 47491,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 47493,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 47494,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 47495,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 47496,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 47497,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 47498,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 47499,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 47500,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 47501,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 47502,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 47503,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          }
+        ],
+        "coverage_complete": false
+      },
+      {
+        "methods": [
+          "rule_fields",
+          "rule_fields_back"
+        ],
+        "executions_per_start": 4,
+        "starts": 16,
+        "distinct_rules": 8,
+        "covered": 5,
+        "missing": [
+          [
+            "left",
+            "left",
+            400,
+            1000
+          ],
+          [
+            "left",
+            "left",
+            1000,
+            400
+          ],
+          [
+            "right",
+            "left",
+            1000,
+            400
+          ]
+        ],
+        "samples": [
+          {
+            "seed": 47489,
+            "instruction": "Press lever four times. Hold for 400 ms for each red light and 1000 ms for each blue light. On each panel press twice. Read the right light first and the right light second. Read the new image when the second panel appears at 6000 ms. Lights go off at 12000 ms. Finish released and wait until 20000 ms.",
+            "rule": [
+              "right",
+              "right",
+              400,
+              1000
+            ],
+            "source": "scan(2,right,right,red,400,blue,1000)"
+          },
+          {
+            "seed": 47492,
+            "instruction": "按压 lever 四次。每次红灯按住 1000 毫秒，蓝灯按住 400 毫秒。每屏按两次，第一次读右灯，第二次读右灯。6000 毫秒时显示第二屏，12000 毫秒时熄灯。第二屏要重新读图。最后保持松开，等到 20000 毫秒。",
+            "rule": [
+              "right",
+              "right",
+              1000,
+              400
+            ],
+            "source": "scan(2,right,right,red,1000,blue,400)"
+          },
+          {
+            "seed": 47493,
+            "instruction": "按压 lever 四次。每次红灯按住 400 毫秒，蓝灯按住 1000 毫秒。每屏按两次，第一次读右灯，第二次读左灯。6000 毫秒时显示第二屏，12000 毫秒时熄灯。第二屏要重新读图。最后保持松开，等到 20000 毫秒。",
+            "rule": [
+              "right",
+              "left",
+              400,
+              1000
+            ],
+            "source": "scan(2,right,left,red,400,blue,1000)"
+          },
+          {
+            "seed": 47496,
+            "instruction": "按压 lever 四次。每次红灯按住 400 毫秒，蓝灯按住 1000 毫秒。每屏按两次，第一次读右灯，第二次读右灯。6000 毫秒时显示第二屏，12000 毫秒时熄灯。第二屏要重新读图。最后保持松开，等到 20000 毫秒。",
+            "rule": [
+              "right",
+              "right",
+              400,
+              1000
+            ],
+            "source": "scan(2,right,right,red,400,blue,1000)"
+          },
+          {
+            "seed": 47498,
+            "instruction": "Press lever four times. Hold for 400 ms for each red light and 1000 ms for each blue light. On each panel press twice. Read the left light first and the right light second. Read the new image when the second panel appears at 6000 ms. Lights go off at 12000 ms. Finish released and wait until 20000 ms.",
+            "rule": [
+              "left",
+              "right",
+              400,
+              1000
+            ],
+            "source": "scan(2,left,right,red,400,blue,1000)"
+          },
+          {
+            "seed": 47499,
+            "instruction": "Press lever four times. Hold for 400 ms for each red light and 1000 ms for each blue light. On each panel press twice. Read the right light first and the left light second. Read the new image when the second panel appears at 6000 ms. Lights go off at 12000 ms. Finish released and wait until 20000 ms.",
+            "rule": [
+              "right",
+              "left",
+              400,
+              1000
+            ],
+            "source": "scan(2,right,left,red,400,blue,1000)"
+          },
+          {
+            "seed": 47502,
+            "instruction": "Press lever four times. Hold for 1000 ms for each red light and 400 ms for each blue light. On each panel press twice. Read the left light first and the right light second. Read the new image when the second panel appears at 6000 ms. Lights go off at 12000 ms. Finish released and wait until 20000 ms.",
+            "rule": [
+              "left",
+              "right",
+              1000,
+              400
+            ],
+            "source": "scan(2,left,right,red,1000,blue,400)"
+          }
+        ],
+        "rejected": [
+          {
+            "seed": 47488,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 47490,
+            "reasons": [
+              "physics",
+              "rule"
+            ]
+          },
+          {
+            "seed": 47491,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 47494,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 47495,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 47497,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 47500,
+            "reasons": [
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 47501,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          },
+          {
+            "seed": 47503,
+            "reasons": [
+              "physics",
+              "rule",
+              "inconsistent"
+            ]
+          }
+        ],
+        "coverage_complete": false
+      }
+    ]
+  }
+]
