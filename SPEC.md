@@ -148,7 +148,7 @@ rcl("humanoid/0.2")
 | `rejected` | No dispatch. Zero elapsed time and no reports. |
 | `succeeded` | Every requested action passed, and all waits completed. |
 | `failed` | Execution or a runtime recheck failed. Some motion may have occurred. |
-| `interrupted` | The environment ended before the program finished. The host reports available measurements. |
+| `interrupted` | The environment ended or the owner withdrew control between action groups. The host reports available measurements. |
 
 An optional `episode` describes the external task separately. `episode.passed` remains null until termination or truncation. A successful push can interrupt the hand trajectory when the box enters the goal. A successful movement may also leave the task incomplete. See the [MCP trace](results/manual/push-805.jsonl).
 
@@ -165,5 +165,6 @@ A top-level `error` has a stable `code` and a human-readable `message`. It may l
 | `FRAME`, `DIRECTION`, `AXIS`, `LIMIT`, `TIME_GRID`, `BUDGET`, `CONFLICT` | Revise the plan within advertised limits. |
 | `UNREACHABLE`, `OUT_OF_TOLERANCE`, `PATH_DEVIATION` | Reobserve. Recompute remaining work only when appropriate. |
 | `EPISODE_ENDED`, `TIMEOUT`, `ABORTED`, `FEEDBACK_LOST` | Stop. Resolve the task or driver state before further commands. |
+| `CONTROL_REVOKED` | The owner closed this session to new actions. Do not retry under a new ID or reopen from the agent. See [withdrawal](docs/ADAPTER.md#withdrawing-control). |
 
 This draft does not define authorization, physical emergency stops, network cancellation, durable recovery or a safety certification scheme. The robot-side controller retains authority to refuse motion. See the [implementation checklist](docs/ADAPTER.md) before writing an adapter.

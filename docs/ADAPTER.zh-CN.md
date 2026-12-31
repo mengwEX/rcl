@@ -149,3 +149,23 @@ python3 -m examples.arm run examples/arm.rcl --model counts
 接 ROS 2 时，适配器可以作为 [Action 客户端](https://design.ros2.org/articles/actions.html)。将一组动作交给本地同步控制器，把反馈转换到声明的坐标系，拿到反馈后再生成回执。共享同一个控制器的耦合部位必须声明共同的锁。随仓库提供的 [ROS 2 包](../results/ros/push-102/) 是离线遥测记录，未连接 ROS 图。
 
 接入真机还需独立授权、限位标定、本地安全监测、失联处置和现场风险评估。仓库未提供真机电机驱动、急停实现或硬件安全认证。系统集成风险可参考 [OSHA 机器人安全指引](https://www.osha.gov/otm/section-4-safety-hazards/chapter-4)。
+
+## 撤销控制权
+
+应用可以明确结束某个会话的操作权限。例如，将本地的**取消会话**按钮接到实际执行命令的宿主对象上，调用 `host.revoke()`。模型生成的 RCL 以及模型可用的 MCP 工具都不能重新授权。自然语言中的“停下”仍依赖 Agent 正确理解。
+
+```python
+from rcl.adapter import Adapter
+
+host = Adapter(driver)
+snapshot = host.observe()["snapshot"]
+preview = host.check(snapshot, source, preview=True)
+host.revoke()
+receipt = host.run("pending", snapshot, source)
+assert receipt["status"] == "rejected"
+assert receipt["error"]["code"] == "CONTROL_REVOKED"
+```
+
+- 撤销标志只会从未设置变为已设置。重复调用 `revoke()` 不改变结果。包括等待和已有预检结果的程序在内，新请求都收到 `CONTROL_REVOKED`。仍可读取观测和能力目录。看得到某项能力并不代表仍有执行权限。
+- 控制方可以从另一个线程设置标志。普通观测、检查和执行仍按顺序进行。已经获准启动的动作组可能执行完毕，包含组内所有并行动作。若还有下一组，在它启动前返回 `interrupted` 和已有实测记录。最后一组若已完成，整条回执仍可能成功。原样重试旧 ID 只返回原回执，不重复执行。
+- 丢弃待执行脚本、已绑定菜单和旧观测。在同一宿主上重置场景不会恢复控制权。只有应用控制方可以新建会话。该机制**无法中断已在执行的设备命令，也不提供硬件急停**。可运行 `python3 -m unittest tests.test_revoke` 和[仿真检查](../integrations/rua/tabletop/PROTOCOL.md#withdrawing-control-after-delivery)验证边界。

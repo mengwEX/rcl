@@ -2,6 +2,7 @@
 
 import re
 from copy import deepcopy
+from threading import Event
 from uuid import uuid4
 
 from .checker import check_group, validate
@@ -15,6 +16,21 @@ class Session:
         self._tree = tree
         self._nodes = {n["path"]: n for n in tree["nodes"]}
         self._history = {}
+        # Resetting a simulator scene must not restore the old operator's authority.
+        if not hasattr(self, "_revoked"):
+            self._revoked = Event()
+
+    @property
+    def revoked(self):
+        return self._revoked.is_set()
+
+    def revoke(self):
+        """Owner-only, one-way withdrawal of new dispatches. An admitted group may still finish."""
+        self._revoked.set()
+
+    def _require_control(self):
+        if self.revoked:
+            raise RCLError("CONTROL_REVOKED", "No further actions in this session")
 
     def observe(self):
         return deepcopy(self._tree)
@@ -32,6 +48,7 @@ class Session:
         return catalog(self.observe())
 
     def _prepare(self, snapshot, source, syntax):
+        self._require_control()
         if snapshot != self._tree["snapshot"]:
             raise RCLError("STALE", "Observe again before submitting a new batch")
         if syntax == COMPACT:
@@ -41,6 +58,7 @@ class Session:
         program = compile_rcl(source)
         ms = validate(program, self._tree)
         self._preflight(program, ms)
+        self._require_control()
         return program, ms, source
 
     def check(self, snapshot, source, *, syntax="rcl", preview=False):
@@ -94,6 +112,11 @@ class Session:
             result["status"] = "failed"
             for i, group in enumerate(program["steps"]):
                 check_group(group.get("do", []), self._nodes, i, self._tree.get("scene"))
+                # This check admits a whole group, including its parallel actions. A signal arriving
+                # during the group takes effect at the next boundary. Never split a device command.
+                if self.revoked:
+                    result["status"] = "interrupted"
+                    raise RCLError("CONTROL_REVOKED", "No further action groups in this session", step=i)
                 self._execute_step(i, group, result)
                 if any(r["status"] == "failed" for r in result["reports"]):
                     raise RCLError("OUT_OF_TOLERANCE", "Observe before replanning", step=i)

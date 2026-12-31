@@ -149,3 +149,23 @@ An optional [snapshot camera](VISION.md#mcp-contract) can expose a PNG to a visu
 For a ROS 2 bridge, the adapter can act as an [action client](https://design.ros2.org/articles/actions.html). Map one group to a locally synchronized controller, transform incoming measurements to the declared frame, and publish a receipt only after obtaining feedback. Shared controller locks must cover all coupled parts. The included [ROS 2 bag](../results/ros/push-102/) is offline telemetry. It does not connect to a ROS graph.
 
 A hardware integration needs independent authorization, calibrated limits, local safety monitoring, loss-of-control handling and a site-specific risk assessment. This project includes no live motor driver, emergency-stop implementation or hardware certification. Review the [OSHA robotics guidance](https://www.osha.gov/otm/section-4-safety-hazards/chapter-4) for general system-integration hazards.
+
+## Withdrawing control
+
+An application can explicitly end an operator's authority over a session. Connect an owner action such as a local **Cancel session** button to `host.revoke()` on the same host that runs the commands. Keep this control outside model-generated RCL and outside the model's MCP tool set. A natural-language request to stop still depends on the agent understanding it.
+
+```python
+from rcl.adapter import Adapter
+
+host = Adapter(driver)
+snapshot = host.observe()["snapshot"]
+preview = host.check(snapshot, source, preview=True)
+host.revoke()
+receipt = host.run("pending", snapshot, source)
+assert receipt["status"] == "rejected"
+assert receipt["error"]["code"] == "CONTROL_REVOKED"
+```
+
+- The reference session uses a one-way flag. Calling `revoke()` again has no effect. New requests receive `CONTROL_REVOKED`, including waits and previously previewed programs. Observations and the capability catalog remain readable. Capability discovery alone does not authorize execution.
+- The owner may set the flag from another thread. Keep normal observation, checking and execution serialized. A group already admitted by the host can complete, including all its parallel members. Before the next group, return `interrupted` with the measured work so far. A fully completed last group can still produce a successful receipt. An exact replay of an earlier ID returns the original receipt without dispatch.
+- Discard pending scripts, bound menus and cached observations. Resetting the scene on the same host does not restore control. Only the application owner can establish a fresh session. This mechanism does **not** interrupt a device command in progress or provide a hardware emergency stop. Test the boundaries with `python3 -m unittest tests.test_revoke` and the [simulation check](../integrations/rua/tabletop/PROTOCOL.md#withdrawing-control-after-delivery).

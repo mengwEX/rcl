@@ -148,7 +148,7 @@ rcl("humanoid/0.2")
 | `rejected` | 未下发，耗时为零，报告为空。 |
 | `succeeded` | 所有动作均已通过验收，等待均已完成。 |
 | `failed` | 执行失败或运行时复检失败，可能发生部分运动。 |
-| `interrupted` | 环境早于程序结束，宿主返回已有测量。 |
+| `interrupted` | 环境提前结束，或控制方在动作组之间撤销授权。宿主返回已有测量。 |
 
 可选字段 `episode` 单独描述外部任务。`episode.passed` 在终止或截断前为空。箱子入圈时环境可以中断最后一个手部动作。手部动作完成时，外部任务也可能尚未完成。参见 [MCP 操作记录](results/manual/push-805.jsonl)。
 
@@ -165,5 +165,6 @@ rcl("humanoid/0.2")
 | `FRAME`、`DIRECTION`、`AXIS`、`LIMIT`、`TIME_GRID`、`BUDGET`、`CONFLICT` | 在能力边界内修改计划。 |
 | `UNREACHABLE`、`OUT_OF_TOLERANCE`、`PATH_DEVIATION` | 重新观察，判断是否适合继续，按剩余量重新规划。 |
 | `EPISODE_ENDED`、`TIMEOUT`、`ABORTED`、`FEEDBACK_LOST` | 停止，先确认任务或驱动状态。 |
+| `CONTROL_REVOKED` | 控制方已撤销此会话的动作权限。Agent 不得换新 ID 重试或自行重开会话。见[撤销控制权](docs/ADAPTER.zh-CN.md#撤销控制权)。 |
 
 本草案没有规定授权、物理急停、网络取消、持久化恢复或安全认证。机器人本地控制器保留拒绝动作的权力。实现前请读[适配器检查表](docs/ADAPTER.zh-CN.md)。
