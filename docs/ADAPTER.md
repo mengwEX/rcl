@@ -262,6 +262,12 @@ python3 -m examples.stream
 python3 -m unittest tests.test_stream
 ```
 
+### Verify how far a superseded request got
+
+For a clocked session, save the opening tree, source, receipt and next tree. Call `rcl.receipt.verify_revision(before, source, receipt, after, request_id=key, syntax=syntax)`. The offline command `python3 -m rcl.conformance` accepts `--superseded` with the same receipt arguments as the success check. Without the flag it still requires a full success.
+
+The revision check requires a newer instruction, `STALE` and matching IDs, snapshots, clock, action order and measurements. `completed_groups` counts whole groups including waits. `interrupted_ms` counts only time inside a partially executed move. Both counts are zero for a rejection before the first action. Verify physical evidence and any later named references separately. Check completion of the replacement task against its own receipt.
+
 ## Withdrawing control
 
 An application can explicitly end an operator's authority over a session. Connect an owner action such as a local **Cancel session** button to `host.revoke()` on the same host that runs the commands. Keep this control outside model-generated RCL and outside the model's MCP tool set. A natural-language request to stop still depends on the agent understanding it.

@@ -128,6 +128,25 @@ python3 -m benchmarks.index_revision audit
 .venv/bin/python -m benchmarks.index_revision replay
 ```
 
+### 在等待期间保持最后的实测位置
+
+上一组实验在第 800 毫秒暴露出另一种情况。此时双指已经完成移动，没有触发中断保持。在 H1Hand Stand 同时启用 `fingertips=True` 和 `hold_pads=True`，等时长的指腹动作组结束时会记下实测位置。之后的等待持续跟踪这些世界坐标，直到新动作开始。控制器不会恢复旧轨迹，也不会用原目标代替实测位置。
+
+在[另外 18 个起点](../results/fingers/hold-test.json.gz)上，我们交叉测试三组方向和 600、800、1,600 毫秒三种动作时长。在**最后一个周期**改口，先等 200 毫秒，观察一次，再等 1,400 毫秒。两根手指的指腹在指定时段内始终漂移不超过 1.5 毫米才算达标。162 对轨迹直到改口时的实测值都一致，全程双脚支撑。之后单独请求的卷指全部通过。54 对直接卷指的对照轨迹也逐帧一致。
+
+| 完成后等待 | 普通等待 | 跟踪指腹实测位置 | 跟踪时漂移中位数 / 最大值 |
+| --- | ---: | ---: | ---: |
+| 前 800 毫秒 | 57/162 | 162/162 | 0.396 / 0.683 毫米 |
+| 全部 1,600 毫秒 | 10/162 | 162/162 | 0.416 / 0.683 毫米 |
+
+同一起点重复使用。这里只测了双脚支撑时经过标定的食指指腹。见[开发轨迹](../results/fingers/hold-development.json.gz)和[独立方案](../benchmarks/PROTOCOL.md#holding-a-completed-pad-movement)。
+
+```bash
+python3 -m benchmarks.index_hold audit
+.venv/bin/python -m benchmarks.index_hold replay --development
+.venv/bin/python -m benchmarks.index_hold replay
+```
+
 ## 复现评测表格
 
 ```bash

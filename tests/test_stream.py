@@ -3,18 +3,23 @@
 import gzip
 import importlib.util
 import json
+import subprocess
+import sys
+import tempfile
 import unittest
 from contextlib import contextmanager
 from copy import deepcopy
 from dataclasses import replace
+from pathlib import Path
 
 from benchmarks.index_revision import ROOT, audit
-from examples.arm import BenchArm, NATIVE
+from examples.arm import NATIVE, BenchArm
 from examples.stream import StreamingArm
+from rcl import RCLError
 from rcl.adapter import Adapter
 from rcl.compact import COMPACT
-from rcl.conformance import check_catalog, check_tree, check_schema
-from rcl.receipt import verify_success
+from rcl.conformance import check_catalog, check_schema, check_tree
+from rcl.receipt import verify_revision, verify_success
 
 from .test_physics import ENABLED
 
@@ -27,10 +32,71 @@ def send(host, code=CHAIN, key="stream"):
 
 
 class StreamTests(unittest.TestCase):
+    def test_auditing_a_partial_move_never_accepts_a_full_success(self):
+        arm = StreamingArm(on_tick=lambda dev: host.revise(2) if dev.tick == 23 else None)
+        host = Adapter(arm)
+        host.revise(1)
+        before = host.observe()
+        code = "wait_ms(100)." + CHAIN
+        result = send(host, code)
+        after = host.observe()
+        options = dict(request_id="stream", syntax=COMPACT)
+        checked = verify_revision(before, code, result, after, **options)
+        self.assertEqual((checked["completed_groups"], checked["interrupted_ms"]), (1, 130))
+        with self.assertRaises(RCLError):
+            verify_success(before, code, result, after, **options)
+        for mutate in (
+            lambda b, r, a: b.update(instruction_revision=3),
+            lambda b, r, a: a.update(instruction_revision=1),
+            lambda b, r, a: a["scene"].update(tick=24),
+            lambda b, r, a: b["nodes"][1]["actions"]["move"].pop("revision_tick_ms"),
+            lambda b, r, a: r["error"].update(code="CONTROL_REVOKED"),
+            lambda b, r, a: r["error"].update(step=0),
+            lambda b, r, a: r.update(elapsed_ms=0),
+            lambda b, r, a: r.update(request_id="later"),
+            lambda b, r, a: r["reports"][0].update(actual=None, error=None),
+            lambda b, r, a: r["reports"][0].update(status="succeeded"),
+            lambda b, r, a: r["reports"][0].update(error=0),
+            lambda b, r, a: r["reports"].pop(),
+            lambda b, r, a: r["reports"].append(r["reports"][0]),
+        ):
+            b, r, a = deepcopy((before, result, after))
+            mutate(b, r, a)
+            with self.assertRaises(RCLError):
+                verify_revision(b, code, r, a, **options)
+        self.assertEqual(arm.tick, 23)
+        with tempfile.TemporaryDirectory() as tmp:
+            files = [Path(tmp)/n for n in ("before", "result", "after", "program")]
+            for path, data in zip(files[:3], (before, result, after), strict=True):
+                path.write_text(json.dumps(data))
+            files[3].write_text(code)
+            cmd = [sys.executable, "-m", "rcl.conformance", files[0], files[3], "--receipt", files[1],
+                   "--after", files[2], "--syntax", COMPACT, "--request-id", "stream"]
+            self.assertNotEqual(subprocess.run(cmd, capture_output=True, check=False).returncode, 0)
+            out = subprocess.check_output([*cmd, "--superseded"], text=True)
+            self.assertIn("130 ms of a partial group", out)
+
+    def test_zero_motion_and_finished_group(self):
+        arm = StreamingArm(on_tick=lambda dev: host.revise(7) if dev.tick == 40 else None)
+        host = Adapter(arm)
+        before = host.observe()
+        host.revise(3)
+        receipt = host.run("old", before["snapshot"], CHAIN, syntax=COMPACT)
+        valid = host.observe()
+        stale = verify_revision(before, CHAIN, receipt, valid, request_id="old", syntax=COMPACT)
+        self.assertEqual((stale["completed_groups"], stale["reports"], stale["elapsed_ms"]), (0, 0, 0))
+        result = send(host)
+        measured = verify_revision(valid, CHAIN, result, host.observe(), request_id="stream", syntax=COMPACT)
+        self.assertEqual((measured["completed_groups"], measured["interrupted_ms"]), (1, 0))
+        result["error"]["step"] = 0
+        with self.assertRaises(RCLError):
+            verify_revision(valid, CHAIN, result, host.observe(), request_id="stream", syntax=COMPACT)
+
     def test_exact_cut_preserves_actual_and_stops_tail(self):
         for name in NATIVE:
-            arm = StreamingArm(name, lambda dev: host.revise(11) if dev.tick == 13 else None)
+            arm = StreamingArm(name)
             host = Adapter(arm)
+            arm.on_tick = lambda dev, host=host: host.revise(11) if dev.tick == 13 else None
             host.revise(10)
             before = host.observe()
             menu = host.catalog()
@@ -60,8 +126,9 @@ class StreamTests(unittest.TestCase):
 
     def test_final_tick_keeps_the_group(self):
         for source in (MOVE, CHAIN):
-            arm = StreamingArm(on_tick=lambda dev: host.revise(19) if dev.tick == 40 else None)
+            arm = StreamingArm()
             host = Adapter(arm)
+            arm.on_tick = lambda dev, host=host: host.revise(19) if dev.tick == 40 else None
             before = host.observe()
             receipt = send(host, source)
             self.assertEqual(arm.tick, 40)
@@ -177,7 +244,7 @@ class PhysicsStreamTests(unittest.TestCase):
                 host.revise(2*i+1)
                 self.assertEqual(send(host, "body.stand(2000ms)", "ready")["status"], "succeeded")
                 code = f"parallel(left.hand.index.move_mm(up,10,800ms),{extra}).wait_ms(40)"
-                host.on_tick = lambda h, _: h.revise(2*i+2)
+                host.on_tick = lambda h, _, revision=2*i+2: h.revise(revision)
                 receipt = send(host, code)
                 host.on_tick = None
                 self.assertEqual(receipt["status"], "interrupted")
@@ -189,6 +256,16 @@ class PhysicsStreamTests(unittest.TestCase):
 
 
 class ArchiveTests(unittest.TestCase):
+    def test_hold_requires_the_same_motion_and_a_measured_follow_up(self):
+        from benchmarks.index_hold import audit as hold_audit
+
+        rows = json.loads(gzip.decompress((ROOT / "hold-development.json.gz").read_bytes()))
+        stats = hold_audit(rows, "development")["overall"]
+        self.assertEqual((stats["gains"], stats["losses"]), (37, 0))
+        rows[-1]["curl"][0]["actual"] = 0.0
+        with self.assertRaises(ValueError):
+            hold_audit(rows, "development")
+
     def test_recompute_and_reject_mismatches(self):
         rows = json.loads(gzip.decompress((ROOT / "revision-development.json.gz").read_bytes()))
         summary = audit(rows, "development")

@@ -268,7 +268,8 @@ def main():
     timing.add_argument("--durations", type=Path, help="Check a duration view from the same snapshot")
     timing.add_argument("--emit-durations", type=Path, help="Create reference duration templates")
     parser.add_argument("--window-ms", type=int, help="Consumer window for the duration view, in ms")
-    parser.add_argument("--receipt", type=Path, help="Check a success receipt for exactly one program")
+    parser.add_argument("--receipt", type=Path, help="Check a receipt for exactly one program. Require success by default")
+    parser.add_argument("--superseded", action="store_true", help="Require a stale rejection or interruption")
     parser.add_argument("--after", type=Path, help="Next observed tree for --receipt")
     parser.add_argument("--request-id", help="Original request ID for --receipt")
     parser.add_argument("--syntax", choices=("rcl", COMPACT), default="rcl")
@@ -276,6 +277,8 @@ def main():
     if args.window_ms is not None and not (args.durations or args.emit_durations):
         parser.error("--window-ms requires --durations or --emit-durations")
     audit = (args.receipt, args.after, args.request_id)
+    if args.superseded and not args.receipt:
+        parser.error("--superseded requires --receipt")
     if any(item is not None for item in audit) and (not all(audit) or len(args.sources) != 1):
         parser.error("Use one program together with --receipt, --after and --request-id")
     try:
@@ -303,14 +306,18 @@ def main():
             ms = validate(program, tree)
             print(f"{path}: valid for this snapshot, {ms} ms")
             if args.receipt:
-                from .receipt import verify_success
+                from .receipt import verify_revision, verify_success
                 receipt = json.loads(args.receipt.read_text(encoding="utf-8"))
                 after = json.loads(args.after.read_text(encoding="utf-8"))
                 if args.schema:
                     check_schema(receipt, "receipt")
                     check_schema(after, "tree")
-                checked = verify_success(tree, source, receipt, after, request_id=args.request_id, syntax=args.syntax)
+                verify = verify_revision if args.superseded else verify_success
+                checked = verify(tree, source, receipt, after, request_id=args.request_id, syntax=args.syntax)
                 print(f"{args.receipt}: {checked['reports']} reports consistent with {args.request_id}")
+                if args.superseded:
+                    print(f"Superseded after {checked['completed_groups']} complete groups and "
+                          f"{checked['interrupted_ms']} ms of a partial group")
                 for ref in checked["later_references"]:
                     print(f"Verify {ref['ref']} independently at the start of group {ref['step']}")
         if args.emit_durations:

@@ -9,7 +9,7 @@ from pathlib import Path
 
 from rcl.compact import COMPACT
 from rcl.language import DIRECTIONS
-from rcl.receipt import verify_success
+from rcl.receipt import verify_revision, verify_success
 
 ROOT = Path(__file__).resolve().parents[1] / "results/fingers"
 SPLITS = {"development": range(63700, 63706), "test": range(63720, 63738)}
@@ -24,10 +24,10 @@ def require(ok, text):
         raise ValueError(text)
 
 
-def source(case):
+def source(case, ms=800):
     left, right, mm = MOVES[case]
-    return (f"parallel(left.hand.index.move_mm({left},{mm},800ms),"
-            f"right.hand.index.move_mm({right},{mm},800ms))\nleft.hand.index.curl_pct(40,800ms)")
+    return (f"parallel(left.hand.index.move_mm({left},{mm},{ms}ms),"
+            f"right.hand.index.move_mm({right},{mm},{ms}ms))\nleft.hand.index.curl_pct(40,800ms)")
 
 
 def success(robot, key, code):
@@ -67,6 +67,8 @@ def record(robot, seed, case, policy, cut, version):
                 "Retry changed the robot")
         if receipt["status"] == "succeeded":
             verify_success(before, code, receipt, after, request_id="pair", syntax=COMPACT)
+        elif receipt["status"] == "interrupted":
+            verify_revision(before, code, receipt, after, request_id="pair", syntax=COMPACT)
         if elapsed < 1600:
             success(robot, "hold", f"wait_ms({1600-elapsed})")
     finally:
@@ -96,7 +98,7 @@ def vector(value):
             all(type(x) in (int, float) and math.isfinite(x) for x in value))
 
 
-def check_pads(row, case, ticks, partial):
+def check_pads(row, case, ticks, partial, *, duration=800, allow_miss=False):
     frames, reports, axes = row["frames"], row["reports"], row["axes"]
     require(len(axes) == 2 and len(reports) == (3 if row["cut"] is None else 2), "Unexpected report count")
     for i, path in enumerate(PADS):
@@ -105,16 +107,17 @@ def check_pads(row, case, ticks, partial):
         distance = MOVES[case][2] / 1000
         goal = [x * distance for x in DIRECTIONS[direction]]
         require(len(rotation) == 3 and all(vector(v) for v in rotation), "Missing palm axes")
-        delta = [b - a for a, b in zip(frames[0][i+1], frames[ticks][i+1])]
-        actual = [sum(x * d for x, d in zip(axis, delta)) for axis in rotation]
+        delta = [b - a for a, b in zip(frames[0][i+1], frames[ticks][i+1], strict=True)]
+        actual = [sum(x * d for x, d in zip(axis, delta, strict=True)) for axis in rotation]
         error = math.dist(actual, goal)
-        command = dict(target=path, op="move", direction=direction, frame="hand", distance_m=distance, ms=800)
+        command = dict(target=path, op="move", direction=direction, frame="hand", distance_m=distance, ms=duration)
+        completed = "failed" if allow_miss and error > 0.0015 else "succeeded"
         require(report["action"] == command and report["step"] == 0 and report["unit"] == "m"
                 and report["goal"] == goal and vector(report["actual"])
                 and math.dist(report["actual"], actual) < 1e-10 and report["tolerance"] == 0.0015
                 and abs(report["error"] - error) < 1e-10
-                and report["status"] == ("interrupted" if partial else "succeeded")
-                and (partial or error <= 0.0015), "Inconsistent movement report")
+                and report["status"] == ("interrupted" if partial else completed)
+                and (partial or allow_miss or error <= 0.0015), "Inconsistent movement report")
     if row["cut"] is None:
         last = reports[2]
         require(last["step"] == 1 and last["action"] == dict(op="curl", target=PADS[0], fraction=0.4, ms=800)
@@ -123,10 +126,10 @@ def check_pads(row, case, ticks, partial):
                 and last["error"] <= last["tolerance"] == 0.08, "Missing control curl")
 
 
-def drift(row):
+def drift(row, window=40):
     cut, frames = row["cut"], row["frames"]
     return 1000 * max(math.dist(frames[cut][i], frame[i])
-                      for frame in frames[cut:cut+41] for i in (1, 2))
+                      for frame in frames[cut:cut+window+1] for i in (1, 2))
 
 
 def summarize(rows):
@@ -144,7 +147,7 @@ def audit(rows, split):
     controls, samples = {}, {key: [] for key in POLICIES}
     schedule = ((policy, i, seed, cut) for policy in POLICIES
                 for i, seed in enumerate(seeds) for cut in (None, *CUTS))
-    for row, (policy, i, seed, cut) in zip(rows, schedule):
+    for row, (policy, i, seed, cut) in zip(rows, schedule, strict=True):
         require((row["policy"], row["seed"], row["cut"], row["code"]) ==
                 (policy, seed, cut, source(i % 3)), "Unexpected trial")
         frames = row["frames"]
@@ -167,7 +170,7 @@ def audit(rows, split):
         samples[policy].append(row)
 
     gains = losses = 0
-    for old, new in zip(*samples.values()):
+    for old, new in zip(*samples.values(), strict=True):
         if old["cut"] == 40:
             require(old["frames"] == new["frames"], "Changed trajectory at the group boundary")
         gains += drift(old) > 1.5 >= drift(new)
@@ -182,26 +185,26 @@ def encode(value):
     return json.dumps(value, allow_nan=False, sort_keys=True, separators=(",", ":")).encode()
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def experiment(name, description, run, check):
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument("action", choices=("measure", "audit", "replay"))
     parser.add_argument("--development", action="store_true")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     split = "development" if args.development else "test"
-    path = args.out or ROOT / f"revision-{split}.json.gz"
+    path = args.out or ROOT / f"{name}-{split}.json.gz"
     if args.action == "measure":
-        rows = measure(split)
-        summary = audit(rows, split)
+        rows = run(split)
+        summary = check(rows, split)
         with path.open("xb") as output:
             output.write(gzip.compress(encode(rows), mtime=0))
     else:
         data = gzip.decompress(path.read_bytes())
-        summary = audit(json.loads(data), split)
+        summary = check(json.loads(data), split)
         if args.action == "replay":
-            require(encode(measure(split)) == data, "Replay measurements changed")
+            require(encode(run(split)) == data, "Replay measurements changed")
     print(json.dumps(summary, indent=2))
 
 
 if __name__ == "__main__":
-    main()
+    experiment("revision", __doc__, measure, audit)

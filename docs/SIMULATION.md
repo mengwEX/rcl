@@ -128,6 +128,25 @@ python3 -m benchmarks.index_revision audit
 .venv/bin/python -m benchmarks.index_revision replay
 ```
 
+### Keep the last measured position during a wait
+
+The previous test exposed a second problem at exactly 800 ms. Both fingers completed the move, so the interruption controller had nothing to hold. Set `hold_pads=True` with `fingertips=True` on H1Hand Stand to capture both measured positions when an equal-duration pad group ends. Subsequent waits keep tracking those world positions until another action begins. The controller does not resume the old movement or substitute its intended endpoint.
+
+On [18 different starts](../results/fingers/hold-test.json.gz) we crossed three direction pairs with 600, 800 and 1,600 ms movements. We changed the instruction on the **last** tick, waited 200 ms, observed, then waited 1,400 ms more. The limit is 1.5 mm for both pads throughout the stated interval. All 162 pairs had identical measurements through the change. No foot lost support. A separately requested curl passed every time. The 54 controls with an immediate curl also matched throughout.
+
+| Wait after completion | Ordinary wait | Track measured pads | Median / max drift with tracking |
+| --- | ---: | ---: | ---: |
+| First 800 ms | 57/162 | 162/162 | 0.396 / 0.683 mm |
+| Full 1,600 ms | 10/162 | 162/162 | 0.416 / 0.683 mm |
+
+These trials share starts. They only measure the calibrated index pads in double support. See the [development traces](../results/fingers/hold-development.json.gz) and the [separate protocol](../benchmarks/PROTOCOL.md#holding-a-completed-pad-movement).
+
+```bash
+python3 -m benchmarks.index_hold audit
+.venv/bin/python -m benchmarks.index_hold replay --development
+.venv/bin/python -m benchmarks.index_hold replay
+```
+
 ## Reproduce the tables
 
 ```bash

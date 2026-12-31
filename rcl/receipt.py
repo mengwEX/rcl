@@ -63,18 +63,18 @@ def measured(tree, step, action, report):
         return False
 
 
-def _verify(before, source, receipt, after, request_id, syntax):
+def _request(before, source, receipt, after, request_id, syntax):
     check_tree(before)
     check_tree(after)
     _require(isinstance(request_id, str) and re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", request_id),
              "Expected a valid original request ID")
-    _require(isinstance(receipt, dict) and receipt.get("status") == "succeeded" and "error" not in receipt,
-             "Only a reported success can be checked for completion")
+    _require(isinstance(receipt, dict), "Expected a receipt")
     json.dumps(receipt, allow_nan=False)
     if (receipt.get("request_id") != request_id or
             any(before[k] != after[k] for k in ("profile", "robot")) or
             receipt.get("before") != before["snapshot"] or receipt.get("after") != after["snapshot"] or
-            before["snapshot"] == after["snapshot"]):
+            before["snapshot"] == after["snapshot"] or
+            after.get("instruction_revision", 0) < before.get("instruction_revision", 0)):
         raise RCLError("STALE", "Mismatched device, request or observation")
     if syntax == COMPACT:
         source = expand(source, before)
@@ -82,14 +82,19 @@ def _verify(before, source, receipt, after, request_id, syntax):
         raise RCLError("SYNTAX_VERSION", "Choose rcl or " + COMPACT)
     program = compile_rcl(source)
     ms = validate(program, before)
-    _require(type(receipt.get("elapsed_ms")) is int and receipt["elapsed_ms"] == ms,
-             "Elapsed time disagrees with the program")
+    elapsed = receipt.get("elapsed_ms")
+    _require(type(elapsed) is int and 0 <= elapsed <= ms, "Invalid elapsed time")
     scene = before.get("scene")
     if before["profile"] != PROFILE:
         end = after["scene"]
-        if (end["tick_ms"] != scene["tick_ms"] or (end["tick"]-scene["tick"])*scene["tick_ms"] != ms):
+        if (end["tick_ms"] != scene["tick_ms"] or (end["tick"]-scene["tick"])*scene["tick_ms"] != elapsed):
             raise RCLError("STALE", "Measured clock disagrees with the receipt")
-    actions = [(i, a) for i, g in enumerate(program["steps"]) for a in g.get("do", [])]
+    return program["steps"], ms
+
+
+def _reports(before, receipt, groups, partial=None):
+    scene = before.get("scene")
+    actions = [(i, a) for i, g in enumerate(groups) for a in g.get("do", [])]
     reports = receipt.get("reports")
     _require(isinstance(reports, list) and len(reports) == len(actions), "Expected one report per action")
     nodes = {n["path"]: n for n in before["nodes"]}
@@ -104,9 +109,13 @@ def _verify(before, source, receipt, after, request_id, syntax):
             later.append(dict(step=i, ref=ref))
             sample = dict(objects={ref: dict(position_m=report["goal"])})
         expected = _recompute(i, action, cap, sample, report)
-        _require(expected["status"] == "succeeded" and _same(expected, report),
-                 "Inconsistent action or measurement", step=i)
-    return dict(elapsed_ms=ms, reports=len(reports), later_references=later)
+        if i == partial:
+            _require(expected["actual"] is not None, "Missing partial measurement", step=i)
+            expected["status"] = "interrupted"
+        else:
+            _require(expected["status"] == "succeeded", "Incomplete action", step=i)
+        _require(_same(expected, report), "Inconsistent action or measurement", step=i)
+    return dict(elapsed_ms=receipt["elapsed_ms"], reports=len(reports), later_references=later)
 
 
 def verify_success(before, source, receipt, after, *, request_id, syntax="rcl"):
@@ -116,7 +125,50 @@ def verify_success(before, source, receipt, after, *, request_id, syntax="rcl"):
     need separate observations to establish where those targets actually were.
     """
     try:
-        return _verify(before, source, receipt, after, request_id, syntax)
+        _require(isinstance(receipt, dict) and receipt.get("status") == "succeeded" and "error" not in receipt,
+                 "Only a reported success can be checked for completion")
+        groups, ms = _request(before, source, receipt, after, request_id, syntax)
+        _require(receipt["elapsed_ms"] == ms, "Elapsed time disagrees with the program")
+        return _reports(before, receipt, groups)
+    except RCLError:
+        raise
+    except (KeyError, TypeError, AttributeError, ValueError, IndexError, OverflowError, RecursionError) as exc:
+        raise RCLError("RECEIPT", "Malformed observations or measurement evidence") from exc
+
+
+def verify_revision(before, source, receipt, after, *, request_id, syntax="rcl"):
+    """Check a stale rejection or the measured prefix of a superseded program.
+
+    Use clocked observations from one session. This does not confirm that
+    the replacement instruction was followed or that the robot is stationary.
+    """
+    try:
+        groups, _ = _request(before, source, receipt, after, request_id, syntax)
+        _require(before["profile"] != PROFILE and
+                 after.get("instruction_revision", 0) > before.get("instruction_revision", 0),
+                 "Expected a newer instruction and a scene clock")
+        error, elapsed = receipt["error"], receipt["elapsed_ms"]
+        _require(error["code"] == "STALE", "Expected a stale receipt")
+        step = error.get("step", 0)
+        _require(type(step) is int and 0 <= step < len(groups), "Invalid interruption step")
+        if receipt["status"] == "rejected":
+            _require(not step and not elapsed, "A rejected request cannot advance")
+            return dict(_reports(before, receipt, []), completed_groups=0, interrupted_ms=0)
+        _require(receipt["status"] == "interrupted" and elapsed and "step" in error,
+                 "Expected interruption of a started program")
+        prior = sum(max((a["ms"] for a in g.get("do", [])), default=g.get("wait_ms"))
+                    for g in groups[:step])
+        part = elapsed - prior
+        if part == 0:
+            return dict(_reports(before, receipt, groups[:step]), completed_groups=step, interrupted_ms=0)
+        actions = groups[step].get("do", [])
+        nodes = {n["path"]: n for n in before["nodes"]}
+        _require(actions and 0 < part < actions[0]["ms"] and all(
+            a["op"] == "move" and a["ms"] == actions[0]["ms"] and
+            nodes[a["target"]]["actions"]["move"].get("revision_tick_ms") == before["scene"]["tick_ms"]
+            for a in actions), "Not a partial streamed move", step=step)
+        return dict(_reports(before, receipt, groups[:step+1], partial=step),
+                    completed_groups=step, interrupted_ms=part)
     except RCLError:
         raise
     except (KeyError, TypeError, AttributeError, ValueError, IndexError, OverflowError, RecursionError) as exc:

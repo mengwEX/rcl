@@ -1,9 +1,11 @@
 """Small, synchronous driver interface for RCL hosts. No hardware transport."""
 
 import math
+from collections.abc import Callable
+from contextlib import AbstractContextManager
 from copy import deepcopy
 from dataclasses import dataclass
-from typing import Callable, ContextManager, Protocol
+from typing import Protocol
 from uuid import uuid4
 
 from . import press
@@ -39,7 +41,7 @@ class Driver(Protocol):
 
 
 class StreamingDriver(Driver, Protocol):
-    def move_stream(self, group: dict) -> ContextManager[Callable[[], Feedback]]:
+    def move_stream(self, group: dict) -> AbstractContextManager[Callable[[], Feedback]]:
         """Yield one synchronized advance function. Each reading is cumulative from group start."""
         ...
 
@@ -209,7 +211,7 @@ class Adapter(Session):
                     raise ValueError("Missing or mistimed move sample")
                 result["elapsed_ms"] += tick
                 reports = [_report(step, a, cap, scene, value)
-                           for a, cap, value in zip(group["do"], caps, sample.actuals)]
+                           for a, cap, value in zip(group["do"], caps, sample.actuals, strict=True)]
                 last = sample
                 if sample.fault:
                     break

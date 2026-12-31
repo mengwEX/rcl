@@ -26,6 +26,8 @@ if [[ "$mode" == --offline || "$mode" == --all ]]; then
     run_module python3 benchmarks.audit
     run_module python3 benchmarks.index_revision audit --development
     run_module python3 benchmarks.index_revision audit
+    run_module python3 benchmarks.index_hold audit --development
+    run_module python3 benchmarks.index_hold audit
     run_module python3 examples.stream
     run_module python3 integrations.rua.report
     run_module python3 integrations.rua.regression
@@ -53,6 +55,8 @@ if [[ "$mode" == --humanoid || "$mode" == --all ]]; then
     run_module "$sim" benchmarks.index_pad replay --rotation
     run_module "$sim" benchmarks.index_revision replay --development
     run_module "$sim" benchmarks.index_revision replay
+    run_module "$sim" benchmarks.index_hold replay --development
+    run_module "$sim" benchmarks.index_hold replay
     run_module "$sim" integrations.rua.fingertips replay --development
     run_module "$sim" integrations.rua.fingertips replay
     for trial in h1hand g1 targeting follow; do

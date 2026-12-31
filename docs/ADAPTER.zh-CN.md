@@ -262,6 +262,12 @@ python3 -m examples.stream
 python3 -m unittest tests.test_stream
 ```
 
+### 核对旧请求执行到了哪里
+
+对于带时钟的会话，保留起始观测、源码、回执和下一份观测。调用 `rcl.receipt.verify_revision(before, source, receipt, after, request_id=key, syntax=syntax)`。离线命令 `python3 -m rcl.conformance` 可在成功回执检查的原有参数上加 `--superseded`。不加时仍要求完整成功。
+
+检查要求修订号增大、错误码为 `STALE`，并核对请求 ID、快照、时钟、动作顺序和测量。`completed_groups` 统计完整执行的组，含等待。`interrupted_ms` 只统计部分执行的平移组耗时。首条动作前拒绝时两项均为零。物理效果和后续具名目标仍需独立验证。中断回执通过核对也不能说明新任务已完成。
+
 ## 撤销控制权
 
 应用可以明确结束某个会话的操作权限。例如，将本地的**取消会话**按钮接到实际执行命令的宿主对象上，调用 `host.revoke()`。模型生成的 RCL 以及模型可用的 MCP 工具都不能重新授权。自然语言中的“停下”仍依赖 Agent 正确理解。

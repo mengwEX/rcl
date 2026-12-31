@@ -19,7 +19,7 @@ def _cap(lock, **options):
 class Humanoid(Session):
     def __init__(self, task="reach", robot="h1hand", seed=0, profile=SCENE_PROFILE,
                  compensate=False, balance=True, on_tick=None, sweep=None, two_hands=False, park_m=None,
-                 fingertips=False, finger_names=False, interrupt_pads=False):
+                 fingertips=False, finger_names=False, interrupt_pads=False, hold_pads=False):
         if profile not in (PROFILE, SCENE_PROFILE):
             raise ValueError("Unsupported profile")
         self.task, self.robot, self.profile = task, robot, profile
@@ -30,9 +30,10 @@ class Humanoid(Session):
         if finger_names and not fingertips:
             raise ValueError("Named finger directions require index-pad control")
         self.finger_names = finger_names
-        if interrupt_pads and not fingertips:
-            raise ValueError("Interruptible pads require index-pad control")
+        if (interrupt_pads or hold_pads) and not fingertips:
+            raise ValueError("Pad interruption and holding require index-pad control")
         self.interrupt_pads = interrupt_pads
+        self.hold_pads = hold_pads
         if two_hands and (profile != SCENE_PROFILE or compensate):
             raise ValueError("Two-hand Push requires humanoid/0.2 without compensation")
         self.two_hands = two_hands
@@ -283,13 +284,15 @@ class Humanoid(Session):
         interrupted = superseded or (i + 1) * 20 < duration
         for plan in plans:
             result["reports"].append(self._report(plan, step, standing, interrupted))
-        if superseded:
-            # Subsequent waits hold the measured cut position. Never
+        if superseded or (self.hold_pads and not interrupted and plans and
+                          all("pad" in p and p["action"]["ms"] == duration for p in plans)):
+            # Subsequent waits hold the last measured position. Never
             # continue the old interpolation or restore simulator state.
             for plan in plans:
                 pad = plan["pad"]
                 self._pad_holds.append(dict(pad=pad, start=pad.position(), rotation=pad.frame(),
                                             anchor=self.u.data.site(pad.side + "_hand").xpos.copy()))
+        if superseded:
             result["status"] = "interrupted"
             raise RCLError("STALE", "Instruction changed during movement", step=step)
         if interrupted:
