@@ -1,0 +1,527 @@
+{
+  "policy": "9690ef943a36165a8a762dcd811ca1e7f5bf01fec1455e622492c2bf1d9e0030",
+  "records": "c721a0903dbc625602d329215e9e6959af4e466ce33b02bde732fb94e5e8001a",
+  "changes": [
+    {
+      "start": "attributes",
+      "candidate": "checklist",
+      "gained": [
+        31532,
+        31547,
+        31550
+      ],
+      "lost": [
+        31527,
+        31559
+      ],
+      "sign_test": 1.0,
+      "by_task": {
+        "match": {
+          "start": "attributes",
+          "candidate": "checklist",
+          "gained": [
+            31532,
+            31547,
+            31550
+          ],
+          "lost": [
+            31527
+          ],
+          "sign_test": 0.625
+        },
+        "stack": {
+          "start": "attributes",
+          "candidate": "checklist",
+          "gained": [],
+          "lost": [
+            31559
+          ],
+          "sign_test": 1.0
+        },
+        "swap": {
+          "start": "attributes",
+          "candidate": "checklist",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        }
+      },
+      "first": {
+        "start": "attributes",
+        "candidate": "checklist",
+        "gained": [
+          31532
+        ],
+        "lost": [
+          31559,
+          31618,
+          31628,
+          31629,
+          31634,
+          31637,
+          31639,
+          31643,
+          31648,
+          31651,
+          31654,
+          31659,
+          31665,
+          31671,
+          31674,
+          31677,
+          31678
+        ],
+        "sign_test": 0.00014495849609375
+      },
+      "drops": {
+        "start": "attributes",
+        "candidate": "checklist",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0
+      },
+      "supported": false,
+      "cost_only": false
+    },
+    {
+      "start": "checklist",
+      "candidate": "reread",
+      "gained": [
+        31507,
+        31527,
+        31559
+      ],
+      "lost": [
+        31532,
+        31550
+      ],
+      "sign_test": 1.0,
+      "by_task": {
+        "match": {
+          "start": "checklist",
+          "candidate": "reread",
+          "gained": [
+            31507,
+            31527
+          ],
+          "lost": [
+            31532,
+            31550
+          ],
+          "sign_test": 1.0
+        },
+        "stack": {
+          "start": "checklist",
+          "candidate": "reread",
+          "gained": [
+            31559
+          ],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "swap": {
+          "start": "checklist",
+          "candidate": "reread",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        }
+      },
+      "first": {
+        "start": "checklist",
+        "candidate": "reread",
+        "gained": [
+          31559,
+          31618,
+          31628,
+          31629,
+          31634,
+          31637,
+          31639,
+          31643,
+          31648,
+          31651,
+          31654,
+          31659,
+          31665,
+          31671,
+          31674,
+          31677,
+          31678
+        ],
+        "lost": [
+          31532
+        ],
+        "sign_test": 0.00014495849609375
+      },
+      "drops": {
+        "start": "checklist",
+        "candidate": "reread",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0
+      },
+      "supported": false,
+      "cost_only": false
+    },
+    {
+      "start": "reread",
+      "candidate": "project",
+      "gained": [],
+      "lost": [
+        31507,
+        31547
+      ],
+      "sign_test": 0.5,
+      "by_task": {
+        "match": {
+          "start": "reread",
+          "candidate": "project",
+          "gained": [],
+          "lost": [
+            31507,
+            31547
+          ],
+          "sign_test": 0.5
+        },
+        "stack": {
+          "start": "reread",
+          "candidate": "project",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "swap": {
+          "start": "reread",
+          "candidate": "project",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        }
+      },
+      "first": {
+        "start": "reread",
+        "candidate": "project",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0
+      },
+      "drops": {
+        "start": "reread",
+        "candidate": "project",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0
+      },
+      "supported": false,
+      "cost_only": false
+    },
+    {
+      "start": "attributes",
+      "candidate": "project",
+      "gained": [],
+      "lost": [],
+      "sign_test": 1.0,
+      "by_task": {
+        "match": {
+          "start": "attributes",
+          "candidate": "project",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "stack": {
+          "start": "attributes",
+          "candidate": "project",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "swap": {
+          "start": "attributes",
+          "candidate": "project",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        }
+      },
+      "first": {
+        "start": "attributes",
+        "candidate": "project",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0
+      },
+      "drops": {
+        "start": "attributes",
+        "candidate": "project",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0
+      },
+      "supported": false,
+      "cost_only": false
+    },
+    {
+      "start": "checklist",
+      "candidate": "project",
+      "gained": [
+        31527,
+        31559
+      ],
+      "lost": [
+        31532,
+        31547,
+        31550
+      ],
+      "sign_test": 1.0,
+      "by_task": {
+        "match": {
+          "start": "checklist",
+          "candidate": "project",
+          "gained": [
+            31527
+          ],
+          "lost": [
+            31532,
+            31547,
+            31550
+          ],
+          "sign_test": 0.625
+        },
+        "stack": {
+          "start": "checklist",
+          "candidate": "project",
+          "gained": [
+            31559
+          ],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "swap": {
+          "start": "checklist",
+          "candidate": "project",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        }
+      },
+      "first": {
+        "start": "checklist",
+        "candidate": "project",
+        "gained": [
+          31559,
+          31618,
+          31628,
+          31629,
+          31634,
+          31637,
+          31639,
+          31643,
+          31648,
+          31651,
+          31654,
+          31659,
+          31665,
+          31671,
+          31674,
+          31677,
+          31678
+        ],
+        "lost": [
+          31532
+        ],
+        "sign_test": 0.00014495849609375
+      },
+      "drops": {
+        "start": "checklist",
+        "candidate": "project",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0
+      },
+      "supported": false,
+      "cost_only": false
+    },
+    {
+      "start": "gray",
+      "candidate": "attributes",
+      "gained": [
+        31488,
+        31490,
+        31491,
+        31492,
+        31497,
+        31498,
+        31499,
+        31500,
+        31501,
+        31502,
+        31506,
+        31508,
+        31509,
+        31510,
+        31511,
+        31513,
+        31515,
+        31517,
+        31518,
+        31519,
+        31520,
+        31521,
+        31522,
+        31525,
+        31526,
+        31527,
+        31529,
+        31530,
+        31531,
+        31533,
+        31534,
+        31537,
+        31538,
+        31541,
+        31543,
+        31544,
+        31545,
+        31546,
+        31559
+      ],
+      "lost": [],
+      "sign_test": 3.637978807091713e-12,
+      "by_task": {
+        "match": {
+          "start": "gray",
+          "candidate": "attributes",
+          "gained": [
+            31488,
+            31490,
+            31491,
+            31492,
+            31497,
+            31498,
+            31499,
+            31500,
+            31501,
+            31502,
+            31506,
+            31508,
+            31509,
+            31510,
+            31511,
+            31513,
+            31515,
+            31517,
+            31518,
+            31519,
+            31520,
+            31521,
+            31522,
+            31525,
+            31526,
+            31527,
+            31529,
+            31530,
+            31531,
+            31533,
+            31534,
+            31537,
+            31538,
+            31541,
+            31543,
+            31544,
+            31545,
+            31546
+          ],
+          "lost": [],
+          "sign_test": 7.275957614183426e-12
+        },
+        "stack": {
+          "start": "gray",
+          "candidate": "attributes",
+          "gained": [
+            31559
+          ],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "swap": {
+          "start": "gray",
+          "candidate": "attributes",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        }
+      },
+      "first": {
+        "start": "gray",
+        "candidate": "attributes",
+        "gained": [
+          31491,
+          31492,
+          31497,
+          31498,
+          31500,
+          31501,
+          31502,
+          31506,
+          31509,
+          31510,
+          31520,
+          31526,
+          31527,
+          31529,
+          31531,
+          31533,
+          31534,
+          31537,
+          31543,
+          31545,
+          31546,
+          31559,
+          31617,
+          31622,
+          31625,
+          31627,
+          31629,
+          31630,
+          31633,
+          31634,
+          31636,
+          31637,
+          31640,
+          31644,
+          31646,
+          31653,
+          31656,
+          31657,
+          31659,
+          31660,
+          31661,
+          31663,
+          31668,
+          31671,
+          31672,
+          31673,
+          31674,
+          31675,
+          31676,
+          31678
+        ],
+        "lost": [
+          31620,
+          31652
+        ],
+        "sign_test": 6.123990203832363e-13
+      },
+      "drops": {
+        "start": "gray",
+        "candidate": "attributes",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0
+      },
+      "supported": true
+    }
+  ]
+}
