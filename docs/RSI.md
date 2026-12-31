@@ -57,6 +57,21 @@ python3 -m integrations.rua.case reselect 41600 --development --method retry_sel
 python3 -m integrations.rua.tabletop.retarget
 ```
 
+## Does the same case pass when the menu is reversed?
+
+On 15 eligible H1Hand [development starts](../results/rua/contact/hands-development.jsonl.gz), the original hand menu passed 9 and the reversed one passed 2. Only **one** start passed both. On the shared table, each start has three requests after a verified delivery. RUA must handle stop, stack and swap without an error and wait explicitly. A start counts only when **all six** trials pass.
+
+| Continuation on the same 32 starts | Original order | Reversed | Both orders |
+| --- | ---: | ---: | ---: |
+| List the remaining transfers | 4 | 20 | 1 |
+| Name the remaining program | 21 | 16 | 16 |
+
+The [order analysis](../integrations/rua/orders.py) checks the original instruction, pixels, observation and eligibility before joining the two runs. It reports physical success separately and counts an incident under either order. Five starts with the named interface still had at least one incident. These figures use development trials. Two menu orders cannot establish invariance to every permutation.
+
+```bash
+python3 -m integrations.rua.orders --development --studies hands prefixes updates
+```
+
 ## What learns
 
 The recursive self-improvement (RSI) experiments in this project search over **the usage guide shown to RUA** and **which preflight errors warrant a second draft**. A deterministic learner reads development failures and evaluates candidates with the same frozen model and MuJoCo. It can adopt a better guide for the next round or discard it. A person designs the search space and decides whether to publish or enable any change. The process never edits weights, executes model-supplied host code or changes a live controller.
