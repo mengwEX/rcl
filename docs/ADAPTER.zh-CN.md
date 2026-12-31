@@ -150,6 +150,8 @@ python3 -m examples.arm run examples/arm.rcl --model counts
 
 接入真机还需独立授权、限位标定、本地安全监测、失联处置和现场风险评估。仓库未提供真机电机驱动、急停实现或硬件安全认证。系统集成风险可参考 [OSHA 机器人安全指引](https://www.osha.gov/otm/section-4-safety-hazards/chapter-4)。
 
+可以参照[检查参考控制器](../integrations/rua/contact/README.zh-CN.md#检查参考控制器)，通过固定路线、定时接触、成对桌面程序定位偏差。新接入的设备需要根据自身的实测结果重新校准。
+
 ### 离线核验一次已完成的批次
 
 在**同一会话**里保存原始请求和前后观测。下面的示例用内存驱动器在新目录里写入三个文件，再离线核对。请求 ID 应取自派发记录。另一次单独的 `tree` 调用会开启新会话。

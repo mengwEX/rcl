@@ -5,7 +5,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 mode="${1:-audit}"
 workers="${RCL_WORKERS:-3}"
 if [[ $# -gt 2 || ! "$mode" =~ ^(audit|replay)$ || ! "$workers" =~ ^[1-9][0-9]*$ ]]; then
-    echo "Usage: bash scripts/verify-contact.sh [audit|replay] [STUDY] with a positive RCL_WORKERS" >&2
+    echo "Usage: bash scripts/verify-contact.sh [audit|replay] [STUDY|calibration] with a positive RCL_WORKERS" >&2
     exit 2
 fi
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
@@ -36,8 +36,45 @@ check_additional() {
     if [[ "$mode" == replay ]]; then "$sim" -m "integrations.rua.tabletop.${1}_replay"; fi
 }
 
+check_calibration() {
+    if [[ "$mode" == replay && ( ! -x "$sim" || ! -x "$fetch" ) ]]; then
+        echo "Calibration replay needs both scripts/setup-sim.sh and scripts/setup-contact.sh." >&2
+        exit 2
+    fi
+    check_study "$sim" contact.hands_calibration mechanical
+    check_study "$sim" contact.parking mechanical
+    check_study "$sim" contact.sides mechanical
+    check_study "$sim" switch.calibration mechanical
+    check_study "$sim" switch.posture mechanical
+    check_study "$sim" switch.latency mechanical
+    check_study "$sim" switch.latency mechanical --earlier
+    check_study "$sim" switch.spacing mechanical
+    if [[ "$mode" == replay ]]; then
+        "$sim" -m integrations.rua.switch.scan_replay
+        "$sim" -m integrations.rua.switch.scan_replay --signatures
+    fi
+    check_study "$sim" navigation.calibration mechanical
+    check_study "$sim" navigation.junction_calibration mechanical
+    check_study "$sim" navigation.junction_calibration mechanical --heading
+    check_study "$sim" navigation.arrival mechanical
+    check_study "$fetch" contact.fetch_calibration mechanical
+    check_study "$fetch" tabletop.calibration mechanical
+    if [[ "$mode" == replay ]]; then
+        for equivalence in sequence transfer guarded selection routine; do
+            "$fetch" -m integrations.rua.tabletop.calibration "$equivalence" --workers "$workers"
+        done
+    fi
+    check_study "$fetch" tabletop.shared_calibration mechanical
+    if [[ "$mode" == replay ]]; then "$fetch" -m integrations.rua.tabletop.shared_calibration patterns --workers "$workers"; fi
+}
+
 # The additional comparisons have reserved splits outside the original study registry.
 selection="${2:-}"
+if [[ "$selection" == calibration ]]; then
+    check_calibration
+    echo "$selection $mode passed"
+    exit
+fi
 if [[ "$selection" == followup || "$selection" == equivalent || "$selection" == effects ]]; then
     check_additional "$selection"
     echo "$selection $mode passed"
@@ -53,7 +90,7 @@ from integrations.rua import inventory, records
 studies = inventory.plan()
 selected = sys.argv[1]
 if selected and selected not in studies:
-    print("Choose followup, equivalent, effects or a study from integrations/rua/experiments.csv", file=sys.stderr)
+    print("Choose calibration, followup, equivalent, effects or a study from integrations/rua/experiments.csv", file=sys.stderr)
     sys.exit(2)
 for name, entry in studies.items():
     if not selected or selected == name:
@@ -74,32 +111,8 @@ if [[ -n "$selection" ]]; then
     exit
 fi
 
-check_study "$sim" contact.hands_calibration mechanical
-check_study "$sim" contact.parking mechanical
-check_study "$sim" contact.sides mechanical
-check_study "$sim" switch.calibration mechanical
-check_study "$sim" switch.posture mechanical
-check_study "$sim" switch.latency mechanical
-check_study "$sim" switch.latency mechanical --earlier
-check_study "$sim" switch.spacing mechanical
+check_calibration
 python3 -m integrations.rua.switch.demonstrations --check
-if [[ "$mode" == replay ]]; then
-    "$sim" -m integrations.rua.switch.scan_replay
-    "$sim" -m integrations.rua.switch.scan_replay --signatures
-fi
-check_study "$sim" navigation.calibration mechanical
-check_study "$sim" navigation.junction_calibration mechanical
-check_study "$sim" navigation.junction_calibration mechanical --heading
-check_study "$sim" navigation.arrival mechanical
-check_study "$fetch" contact.fetch_calibration mechanical
-check_study "$fetch" tabletop.calibration mechanical
-if [[ "$mode" == replay ]]; then
-    for equivalence in sequence transfer guarded selection routine; do
-        "$fetch" -m integrations.rua.tabletop.calibration "$equivalence" --workers "$workers"
-    done
-fi
-check_study "$fetch" tabletop.shared_calibration mechanical
-if [[ "$mode" == replay ]]; then "$fetch" -m integrations.rua.tabletop.shared_calibration patterns --workers "$workers"; fi
 python3 -m integrations.rua.tabletop.naming audit
 python3 -m integrations.rua.tabletop.relations audit
 if [[ "$mode" == replay ]]; then "$fetch" -m integrations.rua.tabletop.spelling_check --workers "$workers"; fi

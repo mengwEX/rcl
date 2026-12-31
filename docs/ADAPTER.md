@@ -150,6 +150,8 @@ For a ROS 2 bridge, the adapter can act as an [action client](https://design.ros
 
 A hardware integration needs independent authorization, calibrated limits, local safety monitoring, loss-of-control handling and a site-specific risk assessment. This project includes no live motor driver, emergency-stop implementation or hardware certification. Review the [OSHA robotics guidance](https://www.osha.gov/otm/section-4-safety-hazards/chapter-4) for general system-integration hazards.
 
+For a worked example, [check the reference controllers](../integrations/rua/contact/README.md#check-the-reference-controllers). Fixed routes, timed contacts and paired tabletop programs help isolate the cause of a mismatch. Calibrate each new implementation against its own observations.
+
 ### Check a completed batch without a robot
 
 Record one request and its observations in **the same session**. The example uses an in-memory driver and writes three files to a new directory. The next command rechecks them offline. Pass the original ID from your dispatch ledger. A later call to `tree` would open another session.

@@ -117,6 +117,17 @@ RCL_WORKERS=2 bash scripts/verify-contact.sh replay finish
 
 可以从[实验清单](../experiments.csv)中选择已有成绩的实验名。回放前，人形任务运行 `bash scripts/setup-sim.sh`，Fetch 和双物块任务运行 `bash scripts/setup-contact.sh`。画面或回执有差异时，检查会中止，请保留原始记录用于排查。
 
+### 检查参考控制器
+
+使用 `calibration` 可以单独复核接触、按杆、导航和 Fetch 仿真的校准结果。离线检查读取保存的证据。物理回放还会执行固定路线、通过 MCP 核对按杆读数、比较等效的桌面程序。回放需要两套仿真环境，无需现场运行模型。
+
+```bash
+bash scripts/verify-contact.sh audit calibration
+RCL_WORKERS=2 bash scripts/verify-contact.sh replay calibration
+```
+
+接入机器人时，先跑固定程序，检查实际移动距离、接触时长或夹爪位姿，再统计规划层能否选对这段程序。参考检查只覆盖项目自带的仿真器。另见[驱动接入验收](../../../docs/ADAPTER.zh-CN.md#4-接入验收)。
+
 ## 运行一个开发样本
 
 在 Linux 或 WSL 上按[接入说明](../../../docs/CONTACT.zh-CN.md)准备依赖，从仓库根目录运行。前三条命令安装物理仿真环境并下载固定版本的模型。最后两条命令执行本地仿真。去掉 `--execute` 可以只查看第一次回复。

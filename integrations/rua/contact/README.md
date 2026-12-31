@@ -117,6 +117,17 @@ RCL_WORKERS=2 bash scripts/verify-contact.sh replay finish
 
 Use the short study name from the [experiment list](../experiments.csv) when its results are available. Before replay, run `bash scripts/setup-sim.sh` for humanoids or `bash scripts/setup-contact.sh` for Fetch and the two-cube tasks. A difference in a render or receipt stops the check. Keep the original archive for diagnosis.
 
+### Check the reference controllers
+
+Use `calibration` to check the simulated contact, lever, navigation and Fetch profiles separately from the comparisons of new RUA decisions. The audit reads the stored evidence. Replay also runs the fixed routes, checks lever readings through MCP and compares equivalent tabletop programs. It needs both simulation environments and uses no live model.
+
+```bash
+bash scripts/verify-contact.sh audit calibration
+RCL_WORKERS=2 bash scripts/verify-contact.sh replay calibration
+```
+
+When adapting a robot, start with a fixed program. Check its measured travel, contact time or gripper pose before testing how often a planner chooses that program. The reference checks cover only the supplied simulators. See [driver verification](../../../docs/ADAPTER.md#4-verify-an-implementation).
+
 ## Run a development case
 
 Run from the repository root on Linux or WSL with the dependencies described in the [setup guide](../../../docs/CONTACT.md). The setup commands install the physics environments and download the pinned model. The last two commands execute a local simulation. Omit `--execute` to inspect the first reply only.
