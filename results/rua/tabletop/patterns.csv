@@ -1,0 +1,7 @@
+method,n,strict,first,wrong_first,no_lift,order,stages,required,finished,stable_pair,clear,drops,calls,batches,plans,rejected,partial,recovered,errors,input_tokens,output_tokens,multi_load,multi_load_ticks,strict_wait,clean_wait,resets,all_three,all_clean,at_least_two,hazard,distinct_sources,match,stack,swap
+per_move,192,87,178,0,14,149,644,896,87,87,178,0,206,846,178,28,0,0,"{'ok': 178, 'PROJECTED_OCCUPIED': 28}",179039,3108,0,0,87,87,64,0,0,28,0,62,39,48,0
+titles,192,106,192,0,0,167,708,896,106,106,192,0,192,922,192,0,0,0,{'ok': 192},167351,2901,0,0,106,106,64,0,0,42,0,64,42,64,0
+anonymous,192,94,154,1,37,147,573,896,94,95,155,0,393,738,155,235,0,0,"{'ok': 158, 'BUDGET': 138, 'SYNTAX': 45, 'NO_REFERENCE': 46, 'ROLE': 4, 'ARITY': 2}",347524,4399,0,0,70,70,64,5,2,25,0,53,30,49,15
+named,192,51,70,1,121,63,290,896,51,51,71,0,375,384,71,295,0,0,"{'ok': 80, 'ARITY': 94, 'ROLE': 54, 'NO_REFERENCE': 86, 'SYNTAX': 31, 'CONFLICT': 3, 'BUDGET': 27}",323337,4649,0,0,43,43,64,0,0,4,0,64,27,3,21
+reordered,192,150,164,2,26,150,736,896,150,151,166,0,342,923,166,115,0,0,"{'ok': 227, 'BUDGET': 58, 'ARITY': 19, 'ROLE': 24, 'SYNTAX': 8, 'NO_REFERENCE': 6}",262701,3665,0,0,121,121,64,24,12,62,0,64,27,63,60
+gray,192,79,92,100,0,79,510,896,79,131,192,0,360,1045,192,104,0,0,"{'ok': 256, 'BUDGET': 104}",273790,3651,0,0,59,59,64,11,3,30,0,64,16,32,31
