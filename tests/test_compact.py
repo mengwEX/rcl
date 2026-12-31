@@ -9,7 +9,7 @@ from copy import deepcopy
 from examples.arm import BenchArm
 from rcl import MockRobot, RCLError, compile_rcl
 from rcl.adapter import Adapter
-from rcl.compact import COMPACT, catalog, default_duration, expand
+from rcl.compact import COMPACT, catalog, default_duration, expand, read_reply
 from rcl.language import MAX_BYTES
 
 from .test_contract import ROOT
@@ -48,6 +48,40 @@ class CompactTests(unittest.TestCase):
             self.assertEqual(check["error"]["code"], "SYNTAX_VERSION")
         with self.assertRaises(RCLError):
             compile_rcl(CALLS)
+
+    def test_finish_is_an_opt_in_reply_boundary_only(self):
+        proposal = read_reply(CALLS, self.tree)
+        self.assertEqual((proposal.body, proposal.canonical, proposal.finish), (CALLS, CANONICAL, False))
+        hold = read_reply(" finish()\r\n", self.tree)
+        self.assertEqual((hold.body,hold.canonical,hold.finish), (None,None,True))
+        for line in ("\nfinish()", "\r\n  finish() \r\n"):
+            reply = read_reply(CALLS+line, self.tree)
+            self.assertEqual((reply.body,reply.canonical,reply.finish), (CALLS,CANONICAL,True))
+            self.assertEqual(self.host.check(self.snap,CALLS+line,syntax=COMPACT)["status"], "rejected")
+        self.assertFalse(read_reply(CALLS+" // finish()", self.tree).finish)
+        self.assertEqual(self.host.observe(), self.tree)
+
+    def test_finish_does_not_turn_a_bad_reply_into_a_valid_prefix(self):
+        for source in (None, "", "finish()\n"+CALLS, CALLS+".finish()", CALLS+" finish()",
+                       CALLS+"\nfinish()\nfinish()", CALLS+"\nfinish()\n"+CALLS, CALLS+"\nfinish(1)",
+                       CALLS+"\nfinish() // done", "parallel(wait_ms(200),finish())", CALLS+"\n.\nfinish()",
+                       "tool.gripper.curl_pct(150)\nfinish()", " "*MAX_BYTES+"finish()"):
+            with self.subTest(source=str(source)[:96]),self.assertRaises(RCLError):
+                read_reply(source,self.tree)
+        self.assertEqual(self.host.observe(),self.tree)
+
+    def test_client_finish_preserves_dual_group_locks_and_durations(self):
+        host = Adapter(Fixture())
+        tree = host.observe()
+        body = ("parallel(left.gripper.curl_pct(35),right.gripper.curl_pct(62))\n"
+                "parallel(left.tool.pose_mm(-300,0,830,0,0,0,1),right.tool.pose_mm(300,0,778,0,0,0,1))")
+        proposal = read_reply(body+"\nfinish()",tree)
+        self.assertEqual(proposal.canonical, expand(body, tree))
+        self.assertEqual(len(compile_rcl(proposal.canonical)["steps"]), 2)
+        self.assertEqual(host.check(tree["snapshot"],proposal.canonical)["planned_ms"],1600)
+        with self.assertRaises(RCLError):
+            read_reply(body.replace("right.gripper","left.gripper")+"\nfinish()",tree)
+        self.assertEqual(host.observe(),tree)
 
     def test_snapshot_binding_vs_live_reference(self):
         tree = deepcopy(self.tree)

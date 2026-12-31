@@ -1,6 +1,7 @@
 """Opt-in, snapshot-bound RCL source for agents. Expand into the existing profiles."""
 
 import re
+from dataclasses import dataclass
 from decimal import ROUND_HALF_EVEN, Decimal
 
 from . import handling
@@ -291,3 +292,24 @@ def expand(source, tree):
     canonical = _Compact(source, tree).program()
     validate(compile_rcl(canonical), tree)
     return canonical
+
+
+@dataclass(frozen=True)
+class Reply:
+    """One client proposal. A finish request does not authorize or certify motion."""
+
+    body: str | None
+    canonical: str | None
+    finish: bool
+
+
+def read_reply(source, tree):
+    """Opt into a final client-only finish() line. Preflight the complete body before use."""
+    check_source(source)
+    text = source.strip(" \t\r\n")
+    if text == "finish()":
+        return Reply(None, None, True)
+    prefix, newline, last = text.rpartition("\n")
+    finish = bool(newline) and last.strip(" \t") == "finish()"
+    body = prefix.rstrip(" \t\r\n") if finish else source
+    return Reply(body, expand(body, tree), finish)

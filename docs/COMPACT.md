@@ -49,6 +49,19 @@ name      = [a-z][a-z0-9_]* ;
 - `quoted_name` is opt-in. Only where both observation and catalog include `"quoted_names": true` may a point ID, direction or axis have ASCII double quotes. `tool.sweep("block","goal")` then compiles identically to `tool.sweep(block,goal)`. No string expressions, escaped contents, arbitrary text, quoted numbers, quoted paths or alternative units are accepted. Existing devices keep the original spelling.
 - Use [canonical RCL](../SPEC.md) for an explicit trajectory mode or a multi-waypoint `path`. A missing compact spelling never implies a missing capability.
 
+## Optional client reply
+
+An interactive controller can opt into `rcl.compact.read_reply(text, tree)` when it asks a model for either a compact program or a local request to finish. It returns `body`, checked `canonical` source and a Boolean `finish`. Use the original text for the audit trail. The transport limit covers the entire reply.
+
+```text
+parallel(left.gripper.curl_pct(35),right.gripper.curl_pct(62))
+finish()
+```
+
+The marker occupies one separate final line. It consumes zero ticks and adds no actions. A single `finish()` by itself yields two null program fields. A batch with any invalid prefix, duplicate marker, embedded marker or conflicting locks fails as a whole. Standard `expand`, `check` and `run` still require an ordinary program without this marker.
+
+Submit only the checked program through the existing snapshot and driver checks. Honor the finish request only after the last required observation confirms the motion. Discard the request on failure, interruption, missing feedback or a change of instruction. It can suppress another planning turn. It cannot stop motion in progress, hold a load, satisfy a timed wait, or prove success. Those require separate control and evidence.
+
 ## Call signatures and lowering
 
 The catalog lists complete names, argument names, default milliseconds, locks and the applicable frame. A declaration may expose several compact spellings of a single capability. A reference still requires a matching, public `scene.objects` entry. The caller must inspect bounds and supported directions in `observe`. Never infer an action from the appearance of the robot.
