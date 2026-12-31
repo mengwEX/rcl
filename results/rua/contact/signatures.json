@@ -1,0 +1,450 @@
+{
+  "policy": "9c02e72b53f7aba8d3ad0e9aae38a864dc5038553a5844d3ae3303fb7c5560ee",
+  "records": "b0e49986deaf6532beeca8fd62dd950ea9148fccf5af3bddd9382b9d92837cb1",
+  "changes": {
+    "h1": [
+      {
+        "start": "rule_list",
+        "candidate": "rule_fields",
+        "gained": [
+          47872,
+          47874,
+          47887
+        ],
+        "lost": [
+          47875
+        ],
+        "sign_test": 0.625,
+        "both": {
+          "start": "rule_list",
+          "candidate": "rule_fields",
+          "gained": [
+            47872,
+            47874,
+            47887
+          ],
+          "lost": [
+            47875
+          ],
+          "sign_test": 0.625
+        },
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "rule_list_back",
+        "candidate": "rule_fields_back",
+        "gained": [
+          47872,
+          47874,
+          47876,
+          47878,
+          47879,
+          47880,
+          47882,
+          47883,
+          47886
+        ],
+        "lost": [
+          47875,
+          47885
+        ],
+        "sign_test": 0.0654296875,
+        "both": {
+          "start": "rule_list_back",
+          "candidate": "rule_fields_back",
+          "gained": [
+            47872,
+            47874,
+            47876,
+            47878,
+            47879,
+            47880,
+            47882,
+            47883,
+            47886,
+            47887
+          ],
+          "lost": [
+            47875,
+            47885
+          ],
+          "sign_test": 0.03857421875
+        },
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "rule_list",
+        "candidate": "rule_list_back",
+        "gained": [],
+        "lost": [
+          47873,
+          47880,
+          47881,
+          47882,
+          47883,
+          47884
+        ],
+        "sign_test": 0.03125,
+        "both": {
+          "start": "rule_list",
+          "candidate": "rule_list_back",
+          "gained": [],
+          "lost": [
+            47873,
+            47878,
+            47880,
+            47881,
+            47882,
+            47883,
+            47884
+          ],
+          "sign_test": 0.015625
+        },
+        "new_unstable": []
+      },
+      {
+        "start": "rule_fields",
+        "candidate": "rule_fields_back",
+        "gained": [
+          47876,
+          47878,
+          47879,
+          47886
+        ],
+        "lost": [
+          47873,
+          47881,
+          47884,
+          47885,
+          47887
+        ],
+        "sign_test": 1.0,
+        "both": {
+          "start": "rule_fields",
+          "candidate": "rule_fields_back",
+          "gained": [
+            47876,
+            47879,
+            47886
+          ],
+          "lost": [
+            47873,
+            47881,
+            47884,
+            47885
+          ],
+          "sign_test": 1.0
+        },
+        "new_unstable": []
+      },
+      {
+        "start": "gray",
+        "candidate": "rule_fields",
+        "gained": [
+          47872,
+          47873,
+          47874,
+          47877,
+          47880,
+          47881,
+          47882,
+          47883,
+          47884,
+          47885,
+          47887
+        ],
+        "lost": [],
+        "sign_test": 0.0009765625,
+        "both": {
+          "start": "gray",
+          "candidate": "rule_fields",
+          "gained": [
+            47872,
+            47873,
+            47874,
+            47877,
+            47878,
+            47880,
+            47881,
+            47882,
+            47883,
+            47884,
+            47885,
+            47887
+          ],
+          "lost": [],
+          "sign_test": 0.00048828125
+        },
+        "new_unstable": []
+      },
+      {
+        "start": "stale",
+        "candidate": "rule_fields",
+        "gained": [
+          47872,
+          47873,
+          47874,
+          47877,
+          47880,
+          47881,
+          47882,
+          47883,
+          47884,
+          47885,
+          47887
+        ],
+        "lost": [],
+        "sign_test": 0.0009765625,
+        "both": {
+          "start": "stale",
+          "candidate": "rule_fields",
+          "gained": [
+            47872,
+            47873,
+            47874,
+            47877,
+            47878,
+            47880,
+            47881,
+            47882,
+            47883,
+            47884,
+            47885,
+            47887
+          ],
+          "lost": [],
+          "sign_test": 0.00048828125
+        },
+        "new_unstable": []
+      }
+    ],
+    "h1hand": [
+      {
+        "start": "rule_list",
+        "candidate": "rule_fields",
+        "gained": [
+          47878,
+          47882,
+          47887
+        ],
+        "lost": [
+          47875
+        ],
+        "sign_test": 0.625,
+        "both": {
+          "start": "rule_list",
+          "candidate": "rule_fields",
+          "gained": [
+            47882,
+            47887
+          ],
+          "lost": [
+            47875
+          ],
+          "sign_test": 1.0
+        },
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "rule_list_back",
+        "candidate": "rule_fields_back",
+        "gained": [
+          47872,
+          47874,
+          47876,
+          47878,
+          47879,
+          47880,
+          47883,
+          47886
+        ],
+        "lost": [
+          47875,
+          47885
+        ],
+        "sign_test": 0.109375,
+        "both": {
+          "start": "rule_list_back",
+          "candidate": "rule_fields_back",
+          "gained": [
+            47872,
+            47874,
+            47876,
+            47878,
+            47879,
+            47880,
+            47883,
+            47886,
+            47887
+          ],
+          "lost": [
+            47875,
+            47885
+          ],
+          "sign_test": 0.0654296875
+        },
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "rule_list",
+        "candidate": "rule_list_back",
+        "gained": [
+          47882
+        ],
+        "lost": [
+          47872,
+          47873,
+          47874,
+          47880,
+          47881,
+          47883,
+          47884
+        ],
+        "sign_test": 0.0703125,
+        "both": {
+          "start": "rule_list",
+          "candidate": "rule_list_back",
+          "gained": [
+            47882
+          ],
+          "lost": [
+            47872,
+            47873,
+            47874,
+            47878,
+            47880,
+            47881,
+            47883,
+            47884
+          ],
+          "sign_test": 0.0390625
+        },
+        "new_unstable": []
+      },
+      {
+        "start": "rule_fields",
+        "candidate": "rule_fields_back",
+        "gained": [
+          47876,
+          47879,
+          47886
+        ],
+        "lost": [
+          47873,
+          47881,
+          47884,
+          47885,
+          47887
+        ],
+        "sign_test": 0.7265625,
+        "both": {
+          "start": "rule_fields",
+          "candidate": "rule_fields_back",
+          "gained": [
+            47876,
+            47879,
+            47886
+          ],
+          "lost": [
+            47873,
+            47881,
+            47884,
+            47885
+          ],
+          "sign_test": 1.0
+        },
+        "new_unstable": []
+      },
+      {
+        "start": "gray",
+        "candidate": "rule_fields",
+        "gained": [
+          47872,
+          47873,
+          47874,
+          47877,
+          47878,
+          47880,
+          47881,
+          47882,
+          47883,
+          47884,
+          47885,
+          47887
+        ],
+        "lost": [],
+        "sign_test": 0.00048828125,
+        "both": {
+          "start": "gray",
+          "candidate": "rule_fields",
+          "gained": [
+            47872,
+            47873,
+            47874,
+            47877,
+            47878,
+            47880,
+            47881,
+            47882,
+            47883,
+            47884,
+            47885,
+            47887
+          ],
+          "lost": [],
+          "sign_test": 0.00048828125
+        },
+        "new_unstable": []
+      },
+      {
+        "start": "stale",
+        "candidate": "rule_fields",
+        "gained": [
+          47872,
+          47873,
+          47874,
+          47877,
+          47878,
+          47880,
+          47881,
+          47882,
+          47883,
+          47884,
+          47885,
+          47887
+        ],
+        "lost": [],
+        "sign_test": 0.00048828125,
+        "both": {
+          "start": "stale",
+          "candidate": "rule_fields",
+          "gained": [
+            47872,
+            47873,
+            47874,
+            47877,
+            47878,
+            47880,
+            47881,
+            47882,
+            47883,
+            47884,
+            47885,
+            47887
+          ],
+          "lost": [],
+          "sign_test": 0.00048828125
+        },
+        "new_unstable": []
+      }
+    ]
+  },
+  "both_orders": {
+    "h1": false,
+    "h1hand": false
+  }
+}
