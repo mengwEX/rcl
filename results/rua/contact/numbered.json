@@ -1,0 +1,118 @@
+{
+  "policy": "4d9b232990ff0099df71ce9247d593d92ddafae55fcb049c3107f9bde526fbc8",
+  "records": "72dca7c5bfad2367efc0ef8994e93e5322790d18b852761d97eb1e2226478b58",
+  "changes": {
+    "h1": [
+      {
+        "start": "listed",
+        "candidate": "signature",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "signature",
+        "candidate": "slots_memory",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "listed",
+        "candidate": "slots_memory",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "slots_current",
+        "candidate": "slots_memory",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "hide_past",
+        "candidate": "slots_memory",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "hide_present",
+        "candidate": "slots_memory",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      }
+    ],
+    "h1hand": [
+      {
+        "start": "listed",
+        "candidate": "signature",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "signature",
+        "candidate": "slots_memory",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "listed",
+        "candidate": "slots_memory",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "slots_current",
+        "candidate": "slots_memory",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "hide_past",
+        "candidate": "slots_memory",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "hide_present",
+        "candidate": "slots_memory",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      }
+    ]
+  }
+}
