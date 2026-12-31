@@ -1,0 +1,136 @@
+{
+  "policy": "3deecc3a346e7c5bb2b0c0067564ef5e70276a0a1c5dd3763892333056e8beaf",
+  "records": "0dc5611ae1a678d30ee5a7994b05b38287c3fe08859290ed33a4000634c1fe0d",
+  "changes": {
+    "h1": [
+      {
+        "start": "channels",
+        "candidate": "copy_channels",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "copy_current",
+        "candidate": "copy_timeline",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "copy_current",
+        "candidate": "copy_channels",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "copy_timeline",
+        "candidate": "copy_channels",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "copy_channels",
+        "candidate": "reverse_channels",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "hide_past",
+        "candidate": "reverse_channels",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "hide_present",
+        "candidate": "reverse_channels",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      }
+    ],
+    "h1hand": [
+      {
+        "start": "channels",
+        "candidate": "copy_channels",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "copy_current",
+        "candidate": "copy_timeline",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "copy_current",
+        "candidate": "copy_channels",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "copy_timeline",
+        "candidate": "copy_channels",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "copy_channels",
+        "candidate": "reverse_channels",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "hide_past",
+        "candidate": "reverse_channels",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      },
+      {
+        "start": "hide_present",
+        "candidate": "reverse_channels",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "supported": false
+      }
+    ]
+  }
+}
