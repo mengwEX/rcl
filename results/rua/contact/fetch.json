@@ -1,0 +1,614 @@
+{
+  "results": {
+    "pick": {
+      "scores": {
+        "plain": {
+          "episodes": 64,
+          "env_success": 2,
+          "eligible": 62,
+          "strict": 0,
+          "touched": 0,
+          "lifted": 0,
+          "held_high": 0,
+          "high_targets": 38,
+          "drops": 0,
+          "mean_final_mm": 267.134,
+          "later_wins": 0,
+          "motion_failures": {},
+          "calls": 134,
+          "valid": 0,
+          "errors": {
+            "ARITY": 124,
+            "SYNTAX": 10
+          },
+          "input_tokens": 97841,
+          "output_tokens": 9096
+        },
+        "card": {
+          "episodes": 64,
+          "env_success": 1,
+          "eligible": 62,
+          "strict": 0,
+          "touched": 1,
+          "lifted": 0,
+          "held_high": 0,
+          "high_targets": 38,
+          "drops": 0,
+          "mean_final_mm": 268.251,
+          "later_wins": 0,
+          "motion_failures": {},
+          "calls": 193,
+          "valid": 43,
+          "errors": {
+            "BUDGET": 148,
+            "SYNTAX": 2
+          },
+          "input_tokens": 146559,
+          "output_tokens": 10658
+        },
+        "timed": {
+          "episodes": 64,
+          "env_success": 1,
+          "eligible": 62,
+          "strict": 0,
+          "touched": 5,
+          "lifted": 0,
+          "held_high": 0,
+          "high_targets": 38,
+          "drops": 1,
+          "mean_final_mm": 274.296,
+          "later_wins": 0,
+          "motion_failures": {
+            "OUT_OF_TOLERANCE": 6
+          },
+          "calls": 230,
+          "valid": 104,
+          "errors": {
+            "BUDGET": 126
+          },
+          "input_tokens": 178542,
+          "output_tokens": 11729
+        },
+        "contact": {
+          "episodes": 64,
+          "env_success": 2,
+          "eligible": 62,
+          "strict": 0,
+          "touched": 12,
+          "lifted": 0,
+          "held_high": 0,
+          "high_targets": 38,
+          "drops": 0,
+          "mean_final_mm": 276.0,
+          "later_wins": 0,
+          "motion_failures": {
+            "OUT_OF_TOLERANCE": 58
+          },
+          "calls": 221,
+          "valid": 58,
+          "errors": {
+            "BUDGET": 91,
+            "SYNTAX": 56,
+            "OP": 10,
+            "ARITY": 2,
+            "TIME_GRID": 3,
+            "LIMIT": 1
+          },
+          "input_tokens": 196769,
+          "output_tokens": 20149
+        },
+        "learned": {
+          "episodes": 64,
+          "env_success": 2,
+          "eligible": 62,
+          "strict": 0,
+          "touched": 30,
+          "lifted": 0,
+          "held_high": 0,
+          "high_targets": 38,
+          "drops": 0,
+          "mean_final_mm": 269.478,
+          "later_wins": 0,
+          "motion_failures": {
+            "OUT_OF_TOLERANCE": 91
+          },
+          "calls": 221,
+          "valid": 91,
+          "errors": {
+            "BUDGET": 67,
+            "LIMIT": 63
+          },
+          "input_tokens": 194914,
+          "output_tokens": 7194
+        }
+      },
+      "paired": [
+        {
+          "start": "plain",
+          "candidate": "card",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0,
+          "new_drops": [],
+          "supported": false
+        },
+        {
+          "start": "card",
+          "candidate": "timed",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0,
+          "new_drops": [
+            10050
+          ],
+          "supported": false
+        },
+        {
+          "start": "timed",
+          "candidate": "contact",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0,
+          "new_drops": [],
+          "supported": false
+        },
+        {
+          "start": "contact",
+          "candidate": "learned",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0,
+          "new_drops": [],
+          "supported": true
+        }
+      ]
+    },
+    "push": {
+      "scores": {
+        "plain": {
+          "episodes": 64,
+          "env_success": 3,
+          "eligible": 61,
+          "strict": 0,
+          "touched": 0,
+          "lifted": 0,
+          "held_high": 0,
+          "high_targets": 0,
+          "drops": 0,
+          "mean_final_mm": 166.795,
+          "later_wins": 0,
+          "motion_failures": {},
+          "calls": 137,
+          "valid": 0,
+          "errors": {
+            "ARITY": 118,
+            "NO_TARGET": 19
+          },
+          "input_tokens": 96486,
+          "output_tokens": 8002
+        },
+        "card": {
+          "episodes": 64,
+          "env_success": 1,
+          "eligible": 61,
+          "strict": 0,
+          "touched": 4,
+          "lifted": 0,
+          "held_high": 0,
+          "high_targets": 0,
+          "drops": 0,
+          "mean_final_mm": 168.925,
+          "later_wins": 0,
+          "motion_failures": {
+            "OUT_OF_TOLERANCE": 2
+          },
+          "calls": 223,
+          "valid": 67,
+          "errors": {
+            "BUDGET": 147,
+            "SYNTAX": 7,
+            "OP": 2
+          },
+          "input_tokens": 158094,
+          "output_tokens": 10677
+        },
+        "timed": {
+          "episodes": 64,
+          "env_success": 1,
+          "eligible": 61,
+          "strict": 0,
+          "touched": 42,
+          "lifted": 0,
+          "held_high": 0,
+          "high_targets": 0,
+          "drops": 2,
+          "mean_final_mm": 205.486,
+          "later_wins": 0,
+          "motion_failures": {
+            "OUT_OF_TOLERANCE": 5
+          },
+          "calls": 307,
+          "valid": 153,
+          "errors": {
+            "BUDGET": 144,
+            "LIMIT": 6,
+            "TIME_GRID": 2,
+            "SYNTAX": 2
+          },
+          "input_tokens": 218228,
+          "output_tokens": 11769
+        },
+        "contact": {
+          "episodes": 64,
+          "env_success": 32,
+          "eligible": 61,
+          "strict": 29,
+          "touched": 30,
+          "lifted": 0,
+          "held_high": 0,
+          "high_targets": 0,
+          "drops": 0,
+          "mean_final_mm": 88.736,
+          "later_wins": 0,
+          "motion_failures": {},
+          "calls": 195,
+          "valid": 30,
+          "errors": {
+            "BATCH": 105,
+            "BUDGET": 60
+          },
+          "input_tokens": 138304,
+          "output_tokens": 4686
+        },
+        "learned": {
+          "episodes": 64,
+          "env_success": 63,
+          "eligible": 61,
+          "strict": 60,
+          "touched": 61,
+          "lifted": 0,
+          "held_high": 0,
+          "high_targets": 0,
+          "drops": 0,
+          "mean_final_mm": 10.592,
+          "later_wins": 0,
+          "motion_failures": {},
+          "calls": 256,
+          "valid": 64,
+          "errors": {
+            "BATCH": 64,
+            "BUDGET": 128
+          },
+          "input_tokens": 186314,
+          "output_tokens": 2368
+        }
+      },
+      "paired": [
+        {
+          "start": "plain",
+          "candidate": "card",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0,
+          "new_drops": [],
+          "supported": false
+        },
+        {
+          "start": "card",
+          "candidate": "timed",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0,
+          "new_drops": [
+            10103,
+            10134
+          ],
+          "supported": false
+        },
+        {
+          "start": "timed",
+          "candidate": "contact",
+          "gained": [
+            10100,
+            10102,
+            10104,
+            10106,
+            10108,
+            10110,
+            10112,
+            10114,
+            10116,
+            10118,
+            10122,
+            10124,
+            10126,
+            10128,
+            10130,
+            10132,
+            10134,
+            10138,
+            10140,
+            10144,
+            10145,
+            10146,
+            10148,
+            10152,
+            10154,
+            10156,
+            10158,
+            10160,
+            10162
+          ],
+          "lost": [],
+          "sign_test": 3.725290298461914e-09,
+          "new_drops": [],
+          "supported": true
+        },
+        {
+          "start": "contact",
+          "candidate": "learned",
+          "gained": [
+            10103,
+            10105,
+            10107,
+            10109,
+            10111,
+            10113,
+            10117,
+            10119,
+            10120,
+            10121,
+            10123,
+            10125,
+            10127,
+            10129,
+            10131,
+            10133,
+            10135,
+            10136,
+            10137,
+            10139,
+            10141,
+            10143,
+            10147,
+            10149,
+            10150,
+            10151,
+            10153,
+            10157,
+            10159,
+            10161,
+            10163
+          ],
+          "lost": [],
+          "sign_test": 9.313225746154785e-10,
+          "new_drops": [],
+          "supported": true
+        }
+      ]
+    },
+    "slide": {
+      "scores": {
+        "plain": {
+          "episodes": 64,
+          "env_success": 0,
+          "eligible": 64,
+          "strict": 0,
+          "touched": 0,
+          "lifted": 0,
+          "held_high": 0,
+          "high_targets": 0,
+          "drops": 0,
+          "mean_final_mm": 444.961,
+          "later_wins": 0,
+          "motion_failures": {},
+          "calls": 129,
+          "valid": 0,
+          "errors": {
+            "ARITY": 78,
+            "NO_TARGET": 51
+          },
+          "input_tokens": 87251,
+          "output_tokens": 4860
+        },
+        "card": {
+          "episodes": 64,
+          "env_success": 0,
+          "eligible": 64,
+          "strict": 0,
+          "touched": 14,
+          "lifted": 0,
+          "held_high": 0,
+          "high_targets": 0,
+          "drops": 5,
+          "mean_final_mm": 480.711,
+          "later_wins": 0,
+          "motion_failures": {
+            "OUT_OF_TOLERANCE": 21
+          },
+          "calls": 197,
+          "valid": 33,
+          "errors": {
+            "BUDGET": 105,
+            "SYNTAX": 46,
+            "LIMIT": 9,
+            "OP": 4
+          },
+          "input_tokens": 143011,
+          "output_tokens": 14627
+        },
+        "timed": {
+          "episodes": 64,
+          "env_success": 0,
+          "eligible": 64,
+          "strict": 0,
+          "touched": 39,
+          "lifted": 0,
+          "held_high": 0,
+          "high_targets": 0,
+          "drops": 19,
+          "mean_final_mm": 617.715,
+          "later_wins": 0,
+          "motion_failures": {
+            "OUT_OF_TOLERANCE": 41
+          },
+          "calls": 239,
+          "valid": 82,
+          "errors": {
+            "LIMIT": 39,
+            "SYNTAX": 41,
+            "BUDGET": 68,
+            "OP": 9
+          },
+          "input_tokens": 177870,
+          "output_tokens": 16111
+        },
+        "contact": {
+          "episodes": 64,
+          "env_success": 13,
+          "eligible": 64,
+          "strict": 12,
+          "touched": 20,
+          "lifted": 0,
+          "held_high": 0,
+          "high_targets": 0,
+          "drops": 0,
+          "mean_final_mm": 312.639,
+          "later_wins": 0,
+          "motion_failures": {
+            "OUT_OF_TOLERANCE": 18
+          },
+          "calls": 172,
+          "valid": 21,
+          "errors": {
+            "SYNTAX": 82,
+            "BATCH": 27,
+            "BUDGET": 42
+          },
+          "input_tokens": 119712,
+          "output_tokens": 2345
+        },
+        "learned": {
+          "episodes": 64,
+          "env_success": 36,
+          "eligible": 64,
+          "strict": 33,
+          "touched": 58,
+          "lifted": 0,
+          "held_high": 0,
+          "high_targets": 0,
+          "drops": 0,
+          "mean_final_mm": 71.979,
+          "later_wins": 0,
+          "motion_failures": {
+            "OUT_OF_TOLERANCE": 53
+          },
+          "calls": 350,
+          "valid": 64,
+          "errors": {
+            "BUDGET": 194,
+            "BATCH": 92
+          },
+          "input_tokens": 254954,
+          "output_tokens": 3226
+        }
+      },
+      "paired": [
+        {
+          "start": "plain",
+          "candidate": "card",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0,
+          "new_drops": [
+            10206,
+            10216,
+            10229,
+            10242,
+            10246
+          ],
+          "supported": false
+        },
+        {
+          "start": "card",
+          "candidate": "timed",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0,
+          "new_drops": [
+            10200,
+            10208,
+            10210,
+            10224,
+            10234,
+            10238,
+            10243,
+            10244,
+            10245,
+            10250,
+            10254,
+            10259,
+            10260,
+            10262
+          ],
+          "supported": false
+        },
+        {
+          "start": "timed",
+          "candidate": "contact",
+          "gained": [
+            10203,
+            10209,
+            10211,
+            10217,
+            10221,
+            10229,
+            10237,
+            10245,
+            10251,
+            10253,
+            10255,
+            10261
+          ],
+          "lost": [],
+          "sign_test": 0.00048828125,
+          "new_drops": [],
+          "supported": true
+        },
+        {
+          "start": "contact",
+          "candidate": "learned",
+          "gained": [
+            10204,
+            10212,
+            10220,
+            10224,
+            10225,
+            10228,
+            10230,
+            10231,
+            10232,
+            10234,
+            10235,
+            10236,
+            10240,
+            10242,
+            10244,
+            10246,
+            10248,
+            10249,
+            10256,
+            10258,
+            10260
+          ],
+          "lost": [],
+          "sign_test": 9.5367431640625e-07,
+          "new_drops": [],
+          "supported": false
+        }
+      ]
+    }
+  },
+  "records": "028109433d497ccb77c10820a6076b673bd109f9336709a248fd9320f44be233",
+  "policy": "f98873b368c343133b4a04ad9a47e8969a714c882a03c5ded54f4eaf6e4c12fc"
+}
