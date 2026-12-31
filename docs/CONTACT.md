@@ -300,6 +300,42 @@ Declare one object on the same tool. The client binds the ID or tag once against
 
 In [3,072 historical first replies](../results/rua/tabletop/pickups.csv), 919 already failed preflight. With **reference answers supplied by the auditor**, final placements ruled out 1,189 more and the first pickup ruled out a further 52. The original 912 clean first replies still passed. All 52 extra refusals came from grayscale controls with color tags withheld. No extra refusal occurred under ordinary color registration. The auditor knew the requested object ID, which the operator might not be able to recover in grayscale. This is a contract check only. Reproduce with `python3 -m integrations.rua.tabletop.expectation_audit --pickups --check`.
 
+### Require an exact pickup order
+
+Use `tool.expect_pickups(...)` alone, or on the line after `tool.expect(...)` in place of `expect_first`. List zero to three object IDs or unique tags, including repetitions. Waiting adds no pickup. An empty order requires a program with no pickups. No wait is inserted.
+
+```python
+from rcl import expect, resume
+
+order = "tool.expect_pickups(a,b,a)"
+goal = "tool.expect(a,home_b,b,home_a)\n" + order
+proposal = "tool.transfer(a,spare,b,home_a,a,home_b)\nwait_remaining()"
+view = expect.preview(goal, proposal, tree, slots=7)
+assert view["pickups"] == ["a", "b", "a"]
+```
+
+At a later decision, use the release observation and verified opening context.
+
+```python
+keep = dict(context, pickups="tool.expect_pickups()")
+options = resume.offer(released, slots, **keep)
+assert all(option.call == "wait_remaining()" for option in options)
+```
+
+A script mismatch returns `PICKUP_ORDER` with the resolved `expected` and `actual` lists before any transport call. The order checks only the planned loads. Use `expect` as well if a destination matters. Inspect separate receipts and observations for contact, displacement and completion. On an interrupted program, `pickups` still describes the checked plan.
+
+For a [continuation](../rcl/resume.py), the order covers only movements after the confirmed release. Retain the same `pickups` argument for presentation and `resume.dispatch`. Only calls from the original offer can remain. A different choice returns `NO_CHOICE` even if it was previously available. An empty offer means stop planning this suffix. The original observation, device checks and slot budget still apply. Use the original menu's tag setting.
+
+```bash
+.venv/bin/python -m examples.contact \
+  'Move the blue cube onto the white base. Release and retreat.' \
+  --task table-shared --seed 63104 --transfer delivery --model "$MODEL" \
+  --after-release 'Leave both objects where they are.' \
+  --after-pickups 'tool.expect_pickups()' --execute
+```
+
+The optional CLI constraint comes from the caller. Syntax is checked before opening the scene. The initial model input stays unchanged. At release the client resolves the IDs, limits the displayed calls and checks the answer again. If lookup fails or no option matches, it returns `continuation_error` after the opening delivery. This client check cannot grant or withdraw control. Use [owner withdrawal](ADAPTER.md#withdrawing-control) to block all new groups, including waits.
+
 ### Check the pickup column
 
 Development program 12858 placed b on a and then tried to lift a from underneath it. Both cubes rose in the gripper. A tool with a top-down approach can now declare `"pickup_column": {"radius_m": 0.04, "height_m": 0.125}` inside `handling`. These dimensions are simulation-specific. Calibrate both positive distances in the scene frame on each device. Omit the field if this geometric assumption is inappropriate.

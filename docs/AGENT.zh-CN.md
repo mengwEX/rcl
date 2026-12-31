@@ -56,6 +56,7 @@ tool.gripper.curl_pct(50)
 | `tool.transfer(a,spare,b,home_a,a,home_b)` | 可选[搬运客户端](../rcl/transfer.py) | 六次分别预检的抓取或释放 |
 | `tool.apply(transfer,@blue,@red,p,q)` | 可选[动作模式客户端](../rcl/macro.py) | 按角色解析方块和圆垫，分别检查并派发每次抓取和释放 |
 | `tool.resume(stack)` | 可选[续做客户端](../rcl/resume.py) | 核实已松爪，再抓起另一块，叠到第一块上 |
+| `tool.expect_pickups()` | 可选[规划检查](CONTACT.zh-CN.md#核对完整抓取顺序) | 拒绝包含抓取的方案。需要等待时仍须单独调用。 |
 | `scan(2,left,right,red,1000,blue,400)` | 可选[扫描客户端](../examples/scan_client.py) | 每块面板一组按压，松开后重新读图 |
 
 只向模型展示已实现的写法。客户端要先展开调用，再把具体动作交给简写宿主。以上面的 `apply` 为例，[两种拼法](RSI.zh-CN.md#换一张桌子验证等价名称)在同一个起点可能表达相同的搬运，换个布局就可能变成不同动作。每个参数都要根据当前观测树绑定。遇到拒绝时，不可猜测缺失的动作。绑定、测量和失败条件见[接触与移动约定](CONTACT.zh-CN.md)。

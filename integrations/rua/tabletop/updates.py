@@ -136,7 +136,7 @@ def opening(tree, menu):
     return tuple(calls)+(script.REST,)
 
 
-def window(tree, slots, method, prior):
+def window(tree, slots, method, prior, *, after_pickups=None):
     """No user messages, reset ID or grade are available when constructing the menu."""
     require(method in ALL, "Unknown continuation guide")
     steps = released(prior)
@@ -151,14 +151,18 @@ def window(tree, slots, method, prior):
     used = sum(max(1, len(r["result"]["legs"])) for r in prior[index:])
     menu, library = programs(start, slots+used)
     context = dict(start=start, menu=menu, library=library, result=t["result"], previous=f"rua-{index}")
+    if after_pickups is not None:
+        context["pickups"] = after_pickups
     choices = resume.offer(tree, slots, **context)
+    if not choices and after_pickups is not None:
+        raise RCLError("NO_CHOICE", "No available continuation has the declared pickup order")
     calls = tuple(c.bound if method in LITERAL else c.call for c in choices)
     require(calls and len(calls) == len(set(calls)), "Missing or ambiguous continuation")
     return calls[::-1] if method in BACK else calls, context
 
 
-def prompt(tree, text, history, slots, method, prior):
-    calls, context = window(tree, slots, method, prior)
+def prompt(tree, text, history, slots, method, prior, *, after_pickups=None):
+    calls, context = window(tree, slots, method, prior, after_pickups=after_pickups)
     if context is None and released(prior):
         return spelling.TIMER, script.REST
     start, update = text.split("\n")
@@ -187,11 +191,11 @@ def prompt(tree, text, history, slots, method, prior):
     return role, json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
 
-def flow(raw, tree, slots, method, index, prior):
+def flow(raw, tree, slots, method, index, prior, *, after_pickups=None):
     request = f"rua-{index}"
     try:
         check_source(raw)
-        calls, context = window(tree, slots, method, prior)
+        calls, context = window(tree, slots, method, prior, after_pickups=after_pickups)
         if raw.strip() not in calls:
             raise RCLError("NO_CHOICE", "Copy one offered line for this decision")
     except RCLError as exc:

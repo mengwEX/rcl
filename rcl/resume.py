@@ -4,7 +4,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 
-from . import macro, projection, script, selection, shortcuts, transfer
+from . import expect, macro, projection, script, selection, shortcuts, transfer
 from .compact import COMPACT
 from .language import RCLError, check_source
 from .projection import _placement
@@ -84,7 +84,16 @@ def _prefix(tree, slots, start, menu, library, result, previous):
         raise RCLError("STALE", "Landmarks changed since binding")
 
 
-def offer(tree, slots, *, start, menu, library, result, previous):
+_UNRESTRICTED = object()
+
+
+def _loads(option, tree, slots):
+    if option.bound == script.REST:
+        return ()
+    return tuple(item for item, _ in transfer.prepare(option.bound, tree, slots=slots).pairs)
+
+
+def offer(tree, slots, *, start, menu, library, result, previous, pickups=_UNRESTRICTED):
     """Keep original bindings. Recheck each suffix using the current pose, budget and obstructions."""
     try:
         _prefix(tree, slots, start, menu, library, result, previous)
@@ -116,6 +125,9 @@ def offer(tree, slots, *, start, menu, library, result, previous):
     if script.REST in menu.calls:
         script.prepare(script.REST, tree, slots=slots)
         rows.append(Option(script.REST, script.REST, script.REST))
+    if pickups is not _UNRESTRICTED:
+        order = expect._pickup_order(pickups, menu.tool, tree["scene"]["objects"], menu.tags)
+        rows = [row for row in rows if _loads(row, tree, slots) == order]
     return tuple(rows)
 
 
@@ -193,6 +205,8 @@ def dispatch(answer, tree, slots, request, *, literal=False, **context):
         if len(matches) != 1:
             raise RCLError("AMBIGUOUS" if matches else "NO_CHOICE", "Expected one offered continuation")
         choice, = matches
+        if "pickups" in context:
+            order = list(_loads(choice, tree, slots))
     except RCLError as exc:
         return dict(status="rejected", error=exc.detail, preview=None, legs=[])
     if choice.bound == script.REST:
@@ -201,4 +215,6 @@ def dispatch(answer, tree, slots, request, *, literal=False, **context):
         prior = (context["start"]["snapshot"], context["result"]["legs"][0]["after"]["snapshot"])
         out = yield from transfer.dispatch(choice.bound, tree, slots, request, prior_snapshots=prior)
     out.update(bound=choice.bound, program=choice.program)
+    if "pickups" in context:
+        out["pickups"] = order
     return out

@@ -15,7 +15,7 @@ from integrations.rua.tabletop import (
     trials,
     updates,
 )
-from rcl import macro, references, routine, script
+from rcl import RCLError, expect, macro, references, routine, script
 from rcl.conformance import check_catalog
 
 from .route_client import run_steps
@@ -32,18 +32,32 @@ async def preview(flow, call):
     return await call("rcl_check", **args)
 
 
-async def operate_transfer(agent, task, text, execute, call, observe, log, method):
+async def operate_transfer(agent, task, text, execute, call, observe, log, method, *, after_pickups=None):
     from rcl.transfer import prepare
     slots, index = trials.LIMIT, 0
     turns, history, prior = [], [], []
+    guide, options, extra = transfers, {}, {}
+    if after_pickups is not None:
+        if method not in updates.ALL:
+            raise ValueError("Only a continuation can carry a second pickup order")
+        expect.pickup_tokens(after_pickups, "tool")
+        guide, options = updates, dict(after_pickups=after_pickups)
+        extra.update(options)
     tree, png = await observe(index)
     while slots and tree["scene"]["remaining_ms"] and not repeated(history) and not updates.done(method, prior):
         check_catalog(tree, await call("rcl_catalog"))
-        role, user = transfers.prompt(tree, text, history, slots, method, prior)
+        try:
+            role, user = guide.prompt(tree, text, history, slots, method, prior, **options)
+        except RCLError as exc:
+            if after_pickups is None or not updates.released(prior):
+                raise
+            extra["continuation_error"] = exc.detail
+            log("continuation_error", error=exc.detail)
+            break
         reply = await asyncio.to_thread(agent, role, user, png)
         log("generation", system=role, user=user, generation=reply)
         raw = reply["raw"]
-        flow = transfers.flow(raw, tree, slots, method, len(turns), prior)
+        flow = guide.flow(raw, tree, slots, method, len(turns), prior, **options)
         item = dict(generation=reply)
         if not execute:
             item["check"] = await preview(flow, call)
@@ -95,4 +109,4 @@ async def operate_transfer(agent, task, text, execute, call, observe, log, metho
             latest, png = await observe(index)
             if latest != tree:
                 raise RuntimeError("State changed after rejection")
-    return dict(task=task, instruction=text, execute=execute, turns=turns, final_scene=tree["scene"])
+    return dict(task=task, instruction=text, execute=execute, turns=turns, final_scene=tree["scene"], **extra)

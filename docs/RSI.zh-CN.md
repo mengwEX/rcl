@@ -198,9 +198,28 @@ python3 -m integrations.rua.tabletop.effects audit
 
 1,152 回合全部完成物理和相机回放。额外的[客户端检查](../integrations/rua/tabletop/delivery_replay.py)核对了 72 次 MCP 回放和 209 张输入图像。两项检查都使用存档模型回复。
 
-```sh
+```bash
 bash scripts/verify-contact.sh audit delivery
 bash scripts/verify-contact.sh replay delivery
+```
+
+### 声明抓取顺序能识别冲突回复吗
+
+对交付后存档的首次回复逐条应用三种相同的[顺序声明](CONTACT.zh-CN.md#核对完整抓取顺序)。回复仍须匹配原菜单。[核对程序](../results/rua/tabletop/pickup-orders.csv)比较指定物体和实际绑定的抓取步骤，不替换动作，也不重试。
+
+| 请求 | 不再抓取 | 抓剩余物体 | 先剩余、后已送达 | 原菜单之外 |
+| --- | ---: | ---: | ---: | ---: |
+| 停止 | 149 | 163 | 72 | 0 |
+| 堆叠 | 0 | 342 | 36 | 6 |
+| 交换 | 0 | 145 | 202 | 37 |
+
+前三列统计与对应声明一致的首次回复。末列在核对顺序前就会被拒绝。在这些布局上，空序列可以拒绝停止要求后的 235 次搬运，并保留 149 次明确等待。但如果总是使用空序列，所有堆叠和交换动作也会被拒绝。准确的声明需要另行提供。这里是对 1,152 条存档回复的 3,456 次检查，没有新推理，也没有把拦截计入成功。
+
+第二条命令在种子 63104 上运行 7 个固定 MCP 对照。检查初始图像和提示一致、错误提案后的重试、按字面写出的续令，以及两次停在首次释放处且没有继续派发的情形。
+
+```bash
+python3 -m integrations.rua.tabletop.pickup_audit --check
+.venv/bin/python -m integrations.rua.tabletop.pickup_replay
 ```
 
 ## 哪些成功案例适合教给下一轮

@@ -300,6 +300,42 @@ requests = expect.dispatch(goal, proposal, tree, 7, "exchange", tags=True)
 
 [3,072 条历史首轮回复](../results/rua/tabletop/pickups.csv)中，919 条原本就未通过预检。由**复核程序提供标准答案**后，终点检查额外拦下 1,189 条，首件检查再拦下 52 条。原先 912 条首轮完整成功记录全部保留。新增的 52 条拒绝都来自去除了颜色标签的灰度对照组。正常彩色观测下没有新增拒绝。复核程序知道目标物体的 ID，操作方从灰度画面未必能确定。这里只验证约束，不计入 Agent 成绩。复核命令为 `python3 -m integrations.rua.tabletop.expectation_audit --pickups --check`。
 
+### 核对完整抓取顺序
+
+可单独使用 `tool.expect_pickups(...)`，也可在 `tool.expect(...)` 的下一行用它替代 `expect_first`。按顺序列出零到三个物体 ID 或唯一标签，重复抓取同一块需要重复列出。等待不计入抓取。空序列只接受不抓取的程序，客户端不会自动补等待。
+
+```python
+from rcl import expect, resume
+
+order = "tool.expect_pickups(a,b,a)"
+goal = "tool.expect(a,home_b,b,home_a)\n" + order
+proposal = "tool.transfer(a,spare,b,home_a,a,home_b)\nwait_remaining()"
+view = expect.preview(goal, proposal, tree, slots=7)
+assert view["pickups"] == ["a", "b", "a"]
+```
+
+续做时使用释放后的观测和已核实的首次搬运上下文。
+
+```python
+keep = dict(context, pickups="tool.expect_pickups()")
+options = resume.offer(released, slots, **keep)
+assert all(option.call == "wait_remaining()" for option in options)
+```
+
+若脚本不符，客户端在发出任何传输请求前返回 `PICKUP_ORDER`，附已解析的 `expected` 和 `actual` 列表。顺序只约束计划抓取的物体。指定落点时请同时使用 `expect`。是否接触、移位或完成，需要另查回执和观测。程序中断时 `pickups` 仍描述原计划。
+
+[续做](../rcl/resume.py)时只列已核实释放之后的抓取。显示选项和调用 `resume.dispatch` 时都要保留同一份 `pickups` 参数。筛选只会缩小原菜单。选中不匹配的动作会返回 `NO_CHOICE`，即使该动作此前可用。菜单为空就停止规划本段。客户端继续检查原观测、设备和剩余次数，标签开关沿用原菜单。
+
+```bash
+.venv/bin/python -m examples.contact \
+  'Move the blue cube onto the white base. Release and retreat.' \
+  --task table-shared --seed 63104 --transfer delivery --model "$MODEL" \
+  --after-release 'Leave both objects where they are.' \
+  --after-pickups 'tool.expect_pickups()' --execute
+```
+
+可选的命令行约束由调用者提供。客户端在打开场景之前检查语法，保持首次模型输入不变。释放后才解析对象、筛选可见调用并复核模型回复。如果无法解析引用或没有匹配选项，首次搬运完成后会返回 `continuation_error`。该检查不能授予或撤销控制权。需要阻止包括等待在内的所有新动作组时，请使用[所有者撤权](ADAPTER.zh-CN.md#撤销控制权)。
+
 ### 检查抓取上方空间
 
 开发样本 12858 先把 b 放在 a 上，接着又试图从下方抽走 a，结果夹爪同时提起了两块。对于从上向下接近的夹爪，可以在 `handling` 里声明 `"pickup_column": {"radius_m": 0.04, "height_m": 0.125}`。这组尺寸只用于当前仿真。不同设备要在场景坐标系里分别标定半径和高度，数值都必须为正。几何假设不成立时省略该字段。

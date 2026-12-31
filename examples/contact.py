@@ -13,6 +13,7 @@ from integrations.rua.contact import push
 from integrations.rua.contact.inference import Inference, checkpoint, rgb_digest
 from integrations.rua.contact.interfaces import interface
 from integrations.rua.switch import echo, guides, numbered, paced
+from rcl import RCLError, expect
 from rcl.compact import COMPACT
 from rcl.conformance import check_catalog, check_tree
 
@@ -75,9 +76,13 @@ def parameters(task, robot, seed, temp, calibrated=False, *, menu=False, both=Fa
 
 async def operate(client, agent, task, text, *, execute=False, learned=False, out=None, route=False,
                   route_hold=False, menu=False, both=False, route_guide=None, transfer=None, reviewed=False,
-                  sign_guide=None, memory=None, panel=None):
+                  sign_guide=None, memory=None, panel=None, after_pickups=None):
     from integrations.rua.switch import trials as lever
     from integrations.rua.tabletop import updates
+    if after_pickups is not None:
+        if transfer not in updates.ALL:
+            raise ValueError("Pickup constraints require a second instruction")
+        expect.pickup_tokens(after_pickups, "tool")
     if panel is not None and panel not in PANELS.get(task, ()):
         raise ValueError("Select a valid switch panel guide")
     if task in PANELS and (learned or both or menu):
@@ -125,7 +130,8 @@ async def operate(client, agent, task, text, *, execute=False, learned=False, ou
         return await operate_scan(agent, text, execute, call, observe, log, panel)
     if transfer:
         from .transfer_client import operate_transfer
-        return await operate_transfer(agent, task, text, execute, call, observe, log, transfer)
+        return await operate_transfer(agent, task, text, execute, call, observe, log, transfer,
+                                      after_pickups=after_pickups)
     if route or route_hold or route_guide or task in ("junction", "cue"):
         from .route_client import operate_route
         return await operate_route(agent, text, execute, learned, call, observe, log,
@@ -215,6 +221,7 @@ async def main():
                                           if m not in ("silent", *updates.CONTRASTS, *updates.PAIRED)],
                    help="Offer separate handling, transfers or a checked handling script on the tabletop")
     p.add_argument("--after-release", help="Deliver this second message only after the first verified transfer")
+    p.add_argument("--after-pickups", help="Constrain the continuation with tool.expect_pickups(...)")
     p.add_argument("--calibrated", action="store_true", help="Use the device-specific Push candidate")
     p.add_argument("--two-hands", action="store_true", help="Let RUA select a hand on the calibrated Push policy")
     p.add_argument("--execute", action="store_true", help="Enable simulation steps. Default is one preflight.")
@@ -250,6 +257,13 @@ async def main():
         args.instruction += "\n"+args.after_release
     elif args.after_release is not None:
         p.error("--after-release needs tail, resume, counted, effects, landmarks or delivery, optionally with _back")
+    if args.after_pickups is not None:
+        if args.after_release is None:
+            p.error("--after-pickups requires --after-release")
+        try:
+            expect.pickup_tokens(args.after_pickups, "tool")
+        except RCLError as exc:
+            p.error(exc.detail["message"])
     if not 0 <= args.seed < 2**32 or not args.instruction.strip():
         p.error("Supply an instruction and a seed in 0..4294967295")
     if args.robot and args.task.startswith(("fetch-", "table-")):
@@ -281,7 +295,7 @@ async def main():
                                        learned=args.learned, out=args.out, route=args.route, route_hold=args.route_hold,
                                        menu=args.menu, both=args.two_hands, transfer=args.transfer,
                                        reviewed=args.reviewed, sign_guide=args.sign_guide, memory=args.memory,
-                                       panel=args.panel)
+                                       panel=args.panel, after_pickups=args.after_pickups)
     result["operator"] = checkpoint()
     print(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2))
     if args.out:

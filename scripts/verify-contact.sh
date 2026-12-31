@@ -34,6 +34,10 @@ check_study() {
 check_additional() {
     check_study "$fetch" "tabletop.$1" live
     if [[ "$mode" == replay ]]; then "$sim" -m "integrations.rua.tabletop.${1}_replay"; fi
+    if [[ "$1" == delivery ]]; then
+        python3 -m integrations.rua.tabletop.pickup_audit --check
+        if [[ "$mode" == replay ]]; then "$sim" -m integrations.rua.tabletop.pickup_replay; fi
+    fi
 }
 
 check_calibration() {

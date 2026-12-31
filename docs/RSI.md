@@ -198,9 +198,28 @@ A later [test](../results/rua/tabletop/delivery.csv) crossed two new messages pe
 
 All 1,152 episodes replayed with camera checks. An additional client check matched [72 MCP replays](../integrations/rua/tabletop/delivery_replay.py) and 209 input images. Both use recorded model outputs.
 
-```sh
+```bash
 bash scripts/verify-contact.sh audit delivery
 bash scripts/verify-contact.sh replay delivery
+```
+
+### Can a declared pickup order catch a conflicting answer?
+
+Apply the same three [declarations](CONTACT.md#require-an-exact-pickup-order) to the first recorded answer after each delivery. Each proposed call must still match the original menu. The [check](../results/rua/tabletop/pickup-orders.csv) compares the selected loads to the bound pick legs with no replacement or retry.
+
+| Request | No pickups | Remaining load | Remaining then delivered | Outside original menu |
+| --- | ---: | ---: | ---: | ---: |
+| Stop | 149 | 163 | 72 | 0 |
+| Stack | 0 | 342 | 36 | 6 |
+| Exchange | 0 | 145 | 202 | 37 |
+
+Each entry counts first replies compatible with that column. The last column failed before this check. On these layouts an empty order would refuse all 235 unwanted transfers and retain 149 explicit waits. Applying it indiscriminately would also reject every proposed stack and exchange. An accurate declaration is a separate input. These are 3,456 checks of 1,152 recorded replies, with no new model or task credit.
+
+The second command runs seven fixed MCP controls on seed 63104. They check the same opening image and prompt, a retry after an incompatible proposal, a literal continuation and two cases ending at release without another command.
+
+```bash
+python3 -m integrations.rua.tabletop.pickup_audit --check
+.venv/bin/python -m integrations.rua.tabletop.pickup_replay
 ```
 
 ## Which passes can teach the next attempt?

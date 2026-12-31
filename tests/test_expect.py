@@ -53,6 +53,43 @@ class Placements(unittest.TestCase):
         same = expect.preview("tool.expect(block,x,b,y)", wait, self.tree)
         self.assertEqual(same["preview"]["legs"], ["wait_ms(8000)"])
 
+    def test_exact_pickups_include_temporary_moves_and_repeated_loads(self):
+        order = "tool.expect_pickups(block, b, block)"
+        for declaration in (order, self.want+"\n"+order, "tool.expect_pickups(@red, @blue, @red)"):
+            effect = expect.preview(declaration, self.full, self.tree, tags=True)
+            self.assertEqual(effect["pickups"], ["block", "b", "block"])
+            self.assertEqual(effect["bound"], self.full)
+        for items in ("", "block,b", "block,block,b", "b,block,b"):
+            error = self.refuse(f"tool.expect_pickups({items})", self.full, "PICKUP_ORDER")
+            self.assertEqual(error["actual"], ["block", "b", "block"])
+            self.assertEqual(error["expected"], items.split(",") if items else [])
+        self.refuse("tool.expect(block,x,b,y)\n"+order, self.full, "PROJECTED_GOAL")
+
+    def test_empty_pickup_order_still_needs_an_explicit_call(self):
+        self.tree["scene"]["remaining_ms"] = 8000
+        statement = "tool.expect_pickups( )"
+        effect = expect.preview(statement, "wait_remaining()", self.tree)
+        self.assertEqual(effect["pickups"], [])
+        self.assertEqual(effect["preview"]["legs"], ["wait_ms(8000)"])
+        self.assertEqual(effect["expected"]["pairs"], [])
+        self.refuse("tool.expect_pickups(b)", "wait_remaining()", "PICKUP_ORDER")
+        self.refuse(statement, "tool.transfer(b,goal)", "PICKUP_ORDER")
+        self.refuse(statement, "", "SYNTAX")
+
+    def test_invalid_pickup_orders_never_call_the_backend(self):
+        for args, code in [("b,b,b,b", "ARITY"), ("x", "ROLE"), ("c", "NO_REFERENCE"),
+                           (",", "SYNTAX"), ("b,", "SYNTAX"), ("@blue", "SYNTAX"),
+                           ("b,\nb", "SYNTAX"), ("b)\ntool.expect_pickups(b", "SYNTAX")]:
+            with self.subTest(args=args):
+                self.refuse(f"tool.expect_pickups({args})", self.full, code)
+        self.refuse(self.want+"\nother.expect_pickups()", self.full, "CONFLICT")
+        self.refuse(self.want+"\ntool.expect_first(b)\ntool.expect_pickups(b)", self.full, "SYNTAX")
+        self.refuse("other.expect_pickups()", self.full, "UNSUPPORTED")
+        self.tree["scene"]["objects"]["b"]["tags"] = ["red"]
+        with self.assertRaises(RCLError) as error:
+            expect.preview("tool.expect_pickups(@red)", self.full, self.tree, tags=True)
+        self.assertEqual(error.exception.detail["code"], "AMBIGUOUS")
+
     def test_anchors_use_the_projected_load(self):
         goal = "tool.expect(@red,goal,@blue,on(@red))"
         raw = "tool.transfer(@red,goal,@blue,on(@red))"
@@ -123,7 +160,7 @@ class PhysicalPlacements(unittest.TestCase):
         from integrations.rua.tabletop.world import World
         cls.world = World()
 
-    def run_exchange(self, *, shift=None, stop=False, first=None):
+    def run_exchange(self, *, shift=None, stop=False, first=None, pickups=None):
         from integrations.rua.tabletop.trials import profile
         from integrations.rua.tabletop.world import Driver, Recorder
         log = Recorder(self.world, "swap", 12864)
@@ -132,6 +169,8 @@ class PhysicalPlacements(unittest.TestCase):
         goal = "tool.expect(a,home_b,b,home_a)"
         if first is not None:
             goal += f"\ntool.expect_first({first})"
+        if pickups is not None:
+            goal += f"\ntool.expect_pickups({pickups})"
         runs = []
 
         def call(name, args):
@@ -164,6 +203,29 @@ class PhysicalPlacements(unittest.TestCase):
         passed = self.run_exchange(first="a")
         self.assertEqual(passed["status"], "succeeded")
         self.assertEqual(len(passed["legs"]), 7)
+
+    def test_repeated_pickup_is_required_before_the_first_motion(self):
+        for declaration in ("", "a,b", "a,a,b", "a"):
+            wrong = self.run_exchange(pickups=declaration)
+            self.assertEqual((wrong["status"], wrong["error"]["code"], wrong["legs"]),
+                             ("rejected", "PICKUP_ORDER", []))
+        good = self.run_exchange(pickups="a,b,a")
+        self.assertEqual((good["status"], len(good["legs"])), ("succeeded", 7))
+        self.assertEqual(good["pickups"], ["a", "b", "a"])
+        self.assertEqual(good["measured"]["pairs"], [["a", "home_b"], ["b", "home_a"]])
+
+    def test_explicit_wait_after_declaring_no_pickups(self):
+        from integrations.rua.tabletop.trials import profile
+        from integrations.rua.tabletop.world import Driver, Recorder
+        log = Recorder(self.world, "swap", 12864)
+        host = Adapter(Driver(log.start, log.step, **profile(["menu"])))
+        tree = host.observe()
+        wait = expect.dispatch("tool.expect_pickups()", "wait_remaining()", tree, 1, "idle")
+        result = execute(wait, lambda name, args: getattr(host, name)(**args))
+        self.assertEqual((result["status"], result["pickups"]), ("succeeded", []))
+        self.assertEqual([leg["source"] for leg in result["legs"]],
+                         [f'wait_ms({tree["scene"]["remaining_ms"]})'])
+        self.assertEqual(host.observe()["scene"]["remaining_ms"], 0)
 
     def test_last_measurement_can_overrule_preview(self):
         for shift, code in [("a", "GOAL"), ("home_a", "STALE")]:

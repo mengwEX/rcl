@@ -1,5 +1,6 @@
 """Replay measured contacts. A fresh decision can stop or choose a suffix of the observed prefix."""
 
+import json
 import unittest
 from copy import deepcopy
 from itertools import permutations
@@ -7,7 +8,7 @@ from itertools import permutations
 from integrations.rua import records
 from integrations.rua.contact.fetch_limits import preflight
 from integrations.rua.plan import Replay, execute
-from integrations.rua.tabletop import patterns, spelling
+from integrations.rua.tabletop import patterns, spelling, updates
 from rcl import references, resume, shortcuts
 
 
@@ -91,6 +92,69 @@ class ResumeTests(unittest.TestCase):
         with self.assertRaises(resume.RCLError) as caught:
             resume.transfer_effects(dict(self.tree, snapshot="changed"), 16, **self.context)
         self.assertEqual(caught.exception.detail["code"], "STALE")
+
+    def test_pickups_are_scoped_to_the_suffix_and_rechecked_on_dispatch(self):
+        for order, offered in (("", ["wait_remaining()"]), ("a", ["tool.resume(stack)"]),
+                               ("a,b", ["tool.resume(swap)"]), ("@blue,@red", ["tool.resume(swap)"]),
+                               ("b,a", []), ("a,b,a", [])):
+            with self.subTest(order=order):
+                context = dict(self.context, pickups=f"tool.expect_pickups({order})")
+                self.assertEqual([row.call for row in resume.offer(self.tree, 16, **context)], offered)
+                self.assertEqual(list(resume.transfer_counts(self.tree, 16, **context)), offered)
+                self.assertEqual(list(resume.delivery_references(self.tree, 16, **context)), offered)
+                for choice in resume.offer(self.tree, 16, **self.context):
+                    if choice.call not in offered:
+                        self.assertEqual(self.reject(choice.call, context=context), "NO_CHOICE")
+                        self.assertEqual(self.reject(choice.bound, context=context, literal=True), "NO_CHOICE")
+        accepted = execute(resume.dispatch("tool.resume(stack)", self.tree, 16, "rua-0-1",
+                                           pickups="tool.expect_pickups(a)", **self.context), self.replay)
+        self.assertEqual((accepted["status"], accepted["pickups"]), ("succeeded", ["a"]))
+
+    def test_empty_order_cannot_create_an_idle_action_or_hide_a_stale_context(self):
+        restricted = dict(self.context, pickups="tool.expect_pickups()")
+        self.assertEqual(self.reject("", context=restricted), "NO_CHOICE")
+        self.assertEqual(self.reject("wait_remaining()", context=restricted,
+                                     tree=dict(self.tree, snapshot="later")), "STALE")
+        self.assertEqual(resume.offer(self.tree, 1, pickups="tool.expect_pickups(a)", **self.context), ())
+        programs = [p for p in restricted["menu"].programs if p != "wait_remaining()"]
+        restricted["menu"] = shortcuts.offer(restricted["start"], "tool", programs, slots=18,
+                                             library=self.library, tags=True)
+        self.assertEqual(resume.offer(self.tree, 16, **restricted), ())
+        self.assertEqual(self.reject("wait_remaining()", context=restricted), "NO_CHOICE")
+        for declaration, code in ((None, "INPUT"), (False, "INPUT"), ("", "SYNTAX"),
+                                  ("other.expect_pickups()", "CONFLICT"), ("tool.expect_pickups(base)", "ROLE"),
+                                  ("tool.expect_pickups(unknown)", "NO_REFERENCE")):
+            context = dict(self.context, pickups=declaration)
+            self.assertEqual(self.reject("wait_remaining()", context=context), code)
+
+    def test_later_pickup_order_never_changes_the_opening_or_authorizes_another_call(self):
+        row = next(r for m, task, _, seed, r in records.cases("updates", development=True)
+                   if (m, task, seed) == ("tail", "stop", 46081))
+        prior = row["turns"][:1]
+        initial, tree = (t["tree"] for t in row["turns"][:2])
+        text = "First message\nLatest message"
+        before = updates.prompt(initial, text, [], 18, "delivery", [])
+        for order in ("", "@blue", "a,b", "@missing"):
+            statement = f"tool.expect_pickups({order})"
+            self.assertEqual(updates.prompt(initial, text, [], 18, "delivery", [],
+                                            after_pickups=statement), before)
+        guarded = dict(after_pickups="tool.expect_pickups()")
+        for method in ("tail", "resume_back", "effects_back", "counted", "delivery", "landmarks"):
+            _, prompt = updates.prompt(tree, text, [], 16, method, prior, **guarded)
+            data = json.loads(prompt)
+            self.assertEqual(data["available_calls"], ["wait_remaining()"])
+            for key in ("transfers_per_call", "planned_placements", "planned_transfers"):
+                if key in data:
+                    self.assertEqual(list(data[key]), data["available_calls"])
+            reply = "tool.transfer(a,top_b)" if method == "tail" else "tool.resume(stack)"
+            result = execute(updates.flow(reply, tree, 16, method, 1, prior, **guarded),
+                             lambda *_: self.fail("Unexpected motion"))
+            self.assertEqual((result["error"]["code"], result["legs"]), ("NO_CHOICE", []))
+        for condition, code in (("@missing", "NO_REFERENCE"), ("b,a", "NO_CHOICE")):
+            with self.assertRaises(resume.RCLError) as error:
+                updates.window(tree, 16, "resume", prior,
+                               after_pickups=f"tool.expect_pickups({condition})")
+            self.assertEqual(error.exception.detail["code"], code)
 
     def test_placement_references_follow_the_current_offer_and_preserve_the_opening_frame(self):
         snapshot = deepcopy(self.tree)

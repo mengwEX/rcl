@@ -6,10 +6,36 @@ from dataclasses import dataclass
 
 from . import projection, references, script, transfer
 from .conformance import check_tree
-from .language import RCLError, check_source
+from .language import NAME, RCLError, check_source
 
 CALL = re.compile(r"([a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*)\.expect\(([^\r\n]*)\)")
 FIRST = re.compile(r"([a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*)\.expect_first\(([ \t]*@?[a-z][a-z0-9_]*[ \t]*)\)")
+PICKUPS = re.compile(r"([a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*)\.expect_pickups\(([^()\r\n]*)\)")
+
+
+def pickup_tokens(statement, tool):
+    """Check syntax only, without looking up any reference or authorizing an action."""
+    check_source(statement)
+    match = PICKUPS.fullmatch(statement.strip())
+    if not match:
+        raise RCLError("SYNTAX", "Supply one tool.expect_pickups declaration")
+    if match[1] != tool:
+        raise RCLError("CONFLICT", "Declare pickups on the selected tool")
+    raw = match[2].strip(" \t")
+    tokens = [t.strip(" \t") for t in raw.split(",")] if raw else []
+    if len(tokens) > transfer.MAX_PAIRS:
+        raise RCLError("ARITY", "Declare at most three pickups")
+    if not all(NAME.fullmatch(t.removeprefix("@")) for t in tokens):
+        raise RCLError("SYNTAX", "Use an object ID or @tag for each pickup")
+    return tuple(tokens)
+
+
+def _pickup_order(statement, tool, points, tags):
+    """Resolve the full order, preserving repeated visits to the same load."""
+    tokens = pickup_tokens(statement, tool)
+    if type(tags) is not bool:
+        raise RCLError("INPUT", "Use a boolean to enable tags")
+    return tuple(references.resolve(t, "object", points, tags) for t in tokens)
 
 
 @dataclass(frozen=True)
@@ -55,18 +81,22 @@ def _prepare(expectation, source, tree, slots, tags):
     check_tree(tree)
     statement, *tail = expectation.strip().split("\n")
     match = CALL.fullmatch(statement.strip())
+    order = PICKUPS.fullmatch(statement.strip())
     pickup = FIRST.fullmatch(tail[0].strip()) if tail else None
-    if not match or len(tail) > 1 or (tail and not pickup):
-        raise RCLError("SYNTAX", "Expected tool.expect and an optional tool.expect_first on the next line")
+    if len(tail) > 1 or (not match and (not order or tail)):
+        raise RCLError("SYNTAX", "Expected tool.expect with an optional pickup constraint, or tool.expect_pickups")
     if "scene" not in tree:
         raise RCLError("UNSUPPORTED", "Placements need a measured scene")
     points = tree["scene"]["objects"]
-    tool, raw = match.groups()
+    tool, raw = match.groups() if match else (order[1], "")
     if pickup and pickup[1] != tool:
         raise RCLError("CONFLICT", "Specify the first pickup on the same tool")
     first = references.resolve(pickup[2].strip(), "object", points, tags) if pickup else None
-    args = [arg.strip() for arg in raw.split(",")]
-    if len(args) % 2 or not 2 <= len(args) <= 2*transfer.MAX_PAIRS:
+    declared = None
+    if order or (tail and not pickup):
+        declared = _pickup_order(statement if order else tail[0], tool, points, tags)
+    args = [arg.strip() for arg in raw.split(",")] if match else []
+    if match and (len(args) % 2 or not 2 <= len(args) <= 2*transfer.MAX_PAIRS):
         raise RCLError("ARITY", "Supply one to three final object,target pairs")
     pairs = tuple((references.resolve(a, "object", points, tags), references.resolve(b, "target", points, tags))
                   for a, b in zip(args[::2], args[1::2]))
@@ -79,6 +109,12 @@ def _prepare(expectation, source, tree, slots, tags):
     projection.require_clear(effect)
     if effect["moves"] and not effect["preview"]["legs"][0].startswith(tool+".pick("):
         raise RCLError("CONFLICT", "The expectation and script require the same tool")
+    if declared is not None:
+        actual = [move["object"] for move in effect["moves"]]
+        if tuple(actual) != declared:
+            raise RCLError("PICKUP_ORDER", "The proposed pickups differ from the declaration",
+                           expected=list(declared), actual=actual)
+        effect["pickups"] = actual
     effect["expected"] = goal.verify(tree, effect["projected_m"])
     if first is not None:
         actual = effect["moves"][0]["object"] if effect["moves"] else None
@@ -101,6 +137,8 @@ def dispatch(expectation, source, tree, slots, request, *, tags=False):
     except RCLError as exc:
         return dict(status="rejected", error=exc.detail, preview=None, legs=[])
     result = yield from script.dispatch(effect["bound"], tree, slots, request)
+    if "pickups" in effect:
+        result["pickups"] = effect["pickups"]
     if result["status"] == "succeeded":
         try:
             result["measured"] = goal.verify(result["legs"][-1]["after"])
