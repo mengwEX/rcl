@@ -229,7 +229,7 @@ The [scorecard](../scorecard.py) specifies which contrasts to display together. 
 - Count only live operator confirmations. Keep each device, original experiment and separately reported language stratum apart. Repeated programs, shared physical resets, replays, mechanical calibration, rejected trials and unscored MCP demonstrations do not create additional independent samples. Keep rejected trials in the denominator. Exclude cases initially at goal where the underlying protocol does so.
 - A unit is a physical reset. Every alternative must pass for that unit to count. The ordinary junction has three sign alternatives, the memory junction has three earlier lights, the lever has two or four panel continuations, and the shared table has three requested tasks. For all tabletop comparisons require a successful explicit wait and no rejected decisions in addition to physical success. The `strict` columns always report the original physical pass count over individual trials. Each guide in the H1 arrival comparison has its own row.
 - `gained` and `lost` count newly complete and lost complete resets. The two-sided exact sign test uses only discordant resets. Treat it as descriptive given the number of comparisons and the reuse of fixtures. Reference and candidate are labeled `a` and `b`. Calls and token counts include repetitions and failed requests in all eligible trials. Retaining an original menu can lead to comparing a recorded method to itself when reporting the selected per-task Fetch policy.
-- Incidents count trials with a dropped load, simultaneous bilateral lifting of both tabletop cubes, wall contact, falls or unstable posture as applicable to each fixture. `new_incidents` and `removed_incidents` count individual trials. `new_affected_resets` and `cleared_resets` count whole resets, so a newly damaged alternative on an already affected reset stays visible. Retain the exact reset keys in the paired ledger. These measurements provide no guarantee about real hardware.
+- Incidents count trials with a dropped load, simultaneous bilateral lifting of both tabletop cubes, continued motion after a stop request, wall contact, falls or unstable posture as applicable to each fixture. `new_incidents` and `removed_incidents` count individual trials. `new_affected_resets` and `cleared_resets` count whole resets, so a newly damaged alternative on an already affected reset stays visible. Retain the exact reset keys in the paired ledger. These measurements provide no guarantee about real hardware.
 - For a subset run `python3 -m integrations.rua.scorecard --studies push finish refined` from the repository root. Do not average these scores into a general benchmark or leaderboard estimate.
 
 ## One new answer after rejection
@@ -252,3 +252,18 @@ For each method, match reset, device or task, language where separated and every
 Publish counts of resets passing both orders, only the original order, only the reversed order, or neither. List the exact IDs and the physical-only intersection. Count individual alternatives whose pass flag changes, including switches within a reset where neither order completes all alternatives. Also count resets with an incident in at least one condition, using the [scorecard](../scorecard.py) definition. This comparison between two orders gives no assurance about other permutations. Do not pool methods or combine these exploratory summaries into a promotion gate.
 
 Development reports use the same logic but only pairs generated in the same experiment. No cross-study joins, reused controls or confirmation records are needed for them. The `--write` and `--check` modes are reserved for the complete confirmation report.
+
+## Representative tasks for the public comparison
+
+Before collecting the remaining confirmations, specify a short comparison for the public report. Push, the refreshed Maze guide and both Fetch studies already have results. Keep those results separate. The new comparisons cover the following capabilities. Show both devices when available, including declines. Keep the original thresholds in each report. This list is a reading guide and has no effect on study design, model decisions or promotion.
+
+| What changes during the task | Study and original guide | Candidate | What must pass together |
+| --- | --- | --- | --- |
+| A sign moves after departure | `selectors`, `visit` | `scoped` | Three possible final signs from one start |
+| The initial lamp goes dark before the fork | `delayed`, `journal` | `tagged` | Three initial colors, with the same later view |
+| The lever's second panel changes | `signatures`, `rule_list` | `rule_fields` | Both panels, both continuations, both orders of available choices and the exact requested rule |
+| The last two presses mix old and new readings | `frames`, `map_rows` | `per_frame` | Four continuations in both menu orders |
+| Only the user's original instruction changes | `prefixes`, `semantic` | `revised` | Match, stack and exchange in both orders without a rejection and with an explicit wait |
+| A second instruction arrives after release | `updates`, `tail` | `resume` | Stop, stack and exchange under the same requirements. Also report movement after stop requests |
+
+For the first two rows use `a_complete` and `b_complete` in the paired scorecard. The other rows use `both` from the order comparison for each interface, including its reversed counterpart. The units are resets within a study. They are not interchangeable with individual episodes or RoboDojo points.
