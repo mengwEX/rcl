@@ -90,6 +90,25 @@ python -m integrations.robodojo.revise --model "$MODEL" --out runs/revise.json
 python -m integrations.robodojo.revise --replay --out runs/revise.json
 ```
 
+## Which position does “from there” mean?
+
+In the [starting point experiment](origins.py) a scripted opening fixes the motion before each change. The local model chooses every continuation. Each of the eight cuts above gets three different requests. Return the active tool to its start, finish 25 mm from that start, or move 25 mm from the current reading. The last two use the same direction. A prefix must match across all nine combinations of request and view at that cut, including the opening input, measured motion, commands and new camera frame.
+
+| View | Information added to the usual observation |
+| --- | --- |
+| `current` | None. The agent can still see its previous program and the interruption. |
+| `coordinates` | The measured position at the beginning of the interrupted group, in world mm. The agent can use `reach_mm(x,y,z)`. |
+| `references` | The same coordinates and local point names for `reach(id)` and `offset_mm(id,dx,dy,dz)`. |
+
+The [experimental view](origin_view.py) keeps a measured point per moving tool. It starts a new record for each group, including a second group in the same program. It discards the previous reference on a new instruction, a missing head view or an episode reset. A new interruption with valid inputs can publish a new point. The base deployment keeps the current view. These local points use the existing [compact vocabulary](../../docs/COMPACT.md).
+
+One request at the cut must produce a single 800 ms translation of the requested tool. Compute the target from the measured start or the cut reading, separately from the language compiler. Check each of the 20 issued references for both arms against linear interpolation within 0.2 mm, 0.00001 rad and 0.001 percentage points. This distinguishes a small reference error from physical tolerance. Also check every reading against the requested path with the same physical limits as above. Count each view over the same 24 requests. Report the eight current-position controls separately. These are independent development trials. They cannot measure grasp success or physical safety.
+
+```bash
+python -m integrations.robodojo.origins --model "$MODEL" --out runs/origins.json
+python -m integrations.robodojo.origins --replay --out runs/origins.json
+```
+
 ## Separate imitation control
 
 The original [experiment plan](PROTOCOL.md) and [policy documentation](policy/RCL/README.md) describe the control. It tests how much detail a short RCL program can preserve. The motion predictor uses 96×72 head RGB, causal proprioception and language features. It outputs one endpoint and hierarchical midpoint corrections. An equal-parameter network with a dense output head supplies a comparison. Each had 2,177,920 parameters and trained for 40 epochs on one RTX 5070 with seed 0 and batch size 512. [Training logs](../../results/robodojo/training/) · [Data manifest](policy/RCL/data_manifest.json)

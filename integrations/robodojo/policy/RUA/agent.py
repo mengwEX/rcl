@@ -174,12 +174,18 @@ class Episode:
         self.scope = scope
         self.state, self.detail, self.images = state, detail, images
 
+    def observation_tree(self):
+        return capabilities(self.state)
+
+    def messages(self, tree):
+        return prompt(tree, self.detail, self.images, self.memory)
+
     def plan_next(self, operator):
         if self.pending:
             return
         if self.state is None:
             raise ValueError("Missing current observation")
-        tree = capabilities(self.state)
+        tree = self.observation_tree()
         if self.last is not None:
             report = residuals(self.state, *self.last)
             self.memory.append(dict(program=self.source, **report))
@@ -193,8 +199,7 @@ class Episode:
             return
         try:
             if not self.queue:
-                chat = prompt(tree, self.detail, self.images, self.memory)
-                self.source = operator.generate(chat).raw
+                self.source = operator.generate(self.messages(tree)).raw
                 self.canonical = None
                 self.canonical, steps = preflight(self.source, tree)
                 self.queue.extend(steps)

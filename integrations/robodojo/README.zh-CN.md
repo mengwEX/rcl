@@ -90,6 +90,25 @@ python -m integrations.robodojo.revise --model "$MODEL" --out runs/revise.json
 python -m integrations.robodojo.revise --replay --out runs/revise.json
 ```
 
+## 是从起点算，还是从当前位置算？
+
+[起点实验](origins.py)用脚本固定更改前的动作，所有后续程序交给本地模型编写。前述 8 个切换点分别测试三种请求。让活动工具回到起点，移到离起点 25 毫米的位置，或从当前位置移动 25 毫米。后两者方向相同。同一个切换点的三条请求、三种视图共 9 个组合必须有相同的开场输入、实测运动、控制命令和切换时的画面。
+
+| 视图 | 相对常规观测新增的信息 |
+| --- | --- |
+| `current` | 无。仍可看到上一段程序和中断信息。 |
+| `coordinates` | 被打断动作组开始时的实测位置，使用世界坐标和毫米。可调用 `reach_mm(x,y,z)`。 |
+| `references` | 相同坐标，还可以用局部点名调用 `reach(id)` 和 `offset_mm(id,dx,dy,dz)`。 |
+
+[实验视图](origin_view.py)为每个移动的工具记录起点。同一程序里的第二个动作组也会重新测量起点。收到新指令、丢失头部画面或重置回合时，会清除旧引用。若本次又打断了动作且观测完整，可以发布新起点。默认部署保留常规视图。局部点名沿用已有的[简写语法](../../docs/COMPACT.zh-CN.md)。
+
+切换时只生成一次程序，要求仅让指定工具平移 800 毫秒。评分器独立根据实测起点或切换时的读数计算目标。对比双臂全部 20 步下发参考值与直线插值，误差上限为 0.2 毫米、0.00001 弧度和 0.001 个百分点，以便在物理容差内仍能区分起算点错误。另按上文物理限值逐步检查实测结果。每种视图测试相同的 24 条请求，单列 8 条从当前位置移动的对照。这组独立开发实验不能衡量抓取成功率或真机安全性。
+
+```bash
+python -m integrations.robodojo.origins --model "$MODEL" --out runs/origins.json
+python -m integrations.robodojo.origins --replay --out runs/origins.json
+```
+
 ## 独立的模仿学习对照
 
 原[实验方案](PROTOCOL.md)和[策略说明](policy/RCL/README.md)用于研究简短的 RCL 程序可以保留多少运动细节。预测器读取 96×72 头部 RGB、仅含当前和过去观测的本体状态与语言特征，输出一个终点和分层的中点修正。另有等参数量的逐帧回归头作对照。两者各 2,177,920 个参数，在同一块 RTX 5070 上使用种子 0、批大小 512 训练 40 轮。[训练记录](../../results/robodojo/training/) · [数据清单](policy/RCL/data_manifest.json)

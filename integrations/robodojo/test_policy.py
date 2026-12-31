@@ -131,6 +131,54 @@ class ProgramTests(unittest.TestCase):
         self.assertFalse(scored["checks"]["tracking"])
         self.assertFalse(scored["passed"])
 
+    def test_interrupted_targets_are_local_measured_points(self):
+        import json
+
+        from .origin_view import Origins
+
+        ep = Origins("references")
+        ep.observe(deepcopy(self.start), "Go", IMAGES)
+        ep.plan_next(self.operator)
+        before = agent.state_from_rows(ep.pending.popleft().reshape(2, 8))
+        ep.observe(before, "Return", IMAGES)
+        tree = ep.observation_tree()
+        check_tree(tree)
+        refs = tree["scene"]["objects"]
+        self.assertEqual(set(refs), {"left_start"})
+        self.assertEqual(refs["left_start"]["position_m"], self.start["left"]["position_m"])
+        self.assertNotEqual(refs["left_start"]["position_m"], before["left"]["position_m"])
+        self.assertFalse(Origins("references").origins)
+        info = json.loads(ep.messages(tree)[1]["content"][-1]["text"])
+        self.assertEqual(info["interrupted_group_start_world_mm"]["left_start"], [-300, -200, 1000])
+        self.assertIn("left.tool.reach(id)", info["calls_default_ms"])
+        self.assertNotIn("right.tool.reach(id)", info["calls_default_ms"])
+        ep.plan_next(SimpleNamespace(generate=lambda _: SimpleNamespace(raw="left.tool.reach(left_start)")))
+        np.testing.assert_allclose(ep.pending[-1], ROWS.ravel(), atol=1e-6)
+        ep.observe(before, "Return", {})
+        ep.observe(before, "Continue", IMAGES)
+        self.assertFalse(ep.origins)
+        with self.assertRaises(RCLError):
+            agent.preflight("left.tool.reach(left_start)", ep.observation_tree())
+
+    def test_start_of_second_group_is_the_latest_reading(self):
+        from .origin_view import Origins
+
+        ep = Origins("coordinates")
+        ep.observe(deepcopy(self.start), "Go", IMAGES)
+        program = "left.tool.move_mm(up,40).left.tool.move_mm(right,55)"
+        operator = SimpleNamespace(generate=lambda _: SimpleNamespace(raw=program))
+        ep.plan_next(operator)
+        measured = deepcopy(ep.last[0])
+        measured["left"]["position_m"][2] -= .003
+        ep.pending.clear()
+        ep.observe(measured, "Go", IMAGES)
+        ep.plan_next(operator)
+        ep.observe(agent.state_from_rows(ep.pending.popleft().reshape(2, 8)), "Back", IMAGES)
+        self.assertAlmostEqual(ep.origins["left"][2], 1.037)
+        self.assertFalse(ep.observation_tree()["scene"]["objects"])
+        ep.observe(measured, "Other", IMAGES)
+        self.assertFalse(ep.origins)
+
     def test_invalid_input_and_no_detail_hold(self):
         ep = agent.Episode()
         ep.observe(self.start, "", IMAGES)

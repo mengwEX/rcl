@@ -226,7 +226,7 @@ def matched(group):
     return all(prefix(r) == prefix(group[0]) for r in group[1:])
 
 
-def run(assets, model_path, archive=None):
+def load_policy(assets, model_path, archive):
     from .policy.RUA import model as policy
     from .policy.RUA.download_checkpoint import verify
 
@@ -240,6 +240,11 @@ def run(assets, model_path, archive=None):
             model = policy.Model(cfg)
         device = archive["device"]
         require(device in ("cpu", "cuda"), "Unrecognized device")
+    return model, device
+
+
+def run(assets, model_path, archive=None):
+    model, device = load_policy(assets, model_path, archive)
     rows = []
     bench = Bench(assets, assets)
     try:
@@ -269,12 +274,12 @@ def run(assets, model_path, archive=None):
     }
 
 
-def main():
+def experiment(name, description, collect):
     os.environ.setdefault("MUJOCO_GL", "egl")
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--dojo", type=Path, default=ROOT / ".external/RoboDojo")
     parser.add_argument("--assets", type=Path, default=DEFAULT)
-    parser.add_argument("--out", type=Path, default=ROOT / "results/robodojo/revise.json")
+    parser.add_argument("--out", type=Path, default=ROOT / "results/robodojo" / (name + ".json"))
     input_mode = parser.add_mutually_exclusive_group(required=True)
     input_mode.add_argument("--model", type=Path)
     input_mode.add_argument("--replay", action="store_true")
@@ -285,13 +290,18 @@ def main():
     old = json.loads(args.out.read_text()) if args.replay else None
     if args.replay:
         require(isinstance(old, dict) and old, "Missing replay")
-    result = run(args.assets, args.model, old)
+    result = collect(args.assets, args.model, old)
     if args.replay:
         require(json.dumps(result, sort_keys=True) == json.dumps(old, sort_keys=True), "Archive changed")
     else:
         with args.out.open("x") as f:
             json.dump(result, f, ensure_ascii=False, allow_nan=False, indent=2)
             f.write("\n")
+    return result
+
+
+def main():
+    result = experiment("revise", __doc__, run)
     print("Matched prefixes", sum(result["matched_prefixes"]), "of", len(result["matched_prefixes"]))
     for name in FOLLOWUPS:
         rows = [r for r in result["cases"] if r["change"] == name]
