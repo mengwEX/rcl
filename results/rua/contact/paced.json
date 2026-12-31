@@ -1,0 +1,347 @@
+{
+  "policy": "30b3843c253a844ab23719ec4069254fee7ded53959db2d854d31fb9fccdc4bc",
+  "records": "b8eee1f13c5187e487e5785224cfdfb8752f95da68421b69bf7873879660dd80",
+  "changes": {
+    "h1": [
+      {
+        "start": "separate_scans",
+        "candidate": "early_separate_scans",
+        "gained": [
+          46850,
+          46852
+        ],
+        "lost": [],
+        "sign_test": 0.5,
+        "new_unstable": [],
+        "changed_first": 0,
+        "lost_branches": 0,
+        "supported": false
+      },
+      {
+        "start": "rescan",
+        "candidate": "early_rescan",
+        "gained": [
+          46850,
+          46852,
+          46853,
+          46862
+        ],
+        "lost": [],
+        "sign_test": 0.125,
+        "new_unstable": [],
+        "changed_first": 0,
+        "lost_branches": 0,
+        "supported": true
+      },
+      {
+        "start": "separate_back",
+        "candidate": "early_separate_back",
+        "gained": [
+          46852
+        ],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "changed_first": 0,
+        "lost_branches": 0,
+        "supported": false
+      },
+      {
+        "start": "rescan_back",
+        "candidate": "early_rescan_back",
+        "gained": [
+          46852
+        ],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "changed_first": 0,
+        "lost_branches": 0,
+        "supported": false
+      },
+      {
+        "start": "separate_scans",
+        "candidate": "rescan",
+        "gained": [
+          46855,
+          46863
+        ],
+        "lost": [
+          46858,
+          46861
+        ],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "changed_first": 32,
+        "lost_branches": 2,
+        "supported": false
+      },
+      {
+        "start": "separate_back",
+        "candidate": "rescan_back",
+        "gained": [],
+        "lost": [
+          46861
+        ],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "changed_first": 32,
+        "lost_branches": 2,
+        "supported": false
+      },
+      {
+        "start": "early_separate_scans",
+        "candidate": "early_rescan",
+        "gained": [
+          46853,
+          46855,
+          46862,
+          46863
+        ],
+        "lost": [
+          46858,
+          46861
+        ],
+        "sign_test": 0.6875,
+        "new_unstable": [],
+        "changed_first": 32,
+        "lost_branches": 2,
+        "supported": false
+      },
+      {
+        "start": "early_separate_back",
+        "candidate": "early_rescan_back",
+        "gained": [],
+        "lost": [
+          46861
+        ],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "changed_first": 32,
+        "lost_branches": 2,
+        "supported": false
+      },
+      {
+        "start": "early_rescan",
+        "candidate": "early_rescan_back",
+        "gained": [],
+        "lost": [
+          46850,
+          46853,
+          46855,
+          46862,
+          46863
+        ],
+        "sign_test": 0.0625,
+        "new_unstable": [],
+        "changed_first": 32,
+        "lost_branches": 11
+      },
+      {
+        "start": "gray",
+        "candidate": "early_rescan",
+        "gained": [
+          46850,
+          46852,
+          46853,
+          46855,
+          46862,
+          46863
+        ],
+        "lost": [],
+        "sign_test": 0.03125,
+        "new_unstable": [],
+        "changed_first": 16,
+        "lost_branches": 0
+      },
+      {
+        "start": "stale",
+        "candidate": "early_rescan",
+        "gained": [
+          46850,
+          46852,
+          46853,
+          46855,
+          46862,
+          46863
+        ],
+        "lost": [],
+        "sign_test": 0.03125,
+        "new_unstable": [],
+        "changed_first": 0,
+        "lost_branches": 0
+      }
+    ],
+    "h1hand": [
+      {
+        "start": "separate_scans",
+        "candidate": "early_separate_scans",
+        "gained": [
+          46850,
+          46852
+        ],
+        "lost": [],
+        "sign_test": 0.5,
+        "new_unstable": [],
+        "changed_first": 0,
+        "lost_branches": 0,
+        "supported": false
+      },
+      {
+        "start": "rescan",
+        "candidate": "early_rescan",
+        "gained": [
+          46850,
+          46852,
+          46853,
+          46862
+        ],
+        "lost": [],
+        "sign_test": 0.125,
+        "new_unstable": [],
+        "changed_first": 0,
+        "lost_branches": 0,
+        "supported": true
+      },
+      {
+        "start": "separate_back",
+        "candidate": "early_separate_back",
+        "gained": [
+          46852
+        ],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "changed_first": 0,
+        "lost_branches": 0,
+        "supported": false
+      },
+      {
+        "start": "rescan_back",
+        "candidate": "early_rescan_back",
+        "gained": [
+          46852
+        ],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "changed_first": 0,
+        "lost_branches": 0,
+        "supported": false
+      },
+      {
+        "start": "separate_scans",
+        "candidate": "rescan",
+        "gained": [
+          46855
+        ],
+        "lost": [
+          46858,
+          46861
+        ],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "changed_first": 32,
+        "lost_branches": 2,
+        "supported": false
+      },
+      {
+        "start": "separate_back",
+        "candidate": "rescan_back",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "changed_first": 32,
+        "lost_branches": 0,
+        "supported": false
+      },
+      {
+        "start": "early_separate_scans",
+        "candidate": "early_rescan",
+        "gained": [
+          46853,
+          46855,
+          46862
+        ],
+        "lost": [
+          46858,
+          46861
+        ],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "changed_first": 32,
+        "lost_branches": 2,
+        "supported": false
+      },
+      {
+        "start": "early_separate_back",
+        "candidate": "early_rescan_back",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "new_unstable": [],
+        "changed_first": 32,
+        "lost_branches": 0,
+        "supported": false
+      },
+      {
+        "start": "early_rescan",
+        "candidate": "early_rescan_back",
+        "gained": [
+          46861
+        ],
+        "lost": [
+          46850,
+          46853,
+          46855,
+          46862
+        ],
+        "sign_test": 0.375,
+        "new_unstable": [],
+        "changed_first": 32,
+        "lost_branches": 8
+      },
+      {
+        "start": "gray",
+        "candidate": "early_rescan",
+        "gained": [
+          46850,
+          46852,
+          46853,
+          46855,
+          46862
+        ],
+        "lost": [],
+        "sign_test": 0.0625,
+        "new_unstable": [],
+        "changed_first": 12,
+        "lost_branches": 0
+      },
+      {
+        "start": "stale",
+        "candidate": "early_rescan",
+        "gained": [
+          46850,
+          46852,
+          46853,
+          46855,
+          46862
+        ],
+        "lost": [],
+        "sign_test": 0.0625,
+        "new_unstable": [],
+        "changed_first": 0,
+        "lost_branches": 0
+      }
+    ]
+  },
+  "schedule": {
+    "h1": false,
+    "h1hand": false
+  },
+  "reuse": {
+    "h1": false,
+    "h1hand": false
+  }
+}
