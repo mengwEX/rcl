@@ -1,0 +1,6 @@
+study,menu,trials,first_refused,no_choice,matched,dispatched,physical_pass,moves_without_pass,drops,multi_load,kept,kept_pass,blocked_pass,blocked_miss
+spelling,all_tags,192,11,11,5,5,4,1,0,0,4,4,0,1
+spelling,semantic,192,35,35,14,14,14,0,0,0,14,14,0,0
+spelling,opposite,192,30,30,19,19,19,0,0,0,19,19,0,0
+prefixes,semantic,192,32,32,11,11,11,0,0,0,11,11,0,0
+prefixes,opposite,192,28,28,17,17,17,0,0,0,17,17,0,0

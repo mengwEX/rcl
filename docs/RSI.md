@@ -122,7 +122,10 @@ The [mechanical test](../results/rua/tabletop/alias-development.csv) replayed ea
 ```bash
 python3 -m integrations.rua.case spelling 41626 --development --method all_tags --context match
 python3 -m integrations.rua.tabletop.alias_audit audit
+python3 -m integrations.rua.tabletop.alias_audit audit --comparison
 ```
+
+The [comparison](../results/rua/tabletop/alias-comparison.csv) checked 960 saved opening replies. On the wide menu five of 192 would newly execute. The same failure appeared at [start 44462](../results/rua/tabletop/alias-comparison.json) with the same answer ending in `q,base`. The restricted aliases kept the other four successes and blocked that one wrong destination. On the filtered menus, the two orders retained 14 and 19 successes in `spelling` and 11 and 17 in `prefixes`. No retained activation missed the physical goal and no recorded success was blocked. The menus reuse scenes. These counts describe mechanical replays of the first answer only. Keep alias resolution opt-in and scope it to the intended rows.
 
 ## Does the same case pass when the menu is reversed?
 

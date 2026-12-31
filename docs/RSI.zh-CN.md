@@ -122,7 +122,10 @@ python3 -m integrations.rua.case equivalent 52012 --method same_ids_back --conte
 ```bash
 python3 -m integrations.rua.case spelling 41626 --development --method all_tags --context match
 python3 -m integrations.rua.tabletop.alias_audit audit
+python3 -m integrations.rua.tabletop.alias_audit audit --comparison
 ```
+
+[对照复核](../results/rua/tabletop/alias-comparison.csv)检查了 960 条已存的开场首答。大菜单 192 条中有 5 条会新增派发。[起点 44462](../results/rua/tabletop/alias-comparison.json)上再次出现以 `q,base` 结尾的同一回答，目标又错了。限制别名可用行后，其余四条成功保留，这条失败被拦下。在已筛选的菜单中，`spelling` 的两种顺序分别保留 14 和 19 条成功，`prefixes` 分别保留 11 和 17 条。保留的动作都达到了物理目标，没有拦下已记录的成功。菜单共用场景，这些数量只描述首答的机械回放。别名继续由客户端显式开启，限定用于符合要求的行。
 
 ## 选项倒排后，同一局还能过吗
 
