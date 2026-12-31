@@ -133,6 +133,24 @@ With neither override, let `q` be the tick in ms (1 for a legacy tree without a 
 
 When a translation advertises `min_m`, its catalog entry includes `directions`, `min_mm`, `max_mm` and `tolerance_mm` together. The last three are the tree's metre values multiplied by 1,000. On [H1Hand Stand](SIMULATION.md#index-pad-motion) with `--fingertips`, `left.hand.index.move_mm(up,10)` expands to `.left.hand.index.move(up,10mm,hand,800ms)`. Check the frame on that exact action. `left.hand.move_mm(up,10)` uses the body frame and moves a different point.
 
+### A direction relative to the finger
+
+A hand-frame `move` on a `finger` node with `min_m` MAY advertise a nonempty `direction_names` object. The same object appears on that finger's `move_mm` catalog entry. Each key maps to one member of the action's `directions`. These are the only keys.
+
+| Key | Meaning |
+| --- | --- |
+| `toward_palm` | Toward the palmar side |
+| `toward_back` | Toward the back of the hand |
+| `away_from_middle` | Across the hand away from the middle finger |
+
+If present together, the first two axes must be opposite. The third must be perpendicular to either of the others when present. Omit uncalibrated directions. The client must resolve each name against the chosen finger and snapshot before canonical validation. Unlisted names fail. Raw axes still work. Canonical `move` accepts raw axes only. The name changes no distance, timing, state check or lock.
+
+For example, on the [H1Hand adapter](SIMULATION.md#index-pad-motion) with both pad options enabled, this line expands to two simultaneous moves on opposite hand axes.
+
+```text
+parallel(left.hand.index.move_mm(away_from_middle,6),right.hand.index.move_mm(away_from_middle,6))
+```
+
 ## Bindings and checks
 
 1. Read `rcl_observe()`. Call `rcl_catalog()` for the compact view. Verify `snapshot` and `profile` are the same. The catalog includes `syntax`, `tick_ms` and `calls` keyed by full name. A signature such as `left.tool.move_mm(direction,distance)` is a template. Replace only its arguments with literals.

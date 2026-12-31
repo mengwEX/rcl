@@ -41,6 +41,8 @@ The physical simulation exposes a subset of the vocabulary. Only the older [mock
 
 For [index translation](SIMULATION.md#index-pad-motion), name the measured point on the distal link and disclose the local axes, range, tolerance and hand lock. Include a hand pose and a point in `scene.sites` so a client can check the displacement. Calibrate each finger separately, including the lower distance limit when needed. Check support, posture and joint limits again at group start. The [H1Hand adapter](../rcl/sim/fingertip.py) controls the knuckle and stabilizes the palm. A driver that can only measure curl should omit `move` on that finger.
 
+To offer [finger direction names](COMPACT.md#a-direction-relative-to-the-finger), measure which enabled axis points to the palm, the back of the hand or away from the middle finger at group start. Expose only exact matches. Check both hands independently. For example, a sensor frame rotated by a quarter turn may put the palm on `forward`. A client cannot derive this from the path. Verify each name against its raw-axis program, then test that a changed mapping invalidates the previous snapshot. Omit a transverse name for a finger without a well-defined outward direction.
+
 ### arm/0.2
 
 Use `body` for a fixed base, `tool` for the tool center point (TCP) and `tool.gripper` for a gripper when fitted. Positive body axes are forward, left and up. The TCP node stores a body-frame position. The scene stores the corresponding world point. A device without an independently controlled gripper omits the child.

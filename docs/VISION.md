@@ -93,6 +93,16 @@ Start [H1Hand Stand with calibrated pads](SIMULATION.md) and ask for two opposit
 
 Use `--device cpu` for local BF16 inference or omit it for CUDA. The camera still requires EGL. The [reference](../examples/sim/pads.rclc) stays outside the model input. The host runs the proposal only after validation and an exact comparison of the compiled actions. A mismatch exits with code 5 and leaves the simulation at tick zero. Omit `--execute` for a preview. To reproduce a measured motion, run `.venv/bin/python -m benchmarks.replay --manual runs/pads-62859.jsonl`.
 
+### Try the same word with both hands
+
+With `--fingertips`, `--guide anatomy` exposes [calibrated names](COMPACT.md#a-direction-relative-to-the-finger) and `--guide axes` displays the corresponding raw axes. Both automatically request the same named capabilities from the simulator. The system prompt and field labels match. Only the words presented as arguments differ. These guides are experimental.
+
+```bash
+.venv-rua/bin/python -m examples.vision 'Stand still for 2 seconds. Simultaneously move both index pads 6 mm away from their own middle fingers.' \
+  --task stand --robot h1hand --fingertips --guide anatomy --device cpu --seed 63400 \
+  --reference examples/sim/finger-names.rclc --execute --log runs/fingers-63400.jsonl
+```
+
 ## MCP contract
 
 - Start `scripts/rcl-mcp --task reach --camera` to expose the optional `rcl://camera/{snapshot}` resource. Read a fresh `rcl_observe` and substitute its opaque token. The simulator returns a 480 × 480 RGB PNG. The client requests `cache_mode="bypass"`. The server serializes reads with dispatch, checks freshness before and after capture and reports `STALE` for old tokens. Reading a frame consumes no simulation time.

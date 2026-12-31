@@ -103,6 +103,12 @@ The [script](../benchmarks/index_pad.py) uses seeds 0–3 for development. Each 
 
 Holding the hand site recovered 36 pairs with no losses. In 35 of its 288 moves the local displacement still missed by more than 1.5 mm. The second test added a virtual reference on the palm and gave 35% weight to a target following the moving hand. On those new starts simultaneous passes in both frames rose from 257 to 288. Peak local error fell from 2.280 to 1.127 mm. Median hand drift rose by 0.039 mm. This second controller is used with `--fingertips`. Each variant kept both feet in contact at all 6,240 sampled motion ticks per test.
 
+To use anatomical directions, enable `--finger-names` together with `--fingertips`. In this configuration both index pads advertise `toward_palm` as `down` and `toward_back` as `up`. For `away_from_middle` the left index advertises `right` and the right index advertises `left`. The [same program](../examples/sim/finger-names.rclc) works over MCP with those two flags.
+
+```bash
+python -m rcl.sim run --task stand --robot h1hand --seed 63400 --fingertips --finger-names --syntax compact/0.4 examples/sim/finger-names.rclc
+```
+
 ## Reproduce the tables
 
 ```bash

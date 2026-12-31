@@ -20,6 +20,7 @@ async def operate(args):
         "-m", "rcl.sim.mcp_server", "--task", args.task, "--robot", args.robot,
         "--seed", str(args.seed), *(["--compensate"] if args.compensate else []),
         *(["--fingertips"] if args.fingertips else []),
+        *(["--finger-names"] if getattr(args, "finger_names", False) else []),
     ])
     async with Client(params) as client:
         print("MCP", [t.name for t in (await client.list_tools()).tools], flush=True)
@@ -36,6 +37,8 @@ async def operate(args):
                         row["compensate"] = True
                     if not i and name == "rcl_observe" and args.fingertips:
                         row["fingertips"] = True
+                        if getattr(args, "finger_names", False):
+                            row["finger_names"] = True
                     f.write(json.dumps(row, allow_nan=False) + "\n")
             return payload
 
@@ -83,4 +86,5 @@ if __name__ == "__main__":
     parser.add_argument("--preview", action="store_true", help="Include planned effects in check before executing")
     parser.add_argument("--compensate", action="store_true")
     parser.add_argument("--fingertips", action="store_true")
+    parser.add_argument("--finger-names", action="store_true")
     sys.exit(asyncio.run(operate(parser.parse_args())))

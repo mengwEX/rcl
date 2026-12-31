@@ -16,7 +16,7 @@ from PIL import Image
 
 from integrations.rua.operator import MODEL, REVISION, Operator
 from integrations.rua.retry import CODES, read_codes, route
-from integrations.rua.vision import messages
+from integrations.rua.vision import FINGER_GUIDES, messages
 from rcl.compact import COMPACT
 from rcl.conformance import check_catalog, check_tree
 
@@ -57,6 +57,8 @@ async def operate(client, operator, instruction, *, execute=False, reference=Non
                 row["compensate"] = True
             if tool == "rcl_observe" and "left.hand.index" in result["scene"]["sites"]:
                 row["fingertips"] = True
+                if any("direction_names" in n["actions"].get("move", {}) for n in result["nodes"]):
+                    row["finger_names"] = True
             with log.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(row, allow_nan=False, ensure_ascii=False)+"\n")
 
@@ -78,10 +80,10 @@ async def operate(client, operator, instruction, *, execute=False, reference=Non
 
     tree = await call("rcl_observe")
     check_tree(tree)
-    if (batches > 1 or guide not in ("plain", "index") or codes) and not tree["scene"]["objects"]:
-        raise ValueError("Use one plain or index generation for a gesture")
-    if guide == "index" and (tree["scene"]["objects"] or batches != 1 or codes):
-        raise ValueError("Use index guidance only for a single Stand batch")
+    if (batches > 1 or guide not in ("plain", *FINGER_GUIDES) or codes) and not tree["scene"]["objects"]:
+        raise ValueError("Use one plain or finger generation for a gesture")
+    if guide in FINGER_GUIDES and (tree["scene"]["objects"] or batches != 1 or codes):
+        raise ValueError("Use finger guidance only for a single Stand batch")
     if retry_examples and guide == "examples":
         raise ValueError("Examples are already in the first request")
     image, digest = await capture(tree, "before")
@@ -134,12 +136,16 @@ async def operate(client, operator, instruction, *, execute=False, reference=Non
     return turns[0] if batches == 1 else dict(status=turns[-1]["status"], turns=turns)
 
 
-def params(robot, task, seed, compensate=False, *, fingertips=False):
+def params(robot, task, seed, compensate=False, *, fingertips=False, finger_names=False):
     args = ["--camera", "--robot", robot, "--task", task, "--seed", str(seed)]
     if compensate:
         args.append("--compensate")
     if fingertips:
         args.append("--fingertips")
+    if finger_names:
+        if not fingertips:
+            raise ValueError("Named directions require fingertips")
+        args.append("--finger-names")
     env = {"MUJOCO_GL": os.getenv("MUJOCO_GL", "egl")}
     if "RCL_HB_PATH" in os.environ:
         env["RCL_HB_PATH"] = str(Path(os.environ["RCL_HB_PATH"]).resolve())
@@ -155,8 +161,8 @@ async def main():
     p.add_argument("--compensate", action="store_true")
     p.add_argument("--fingertips", action="store_true", help="Enable H1Hand Stand index-pad motion")
     p.add_argument("--device", choices=("cuda", "cpu"), default="cuda", help="Inference device")
-    p.add_argument("--guide", choices=["plain", "targeting", "examples", "index"], default="plain",
-                   help="Use index with --fingertips. Targeting and examples are for Reach/Push.")
+    p.add_argument("--guide", choices=["plain", "targeting", "examples", *FINGER_GUIDES], default="plain",
+                   help="Use index, axes or anatomy with --fingertips. Targeting and examples are for Reach/Push.")
     retry = p.add_mutually_exclusive_group()
     retry.add_argument("--retry-examples", action="store_true",
                        help="After a syntax or naming error, ask once more with checked examples before any motion.")
@@ -176,9 +182,9 @@ async def main():
         p.error("Two batches require --execute and --task reach or push")
     if args.fingertips and (args.robot != "h1hand" or args.task != "stand" or args.compensate):
         p.error("Fingertips require H1Hand Stand without --compensate")
-    if args.guide == "index" and not args.fingertips:
-        p.error("Index guidance requires --fingertips")
-    if (args.guide not in ("plain", "index") or args.retry_examples) and args.task == "stand":
+    if args.guide in FINGER_GUIDES and not args.fingertips:
+        p.error("Finger guidance requires --fingertips")
+    if (args.guide not in ("plain", *FINGER_GUIDES) or args.retry_examples) and args.task == "stand":
         p.error("Other guides require --task reach or push")
     if args.retry_examples and args.guide == "examples":
         p.error("Choose either --guide examples or --retry-examples")
@@ -195,7 +201,8 @@ async def main():
     reference = args.reference.read_bytes().decode() if args.reference else None
     operator = Operator(args.model, device=args.device)
     checkpoint = "local" if args.model else MODEL+"@"+REVISION
-    rpc = params(args.robot, args.task, args.seed, args.compensate, fingertips=args.fingertips)
+    rpc = params(args.robot, args.task, args.seed, args.compensate, fingertips=args.fingertips,
+                 finger_names=args.guide in ("axes", "anatomy"))
     async with Client(rpc) as client:
         result = await operate(client, operator, args.instruction, execute=args.execute, reference=reference,
                                log=args.log, frames=args.frames, compensate=args.compensate, checkpoint=checkpoint,

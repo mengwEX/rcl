@@ -25,6 +25,55 @@ def node(tree, path):
 
 
 class MinimumTranslationTests(unittest.TestCase):
+    def test_per_device_finger_directions(self):
+        tree = MockRobot().observe()
+        key = "left.hand.index.move_mm"
+        cap = node(tree, "left.hand.index")["actions"]["move"]
+        named = key+"(toward_palm,8,900ms)"
+        with self.assertRaises(RCLError):
+            expand(named, tree)
+        # Deliberately unlike H1Hand. No default or mirroring can pass this test.
+        names = {"toward_palm": "forward", "toward_back": "back", "away_from_middle": "up"}
+        cap.update(min_m=.004, direction_names=names)
+        check_tree(tree)
+        menu = catalog(tree)
+        check_catalog(tree, menu)
+        if Draft202012Validator:
+            check_schema(tree, "tree")
+            check_schema(menu, "catalog")
+        self.assertEqual(expand(named, tree), expand(named.replace("toward_palm", "forward"), tree))
+        self.assertEqual(expand(key+"(away_from_middle,7)", tree), expand(key+"(up,7)", tree))
+        with self.assertRaises(RCLError):
+            expand(named.replace("left.", "right."), tree)
+        menu["calls"][key]["direction_names"]["toward_palm"] = "back"
+        self.assertEqual(cap["direction_names"]["toward_palm"], "forward")
+        with self.assertRaises(ValueError):
+            check_catalog(tree, menu)
+        cap["direction_names"] = {"toward_back": "back"}
+        check_tree(tree)
+        with self.assertRaises(RCLError):
+            expand(named, tree)
+        cap["directions"] = ["forward", "back", "up"]
+        for bad in ({}, 1, None, [], {"toward_palm": ["up"]}, {"toward_palm": "left"},
+                    {"inward": "up"}, {"toward_palm": "forward", "toward_back": "up"},
+                    {"toward_back": "back", "away_from_middle": "forward"}):
+            cap["direction_names"] = bad
+            with self.assertRaises(ValueError):
+                check_tree(tree)
+            with self.assertRaises(RCLError):
+                expand(named, tree)
+        cap["direction_names"] = names
+        del cap["min_m"]
+        with self.assertRaises(ValueError):
+            check_tree(tree)
+        if Draft202012Validator:
+            with self.assertRaises(ValueError):
+                check_schema(tree, "tree")
+        del cap["direction_names"]
+        node(tree, "left.hand")["actions"]["move"].update(min_m=.005, direction_names=names)
+        with self.assertRaises(ValueError):
+            check_tree(tree)
+
     def test_minimum_and_catalog_match_in_both_units(self):
         tree = MockRobot().observe()
         path = "left.hand.index"
@@ -63,6 +112,10 @@ class MinimumTranslationTests(unittest.TestCase):
         args = dict(task="stand", robot="h1hand", fingertips=True, two_hands=None,
                     sweep_calibration=None, compensate=False)
         self.assertEqual(push_settings(SimpleNamespace(**args)), {"fingertips": True})
+        self.assertEqual(push_settings(SimpleNamespace(**args, finger_names=True)),
+                         {"fingertips": True, "finger_names": True})
+        with self.assertRaises(ValueError):
+            push_settings(SimpleNamespace(**{**args, "fingertips": False, "finger_names": True}))
         for changes in (dict(task="reach"), dict(robot="g1"), dict(robot="h1"), dict(compensate=True),
                         dict(profile="humanoid/0.1"), dict(two_hands="push"), dict(sweep_calibration="s")):
             with self.assertRaises(ValueError):
@@ -85,12 +138,37 @@ class IndexPadTests(unittest.TestCase):
 
     def test_driver_scope(self):
         from rcl.sim import Humanoid
+        with self.assertRaises(ValueError):
+            Humanoid("stand", finger_names=True)
         for kwargs in (dict(task="reach"), dict(robot="h1"), dict(balance=False), dict(two_hands=True)):
             with self.assertRaises(ValueError):
                 Humanoid(**{**dict(task="stand"), **kwargs}, fingertips=True)
         with Humanoid("stand") as plain:
             self.assertNotIn("left.hand.index.move_mm", plain.catalog()["calls"])
             self.assertNotIn("left.hand.index", plain.scene()["sites"])
+
+    def test_equal_source_opposite_axes_and_stale_map(self):
+        from rcl.sim import Humanoid
+        source = (SCRIPTS/"finger-names.rclc").read_text()
+        raw = source.replace("away_from_middle", "right", 1).replace("away_from_middle", "left")
+        self.assertEqual(self.submit("no-names", source)["status"], "rejected")
+        with Humanoid("stand", "h1hand", 63400, fingertips=True, finger_names=True) as h:
+            start = h.observe()
+            token = start["snapshot"]
+            check_tree(start)
+            check_catalog(start, h.catalog())
+            self.assertEqual(h.compare(token, source, raw, syntax=COMPACT)["status"], "match")
+            self.assertEqual(expand(source, start), expand(raw, start))
+            for bad in (source.replace("away_from_middle", "inward"), source.replace(",6", ",3"),
+                        source.replace("right.hand.index", "left.hand.middle")):
+                self.assertEqual(h.check(token, bad, syntax=COMPACT)["status"], "rejected")
+            self.assertEqual(h.observe(), start)
+            receipt = h.run("both", token, source, syntax=COMPACT)
+            end = h.observe()
+            verify_success(start, source, receipt, end, request_id="both", syntax=COMPACT)
+            self.assertEqual([r["goal"][1] for r in receipt["reports"][1:]], [-.006, .006])
+            self.assertEqual(h.run("again", token, source, syntax=COMPACT)["error"]["code"], "STALE")
+            self.assertEqual(h.observe(), end)
 
     def test_group_start_frame_and_distal_motion(self):
         import mujoco
@@ -188,3 +266,11 @@ class IndexPadTests(unittest.TestCase):
             record = from_mcp(path)
             self.assertTrue(record["fingertips"])
             self.assertEqual(replay(record)["ticks"], 220)
+            args[args.index(str(SCRIPTS / "index.rclc"))] = str(SCRIPTS / "finger-names.rclc")
+            path = Path(folder) / "named.jsonl"
+            args[-1] = str(path)
+            process = subprocess.run([*args, "--finger-names"], cwd=ROOT, capture_output=True, text=True, timeout=90)
+            self.assertEqual(process.returncode, 0, process.stderr)
+            record = from_mcp(path)
+            self.assertTrue(record["finger_names"])
+            self.assertEqual(replay(record)["ticks"], 140)

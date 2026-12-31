@@ -10,6 +10,7 @@ from pathlib import Path
 from .checker import validate
 from .clamp import check_clamp
 from .compact import COMPACT, catalog, expand
+from .hand import direction_names
 from .handling import capabilities as check_handling
 from .language import DIRECTIONS, NAME, RCLError, compile_rcl
 from .pose import unit
@@ -164,6 +165,11 @@ def check_tree(tree):
         for op, cap in node["actions"].items():
             _require(op in ops, f"{path}: unsupported operation {op}")
             _capability(path, op, cap, paths, tick)
+            if "direction_names" in cap:
+                try:
+                    direction_names(node, op, cap)
+                except RCLError as error:
+                    raise ValueError(f"{path}: invalid finger direction names") from error
             if op == "clamp":
                 check_clamp(node, cap, tick)
             if op == "press":

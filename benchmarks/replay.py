@@ -147,7 +147,8 @@ def from_mcp(path):
         raise ValueError("No rcl_run in log")
     return dict(robot=first["robot"].split("-")[0], variant="manual", profile=first["profile"], generated=generated,
                 initial=first["scene"], batches=batches, stats=batches[-1]["result"]["episode"],
-                compensate=rows[0].get("compensate", False), fingertips=rows[0].get("fingertips", False))
+                compensate=rows[0].get("compensate", False), fingertips=rows[0].get("fingertips", False),
+                finger_names=rows[0].get("finger_names", False))
 
 
 def compare(sim, record, sink=None):
@@ -174,7 +175,7 @@ def replay(record, bag=None, video=None):
     s = record["stats"]
     variant = record["variant"]
     options = (dict(profile=record["profile"], compensate=record["compensate"],
-                    fingertips=record.get("fingertips", False))
+                    fingertips=record.get("fingertips", False), finger_names=record.get("finger_names", False))
                if variant == "manual" else config(s["task"], variant))
     if video:
         from .render import FPS, Recorder, video_writer

@@ -110,8 +110,15 @@
     "translation": {
       "$ref": "#/$defs/capability",
       "required": ["frame", "directions", "max_m", "tolerance_m"],
+      "if": {"required": ["direction_names"]},
+      "then": {"required": ["min_m"], "properties": {"frame": {"const": "hand"}}},
       "properties": {
         "frame": {"enum": ["body", "hand"]},
+        "direction_names": {
+          "type": "object", "minProperties": 1,
+          "propertyNames": {"enum": ["toward_palm", "toward_back", "away_from_middle"]},
+          "additionalProperties": {"enum": ["forward", "back", "left", "right", "up", "down"]}
+        },
         "min_m": {"$ref": "#/$defs/positive"},
         "directions": {
           "type": "array",

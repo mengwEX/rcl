@@ -133,6 +133,24 @@ finish()
 
 平移能力声明 `min_m` 时，目录项同时给出 `directions`、`min_mm`、`max_mm` 和 `tolerance_mm`。后三项为树中的米值乘以 1,000。[H1Hand Stand](SIMULATION.zh-CN.md#食指指腹平移) 启用 `--fingertips` 后，`left.hand.index.move_mm(up,10)` 展开为 `.left.hand.index.move(up,10mm,hand,800ms)`。逐项检查动作自己的坐标系。`left.hand.move_mm(up,10)` 使用本体系，移动的是另一个测点。
 
+### 相对手指的方向
+
+`finger` 节点的 `move` 若采用 `hand` 坐标系且声明了 `min_m`，可以提供非空对象 `direction_names`。目录中该指的 `move_mm` 必须给出相同映射。每个值都必须是该动作 `directions` 中的方向，键只允许以下三种。
+
+| 键 | 含义 |
+| --- | --- |
+| `toward_palm` | 朝掌心一侧 |
+| `toward_back` | 朝手背一侧 |
+| `away_from_middle` | 横向远离同手中指 |
+
+前两项同时出现时，方向必须相反。第三项须与已声明的前两项分别垂直。省略未标定项。必须按当前快照和目标手指逐一展开名称，再校验规范动作。未声明的名称直接拒绝。原始轴名仍有效，规范 `move` 只接受原始轴名。名称不改变行程、时长、状态检查或资源锁。
+
+例如，[H1Hand 适配器](SIMULATION.zh-CN.md#食指指腹平移) 开启两项指腹选项后，下面一行会展开为沿两个相反手部轴同时移动。
+
+```text
+parallel(left.hand.index.move_mm(away_from_middle,6),right.hand.index.move_mm(away_from_middle,6))
+```
+
 ## 接口与检查
 
 1. 调用 `rcl_observe()` 和 `rcl_catalog()`，核对两者的 `snapshot` 与 `profile` 一致。目录给出 `syntax`、`tick_ms` 和按完整名称索引的 `calls`。`left.tool.move_mm(direction,distance)` 是签名，用具体字面量替换其中的参数。

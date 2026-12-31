@@ -93,6 +93,16 @@ left.hand.index.curl_pct(70)
 
 `--device cpu` 使用本机 CPU 进行 BF16 推理，省略此参数默认使用 CUDA。相机仍需 EGL。模型看不到[参考程序](../examples/sim/pads.rclc)。宿主先校验，再核对编译后的动作，完全匹配才会运行。不匹配时退出码为 5，仿真停在第 0 帧。只预览时去掉 `--execute`。已有实测动作可用 `.venv/bin/python -m benchmarks.replay --manual runs/pads-62859.jsonl` 回放。
 
+### 左右手使用同一个词
+
+开启 `--fingertips` 后，`--guide anatomy` 展示[标定后的名称](COMPACT.zh-CN.md#相对手指的方向)，`--guide axes` 展示对应的原始轴。两者都会向仿真器请求相同的方向名能力，系统提示和字段标签一致，只有提示中用作参数的词不同。两种引导仍在实验中。
+
+```bash
+.venv-rua/bin/python -m examples.vision 'Stand still for 2 seconds. Simultaneously move both index pads 6 mm away from their own middle fingers.' \
+  --task stand --robot h1hand --fingertips --guide anatomy --device cpu --seed 63400 \
+  --reference examples/sim/finger-names.rclc --execute --log runs/fingers-63400.jsonl
+```
+
 ## MCP 接口约定
 
 - 以 `scripts/rcl-mcp --task reach --camera` 启动，提供可选的 `rcl://camera/{snapshot}` 资源。先调用 `rcl_observe`，把返回的快照令牌原样填入。模拟器返回 480 × 480 的 RGB PNG。客户端指定 `cache_mode="bypass"`。服务端让读图与执行动作互斥，并在截取前后都检查快照。旧令牌会得到 `STALE`，读图不消耗仿真时间。

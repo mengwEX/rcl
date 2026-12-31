@@ -7,6 +7,7 @@ from decimal import ROUND_HALF_EVEN, Decimal
 
 from . import handling
 from .checker import validate
+from .hand import direction_names
 from .language import (
     DIRECTIONS,
     MAX_ITEMS,
@@ -107,6 +108,8 @@ def catalog(tree):
                 calls[path]["frame"] = cap["frame"]
             if verb == "move_from_mm":
                 calls[path]["direction_frame"] = "body"
+            if verb == "move_mm" and "direction_names" in cap:
+                calls[path]["direction_names"] = direction_names(node, op, cap)
             if op in ("move", "step") and "min_m" in cap:
                 calls[path].update(directions=cap["directions"][:], min_mm=cap["min_m"]*1000,
                                    max_mm=cap["max_m"]*1000, tolerance_mm=cap["tolerance_m"]*1000)
@@ -267,6 +270,8 @@ class _Compact(_Parser):
         elif verb == "go_mm":
             args = [v+"mm" for v in args]+["world"]
         elif op in ("move", "step", "rotate"):
+            if verb == "move_mm" and "direction_names" in cap:
+                args[0] = direction_names(node, op, cap).get(args[0], args[0])
             args = [args[0], args[1]+("deg" if op == "rotate" else "mm"), cap["frame"]]
         elif op == "curl":
             args = [args[0]+"%"]

@@ -39,12 +39,15 @@ class IndexPad:
         self.limits = m.actuator_ctrlrange[self.ids].T
         self.jac = np.empty((3, m.nv))
 
-    def capability(self):
+    def capability(self, *, finger_names=False):
         # The palm frame is right-handed even when the two hands face up.
         outward = "right" if self.side == "left" else "left"
-        return dict(enabled=True, locks=[self.side + ".hand"], frame="hand",
-                    directions=["up", "down", outward], min_m=0.004, max_m=0.012,
-                    tolerance_m=0.0015, min_ms=600, default_ms=800, max_ms=1600)
+        cap = dict(enabled=True, locks=[self.side + ".hand"], frame="hand",
+                   directions=["up", "down", outward], min_m=0.004, max_m=0.012,
+                   tolerance_m=0.0015, min_ms=600, default_ms=800, max_ms=1600)
+        if finger_names:
+            cap["direction_names"] = {"toward_palm": "down", "toward_back": "up", "away_from_middle": outward}
+        return cap
 
     def frame(self):
         # In palm-body coordinates RCL forward, left and up are +Z, +X, +Y.

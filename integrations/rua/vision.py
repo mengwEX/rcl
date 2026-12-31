@@ -6,6 +6,17 @@ from rcl.usage import examples
 
 from .rsi import BASE, model_messages
 
+FINGER_GUIDES = ("index", "axes", "anatomy")
+PAD = """Write one compact robot program for this photograph and instruction, with no explanation.
+Use the full paths in available. Values in available are default durations in milliseconds.
+body.stand(1500ms) stands for 1.5 s. Replace the time with the requested one.
+A finger movement is one move_mm(direction,distance). Copy the word for the selected finger and
+meaning from pad_directions. Use positive millimetres. For a requested duration add the time as a
+third argument ending in ms. Otherwise omit it. Use curl_pct(percent) for closure.
+Put successive actions on separate lines. While, at the same time, 同时 and 一边 require one line:
+parallel(left.hand.middle.curl_pct(40),right.hand.middle.curl_pct(50))
+The example shows syntax. Use only the requested actions, sides, quantities and timing."""
+
 REACH = """Operate a simulated humanoid. Return only one compact RCL program. No Markdown.
 Use only the supplied call signatures. Preserve the exact side, target and instruction.
 Positions in the scene are world millimetres. An unquoted object ID refers to a point.
@@ -61,10 +72,44 @@ def index_guide(tree, menu):
     return "\n".join(lines)
 
 
+def pad_directions(tree, menu, *, named):
+    """Show only device-calibrated finger mappings. The goal is never an input."""
+    labels = {
+        "toward_palm": "toward palm / 朝掌心",
+        "toward_back": "toward back of hand / 朝手背",
+        "away_from_middle": "away from middle finger / 远离中指",
+    }
+    result = {}
+    for node in tree["nodes"]:
+        if node["role"] != "finger":
+            continue
+        key = node["path"] + ".move_mm"
+        entry = menu["calls"].get(key)
+        if not entry or not entry.get("direction_names"):
+            continue
+        directions = entry["direction_names"]
+        result[key] = {
+            "direction": {labels[k]: k if named else directions[k] for k in labels if k in directions},
+            "distance_mm": [entry["min_mm"], entry["max_mm"]],
+        }
+    if not result:
+        raise ValueError("Finger direction guides require a catalog with direction_names")
+    return result
+
+
+def _json_messages(role, view, image):
+    return [dict(role="system", content=[dict(type="text", text=role)]),
+            dict(role="user", content=[dict(type="image", image=image),
+                                       dict(type="text", text=json.dumps(view, ensure_ascii=False))])]
+
+
 def messages(tree, menu, instruction, image, previous=None, guide="plain"):
     """Only pass the public observation. The comparison reference stays outside the model call."""
     if "body.stand" in menu["calls"]:
         view = dict(instruction=instruction, available={k: v["ms"] for k, v in menu["calls"].items()})
+        if guide in ("anatomy", "axes"):
+            view["pad_directions"] = pad_directions(tree, menu, named=guide == "anatomy")
+            return _json_messages(PAD, view, image)
         role = BASE + "\n" + index_guide(tree, menu) if guide == "index" else BASE
         return model_messages(role, view, image)
 
@@ -84,9 +129,7 @@ def messages(tree, menu, instruction, image, previous=None, guide="plain"):
         role += targeting(menu)
     elif guide == "examples":
         role += usage(tree)
-    return [dict(role="system", content=[dict(type="text", text=role)]),
-            dict(role="user", content=[dict(type="image", image=image),
-                                       dict(type="text", text=json.dumps(view, ensure_ascii=False))])]
+    return _json_messages(role, view, image)
 
 
 def retry_with_examples(check):

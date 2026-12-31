@@ -30,6 +30,9 @@
                "properties": {"args": {"enum": [["object"], ["target"]]}}},
       "else": {"not": {"required": ["steps"]}},
       "allOf": [{
+        "if": {"required": ["direction_names"]},
+        "then": {"required": ["directions"], "properties": {"op": {"const": "move"}, "frame": {"const": "hand"}}}
+      }, {
         "if": {"properties": {"args": {"const": ["id", "direction", "distance"]}}},
         "then": {"required": ["frame", "direction_frame"],
                  "properties": {"op": {"const": "reach"}, "frame": {"const": "world"}}},
@@ -77,6 +80,11 @@
         "ms": {"$ref": "#/$defs/ms"},
         "frame": {"enum": ["world", "body", "hand"]},
         "direction_frame": {"const": "body"},
+        "direction_names": {
+          "type": "object", "minProperties": 1,
+          "propertyNames": {"enum": ["toward_palm", "toward_back", "away_from_middle"]},
+          "additionalProperties": {"enum": ["forward", "back", "left", "right", "up", "down"]}
+        },
         "directions": {"type": "array", "minItems": 1, "uniqueItems": true,
                        "items": {"enum": ["forward", "back", "left", "right", "up", "down"]}},
         "min_mm": {"type": "number", "exclusiveMinimum": 0},

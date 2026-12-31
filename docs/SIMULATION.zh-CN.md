@@ -103,6 +103,12 @@ python -m benchmarks.index_pad replay --rotation
 
 稳定手部测点后，新增 36 组通过，没有回退。按随手掌转动的坐标系复查，288 次动作中仍有 35 次误差超过 1.5 毫米。第二轮给手掌增加虚拟参考点，把 35% 的权重分给跟随手掌的目标。在新的起点上，两套坐标系都达标的次数从 257 增至 288，局部误差峰值从 2.280 降到 1.127 毫米，手部漂移中位数增加 0.039 毫米。`--fingertips` 用这套改进后的控制器。各轮每种方案的 6,240 个运动采样点均保持双脚着地。
 
+同时启用 `--fingertips --finger-names` 后，两根食指都声明 `toward_palm` 对应 `down`，`toward_back` 对应 `up`。`away_from_middle` 在左手对应 `right`，右手对应 `left`。MCP 使用同样两个选项也能运行[这段程序](../examples/sim/finger-names.rclc)。
+
+```bash
+python -m rcl.sim run --task stand --robot h1hand --seed 63400 --fingertips --finger-names --syntax compact/0.4 examples/sim/finger-names.rclc
+```
+
 ## 复现评测表格
 
 ```bash

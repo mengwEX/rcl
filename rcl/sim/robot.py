@@ -19,7 +19,7 @@ def _cap(lock, **options):
 class Humanoid(Session):
     def __init__(self, task="reach", robot="h1hand", seed=0, profile=SCENE_PROFILE,
                  compensate=False, balance=True, on_tick=None, sweep=None, two_hands=False, park_m=None,
-                 fingertips=False):
+                 fingertips=False, finger_names=False):
         if profile not in (PROFILE, SCENE_PROFILE):
             raise ValueError("Unsupported profile")
         self.task, self.robot, self.profile = task, robot, profile
@@ -27,6 +27,9 @@ class Humanoid(Session):
                            or not balance or two_hands or compensate):
             raise ValueError("Index-pad motion requires balanced H1Hand Stand without Reach/Push options")
         self.fingertips = fingertips
+        if finger_names and not fingertips:
+            raise ValueError("Named finger directions require index-pad control")
+        self.finger_names = finger_names
         if two_hands and (profile != SCENE_PROFILE or compensate):
             raise ValueError("Two-hand Push requires humanoid/0.2 without compensation")
         self.two_hands = two_hands
@@ -121,7 +124,7 @@ class Humanoid(Session):
                         curl["min_ms"] = self.controller.min_curl_ms
                         add(path, "finger", curl=curl)
                         if path in self.pads:
-                            nodes[-1]["actions"]["move"] = self.pads[path].capability()
+                            nodes[-1]["actions"]["move"] = self.pads[path].capability(finger_names=self.finger_names)
             add(f"{side}.foot", "foot")
         return dict(profile=self.profile, robot=self.env.spec.id, snapshot=uuid4().hex, nodes=nodes)
 
