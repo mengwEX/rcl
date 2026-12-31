@@ -64,9 +64,10 @@ def junction(robot, seed, variant, *, heading=False, cue=False):
         )).run(transport="stdio")
 
 
-def switch(robot, seed, variant, *, history=False):
-    from integrations.rua.switch import echo, panel, trials
+def switch(robot, seed, variant, *, history=False, early=False):
+    from integrations.rua.switch import echo, panel, signals
     from integrations.rua.switch.camera import camera
+    from integrations.rua.switch.device import Station
     from integrations.rua.switch.study import settings
     from rcl.sim.backend import door_environment
 
@@ -74,7 +75,9 @@ def switch(robot, seed, variant, *, history=False):
     if variant not in task.CHOICES:
         raise ValueError("Unexpected panel continuation")
     with door_environment(robot) as env:
-        station = trials.setup(env, robot, settings(ROOT), seed, "remaining")
+        config = settings(ROOT)[robot]
+        station = Station(env, robot, seed, config["pose"], lead=config["lead"], monitored=True,
+                          series=True, clock=True, approach_ms=signals.EARLIER if early else signals.APPROACH)
         host = Adapter(station)
 
         def image():
@@ -145,6 +148,7 @@ if __name__ == "__main__":
     p.add_argument("--seed", type=int, required=True)
     p.add_argument("--variant", type=int, choices=(0, 1, 2, 3), help="Choose a junction or switch light change")
     p.add_argument("--heading", action="store_true", help="Enable junction heading calibration")
+    p.add_argument("--early-press", action="store_true", help="Advance the switch controller by 300 ms")
     args = p.parse_args()
     if args.references and not (args.menu and args.task.startswith("table-")):
         p.error("--references requires the tabletop menu")
@@ -159,13 +163,15 @@ if __name__ == "__main__":
         p.error("Only echo has four alternatives")
     if args.heading and args.task != "junction":
         p.error("--heading requires a changing junction")
+    if args.early_press and args.task != "switch":
+        p.error("--early-press requires switch")
     if args.task in ("maze", "junction", "cue", "switch", "echo"):
         if args.menu:
             p.error("--menu requires a Fetch or tabletop task")
         if args.task in ("switch", "echo"):
             if args.task == "switch" and args.variant == 2:
                 p.error("Switch variants are 0 and 1")
-            switch(args.robot, args.seed, args.variant or 0, history=args.task == "echo")
+            switch(args.robot, args.seed, args.variant or 0, history=args.task == "echo", early=args.early_press)
         elif args.task in ("junction", "cue"):
             junction(args.robot, args.seed, 1 if args.variant is None else args.variant,
                      heading=args.heading or args.task == "cue", cue=args.task == "cue")

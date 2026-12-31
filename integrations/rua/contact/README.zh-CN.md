@@ -103,3 +103,14 @@ bash scripts/setup-rua.sh --model
 .venv/bin/python -m examples.contact --task echo --seed 43520 --variant 3 --panel copy_channels --execute "记住第一屏的灯色。先按 lever 两次，固定为 400 毫秒、1000 毫秒。6000 毫秒后换屏。第三次用第一屏的右灯，第四次用第二屏的左灯。后两次红灯按 1000 毫秒，蓝灯按 400 毫秒。最后松开，等到 20000 毫秒。"
 .venv/bin/python -m examples.contact --task table-shared --seed 41600 --transfer semantic --execute "Exchange the two cubes. home_a and home_b mark the starting points of a and b. Set down and release the first cube on the white base pad before moving the other. Start with the red cube. Lift each load in the gripper. Finish fully open, over 65 mm away from both cube centers for 400 ms."
 ```
+
+### 松开把手后再读下一屏
+
+[扫描客户端](../../../examples/scan_client.py)可通过同一组 MCP 工具发起新的 RUA 操作，也可以重放开发记录。第一条命令需要模型。第二条命令不调用模型，逐一核对提示、两次读图的 RGB 测量、实际派发的按压、决策延迟、回执和最终观测。重放不增加计分样本。
+
+```bash
+.venv/bin/python -m examples.contact --task switch --seed 40448 --variant 0 --panel early_rescan --execute "按压 lever 四次。每次红灯按住 1000 毫秒，蓝灯按住 400 毫秒。每屏按从左到右的顺序按两次。6000 毫秒时显示第二屏，12000 毫秒时熄灯。第二屏要重新读图。最后保持松开，等到 20000 毫秒。"
+.venv/bin/python -m integrations.rua.switch.scan_replay --seed 40448 --branch 0 --method early_rescan
+```
+
+把 `--variant` 从 0 改为 1，只改变第二屏。比较 `early_separate_scans` 与 `early_rescan`，可测量多一次模型决策的影响。比较 `rescan` 与 `early_rescan`，只改变控制器时序。每次模型决策在仿真里计入固定的 600 毫秒。省略 `--execute` 时只在第零秒预检第一组，不推进时钟，也不预测第二屏。详见[测量约定](../switch/PROTOCOL.md#charged-decisions-and-fresh-readings)。

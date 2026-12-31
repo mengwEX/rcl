@@ -12,19 +12,19 @@ from mcp import Client, StdioServerParameters
 from integrations.rua.contact import push
 from integrations.rua.contact.inference import Inference, checkpoint, rgb_digest
 from integrations.rua.contact.interfaces import interface
-from integrations.rua.switch import echo, guides, numbered
+from integrations.rua.switch import echo, guides, numbered, paced
 from rcl.compact import COMPACT
 from rcl.conformance import check_catalog, check_tree
 
 from .vision import LAUNCH, params, read_image
 
-PANELS = {"switch": guides.CLOCKS, "echo": echo.ALL+numbered.ALL}
+PANELS = {"switch": guides.CLOCKS+paced.METHODS, "echo": echo.ALL+numbered.ALL}
 TASKS = ("push", "maze", "junction", "cue", *PANELS, "fetch-pick", "fetch-push", "fetch-slide",
          "table-match", "table-stack", "table-swap", "table-shared")
 
 
 def parameters(task, robot, seed, temp, calibrated=False, *, menu=False, both=False, references=False, variant=None,
-               pickup_column=False, heading=False):
+               pickup_column=False, heading=False, early_press=False):
     variants = {"echo": echo.CHOICES, "switch": (0, 1), "junction": (0, 1, 2), "cue": (0, 1, 2)}.get(task, ())
     if variant is not None and (type(variant) is not int or variant not in variants):
         raise ValueError("Unexpected variant for this task")
@@ -34,6 +34,8 @@ def parameters(task, robot, seed, temp, calibrated=False, *, menu=False, both=Fa
         raise ValueError("Pickup columns require the tabletop menu")
     if heading and task != "junction":
         raise ValueError("Heading calibration requires a junction")
+    if early_press and task != "switch":
+        raise ValueError("Only switch offers an earlier actuator schedule")
     if menu and not task.startswith(("table-", "fetch-")):
         raise ValueError("The arm menu requires a Fetch or tabletop task")
     if both and (task != "push" or calibrated):
@@ -62,6 +64,8 @@ def parameters(task, robot, seed, temp, calibrated=False, *, menu=False, both=Fa
         cmd.extend(["--variant", str(variant)])
     if heading:
         cmd.append("--heading")
+    if early_press:
+        cmd.append("--early-press")
     if task in ("maze", "junction", "cue", *PANELS):
         cmd.extend(["--robot", robot])
         if "RCL_HB_PATH" in os.environ:
@@ -116,6 +120,9 @@ async def operate(client, agent, task, text, *, execute=False, learned=False, ou
             (out/f"{index:02}.png").write_bytes(png)
         return tree, png
 
+    if panel in paced.METHODS:
+        from .scan_client import operate_scan
+        return await operate_scan(agent, text, execute, call, observe, log, panel)
     if transfer:
         from .transfer_client import operate_transfer
         return await operate_transfer(agent, task, text, execute, call, observe, log, transfer)
@@ -181,8 +188,8 @@ async def main():
     p.add_argument("--robot", choices=("h1", "h1hand"))
     p.add_argument("--seed", type=int, default=9004)
     p.add_argument("--variant", type=int, choices=(0, 1, 2, 3), help="Junction or cue 0–2, switch 0–1, echo 0–3")
-    p.add_argument("--panel", choices=(*guides.CLOCKS, *PANELS["echo"]),
-                   help="Switch timer guide or echo history guide")
+    p.add_argument("--panel", choices=(*PANELS["switch"], *PANELS["echo"]),
+                   help="Switch timer, charged scan or echo history guide")
     p.add_argument("--memory", choices=("current", "recent", "journal", "remember", "attend", "lit", "tagged"),
                    help="Show current tags, the previous scan, past scans or operator-selected notes")
     p.add_argument("--heading", action="store_true", help="Junction controller with heading calibration")
@@ -265,7 +272,8 @@ async def main():
     with tempfile.TemporaryDirectory() as temp:
         server = parameters(args.task, args.robot or "h1hand", args.seed, temp, args.calibrated, menu=args.menu,
                             both=args.two_hands, references=args.transfer in REGISTERED, variant=args.variant,
-                            pickup_column=args.transfer in COLUMNS, heading=args.heading)
+                            pickup_column=args.transfer in COLUMNS, heading=args.heading,
+                            early_press=args.panel in paced.EARLY)
         with Inference(args.model) as agent:
             async with Client(server) as client:
                 result = await operate(client, agent, args.task, args.instruction, execute=args.execute,

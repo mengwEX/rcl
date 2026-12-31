@@ -103,3 +103,14 @@ The [echo fixture](../switch/PROTOCOL.md#pressing-while-remembering) asks for tw
 .venv/bin/python -m examples.contact --task echo --seed 43520 --variant 3 --panel copy_channels --execute "记住第一屏的灯色。先按 lever 两次，固定为 400 毫秒、1000 毫秒。6000 毫秒后换屏。第三次用第一屏的右灯，第四次用第二屏的左灯。后两次红灯按 1000 毫秒，蓝灯按 400 毫秒。最后松开，等到 20000 毫秒。"
 .venv/bin/python -m examples.contact --task table-shared --seed 41600 --transfer semantic --execute "Exchange the two cubes. home_a and home_b mark the starting points of a and b. Set down and release the first cube on the white base pad before moving the other. Start with the red cube. Lift each load in the gripper. Finish fully open, over 65 mm away from both cube centers for 400 ms."
 ```
+
+### Read the next panel after releasing the switch
+
+The [scan client](../../../examples/scan_client.py) can run a fresh RUA session or replay a development record through the same MCP tools. The first command below needs the model. The second checks one archived run without inference. It compares the actual prompts, RGB measurements including the second read, resolved presses, clock charges, receipts and final observations. No archive replay contributes to the live score.
+
+```bash
+.venv/bin/python -m examples.contact --task switch --seed 40448 --variant 0 --panel early_rescan --execute "按压 lever 四次。每次红灯按住 1000 毫秒，蓝灯按住 400 毫秒。每屏按从左到右的顺序按两次。6000 毫秒时显示第二屏，12000 毫秒时熄灯。第二屏要重新读图。最后保持松开，等到 20000 毫秒。"
+.venv/bin/python -m integrations.rua.switch.scan_replay --seed 40448 --branch 0 --method early_rescan
+```
+
+Switch `--variant` from 0 to 1 to change only the second panel. Compare `early_separate_scans` with `early_rescan` to charge for a second model call, or `rescan` with `early_rescan` to vary only the controller schedule. Each model decision costs a fixed 600 ms in simulation. Omit `--execute` for a single preview at time zero with no physical clock advance. A preview cannot predict the next reading. See the [measurement rules](../switch/PROTOCOL.md#charged-decisions-and-fresh-readings).
