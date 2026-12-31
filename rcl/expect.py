@@ -9,6 +9,7 @@ from .conformance import check_tree
 from .language import RCLError, check_source
 
 CALL = re.compile(r"([a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*)\.expect\(([^\r\n]*)\)")
+FIRST = re.compile(r"([a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*)\.expect_first\(([ \t]*@?[a-z][a-z0-9_]*[ \t]*)\)")
 
 
 @dataclass(frozen=True)
@@ -52,13 +53,18 @@ class _Goal:
 def _prepare(expectation, source, tree, slots, tags):
     check_source(expectation)
     check_tree(tree)
-    match = CALL.fullmatch(expectation.strip())
-    if not match:
-        raise RCLError("SYNTAX", "Expected one handling tool.expect call")
+    statement, *tail = expectation.strip().split("\n")
+    match = CALL.fullmatch(statement.strip())
+    pickup = FIRST.fullmatch(tail[0].strip()) if tail else None
+    if not match or len(tail) > 1 or (tail and not pickup):
+        raise RCLError("SYNTAX", "Expected tool.expect and an optional tool.expect_first on the next line")
     if "scene" not in tree:
         raise RCLError("UNSUPPORTED", "Placements need a measured scene")
     points = tree["scene"]["objects"]
     tool, raw = match.groups()
+    if pickup and pickup[1] != tool:
+        raise RCLError("CONFLICT", "Specify the first pickup on the same tool")
+    first = references.resolve(pickup[2].strip(), "object", points, tags) if pickup else None
     args = [arg.strip() for arg in raw.split(",")]
     if len(args) % 2 or not 2 <= len(args) <= 2*transfer.MAX_PAIRS:
         raise RCLError("ARITY", "Supply one to three final object,target pairs")
@@ -74,6 +80,12 @@ def _prepare(expectation, source, tree, slots, tags):
     if effect["moves"] and not effect["preview"]["legs"][0].startswith(tool+".pick("):
         raise RCLError("CONFLICT", "The expectation and script require the same tool")
     effect["expected"] = goal.verify(tree, effect["projected_m"])
+    if first is not None:
+        actual = effect["moves"][0]["object"] if effect["moves"] else None
+        if actual != first:
+            raise RCLError("FIRST_PICK", "The proposed first pickup does not match the declaration",
+                           expected=first, actual=actual)
+        effect["first_pick"] = first
     return goal, effect
 
 

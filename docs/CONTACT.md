@@ -262,6 +262,20 @@ Removing `a,home_b` from the program leaves a on the temporary pad. `PROJECTED_G
 
 The [retrospective audit](../results/rua/tabletop/expectations.csv) supplies **known correct destinations** to proposals from the [shared table](../results/rua/tabletop/shared.csv). Of 960 initial proposals, 80 already failed preflight. The additional check would reject 588 of 880 accepted proposals and preserve all 278 clean passes. Another 14 met the final placements but failed the full task. Placements cannot establish the requested order, grasp history or stability. This check gives no new agent credit. Reproduce with `python3 -m integrations.rua.tabletop.expectation_audit --check`.
 
+### Require a particular first pickup
+
+When pickup priority matters, add one `expect_first` line after the placements. The order of the final pairs still has no timing meaning.
+
+```python
+goal = "tool.expect(a,home_b,b,home_a)\ntool.expect_first(@red)"
+effect = expect.preview(goal, proposal, tree, slots=7, tags=True)
+requests = expect.dispatch(goal, proposal, tree, 7, "exchange", tags=True)
+```
+
+Declare one object on the same tool. The client binds the ID or tag once against the starting observation. An absent or ambiguous tag is an error. Do not guess an ID from the order of scene points. After checking the projected placements the client rejects a different first pickup, including no pickup, with `FIRST_PICK`. It never reorders transfers. Record the declaration with the proposed script. The check concerns commanded order. It cannot verify physical contact, later pickup order or how a load passed through intermediate points.
+
+In [3,072 historical first replies](../results/rua/tabletop/pickups.csv), 919 already failed preflight. With **reference answers supplied by the auditor**, final placements ruled out 1,189 more and the first pickup ruled out a further 52. The original 912 clean first replies still passed. All 52 extra refusals came from grayscale controls with color tags withheld. No extra refusal occurred under ordinary color registration. The auditor knew the requested object ID, which the operator might not be able to recover in grayscale. This is a contract check only. Reproduce with `python3 -m integrations.rua.tabletop.expectation_audit --pickups --check`.
+
 ### Check the pickup column
 
 Development program 12858 placed b on a and then tried to lift a from underneath it. Both cubes rose in the gripper. A tool with a top-down approach can now declare `"pickup_column": {"radius_m": 0.04, "height_m": 0.125}` inside `handling`. These dimensions are simulation-specific. Calibrate both positive distances in the scene frame on each device. Omit the field if this geometric assumption is inappropriate.

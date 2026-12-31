@@ -61,6 +61,25 @@ class Placements(unittest.TestCase):
                          [["block", "goal"], ["b", "top"]])
         self.refuse("tool.expect(b,top)", "tool.transfer(b,top,block,goal)", "PROJECTED_GOAL")
 
+    def test_pickup_order_is_independent_of_declaration_order(self):
+        other = "tool.transfer(b,goal,block,y,b,x)\nwait_remaining()"
+        first = self.want + "\ntool.expect_first(b)"
+        self.assertEqual(expect.preview(first, other, self.tree)["first_pick"], "b")
+        self.assertEqual(expect.preview(self.want, self.full, self.tree)["projected_m"],
+                         expect.preview(self.want, other, self.tree)["projected_m"])
+        problem = self.refuse(first, self.full, "FIRST_PICK")
+        self.assertEqual((problem["expected"], problem["actual"]), ("b", "block"))
+        self.assertEqual(expect.preview(self.want+"\ntool.expect_first(@red)", self.full,
+                                        self.tree, tags=True)["first_pick"], "block")
+        for declaration, code in (("tool.expect_first(@red)", "SYNTAX"), ("tool.expect_first(x)", "ROLE"),
+                                  ("tool.expect_first(c)", "NO_REFERENCE"), ("arm.expect_first(b)", "CONFLICT"),
+                                  ("tool.expect_first(block,b)", "SYNTAX"), ("tool.expect_first()", "SYNTAX"),
+                                  ("tool.expect_first(b)\ntool.expect_first(b)", "SYNTAX")):
+            self.refuse(self.want+"\n"+declaration, self.full, code)
+        self.tree["scene"]["remaining_ms"] = 8000
+        problem = self.refuse("tool.expect(block,x,b,y)\ntool.expect_first(b)", "wait_remaining()", "FIRST_PICK")
+        self.assertIsNone(problem["actual"])
+
     def test_invalid_expectations_and_invalid_scripts(self):
         for args, code in [("b,x,block", "ARITY"), ("x,b", "ROLE"), ("unknown,y", "NO_REFERENCE"),
                            ("block,top", "SELF_REFERENCE"), ("block,x,b,x", "CONFLICT"),
@@ -79,13 +98,15 @@ class PhysicalPlacements(unittest.TestCase):
         from integrations.rua.tabletop.world import World
         cls.world = World()
 
-    def run_exchange(self, *, shift=None, stop=False):
+    def run_exchange(self, *, shift=None, stop=False, first=None):
         from integrations.rua.tabletop.trials import profile
         from integrations.rua.tabletop.world import Driver, Recorder
         log = Recorder(self.world, "swap", 12864)
         host = Adapter(Driver(log.start, log.step, **profile(["menu"])))
         source = "tool.transfer(a,spare,b,home_a,a,home_b)\nwait_remaining()"
         goal = "tool.expect(a,home_b,b,home_a)"
+        if first is not None:
+            goal += f"\ntool.expect_first({first})"
         runs = []
 
         def call(name, args):
@@ -110,6 +131,14 @@ class PhysicalPlacements(unittest.TestCase):
         self.assertEqual(len(result["legs"]), 7)
         self.assertEqual(result["measured"]["snapshot"], result["legs"][-1]["after"]["snapshot"])
         self.assertEqual(result["measured"]["pairs"], [["a", "home_b"], ["b", "home_a"]])
+
+    def test_declared_first_load_gates_the_entire_exchange(self):
+        result = self.run_exchange(first="b")
+        self.assertEqual((result["status"], result["error"]["code"], result["legs"]),
+                         ("rejected", "FIRST_PICK", []))
+        passed = self.run_exchange(first="a")
+        self.assertEqual(passed["status"], "succeeded")
+        self.assertEqual(len(passed["legs"]), 7)
 
     def test_last_measurement_can_overrule_preview(self):
         for shift, code in [("a", "GOAL"), ("home_a", "STALE")]:

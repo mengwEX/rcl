@@ -1,6 +1,7 @@
 """Retrospective contract check. Supply reference placements only to the auditor. No new agent credit."""
 
 import argparse
+from collections import Counter
 
 from rcl import expect
 
@@ -14,7 +15,7 @@ from .completion import completion
 from .trials import LIMIT
 
 
-def inspect(row, counts):
+def inspect(row, counts, *, study="shared", pickup=False):
     """Keep the original order and measurement requirements. No synthesized or replacement moves."""
     counts["trials"] += 1
     first = row["turns"][0]
@@ -25,9 +26,11 @@ def inspect(row, counts):
         return
     require(len(row["turns"]) == 1 and result["status"] == "succeeded"
             and result["legs"][-1]["after"] == row["end"], "Expected one completed proposal")
-    route = tasks.route(row["task"], tasks.layout("shared", row["seed"]))
+    route = tasks.route(row["task"], tasks.layout("shared" if study == "shared" else row["task"], row["seed"]))
     final = dict(route)
     goal = "tool.expect("+",".join(v for pair in final.items() for v in pair)+")"
+    if pickup:
+        goal += f"\ntool.expect_first({route[0][0]})"
     passed = completion(row)["clean_wait"]
     counts["accepted"] += 1
     counts["clean"] += int(passed)
@@ -42,8 +45,14 @@ def inspect(row, counts):
     replay = Replay(tree, result, None, preflight)
     checked = execute(expect.dispatch(goal, result["bound"], tree, LIMIT, "rua-0"), replay)
     if checked["status"] == "rejected":
-        require(replay.index == -1 and checked["error"]["code"] == "PROJECTED_GOAL" and not checked["legs"],
+        code = checked["error"]["code"]
+        require(replay.index == -1 and (code == "PROJECTED_GOAL" or pickup and code == "FIRST_PICK")
+                and not checked["legs"],
                 "Different refusal")
+        if code == "FIRST_PICK":
+            require(not row["outcome"]["first"] and row["outcome"]["lifts"][:1] == [checked["error"]["actual"]],
+                    "Declared and observed pickup differ")
+            counts["wrong_first"] += 1
         counts["would_block"] += 1
         counts["blocked_clean"] += int(passed)
         return
@@ -77,14 +86,36 @@ def report(root=ROOT):
     return table(list(rows.values()))
 
 
+def pickups(root=ROOT):
+    """Measure the additional order refusal only after a successful final placement projection."""
+    summary = []
+    fields = ("trials", "prior_refusals", "accepted", "clean", "would_block", "wrong_first", "blocked_clean",
+              "final_mismatch", "measured", "measured_clean")
+    for study in ("shared", "lessons", "filtering"):
+        groups, hashes = {}, {}
+        for entry in read(root/(study+".jsonl.gz")):
+            name, row = entry["method"], entry["row"]
+            hashes.setdefault(name, []).append(fingerprint(row))
+            counts = groups.setdefault((name, row["task"]), Counter())
+            inspect(row, counts, study=study, pickup=True)
+        require(fingerprint(list(hashes.items())) == read_json(root/(study+".json"))["records"],
+                "Changed pickup source archive")
+        for (method, task), counts in groups.items():
+            require(counts["trials"] == 64 and counts["accepted"] ==
+                    counts["would_block"]+counts["final_mismatch"]+counts["measured"], "Missing pickup trial")
+            summary.append(dict(study=study, method=method, task=task, **{k: counts[k] for k in fields}))
+    return table(summary)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--write", action="store_true")
     mode.add_argument("--check", action="store_true")
+    parser.add_argument("--pickups", action="store_true")
     args = parser.parse_args()
-    csv = report()
-    path = ROOT/"expectations.csv"
+    csv = pickups() if args.pickups else report()
+    path = ROOT/("pickups.csv" if args.pickups else "expectations.csv")
     if args.check:
         require(path.read_text() == csv, "Changed placement audit")
     elif args.write:

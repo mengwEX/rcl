@@ -262,6 +262,20 @@ requests = expect.dispatch(goal, proposal, tree, 7, "exchange")
 
 [回顾性复核](../results/rua/tabletop/expectations.csv)给[同一桌面实验](../results/rua/tabletop/shared.csv)的提案提供了**已知正确的最终落点**。960 个首轮提案中原本有 80 个未通过预检。新检查可在其余 880 个中拦下 588 个，保留全部 278 个完整通过的样例。还有 14 个落点正确但任务未通过。仅凭落点无法核验顺序、抓取经过或稳定性。这项检查不给 Agent 加分。复核命令为 `python3 -m integrations.rua.tabletop.expectation_audit --check`。
 
+### 指定先拿哪个物体
+
+有先后要求时，可在终点声明之后单独写一行 `expect_first`。终点列表里的排列顺序仍不表示动作顺序。
+
+```python
+goal = "tool.expect(a,home_b,b,home_a)\ntool.expect_first(@red)"
+effect = expect.preview(goal, proposal, tree, slots=7, tags=True)
+requests = expect.dispatch(goal, proposal, tree, 7, "exchange", tags=True)
+```
+
+在同一个工具上指定一个物体。客户端在起始观测上一次性绑定 ID 或标签。标签缺失或有歧义时拒绝请求，不可根据场景点的顺序猜 ID。先检查投影终点，然后检查第一次抓取。首件错误或没有抓取时，以 `FIRST_PICK` 拒绝，绝不代替操作方调整搬运顺序。需要同时保留声明和拟执行的脚本。这项检查只验证指令顺序，不能证明真实接触、后续抓取顺序或中途经过了哪些点。
+
+[3,072 条历史首轮回复](../results/rua/tabletop/pickups.csv)中，919 条原本就未通过预检。由**复核程序提供标准答案**后，终点检查额外拦下 1,189 条，首件检查再拦下 52 条。原先 912 条首轮完整成功记录全部保留。新增的 52 条拒绝都来自去除了颜色标签的灰度对照组。正常彩色观测下没有新增拒绝。复核程序知道目标物体的 ID，操作方从灰度画面未必能确定。这里只验证约束，不计入 Agent 成绩。复核命令为 `python3 -m integrations.rua.tabletop.expectation_audit --pickups --check`。
+
 ### 检查抓取上方空间
 
 开发样本 12858 先把 b 放在 a 上，接着又试图从下方抽走 a，结果夹爪同时提起了两块。对于从上向下接近的夹爪，可以在 `handling` 里声明 `"pickup_column": {"radius_m": 0.04, "height_m": 0.125}`。这组尺寸只用于当前仿真。不同设备要在场景坐标系里分别标定半径和高度，数值都必须为正。几何假设不成立时省略该字段。
