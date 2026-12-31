@@ -532,6 +532,23 @@ An unselected load can still move through contact. The plan cannot predict succe
 
 Keep this diagnostic out of the default operator prompt. With transfer descriptions, [63 of 128 stop requests](RSI.md#would-a-full-description-of-the-remaining-moves-help) led to a new move, up from 9 of 128 with names alone. Use an independent [withdrawal signal](ADAPTER.md#withdrawing-control) when the owner revokes dispatch permission.
 
+### Distinguish a point above a load from its original place
+
+An adapter can name a target arbitrarily. Use `resume.placement_references(tree, slots, **context)` to describe destinations from the observed geometry. The helper repeats the release and offer checks. Each current call maps to its ordered placements. The example above produces the following description.
+
+```json
+{
+  "tool.resume(stack)": [{"load": "a", "to": "top_b", "above": "b", "dz_m": 0.05}],
+  "tool.resume(swap)": [{"load": "a", "to": "home_b", "at_start_of": ["b"]},
+                        {"load": "b", "to": "home_a", "at_start_of": ["a"]}],
+  "wait_remaining()": []
+}
+```
+
+- For a target attached to a moving object by a strictly positive world Z offset alone, `above` identifies that object and `dz_m` gives the offset in meters. Other attachments retain the object in `anchor` and the full vector in `offset_m`. These relationships apply when the corresponding pair starts. A subsequent transfer can move the referenced object again.
+- For a fixed point, `at_start_of` lists every load whose center matched it **exactly** in the opening observation. This sorted list can have zero, one or several elements. There is no nearest-neighbor fallback. Current occupancy is independent.
+- The description records a planned waypoint. Verify contact, support, separation and the actual goal from new measurements. Keep the full observed menu, check permission separately and execute only the original call. This optional inspection does not change the default prompt.
+
 ## Correct a rejected answer
 
 The optional [selection client](../rcl/selection.py) can offer one fresh attempt when validation rejects a program **before dispatch**. The operator still makes every choice. For a single program, `select(3)` refers to the third option. A form with four required fields accepts four indices in field order.

@@ -138,6 +138,33 @@ def transfer_effects(tree, slots, **context):
             for call, pairs in suffixes.items()}
 
 
+def _placement(load, key, target, initial):
+    step = dict(load=load, to=key)
+    if "anchor" in target:
+        anchor = target["anchor"]
+        x, y, z = anchor["offset_m"]
+        if x == y == 0 and z > 0:
+            return dict(step, above=anchor["object"], dz_m=z)
+        return dict(step, anchor=anchor["object"], offset_m=[x, y, z])
+    # Preserve every exact coincidence, even if the original position is now vacant.
+    matches = sorted(k for k, obj in initial.items()
+                     if obj["role"] == "object" and obj["position_m"] == target["position_m"])
+    return dict(step, at_start_of=matches)
+
+
+def placement_references(tree, slots, **context):
+    """Describe each remaining placement relative to a live anchor or original centers.
+
+    Above means a positive world Z offset only. These are ordered waypoint descriptions,
+    not assertions about support, contact or the outcome of any later move.
+    """
+    suffixes = _suffixes(tree, slots, context)
+    current = tree["scene"]["objects"]
+    initial = context["start"]["scene"]["objects"]
+    return {call: [_placement(load, key, current[key], initial) for load, key in pairs]
+            for call, pairs in suffixes.items()}
+
+
 def dispatch(answer, tree, slots, request, *, literal=False, **context):
     """One explicit choice. Reject missing, ambiguous or stale options before any further dispatch."""
     try:

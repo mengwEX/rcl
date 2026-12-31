@@ -92,6 +92,43 @@ class ResumeTests(unittest.TestCase):
             resume.transfer_effects(dict(self.tree, snapshot="changed"), 16, **self.context)
         self.assertEqual(caught.exception.detail["code"], "STALE")
 
+    def test_placement_references_follow_the_current_offer_and_preserve_the_opening_frame(self):
+        snapshot = deepcopy(self.tree)
+        actual = resume.placement_references(self.tree, 16, **self.context)
+        self.assertEqual(actual, {
+            "tool.resume(stack)": [dict(load="a", to="top_b", above="b", dz_m=.05)],
+            "tool.resume(swap)": [dict(load="a", to="home_b", at_start_of=["b"]),
+                                  dict(load="b", to="home_a", at_start_of=["a"])],
+            "wait_remaining()": [],
+        })
+        actual["tool.resume(swap)"][0]["at_start_of"].clear()
+        self.assertEqual(self.tree, snapshot)
+        self.assertEqual(resume.placement_references(self.tree, 3, **self.context),
+                         {k: v for k, v in actual.items() if k != "tool.resume(swap)"})
+        self.assertEqual(resume.placement_references(self.tree, 1, **self.context), {"wait_remaining()": []})
+        with self.assertRaises(resume.RCLError) as caught:
+            resume.placement_references(dict(self.tree, snapshot="changed"), 16, **self.context)
+        self.assertEqual(caught.exception.detail["code"], "STALE")
+        broken = deepcopy(self.context)
+        broken["result"]["legs"][0]["receipt"]["request_id"] = "switched"
+        with self.assertRaises(resume.RCLError):
+            resume.placement_references(self.tree, 16, **broken)
+
+    def test_relative_and_fixed_placements_do_not_infer_intent_from_ids(self):
+        start = {"a": dict(role="object", position_m=[1, 0, 0]),
+                 "b": dict(role="object", position_m=[1, 0, 0])}
+        target = dict(role="target", position_m=[1, 0, 0])
+        self.assertEqual(resume._placement("a", "top_b", target, start),
+                         dict(load="a", to="top_b", at_start_of=["a", "b"]))
+        target["position_m"][1] = .0001
+        self.assertEqual(resume._placement("a", "top_b", target, start),
+                         dict(load="a", to="top_b", at_start_of=[]))
+        for offset in ([.001, 0, .05], [0, 0, -.05], [0, 0, 0]):
+            target["anchor"] = dict(object="b", offset_m=offset)
+            step = resume._placement("a", "home_a", target, start)
+            self.assertEqual(step, dict(load="a", to="home_a", anchor="b", offset_m=offset))
+            self.assertIsNot(step["offset_m"], offset)
+
     def test_no_authorization_from_names_or_partial_success(self):
         for raw in ("tool.resume(transfer)", "tool.resume(stack)\nwait_remaining()", "tool.apply(stack,b,a,base)",
                     "tool.transfer(a,top_b)", "tool.resume(swap,b,a,base)", "tool.resume()"):
@@ -125,6 +162,10 @@ class ResumeTests(unittest.TestCase):
         context = dict(self.context, menu=menu)
         rows = resume.offer(self.tree, 16, **context)
         self.assertEqual([r.call for r in rows], [s.replace(".apply(", ".resume(") for s in programs])
+        self.assertEqual(resume.placement_references(self.tree, 16, **context), {
+            rows[0].call: [dict(load="a", to="p", at_start_of=[])],
+            rows[1].call: [dict(load="a", to="q", at_start_of=[])],
+        })
         self.assertEqual(resume.stable_calls([r.call for r in reversed(rows)]), tuple(r.call for r in rows))
         self.assertEqual(self.reject("tool.resume(transfer)", context=context), "NO_CHOICE")
         self.assertEqual(self.reject("wait_remaining()", context=context), "NO_CHOICE")
