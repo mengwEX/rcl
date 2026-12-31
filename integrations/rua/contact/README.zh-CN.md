@@ -144,6 +144,8 @@ bash scripts/setup-rua.sh --model
 
 一块显卡可供[多组独立仿真交错使用](PROTOCOL.md#sharing-a-gpu-for-independent-simulations)。每组保留自己的冻结代码、动作顺序和独立通信管道。模型逐次回答，进程间不共享对话、不复用答案。结束时核对用户消息和完整回复的摘要及出现次数。记录的推理耗时不包含排队。文中示例默认只检查环境与输入文件，移除 `--dry-run` 才会重新推理。重新运行的结果应与原始成绩分开。
 
+中断后保留原始目录和同级的 `.status` 文件，在新目录从头重跑整组。保留两次运行的目录，用[核对工具](../overlap.py)检查重跑结果与其存档是否一致，再核对中断前保存的每条完整记录和每幅图像。参见[命令示例](PROTOCOL.md#checking-an-interrupted-run)。只有完整重跑的结果计分。
+
 ## 通过 MCP 尝试组合任务
 
 [跨屏记忆任务](../switch/PROTOCOL.md#pressing-while-remembering)先要求在首屏亮起时按两个固定时长，再根据两个时刻的灯色分别按压。保持指令不变，可把 `--variant` 从 0 换到 3。[共用桌面](../tabletop/PROTOCOL.md#copyable-calls-and-learned-target-preferences)支持初始观测完全相同的三种任务。`semantic` 指引使用开发阶段的成功程序，等待仍由操作者另行决定。以下两条命令会运行仿真，去掉 `--execute` 可只预检第一次决策。

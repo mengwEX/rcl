@@ -144,6 +144,8 @@ The installed model, GPU, renderer and kernels can change new generations or ren
 
 [Share one GPU across independent simulations](PROTOCOL.md#sharing-a-gpu-for-independent-simulations) using a separate checkout and private pipe for each study. The operator handles one call at a time with no shared conversation or cached responses. The launcher checks the exact count and digests of user messages and full replies. Inference times exclude queueing. The example checks inputs by default. Remove `--dry-run` to generate new results, keeping them separate from the original evidence.
 
+If a run stops, keep its raw folder and sibling `.status` file. Repeat the whole study in a new folder. With both folders available, use [the overlap check](../overlap.py) to compare the repeat to its own archive and to every complete episode and saved image from the interrupted attempt. See the [example](PROTOCOL.md#checking-an-interrupted-run). Only the complete repeat counts.
+
 ## Try combined tasks over MCP
 
 The [echo fixture](../switch/PROTOCOL.md#pressing-while-remembering) asks for two fixed holds while the first lights are visible, followed by two holds that depend on measurements at different times. Vary `--variant` from 0 to 3 without changing the instruction. The [shared table](../tabletop/PROTOCOL.md#copyable-calls-and-learned-target-preferences) can be used for three tasks with identical initial observations. The `semantic` guide uses successful development programs and a separate wait decision. Both commands below run the simulation. Remove `--execute` to preview the first decision.

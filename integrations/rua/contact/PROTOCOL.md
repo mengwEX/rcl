@@ -50,6 +50,17 @@ python3 -m integrations.rua.interleave --model "$MODEL" --dry-run \
   --job panels "$scratch/panels" "$scratch/panels-run"
 ```
 
+### Checking an interrupted run
+
+Use this optional read-only check on raw folders from the interleaved launcher. Suppose the first `pressure` run stopped and the new one finished. Keep `first/pressure-run.status` with value `1` and `second/pressure-run.status` with value `0` beside their respective raw folders. Point `--root` to the **second** checkout's packaged results.
+
+```bash
+python3 -m integrations.rua.overlap pressure first/pressure-run second/pressure-run \
+  --root second/pressure/results/rua
+```
+
+The repeat must contain the planned number of JSON files and match the full archive, including duplicate records, snapshot identifiers and inference time. For comparisons **across runs**, only per-call inference seconds and the consistent renaming of random snapshot IDs are ignored. Every saved PNG from the interrupted run must match byte for byte, including any frame saved while waiting for an answer. Missing files, unreadable records and differing actions fail the check. It prints counts only. It never resumes a run, combines samples or changes scores. Run the usual study audit and physics replay separately.
+
 ## HumanoidBench Push
 
 - Use the pinned upstream MuJoCo environments on H1Hand and H1. Start in the original reset state, use the stock whole-body policy, 20 ms controls and 500-step episode. No compensation, added forces, state edits, post-hoc action repair or completion scripts. Read registered object positions and hand site from the capability tree. Render the existing 480 × 480 camera.
