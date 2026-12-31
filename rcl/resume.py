@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from . import macro, projection, script, selection, shortcuts, transfer
 from .compact import COMPACT
 from .language import RCLError, check_source
+from .projection import _placement
 from .session import Session
 
 _NAMED = re.compile(r"([a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*)\.resume\("
@@ -136,20 +137,6 @@ def transfer_effects(tree, slots, **context):
     return {call: dict(moves=[dict(load=obj, to=target) for obj, target in pairs],
                        no_transfer_for=sorted(loads-{obj for obj, _ in pairs}))
             for call, pairs in suffixes.items()}
-
-
-def _placement(load, key, target, initial):
-    step = dict(load=load, to=key)
-    if "anchor" in target:
-        anchor = target["anchor"]
-        x, y, z = anchor["offset_m"]
-        if x == y == 0 and z > 0:
-            return dict(step, above=anchor["object"], dz_m=z)
-        return dict(step, anchor=anchor["object"], offset_m=[x, y, z])
-    # Preserve every exact coincidence, even if the original position is now vacant.
-    matches = sorted(k for k, obj in initial.items()
-                     if obj["role"] == "object" and obj["position_m"] == target["position_m"])
-    return dict(step, at_start_of=matches)
 
 
 def placement_references(tree, slots, **context):

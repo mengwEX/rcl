@@ -76,6 +76,8 @@ class Script:
 def prepare(source, tree, *, slots=MAX_SLOTS):
     check_source(source)
     check_tree(tree)
+    if "scene" not in tree:
+        raise RCLError("UNSUPPORTED", "Handling scripts need a measured scene")
     if type(slots) is not int or slots < 1:
         raise RCLError("BUDGET", "No dispatch slots")
     remaining = tree["scene"]["remaining_ms"]

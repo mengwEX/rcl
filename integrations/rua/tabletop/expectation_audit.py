@@ -3,7 +3,7 @@
 import argparse
 from collections import Counter
 
-from rcl import expect
+from rcl import expect, projection
 
 from ..contact.fetch_limits import preflight
 from ..plan import Replay, execute
@@ -86,25 +86,84 @@ def report(root=ROOT):
     return table(list(rows.values()))
 
 
-def pickups(root=ROOT):
-    """Measure the additional order refusal only after a successful final placement projection."""
+def _groups(root, visit, fields):
     summary = []
-    fields = ("trials", "prior_refusals", "accepted", "clean", "would_block", "wrong_first", "blocked_clean",
-              "final_mismatch", "measured", "measured_clean")
     for study in ("shared", "lessons", "filtering"):
         groups, hashes = {}, {}
         for entry in read(root/(study+".jsonl.gz")):
             name, row = entry["method"], entry["row"]
             hashes.setdefault(name, []).append(fingerprint(row))
             counts = groups.setdefault((name, row["task"]), Counter())
-            inspect(row, counts, study=study, pickup=True)
+            visit(row, counts, study=study)
         require(fingerprint(list(hashes.items())) == read_json(root/(study+".json"))["records"],
-                "Changed pickup source archive")
+                "Changed placement source archive")
         for (method, task), counts in groups.items():
-            require(counts["trials"] == 64 and counts["accepted"] ==
-                    counts["would_block"]+counts["final_mismatch"]+counts["measured"], "Missing pickup trial")
+            require(counts["trials"] == 64 and counts["accepted"]+counts["prior_refusals"] == 64,
+                    "Missing trial")
             summary.append(dict(study=study, method=method, task=task, **{k: counts[k] for k in fields}))
-    return table(summary)
+    return summary
+
+
+def pickups(root=ROOT):
+    """Measure the additional order refusal only after a successful final placement projection."""
+    def visit(row, counts, *, study):
+        inspect(row, counts, study=study, pickup=True)
+
+    fields = ("trials", "prior_refusals", "accepted", "clean", "would_block", "wrong_first", "blocked_clean",
+              "final_mismatch", "measured", "measured_clean")
+    rows = _groups(root, visit, fields)
+    for counts in rows:
+        require(counts["accepted"] == counts["would_block"]+counts["final_mismatch"]+counts["measured"],
+                "Missing pickup trial")
+    return table(rows)
+
+
+def _releases(row, counts, *, study):
+    counts["trials"] += 1
+    first = row["turns"][0]
+    tree, result = first["tree"], first["result"]
+    if result["status"] == "rejected":
+        require(not result["legs"], "Unexpected partial script")
+        counts["prior_refusals"] += 1
+        return
+    require(len(row["turns"]) == 1 and result["status"] == "succeeded" and result["legs"][-1]["after"] == row["end"],
+            "Expected a completed script")
+    view = projection.final_releases(result["bound"], tree, slots=LIMIT)
+    # Independently reconstruct each final pair from the actual ordered receipts.
+    actions = [leg["source"] for leg in result["legs"] if not leg["source"].startswith("wait_ms(")]
+    moves = []
+    for pick, place in zip(actions[::2], actions[1::2], strict=True):
+        require(pick.startswith("tool.pick(") and place.startswith("tool.place(")
+                and pick.endswith(")") and place.endswith(")"), "Unexpected action")
+        moves.append((pick.removeprefix("tool.pick(")[:-1], place.removeprefix("tool.place(")[:-1]))
+    final = {load: (i, target) for i, (load, target) in enumerate(moves)}
+    loads = {k for k, p in tree["scene"]["objects"].items() if p["role"] == "object"}
+    seen = [(s["pair"], s["load"], s["to"]) for s in view["releases"]]
+    require(view["snapshot"] == tree["snapshot"] and view["transfers"] == len(moves)
+            and view["first_pick"] == (moves[0][0] if moves else None)
+            and view["no_transfer_for"] == sorted(loads-final.keys())
+            and seen == sorted((i, k, dest) for k, (i, dest) in final.items()), "Changed release sequence")
+    spec = tasks.layout("shared" if study == "shared" else row["task"], row["seed"])
+    route = tasks.route(row["task"], spec)
+    right = {s["load"]: s["to"] for s in view["releases"]} == dict(route)
+    wrong_first = view["first_pick"] != route[0][0]
+    passed = bool(completion(row)["clean_wait"])
+    counts["accepted"] += 1
+    counts["clean"] += int(passed)
+    counts["fewer_loads"] += int(bool(view["no_transfer_for"]))
+    counts["repeated_load"] += int(len(moves) > len(final))
+    counts["matching_targets"] += int(right)
+    counts["matching_wrong_first"] += int(right and wrong_first)
+    counts["matching_wrong_first_failed"] += int(right and wrong_first and not passed)
+    counts["matching_failed"] += int(right and not passed)
+    counts["other_clean"] += int(not right and passed)
+
+
+def releases(root=ROOT):
+    """Compare read-only last releases with the corresponding dispatch records and the independent grade."""
+    fields = ("trials", "prior_refusals", "accepted", "clean", "fewer_loads", "repeated_load",
+              "matching_targets", "matching_wrong_first", "matching_wrong_first_failed", "matching_failed", "other_clean")
+    return table(_groups(root, _releases, fields))
 
 
 def main():
@@ -112,10 +171,13 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--write", action="store_true")
     mode.add_argument("--check", action="store_true")
-    parser.add_argument("--pickups", action="store_true")
+    report_type = parser.add_mutually_exclusive_group()
+    parser.set_defaults(report=(report, "expectations"))
+    report_type.add_argument("--pickups", dest="report", action="store_const", const=(pickups, "pickups"))
+    report_type.add_argument("--releases", dest="report", action="store_const", const=(releases, "releases"))
     args = parser.parse_args()
-    csv = pickups() if args.pickups else report()
-    path = ROOT/("pickups.csv" if args.pickups else "expectations.csv")
+    generate, name = args.report
+    csv, path = generate(), ROOT/(name+".csv")
     if args.check:
         require(path.read_text() == csv, "Changed placement audit")
     elif args.write:

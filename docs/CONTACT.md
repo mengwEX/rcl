@@ -243,6 +243,30 @@ In the [review example](../integrations/rua/tabletop/drafts.py), `--transfer rer
 .venv/bin/python -m examples.contact --task table-swap --seed 12864 --transfer project "Exchange the two cubes. Start with red. Put it on spare and release before moving the other cube. Finish with jaws open, clear of both cubes."
 ```
 
+### Inspect the last release of each load
+
+At the opening observation of the two-cube table, a swap needs three transfers. The temporary pad is absent from the final two releases.
+
+```python
+from rcl import projection
+
+source = "tool.transfer(a,base,b,home_a,a,home_b)\nwait_remaining()"
+view = projection.final_releases(source, tree, slots=7)
+assert view["first_pick"] == "a" and view["transfers"] == 3
+assert [(s["pair"], s["load"], s["to"]) for s in view["releases"]] == [
+    (1, "b", "home_a"), (2, "a", "home_b")
+]
+assert view["no_transfer_for"] == []
+```
+
+`final_releases` is a read-only client query with the same `slots` and `tags` options as `project`. It checks the complete projection, including later obstructions. A failure raises `RCLError`. The returned `snapshot` and literal `bound` script identify the plan. Recompute after any observation change.
+
+- `transfers` counts every pair, including repeated loads. `pair` starts at zero and ignores waits. The list is ordered by the last transfer of each load. A wait alone has `first_pick` set to `None` and no releases.
+- `no_transfer_for` lists object IDs the program does not pick. Contact can still move them. A valid one-pair program can leave a larger request incomplete. Never infer another pair.
+- `shared_tags` lists exact labels shared by the load and its target, in sorted order. Fixed targets also carry `at_start_of` with every exactly coincident opening center. A vertical anchor has `above` and `dz_m`. Other anchors carry `anchor` and `offset_m`. For either kind, `anchor_shift_m` measures the projected displacement of the target between release and the end. Even zero displacement cannot establish stable support.
+
+The [release audit](../results/rua/tabletop/releases.csv) compares the view with ordered dispatch receipts. Of 3,072 recorded first proposals, 919 were already rejected. All 2,153 accepted scripts matched their receipts. Of those, 29 omitted a load and 44 moved a load more than once. In 964 programs the final destination IDs matched the reference. Of these, 52 picked the wrong load first and failed. Keep the order check and the independent motion score. Reproduce with `python3 -m integrations.rua.tabletop.expectation_audit --releases --check`.
+
 ### Check the intended final placements
 
 Keep a placement request separate from the program proposed to achieve it. The optional [expectation client](../rcl/expect.py) can reject a partial exchange before sending the first pick.

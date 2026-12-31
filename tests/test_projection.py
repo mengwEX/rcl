@@ -3,9 +3,10 @@
 import unittest
 from copy import deepcopy
 
-from rcl import RCLError
+from rcl import RCLError, script
 from rcl.adapter import Adapter
-from rcl.projection import dispatch, project
+from rcl.mock import MockRobot
+from rcl.projection import dispatch, final_releases, project
 
 from .test_contact import ContactArm
 from .test_handling import COLUMN, TABLE
@@ -38,6 +39,62 @@ class ProjectionTests(unittest.TestCase):
         self.assertTrue(data["moves"][1]["already_near"])
         self.assertEqual(data["moves"][2]["occupied_by"], ["block"])
         self.assertIsNone(data["projected_m"])
+
+    def test_final_releases_keep_the_first_pick_across_a_temporary_stop(self):
+        source = "tool.transfer(block,goal,b,x,block,y)\nwait_remaining()"
+        before = deepcopy(self.tree)
+        result = final_releases(source, self.tree)
+        self.assertEqual(result, dict(snapshot=self.tree["snapshot"], bound=source, transfers=3,
+                                     first_pick="block", no_transfer_for=[], releases=[
+                                         dict(load="b", to="x", pair=1, at_start_of=["block"], shared_tags=[]),
+                                         dict(load="block", to="y", pair=2, at_start_of=["b"], shared_tags=[])]))
+        result["releases"][0]["at_start_of"].clear()
+        self.assertEqual(before, self.tree)
+        expanded = "tool.pick(block)\ntool.place(goal)\nwait_ms(200)\ntool.transfer(b,x,block,y)"
+        self.assertEqual(final_releases(expanded, self.tree)["releases"],
+                         final_releases(source, self.tree)["releases"])
+
+    def test_unmoved_loads_and_explicit_wait_are_not_filled_in(self):
+        self.tree["scene"]["objects"]["block"]["tags"] = ["red", "small"]
+        self.tree["scene"]["objects"]["goal"]["tags"] = ["small", "red", "empty"]
+        single = final_releases("tool.transfer(@red,@empty)", self.tree, tags=True)
+        self.assertEqual(single["bound"], "tool.transfer(block,goal)")
+        self.assertEqual(single["no_transfer_for"], ["b"])
+        self.assertEqual(single["releases"], [
+            dict(load="block", to="goal", pair=0, at_start_of=[], shared_tags=["red", "small"])])
+        with self.assertRaises(RCLError) as exc:
+            final_releases("wait_remaining()", self.tree, slots=1)
+        self.assertEqual(exc.exception.detail["code"], "BUDGET")
+        self.tree["scene"]["remaining_ms"] = 8400
+        idle = final_releases("wait_remaining()", self.tree, slots=1)
+        self.assertEqual(idle["transfers"], 0)
+        self.assertIsNone(idle["first_pick"])
+        self.assertEqual(idle["releases"], [])
+        self.assertEqual(idle["no_transfer_for"], ["b", "block"])
+
+    def test_follow_an_anchor_until_release_and_report_any_later_shift(self):
+        kept = final_releases("tool.transfer(@red,goal,@blue,on(@red))", self.tree, tags=True)
+        self.assertEqual(kept["releases"][-1], dict(load="b", to="top", pair=1, shared_tags=[],
+                                                     above="block", dz_m=.05, anchor_shift_m=0))
+        shifted = final_releases("tool.transfer(b,top,block,goal)", self.tree)
+        self.assertAlmostEqual(shifted["releases"][0]["anchor_shift_m"], .15)
+        self.assertEqual(shifted["releases"][0]["above"], "block")
+        self.assertEqual(shifted["releases"][1]["at_start_of"], [])
+
+    def test_release_summary_never_returns_a_partial_projection_on_error(self):
+        self.tree["nodes"][1]["handling"] = dict(TABLE, pickup_column=COLUMN)
+        for src, code in [("tool.transfer(block,goal,b,goal)", "PROJECTED_OCCUPIED"),
+                          ("tool.transfer(b,top,block,goal)", "PROJECTED_BLOCKED"),
+                          ("tool.transfer(block,goal,b,x,block,y)", "BUDGET"),
+                          ("tool.transfer(@red,goal)", "SYNTAX")]:
+            with self.subTest(src=src), self.assertRaises(RCLError) as exc:
+                final_releases(src, self.tree, slots=4)
+            self.assertEqual(exc.exception.detail["code"], code)
+        plain = MockRobot().observe()
+        for reader in (script.prepare, project, final_releases):
+            with self.assertRaises(RCLError) as exc:
+                reader("wait_remaining()", plain)
+            self.assertEqual(exc.exception.detail["code"], "UNSUPPORTED")
 
     def test_anchor_follows_its_parent(self):
         src = "tool.transfer(@red,goal,@blue,on(@red))"

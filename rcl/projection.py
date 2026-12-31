@@ -67,6 +67,49 @@ def require_clear(effect):
                            pair=i, target=move["target"], occupied_by=move["occupied_by"])
 
 
+def _placement(load, key, target, initial):
+    step = dict(load=load, to=key)
+    if "anchor" in target:
+        anchor = target["anchor"]
+        x, y, z = anchor["offset_m"]
+        if x == y == 0 and z > 0:
+            return dict(step, above=anchor["object"], dz_m=z)
+        return dict(step, anchor=anchor["object"], offset_m=[x, y, z])
+    # Preserve every exact coincidence, even if the original position is now vacant.
+    matches = sorted(k for k, obj in initial.items()
+                     if obj["role"] == "object" and obj["position_m"] == target["position_m"])
+    return dict(step, at_start_of=matches)
+
+
+def final_releases(source, tree, *, slots=script.MAX_SLOTS, tags=False):
+    """Last release per moved load in program order, with no task-specific labels.
+
+    Project the entire script before reporting any releases. An anchor can move
+    after the last release at it. Report this displacement separately.
+    """
+    effect = project(source, tree, slots=slots, tags=tags)
+    require_clear(effect)
+    moves, final = effect["moves"], effect["projected_m"]
+    points = tree["scene"]["objects"]
+    last = {m["object"]: i for i, m in enumerate(moves)}
+    releases = []
+    for load, i in sorted(last.items(), key=lambda entry: entry[1]):
+        move = moves[i]
+        key = move["target"]
+        target = points[key]
+        step = _placement(load, key, target, points)
+        step["pair"] = i
+        step["shared_tags"] = sorted(set(points[load].get("tags", ())).intersection(target.get("tags", ())))
+        if "anchor" in target:
+            anchor = target["anchor"]
+            end = [x+d for x, d in zip(final[anchor["object"]], anchor["offset_m"])]
+            step["anchor_shift_m"] = math.dist(move["to_m"], end)
+        releases.append(step)
+    return dict(snapshot=effect["snapshot"], bound=effect["bound"], transfers=len(moves),
+                first_pick=moves[0]["object"] if moves else None, releases=releases,
+                no_transfer_for=sorted(final.keys()-last.keys()))
+
+
 def dispatch(source, tree, slots, request):
     """Optional conservative preflight of literal scripts. Always repeat measured checks on dispatch."""
     try:

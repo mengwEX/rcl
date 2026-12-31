@@ -243,6 +243,30 @@ wait_remaining()
 .venv/bin/python -m examples.contact --task table-swap --seed 12864 --transfer project "Exchange the two cubes. Start with red. Put it on spare and release before moving the other cube. Finish with jaws open, clear of both cubes."
 ```
 
+### 查看每个物体最后一次放置
+
+在双方块场景的初始观测下，交换位置需要搬运三次。最后两次放置中不再包含临时放置点。
+
+```python
+from rcl import projection
+
+source = "tool.transfer(a,base,b,home_a,a,home_b)\nwait_remaining()"
+view = projection.final_releases(source, tree, slots=7)
+assert view["first_pick"] == "a" and view["transfers"] == 3
+assert [(s["pair"], s["load"], s["to"]) for s in view["releases"]] == [
+    (1, "b", "home_a"), (2, "a", "home_b")
+]
+assert view["no_transfer_for"] == []
+```
+
+`final_releases` 是客户端只读查询，`slots` 和 `tags` 的用法与 `project` 相同。它检查完整投影，包括后续步骤的阻挡，失败时抛出 `RCLError`。结果用 `snapshot` 和绑定为具体 ID 的 `bound` 脚本标识计划。观测改变后重新计算。
+
+- `transfers` 统计全部搬运对，同一个物体多次搬运会分别计数。`pair` 从零起算，忽略等待。列表按各物体最后一次搬运的先后排序。仅等待时 `first_pick` 为 `None`，放置列表为空。
+- `no_transfer_for` 列出程序未抓取的物体 ID。它们仍可能因接触而移动。只写一对搬运参数可以是合法程序，但可能漏掉指令中的其他物体。不要自行补齐动作。
+- `shared_tags` 列出物体与目标点共有的标签，按字典序排序。固定目标点的 `at_start_of` 列出起始中心与其完全重合的所有物体。正上方锚点提供 `above` 和 `dz_m`，其他锚点提供 `anchor` 和 `offset_m`。两类锚点的 `anchor_shift_m` 均表示放置时到计划结束时目标点的投影位移。即使为零也无法证明支撑稳定。
+
+[放置回查](../results/rua/tabletop/releases.csv)将查询结果与有序下发回执核对。3,072 条历史首答中，919 条已被拒绝，2,153 条已执行脚本与回执全部一致。其中 29 条没有搬运某个物体，44 条重复搬运同一物体。964 条的最终目的地 ID 与参考答案一致，其中仍有 52 条首件顺序错误且未通过。应保留顺序核验和独立的运动评分。运行 `python3 -m integrations.rua.tabletop.expectation_audit --releases --check` 可复现。
+
 ### 核对预期的最终落点
 
 把目标落点和为此提出的程序分开保存。可选的[落点检查客户端](../rcl/expect.py)能在发出第一次抓取前识别只写了一半的交换操作。

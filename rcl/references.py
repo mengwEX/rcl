@@ -84,6 +84,8 @@ def bind(source, tree, *, tags=False):
     """Literal IDs in the returned script are fixed. The dispatcher still remeasures each stage."""
     check_source(source)
     check_tree(tree)
+    if "scene" not in tree:
+        raise RCLError("UNSUPPORTED", "Handling references need a measured scene")
     lines = []
     for raw in source.strip().split("\n"):
         line = raw.strip()
