@@ -1,0 +1,83 @@
+{
+  "changes": {
+    "h1": [
+      {
+        "start": "exact",
+        "candidate": "terminal",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "supported": false
+      },
+      {
+        "start": "exact",
+        "candidate": "hold",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "supported": false
+      },
+      {
+        "start": "terminal",
+        "candidate": "hold",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "supported": false
+      },
+      {
+        "start": "gray",
+        "candidate": "hold",
+        "gained": [],
+        "lost": [
+          18036,
+          18048,
+          18060
+        ],
+        "sign_test": 0.25,
+        "supported": false
+      }
+    ],
+    "h1hand": [
+      {
+        "start": "exact",
+        "candidate": "terminal",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "supported": false
+      },
+      {
+        "start": "exact",
+        "candidate": "hold",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "supported": false
+      },
+      {
+        "start": "terminal",
+        "candidate": "hold",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "supported": false
+      },
+      {
+        "start": "gray",
+        "candidate": "hold",
+        "gained": [],
+        "lost": [
+          18024,
+          18036,
+          18048,
+          18060
+        ],
+        "sign_test": 0.125,
+        "supported": false
+      }
+    ]
+  },
+  "records": "03e05e12270cf20fac87d39141a42484eaf8d2152831810d4bc96a0a00186b63",
+  "policy": "0bdd3fa84090fc253181ba064cf33ecd2cc88d892adc25c4716054b4e486b1af"
+}
