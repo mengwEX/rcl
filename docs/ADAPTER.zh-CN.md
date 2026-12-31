@@ -134,6 +134,28 @@ python3 -m examples.arm run examples/arm.rcl --model counts
 
 接入自己的驱动时，构造 `host = Adapter(your_driver)`，再用 [rcl.mcp_server](../rcl/mcp_server.py) 的 `server_for(host).run(transport="stdio")` 启动。标准输出专供 MCP 使用。所有工具共享同一会话并串行访问驱动。`rcl_observe()` 读取能力树，`rcl_check(snapshot, source)` 预检，`rcl_run(request_id, snapshot, source)` 执行一次。工具绑定使用 [Python MCP SDK](https://github.com/modelcontextprotocol/python-sdk)。
 
+### 同一会话的三种权限
+
+构造服务时选择 `access`，宿主只注册下表中的工具。[MCP 工具注解](https://modelcontextprotocol.io/specification/2026-07-28/schema#toolannotations)方便客户端展示作用。权限由宿主落实，启动参数应由所有者控制。
+
+| 权限 | 可用工具 |
+| --- | --- |
+| `observe` | `rcl_observe`、`rcl_catalog`、`rcl_durations` |
+| `plan` | 以上读取工具，加上 `rcl_check`、`rcl_compare` |
+| `control`（默认） | 以上全部工具，加上 `rcl_run` |
+
+单个观察者可用 `server_for(robot, access="observe")`。用 `role_servers(robot)` 给三个客户端提供通往同一机器人的独立连接。返回的映射让观测、预检和发送动作共用一把锁。自行构造多个服务时，为它们传入同一把 `lock=`。传入相机的连接均可读图。每条连接只交给获准的客户端，绑定本身不做身份认证。
+
+[示例](../examples/roles.py)在规划端预检有效请求，先在两个受限连接上尝试执行，再由执行端实际发送。随后用新观测核验回执，重发同一请求编号，并确认旧方案已经失效。
+
+```bash
+.venv/bin/python -m examples.roles --model h1hand
+.venv/bin/python -m examples.roles --model counts
+.venv/bin/python -m examples.roles --model mm
+```
+
+单个 stdio 客户端可在原启动参数后加 `--access observe` 或 `--access plan`，例如 `scripts/rcl-mcp arm --model counts --access plan`。不同启动进程各有独立的仿真。可选扩展 `pip install '.[mcp]'` 使用 Python 3.11 以上版本，支持从 2.4.1 起的兼容 MCP 2.x 更新。实验安装脚本记录了测试时使用的 SDK 版本。
+
 ### 给 Agent 提供简写
 
 [简写语法](COMPACT.zh-CN.md)可复用原驱动。提供 `rcl_catalog`，便于模型复制完整路径、使用每台机器的默认时长。`check(..., preview=True)` 供人查看计划效果，`rcl_compare` 用于比对独立给出的程序。在[复核实验](../results/rua/review.csv)中，给模型追加完整时间表反而降低正确率，因此默认不附带。用户要求同时行动时，验收要比较动作分组和实测终点两项。

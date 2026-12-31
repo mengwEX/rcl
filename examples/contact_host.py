@@ -7,10 +7,10 @@ from concurrent.futures import ThreadPoolExecutor
 from integrations.rua.contact.evidence import ROOT
 from integrations.rua.report import read
 from rcl.adapter import Adapter
-from rcl.mcp_server import server_for
+from rcl.mcp_server import ACCESS, server_for
 
 
-def maze(robot, seed):
+def maze(robot, seed, *, access="control"):
     from integrations.rua.navigation.calibration import select
     from integrations.rua.navigation.camera import overhead
     from integrations.rua.navigation.maze import Driver, Recorder
@@ -27,13 +27,13 @@ def maze(robot, seed):
         def image():
             with overhead(env.unwrapped) as camera:
                 return camera(driver.points, palette)
-        server_for(host, name="RCL Maze", camera=image, instructions=(
+        server_for(host, access=access, name="RCL Maze", camera=image, instructions=(
             "Observe, inspect the compact catalog, then check and run on the same snapshot. "
             "Read rcl://camera/{snapshot} for colored labels. body.go(id) moves toward one marker. "
             "Inspect the measured base before choosing the next destination.")).run(transport="stdio")
 
 
-def junction(robot, seed, variant, *, heading=False, cue=False):
+def junction(robot, seed, variant, *, heading=False, cue=False, access="control"):
     from integrations.rua.navigation.camera import overhead
     if cue:
         from integrations.rua.navigation.cue import lights
@@ -58,13 +58,13 @@ def junction(robot, seed, variant, *, heading=False, cue=False):
 
         sensor = Signs(frame, lambda tick: lights(seed, variant, tick))
         host = Adapter(device(record, robot, seed, params, "visit", sensor))
-        server_for(host, name="RCL Junction", camera=lambda: sensor.png, instructions=(
+        server_for(host, access=access, name="RCL Junction", camera=lambda: sensor.png, instructions=(
             "Observe before each body.go(id). Tags in scene.objects come from the current camera. "
             "Use rcl_check, rcl_run and a new rcl_observe for every leg. A visit plan runs on the client."
         )).run(transport="stdio")
 
 
-def switch(robot, seed, variant, *, history=False, early=False):
+def switch(robot, seed, variant, *, history=False, early=False, access="control"):
     from integrations.rua.switch import echo, panel, signals
     from integrations.rua.switch.camera import camera
     from integrations.rua.switch.device import Station
@@ -83,13 +83,13 @@ def switch(robot, seed, variant, *, history=False, early=False):
         def image():
             with camera(env.unwrapped) as render:
                 return render(task.lights(seed, variant, station.ticks, "live"))
-        server_for(host, name="RCL Spring Lever", camera=image, instructions=(
+        server_for(host, access=access, name="RCL Spring Lever", camera=image, instructions=(
             "Read rcl://camera/{snapshot} for the current two lights. Inspect the switch and clock. "
             "Use rcl_check and rcl_run on the same snapshot. Press and release with left.hand.press_ms. "
             "Read fresh measurements before proceeding. Stop after any failed motion.")).run(transport="stdio")
 
 
-def fetch(task, seed, menu=False):
+def fetch(task, seed, menu=False, *, access="control"):
     from integrations.rua.contact.fetch import Driver, Recorder, environment, image
     from integrations.rua.contact.fetch_calibration import choose
     from integrations.rua.contact.fetch_improve import settings
@@ -104,7 +104,7 @@ def fetch(task, seed, menu=False):
 
             def camera():
                 return render.submit(image, env).result()
-            server_for(host, name="RCL Fetch", camera=camera, instructions=(
+            server_for(host, access=access, name="RCL Fetch", camera=camera, instructions=(
                 "Observe, inspect the compact catalog, check and run on the same snapshot. "
                 "Read rcl://camera/{snapshot} for RGB. Act only through listed capabilities. "
                 "Verify the observed object position and gripper state after every batch.")).run(transport="stdio")
@@ -112,7 +112,7 @@ def fetch(task, seed, menu=False):
             render.submit(env.close).result()
 
 
-def tabletop(task, seed, menu=False, references=False, pickup_column=False):
+def tabletop(task, seed, menu=False, references=False, pickup_column=False, *, access="control"):
     from integrations.rua.tabletop import registration
     from integrations.rua.tabletop.camera import camera
     from integrations.rua.tabletop.transfers import profile as transfer_profile
@@ -130,7 +130,7 @@ def tabletop(task, seed, menu=False, references=False, pickup_column=False):
             host = Adapter(Driver(log.start, log.step, registration=initial, **settings))
             def image():
                 return render.submit(capture).result()
-            server_for(host, name="RCL Tabletop", camera=image, instructions=(
+            server_for(host, access=access, name="RCL Tabletop", camera=image, instructions=(
                 "Read rcl://camera/{snapshot} for cube and pad colors. Observe each load before release. "
                 "Check and run ordinary compact batches on the same snapshot.")).run(transport="stdio")
         finally:
@@ -141,6 +141,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("task", choices=("maze", "junction", "cue", "switch", "echo", "fetch-pick", "fetch-push", "fetch-slide",
                                     "table-match", "table-stack", "table-swap", "table-shared"))
+    p.add_argument("--access", choices=ACCESS, default="control", help="Limit the registered MCP tools")
     p.add_argument("--menu", action="store_true", help="Enable quoted IDs and available handling sequences")
     p.add_argument("--references", action="store_true", help="Register initial color samples and target anchors")
     p.add_argument("--pickup-column", action="store_true", help="Check objects above each tabletop pickup")
@@ -171,13 +172,15 @@ if __name__ == "__main__":
         if args.task in ("switch", "echo"):
             if args.task == "switch" and args.variant == 2:
                 p.error("Switch variants are 0 and 1")
-            switch(args.robot, args.seed, args.variant or 0, history=args.task == "echo", early=args.early_press)
+            switch(args.robot, args.seed, args.variant or 0, history=args.task == "echo", early=args.early_press,
+                   access=args.access)
         elif args.task in ("junction", "cue"):
             junction(args.robot, args.seed, 1 if args.variant is None else args.variant,
-                     heading=args.heading or args.task == "cue", cue=args.task == "cue")
+                     heading=args.heading or args.task == "cue", cue=args.task == "cue", access=args.access)
         else:
-            maze(args.robot, args.seed)
+            maze(args.robot, args.seed, access=args.access)
     elif args.task.startswith("table-"):
-        tabletop(args.task.split("-")[1], args.seed, args.menu, args.references, args.pickup_column)
+        tabletop(args.task.split("-")[1], args.seed, args.menu, args.references, args.pickup_column,
+                 access=args.access)
     else:
-        fetch(args.task.split("-")[1], args.seed, args.menu)
+        fetch(args.task.split("-")[1], args.seed, args.menu, access=args.access)

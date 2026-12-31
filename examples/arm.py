@@ -116,16 +116,19 @@ def main():
     parser.add_argument("--syntax", choices=("rcl", COMPACT), default="rcl")
     parser.add_argument("--model", choices=NATIVE, default="mm")
     parser.add_argument("--move-from-mm", action="store_true", help="Offer one body offset from a named point")
+    parser.add_argument("--access", choices=("observe", "plan", "control"), help="Limit the registered MCP tools")
     args = parser.parse_args()
     if (args.command in ("check", "run")) != bool(args.source):
         parser.error("Only check and run require a file")
     if args.record and args.command != "run":
         parser.error("--record requires run")
+    if args.access and args.command != "mcp":
+        parser.error("--access requires mcp")
     host = Adapter(BenchArm(args.model, move_from_mm=args.move_from_mm))
     if args.command == "mcp":
         from rcl.mcp_server import server_for
 
-        server_for(host, name="RCL bench arm", instructions=(
+        server_for(host, name="RCL bench arm", access=args.access or "control", instructions=(
             'In-memory arm/0.2 session. Observe first. Try rcl("arm/0.2").tool.reach(goal,800ms). '
             'For tool.reach(goal), read rcl_catalog and set syntax="compact/0.4" on check and run. '
             'Check actions against the returned tree. Read the measured result after every run.'

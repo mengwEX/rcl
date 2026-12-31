@@ -128,6 +128,8 @@ python -m examples.mcp_operator --task push --seed 805
 
 The last command starts an interactive MCP client. Enter one complete program per line and press Ctrl+D to exit. To connect RUA, launch `python -m rcl.sim.mcp_server --task push --seed 805` over stdio. Each process hosts one episode. `rcl_observe` and `rcl_catalog` return a snapshot and available signatures. `rcl_check` preflights a program, `rcl_compare` checks two plans for differences and `rcl_run` dispatches and returns measurements.
 
+Use [three clients on one robot](docs/ADAPTER.md#three-roles-on-one-session) to separate observation, planning and execution. Run `python -m examples.roles --model h1hand` to see the first two clients refused dispatch while the control client stands and moves one index finger.
+
 For timed motion, [`rcl_durations`](docs/COMPACT.md#motion-duration-or-pause) gives the argument format and available intervals on this device. Use `left.hand.index.move_mm(up,8,1200ms)` to move over 1.2 seconds on a supporting hand. Use `wait_ms(1200)` for a pause.
 
 Try the MCP arm client to check position, closure and duplicate requests, then run and replay the opening humanoid example. Choose a new log path for each recording. `--preview` prints the plan before executing. To inspect a plan without moving use `python -m rcl.sim check`.

@@ -134,6 +134,28 @@ Use an absolute path to [the launcher](../scripts/rcl-mcp) in a client that acce
 
 To expose a new driver, construct `host = Adapter(your_driver)` and call `server_for(host).run(transport="stdio")` from [rcl.mcp_server](../rcl/mcp_server.py). Keep stdout reserved for MCP. Serialize access to the driver and keep the same session across tools. `rcl_observe()` returns the tree, `rcl_check(snapshot, source)` validates a candidate and `rcl_run(request_id, snapshot, source)` executes it once. The tool binding uses the [Python MCP SDK](https://github.com/modelcontextprotocol/python-sdk).
 
+### Three roles on one session
+
+Set `access` at server construction. The host registers only these tools. [MCP annotations](https://modelcontextprotocol.io/specification/2026-07-28/schema#toolannotations) help clients display effects. Enforce access on the host and keep the launch arguments under the owner's control.
+
+| Access | Tools available |
+| --- | --- |
+| `observe` | `rcl_observe`, `rcl_catalog`, `rcl_durations` |
+| `plan` | All reads plus `rcl_check` and `rcl_compare` |
+| `control` (default) | All of the above and `rcl_run` |
+
+Use `server_for(robot, access="observe")` for one observer. Use `role_servers(robot)` to give three clients separate connections to the same robot. The returned mapping shares a single lock across observations, preflight and dispatch. With custom bindings pass the same `lock=` to every server. A supplied camera is visible on each binding that receives it. Keep each connection private to the assigned client. The binding does not authenticate clients.
+
+The [example](../examples/roles.py) checks a valid request on the planning connection. It attempts dispatch through both restricted connections before letting the control client act. It then verifies the receipt against the next observation, repeats the request ID and checks the old plan has expired.
+
+```bash
+.venv/bin/python -m examples.roles --model h1hand
+.venv/bin/python -m examples.roles --model counts
+.venv/bin/python -m examples.roles --model mm
+```
+
+For a single stdio client, add `--access observe` or `--access plan` to the normal launcher arguments, e.g. `scripts/rcl-mcp arm --model counts --access plan`. Separate launcher processes create separate simulations. The optional package extra `pip install '.[mcp]'` uses Python 3.11+ and accepts compatible MCP 2.x updates from 2.4.1. The experiment setups record a tested SDK version.
+
 ### Offer compact syntax to the agent
 
 [Compact RCL](COMPACT.md) can run on the same driver. Expose `rcl_catalog` so the agent can copy whole paths and use per-device timing. Support `check(..., preview=True)` for reviewing planned effects and `rcl_compare` for comparing a proposed program to a separately supplied one. Avoid handing a full schedule to a model by default. It reduced accuracy in the [review experiment](../results/rua/review.csv). For simultaneous requests compare group boundaries as well as final readings.

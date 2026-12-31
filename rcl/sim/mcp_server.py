@@ -3,7 +3,7 @@
 import argparse
 import os
 
-from ..mcp_server import server_for
+from ..mcp_server import ACCESS, server_for
 from .backend import ROBOTS, TASKS, supported
 from .calibration import push_settings
 from .robot import Humanoid
@@ -27,6 +27,7 @@ can coincide with a successful task. End when scene.remaining_ms is zero."""
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--access", choices=ACCESS, default="control", help="Limit the registered MCP tools")
     parser.add_argument("--robot", choices=ROBOTS, default="h1hand")
     parser.add_argument("--task", choices=TASKS, default="reach")
     parser.add_argument("--seed", type=int, default=0)
@@ -66,7 +67,8 @@ def main():
             from .camera import capture
             camera = partial(capture, robot)
             instructions += "\nRead rcl://camera/{snapshot} with the token from the current observation for RGB."
-        server_for(robot, name="RCL simulation", instructions=instructions, camera=camera).run(transport="stdio")
+        server_for(robot, name="RCL simulation", instructions=instructions, camera=camera,
+                   access=args.access).run(transport="stdio")
 
 
 if __name__ == "__main__":
