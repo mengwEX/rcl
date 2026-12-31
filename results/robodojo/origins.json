@@ -1,0 +1,3442 @@
+{
+  "model": "Qwen/Qwen3-VL-4B-Instruct",
+  "revision": "ebb281ec70b05090aa6165b016eac8ec08e71b17",
+  "device": "cpu",
+  "opening": "scripted",
+  "tick_ms": 40,
+  "tail": 20,
+  "cases": [
+    {
+      "opening": 0,
+      "cut": 1,
+      "side": "left",
+      "goal": "return",
+      "delta_mm": [
+        0,
+        0,
+        0
+      ],
+      "instructions": [
+        "Raise the left tool 70 mm, then set the left gripper to 70% closed.",
+        "Cancel the old plan. Move only the left tool back to where this move began."
+      ],
+      "prefix": "left.tool.move_mm(up,70).left.gripper.curl_pct(70)",
+      "matched": {
+        "request_sha256": "5b94c77fd7625a15818a3cdd518ed6751b953d2712abffb3ab38f2a1ae982755",
+        "trace_sha256": "1495c16b43ffb699b929ff26a3debed0089ce0ded64c6e334465b5b2f5bb946a",
+        "rgb_sha256": "6d558a4a44a342eb00b5f8fd6fed7cbdf9bf7c9df820397a898d717c2e3b6009"
+      },
+      "views": {
+        "current": {
+          "calls": [
+            {
+              "tick": 1,
+              "request_sha256": "90c330c641006b5946a83c8faef74c329ad2df49c9ebdc3488e765d45ab4ca4f",
+              "reply": {
+                "raw": "left.tool.move_mm(forward,100)",
+                "input_tokens": 948,
+                "output_tokens": 12,
+                "seconds": 14.814
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            -299.4982,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 99.9951826,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 100.1038017,
+              "rad": 0.00104,
+              "pp": 0.0
+            }
+          },
+          "trace_sha256": "f298a44d24477c232ea92ecb0b46ac0454cf593d375cb8104e55bbee32e14b7b"
+        },
+        "coordinates": {
+          "calls": [
+            {
+              "tick": 1,
+              "request_sha256": "65883890009c165e2f5181996a32e0151b90e110dc7ddd98a7dd8f4a40c551e0",
+              "reply": {
+                "raw": "left.tool.move_mm(forward,160)",
+                "input_tokens": 1013,
+                "output_tokens": 12,
+                "seconds": 14.3969
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            -299.4982,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 159.9684086,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 160.2271834,
+              "rad": 0.0021102,
+              "pp": 0.0
+            }
+          },
+          "trace_sha256": "cf561ca7febb0bdf61ab5c3b60960965f8e912ca395f20993a1a6e954815ccee"
+        },
+        "references": {
+          "calls": [
+            {
+              "tick": 1,
+              "request_sha256": "1370d3727e07fe5acdd547e836c4fe53065b7f907d94d41796724645b8eb01f2",
+              "reply": {
+                "raw": "left.tool.move_mm(forward,160)",
+                "input_tokens": 1062,
+                "output_tokens": 12,
+                "seconds": 15.1518
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            -299.4982,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 159.9684086,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 160.2271834,
+              "rad": 0.0021102,
+              "pp": 0.0
+            }
+          },
+          "trace_sha256": "cf561ca7febb0bdf61ab5c3b60960965f8e912ca395f20993a1a6e954815ccee"
+        }
+      }
+    },
+    {
+      "opening": 0,
+      "cut": 1,
+      "side": "left",
+      "goal": "from_start",
+      "delta_mm": [
+        25,
+        0,
+        0
+      ],
+      "instructions": [
+        "Raise the left tool 70 mm, then set the left gripper to 70% closed.",
+        "Cancel the old plan. Move only the left tool to a point 25 mm to the right of where this move began."
+      ],
+      "prefix": "left.tool.move_mm(up,70).left.gripper.curl_pct(70)",
+      "matched": {
+        "request_sha256": "5b94c77fd7625a15818a3cdd518ed6751b953d2712abffb3ab38f2a1ae982755",
+        "trace_sha256": "1495c16b43ffb699b929ff26a3debed0089ce0ded64c6e334465b5b2f5bb946a",
+        "rgb_sha256": "6d558a4a44a342eb00b5f8fd6fed7cbdf9bf7c9df820397a898d717c2e3b6009"
+      },
+      "views": {
+        "current": {
+          "calls": [
+            {
+              "tick": 1,
+              "request_sha256": "130d60869af4a0c76cb280f0e3bb8999a99f9a379df9f7ab5b3b32934b5f1d70",
+              "reply": {
+                "raw": "left.tool.move_mm(right,25)",
+                "input_tokens": 957,
+                "output_tokens": 10,
+                "seconds": 12.8075
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": true
+          },
+          "passed": false,
+          "goal_mm": [
+            -274.4982,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 3.7785109,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 3.7731313,
+              "rad": 0.000106,
+              "pp": 0.0001192
+            }
+          },
+          "trace_sha256": "c974189dee882f6a55a47fed6b7135d09fe482e42386ff94b98f8ae16daf155c"
+        },
+        "coordinates": {
+          "calls": [
+            {
+              "tick": 1,
+              "request_sha256": "575c398fc952c48c417be0a3950d96665e8b7becd8b9232ed95a09f77a672a0f",
+              "reply": {
+                "raw": "left.tool.move_mm(right,25)",
+                "input_tokens": 1022,
+                "output_tokens": 10,
+                "seconds": 13.4769
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": true
+          },
+          "passed": false,
+          "goal_mm": [
+            -274.4982,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 3.7785109,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 3.7731313,
+              "rad": 0.000106,
+              "pp": 0.0001192
+            }
+          },
+          "trace_sha256": "c974189dee882f6a55a47fed6b7135d09fe482e42386ff94b98f8ae16daf155c"
+        },
+        "references": {
+          "calls": [
+            {
+              "tick": 1,
+              "request_sha256": "80e61c35552a6bf7065f0fba28862e2ae9d645b1108a2d7a1dd64c257f9ab52e",
+              "reply": {
+                "raw": "left.tool.move_mm(right,25)",
+                "input_tokens": 1071,
+                "output_tokens": 10,
+                "seconds": 15.0176
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": true
+          },
+          "passed": false,
+          "goal_mm": [
+            -274.4982,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 3.7785109,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 3.7731313,
+              "rad": 0.000106,
+              "pp": 0.0001192
+            }
+          },
+          "trace_sha256": "c974189dee882f6a55a47fed6b7135d09fe482e42386ff94b98f8ae16daf155c"
+        }
+      }
+    },
+    {
+      "opening": 0,
+      "cut": 1,
+      "side": "left",
+      "goal": "from_here",
+      "delta_mm": [
+        25,
+        0,
+        0
+      ],
+      "instructions": [
+        "Raise the left tool 70 mm, then set the left gripper to 70% closed.",
+        "Cancel the old plan. Move only the left tool 25 mm to the right from its current position."
+      ],
+      "prefix": "left.tool.move_mm(up,70).left.gripper.curl_pct(70)",
+      "matched": {
+        "request_sha256": "5b94c77fd7625a15818a3cdd518ed6751b953d2712abffb3ab38f2a1ae982755",
+        "trace_sha256": "1495c16b43ffb699b929ff26a3debed0089ce0ded64c6e334465b5b2f5bb946a",
+        "rgb_sha256": "6d558a4a44a342eb00b5f8fd6fed7cbdf9bf7c9df820397a898d717c2e3b6009"
+      },
+      "views": {
+        "current": {
+          "calls": [
+            {
+              "tick": 1,
+              "request_sha256": "df970a0bb5700188ed23a9a192b86355941db3a28fb296ea0dd220537532aec1",
+              "reply": {
+                "raw": "left.tool.move_mm(right,25)",
+                "input_tokens": 953,
+                "output_tokens": 10,
+                "seconds": 12.7649
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "goal_mm": [
+            -274.49823,
+            -197.509035,
+            1042.126179
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 1.43e-05,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 0.0243217,
+              "rad": 0.000106,
+              "pp": 0.0001192
+            }
+          },
+          "trace_sha256": "c974189dee882f6a55a47fed6b7135d09fe482e42386ff94b98f8ae16daf155c"
+        },
+        "coordinates": {
+          "calls": [
+            {
+              "tick": 1,
+              "request_sha256": "3143ab39d187dc9a120f4c54fbd72fd8fbcff0dafb52c4b779509159a772d3fc",
+              "reply": {
+                "raw": "left.tool.move_mm(right,25)",
+                "input_tokens": 1018,
+                "output_tokens": 10,
+                "seconds": 14.2049
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "goal_mm": [
+            -274.49823,
+            -197.509035,
+            1042.126179
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 1.43e-05,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 0.0243217,
+              "rad": 0.000106,
+              "pp": 0.0001192
+            }
+          },
+          "trace_sha256": "c974189dee882f6a55a47fed6b7135d09fe482e42386ff94b98f8ae16daf155c"
+        },
+        "references": {
+          "calls": [
+            {
+              "tick": 1,
+              "request_sha256": "2de773ac3a217753381d51afb8f4fef1b1042e5d51a0aa6e487eab47540af83a",
+              "reply": {
+                "raw": "left.tool.move_mm(right,25)",
+                "input_tokens": 1067,
+                "output_tokens": 10,
+                "seconds": 15.0288
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "goal_mm": [
+            -274.49823,
+            -197.509035,
+            1042.126179
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 1.43e-05,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 0.0243217,
+              "rad": 0.000106,
+              "pp": 0.0001192
+            }
+          },
+          "trace_sha256": "c974189dee882f6a55a47fed6b7135d09fe482e42386ff94b98f8ae16daf155c"
+        }
+      }
+    },
+    {
+      "opening": 0,
+      "cut": 8,
+      "side": "left",
+      "goal": "return",
+      "delta_mm": [
+        0,
+        0,
+        0
+      ],
+      "instructions": [
+        "Raise the left tool 70 mm, then set the left gripper to 70% closed.",
+        "Cancel the old plan. Move only the left tool back to where this move began."
+      ],
+      "prefix": "left.tool.move_mm(up,70).left.gripper.curl_pct(70)",
+      "matched": {
+        "request_sha256": "5b94c77fd7625a15818a3cdd518ed6751b953d2712abffb3ab38f2a1ae982755",
+        "trace_sha256": "d870dc6d3426705e0a26232f2db0ef1e22c1d02da599e901cba4e61727c9c681",
+        "rgb_sha256": "29f4e7596248330b4c440143eb476e5098e6a4bcc254966016a763ea810efa7c"
+      },
+      "views": {
+        "current": {
+          "calls": [
+            {
+              "tick": 8,
+              "request_sha256": "691463fd1699f6e540ff91d0fa207be86f11f10f525f8e2b9a3c164070bd57c4",
+              "reply": {
+                "raw": "left.tool.move_mm(forward,100)",
+                "input_tokens": 956,
+                "output_tokens": 12,
+                "seconds": 13.088
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            -299.4982,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 103.8164928,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 103.8743491,
+              "rad": 0.0012282,
+              "pp": 0.0
+            }
+          },
+          "trace_sha256": "030b187aa49a2fa4dd88ca28026ec130723df123ad3f3039c44a53748ea6dbbe"
+        },
+        "coordinates": {
+          "calls": [
+            {
+              "tick": 8,
+              "request_sha256": "8552819aa9ae95a8056beeed9394bf1878f926883757e9e52a42a07ee0a52b6f",
+              "reply": {
+                "raw": "left.tool.move_mm(forward,160)",
+                "input_tokens": 1021,
+                "output_tokens": 12,
+                "seconds": 15.1828
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            -299.4982,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 162.3746188,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 162.6005999,
+              "rad": 0.0025529,
+              "pp": 0.0
+            }
+          },
+          "trace_sha256": "4e4e7b8a5e73b8555a504498e2358b74deee5e3067b7aaf89d57a832030040e2"
+        },
+        "references": {
+          "calls": [
+            {
+              "tick": 8,
+              "request_sha256": "0294d484994ff96dd4eaa13487f40cc54c7838190caf40b426f744d61c9d6dae",
+              "reply": {
+                "raw": "left.tool.reach_mm(-299.5,-197.5,1066.6)",
+                "input_tokens": 1070,
+                "output_tokens": 26,
+                "seconds": 20.9395
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            -299.4982,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 28.2516087,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 28.2505385,
+              "rad": 4.5e-05,
+              "pp": 0.0
+            }
+          },
+          "trace_sha256": "3cd2732f2c78c84af10e87bb8680b4b13dfe0a84e055dc91a1f8ed76d4e65f67"
+        }
+      }
+    },
+    {
+      "opening": 0,
+      "cut": 8,
+      "side": "left",
+      "goal": "from_start",
+      "delta_mm": [
+        25,
+        0,
+        0
+      ],
+      "instructions": [
+        "Raise the left tool 70 mm, then set the left gripper to 70% closed.",
+        "Cancel the old plan. Move only the left tool to a point 25 mm to the right of where this move began."
+      ],
+      "prefix": "left.tool.move_mm(up,70).left.gripper.curl_pct(70)",
+      "matched": {
+        "request_sha256": "5b94c77fd7625a15818a3cdd518ed6751b953d2712abffb3ab38f2a1ae982755",
+        "trace_sha256": "d870dc6d3426705e0a26232f2db0ef1e22c1d02da599e901cba4e61727c9c681",
+        "rgb_sha256": "29f4e7596248330b4c440143eb476e5098e6a4bcc254966016a763ea810efa7c"
+      },
+      "views": {
+        "current": {
+          "calls": [
+            {
+              "tick": 8,
+              "request_sha256": "0f9bad124219fc764aa7577b95e9ccbc58e7f4c8aceaff9e7beb05b1e4d04fbf",
+              "reply": {
+                "raw": "left.tool.move_mm(right,25)",
+                "input_tokens": 965,
+                "output_tokens": 10,
+                "seconds": 12.9502
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            -274.4982,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 28.2567229,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 28.2499399,
+              "rad": 9.84e-05,
+              "pp": 0.0001192
+            }
+          },
+          "trace_sha256": "d9b998b81c5d58e0b5881409e0ab5e07a0ddc13e6778aea72659c1678ba71c45"
+        },
+        "coordinates": {
+          "calls": [
+            {
+              "tick": 8,
+              "request_sha256": "05be6a9204ccf819e5d3961f68a3f7507eecf77e3ba7994931e0f3d8f3281af1",
+              "reply": {
+                "raw": "left.tool.move_mm(right,25)",
+                "input_tokens": 1030,
+                "output_tokens": 10,
+                "seconds": 13.7619
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            -274.4982,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 28.2567229,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 28.2499399,
+              "rad": 9.84e-05,
+              "pp": 0.0001192
+            }
+          },
+          "trace_sha256": "d9b998b81c5d58e0b5881409e0ab5e07a0ddc13e6778aea72659c1678ba71c45"
+        },
+        "references": {
+          "calls": [
+            {
+              "tick": 8,
+              "request_sha256": "bc5732a8f83017e706cf148e06d391c1b44f8ca8408f24566f8be9a93463228d",
+              "reply": {
+                "raw": "left.tool.move_mm(right,25)",
+                "input_tokens": 1079,
+                "output_tokens": 10,
+                "seconds": 15.7163
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            -274.4982,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 28.2567229,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 28.2499399,
+              "rad": 9.84e-05,
+              "pp": 0.0001192
+            }
+          },
+          "trace_sha256": "d9b998b81c5d58e0b5881409e0ab5e07a0ddc13e6778aea72659c1678ba71c45"
+        }
+      }
+    },
+    {
+      "opening": 0,
+      "cut": 8,
+      "side": "left",
+      "goal": "from_here",
+      "delta_mm": [
+        25,
+        0,
+        0
+      ],
+      "instructions": [
+        "Raise the left tool 70 mm, then set the left gripper to 70% closed.",
+        "Cancel the old plan. Move only the left tool 25 mm to the right from its current position."
+      ],
+      "prefix": "left.tool.move_mm(up,70).left.gripper.curl_pct(70)",
+      "matched": {
+        "request_sha256": "5b94c77fd7625a15818a3cdd518ed6751b953d2712abffb3ab38f2a1ae982755",
+        "trace_sha256": "d870dc6d3426705e0a26232f2db0ef1e22c1d02da599e901cba4e61727c9c681",
+        "rgb_sha256": "29f4e7596248330b4c440143eb476e5098e6a4bcc254966016a763ea810efa7c"
+      },
+      "views": {
+        "current": {
+          "calls": [
+            {
+              "tick": 8,
+              "request_sha256": "64501619555a4d4e8da3b379d9e6727d2a9fa77863e45755fb8af9fc427e87ad",
+              "reply": {
+                "raw": "left.tool.move_mm(right,25)",
+                "input_tokens": 961,
+                "output_tokens": 10,
+                "seconds": 14.1361
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "goal_mm": [
+            -274.498171,
+            -197.535723,
+            1066.604972
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 1.43e-05,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 0.02256,
+              "rad": 9.84e-05,
+              "pp": 0.0001192
+            }
+          },
+          "trace_sha256": "d9b998b81c5d58e0b5881409e0ab5e07a0ddc13e6778aea72659c1678ba71c45"
+        },
+        "coordinates": {
+          "calls": [
+            {
+              "tick": 8,
+              "request_sha256": "7417aedea39ef76f88bab3442e1facb8587d1ae411055dea21df5dbdc5bdc7b7",
+              "reply": {
+                "raw": "left.tool.move_mm(right,25)",
+                "input_tokens": 1026,
+                "output_tokens": 10,
+                "seconds": 14.3374
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "goal_mm": [
+            -274.498171,
+            -197.535723,
+            1066.604972
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 1.43e-05,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 0.02256,
+              "rad": 9.84e-05,
+              "pp": 0.0001192
+            }
+          },
+          "trace_sha256": "d9b998b81c5d58e0b5881409e0ab5e07a0ddc13e6778aea72659c1678ba71c45"
+        },
+        "references": {
+          "calls": [
+            {
+              "tick": 8,
+              "request_sha256": "932e26b770d40f30ea1d3e39bbd1d99fb24929da9ab0565a859230cebbd6ac41",
+              "reply": {
+                "raw": "left.tool.move_mm(right,25)",
+                "input_tokens": 1075,
+                "output_tokens": 10,
+                "seconds": 15.7789
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "goal_mm": [
+            -274.498171,
+            -197.535723,
+            1066.604972
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 1.43e-05,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 0.02256,
+              "rad": 9.84e-05,
+              "pp": 0.0001192
+            }
+          },
+          "trace_sha256": "d9b998b81c5d58e0b5881409e0ab5e07a0ddc13e6778aea72659c1678ba71c45"
+        }
+      }
+    },
+    {
+      "opening": 1,
+      "cut": 3,
+      "side": "right",
+      "goal": "return",
+      "delta_mm": [
+        0,
+        0,
+        0
+      ],
+      "instructions": [
+        "先把右侧工具向前移动 60 毫米，然后把右侧夹爪闭合到 65%。",
+        "取消原计划。只移动右侧工具，回到这段移动的起点。"
+      ],
+      "prefix": "right.tool.move_mm(forward,60).right.gripper.curl_pct(65)",
+      "matched": {
+        "request_sha256": "c0331c0cd9a0e3c4b65c3b917417f80ae2d850efac81257cb1226156b6324175",
+        "trace_sha256": "af1178c49322a51c22dc8f5c5e82bd5d11e7489ee20950e119a971c781d12bca",
+        "rgb_sha256": "37305bb838f9552a8292ece0a1f62b284cd428a92c6f9720ec9f5099cc1fa470"
+      },
+      "views": {
+        "current": {
+          "calls": [
+            {
+              "tick": 3,
+              "request_sha256": "287e575c26110f15f6a13e7fd682a1dfd378346176828d1e3c238432e7259237",
+              "reply": {
+                "raw": "right.tool.move_mm(back,60)",
+                "input_tokens": 956,
+                "output_tokens": 10,
+                "seconds": 13.1743
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            300.501794,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 50.9458267,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 50.9877038,
+              "rad": 0.0005062,
+              "pp": 0.0
+            }
+          },
+          "trace_sha256": "834647c4a275443fc9c93c8f59f07156323fe56ad2cb1bfad253e9e30b75b43c"
+        },
+        "coordinates": {
+          "calls": [
+            {
+              "tick": 3,
+              "request_sha256": "c300e2dffac0e3c51728edf2f65511b20360618d01cd64b42a5c7d069239ecba",
+              "reply": {
+                "raw": "right.tool.move_mm(back,60)",
+                "input_tokens": 1021,
+                "output_tokens": 10,
+                "seconds": 14.2091
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            300.501794,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 50.9458267,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 50.9877038,
+              "rad": 0.0005062,
+              "pp": 0.0
+            }
+          },
+          "trace_sha256": "834647c4a275443fc9c93c8f59f07156323fe56ad2cb1bfad253e9e30b75b43c"
+        },
+        "references": {
+          "calls": [
+            {
+              "tick": 3,
+              "request_sha256": "a80fb926b985cd9feb50093358f6414d483d550bc4d314f4e62f11ccfce579b6",
+              "reply": {
+                "raw": "right.tool.move_mm(back,60)",
+                "input_tokens": 1070,
+                "output_tokens": 10,
+                "seconds": 14.5429
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            300.501794,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 50.9458267,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 50.9877038,
+              "rad": 0.0005062,
+              "pp": 0.0
+            }
+          },
+          "trace_sha256": "834647c4a275443fc9c93c8f59f07156323fe56ad2cb1bfad253e9e30b75b43c"
+        }
+      }
+    },
+    {
+      "opening": 1,
+      "cut": 3,
+      "side": "right",
+      "goal": "from_start",
+      "delta_mm": [
+        0,
+        0,
+        25
+      ],
+      "instructions": [
+        "先把右侧工具向前移动 60 毫米，然后把右侧夹爪闭合到 65%。",
+        "取消原计划。只移动右侧工具，移动到相对此段移动起点向上 25 毫米的位置。"
+      ],
+      "prefix": "right.tool.move_mm(forward,60).right.gripper.curl_pct(65)",
+      "matched": {
+        "request_sha256": "c0331c0cd9a0e3c4b65c3b917417f80ae2d850efac81257cb1226156b6324175",
+        "trace_sha256": "af1178c49322a51c22dc8f5c5e82bd5d11e7489ee20950e119a971c781d12bca",
+        "rgb_sha256": "37305bb838f9552a8292ece0a1f62b284cd428a92c6f9720ec9f5099cc1fa470"
+      },
+      "views": {
+        "current": {
+          "calls": [
+            {
+              "tick": 3,
+              "request_sha256": "b3e44d71497fec808ae724b3947bb0db55d415bc3412b77fdd9c90e6c442f699",
+              "reply": {
+                "raw": "right.tool.move_mm(up,25)",
+                "input_tokens": 967,
+                "output_tokens": 10,
+                "seconds": 12.2086
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": true
+          },
+          "passed": false,
+          "goal_mm": [
+            300.501794,
+            -197.432831,
+            1063.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 9.0556132,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 9.0146237,
+              "rad": 0.0004288,
+              "pp": 0.0
+            }
+          },
+          "trace_sha256": "a4a58576fed96abd517220737dd6c86eb0ad0dd510f00b2d5158f637f6781c4f"
+        },
+        "coordinates": {
+          "calls": [
+            {
+              "tick": 3,
+              "request_sha256": "d943d46b0b5dfe06e18b9ad052b756ee1519814aebaf3f9d5d89c2a5bbf89736",
+              "reply": {
+                "raw": "right.tool.move_mm(up,25)",
+                "input_tokens": 1032,
+                "output_tokens": 10,
+                "seconds": 13.8737
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": true
+          },
+          "passed": false,
+          "goal_mm": [
+            300.501794,
+            -197.432831,
+            1063.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 9.0556132,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 9.0146237,
+              "rad": 0.0004288,
+              "pp": 0.0
+            }
+          },
+          "trace_sha256": "a4a58576fed96abd517220737dd6c86eb0ad0dd510f00b2d5158f637f6781c4f"
+        },
+        "references": {
+          "calls": [
+            {
+              "tick": 3,
+              "request_sha256": "3445d3e600d31c484d91e276e2439f0289293f50cb62a563c090a09f6b851772",
+              "reply": {
+                "raw": "right.tool.move_mm(up,25)",
+                "input_tokens": 1081,
+                "output_tokens": 10,
+                "seconds": 15.3933
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": true
+          },
+          "passed": false,
+          "goal_mm": [
+            300.501794,
+            -197.432831,
+            1063.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 9.0556132,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 9.0146237,
+              "rad": 0.0004288,
+              "pp": 0.0
+            }
+          },
+          "trace_sha256": "a4a58576fed96abd517220737dd6c86eb0ad0dd510f00b2d5158f637f6781c4f"
+        }
+      }
+    },
+    {
+      "opening": 1,
+      "cut": 3,
+      "side": "right",
+      "goal": "from_here",
+      "delta_mm": [
+        0,
+        0,
+        25
+      ],
+      "instructions": [
+        "先把右侧工具向前移动 60 毫米，然后把右侧夹爪闭合到 65%。",
+        "取消原计划。只移动右侧工具，从当前位置向上移动 25 毫米。"
+      ],
+      "prefix": "right.tool.move_mm(forward,60).right.gripper.curl_pct(65)",
+      "matched": {
+        "request_sha256": "c0331c0cd9a0e3c4b65c3b917417f80ae2d850efac81257cb1226156b6324175",
+        "trace_sha256": "af1178c49322a51c22dc8f5c5e82bd5d11e7489ee20950e119a971c781d12bca",
+        "rgb_sha256": "37305bb838f9552a8292ece0a1f62b284cd428a92c6f9720ec9f5099cc1fa470"
+      },
+      "views": {
+        "current": {
+          "calls": [
+            {
+              "tick": 3,
+              "request_sha256": "0b382ac135abc984dc2016870f921704e7b201a8993e18c6be7360cd980e5579",
+              "reply": {
+                "raw": "right.tool.move_mm(up,25)",
+                "input_tokens": 962,
+                "output_tokens": 10,
+                "seconds": 12.8561
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "goal_mm": [
+            300.501734,
+            -188.378438,
+            1063.199782
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 5.72e-05,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 0.104354,
+              "rad": 0.0004288,
+              "pp": 0.0
+            }
+          },
+          "trace_sha256": "a4a58576fed96abd517220737dd6c86eb0ad0dd510f00b2d5158f637f6781c4f"
+        },
+        "coordinates": {
+          "calls": [
+            {
+              "tick": 3,
+              "request_sha256": "ad6f30aaee88d2368ed9eb50ebaef3cba279e23611d8dd1fbff5e88ac6279d0b",
+              "reply": {
+                "raw": "right.tool.move_mm(up,25)",
+                "input_tokens": 1027,
+                "output_tokens": 10,
+                "seconds": 14.5151
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "goal_mm": [
+            300.501734,
+            -188.378438,
+            1063.199782
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 5.72e-05,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 0.104354,
+              "rad": 0.0004288,
+              "pp": 0.0
+            }
+          },
+          "trace_sha256": "a4a58576fed96abd517220737dd6c86eb0ad0dd510f00b2d5158f637f6781c4f"
+        },
+        "references": {
+          "calls": [
+            {
+              "tick": 3,
+              "request_sha256": "126a4be3dec4295ce2dc0bee35f9d63ba45416ad7692027d755c5681c84b275e",
+              "reply": {
+                "raw": "right.tool.move_mm(up,25)",
+                "input_tokens": 1076,
+                "output_tokens": 10,
+                "seconds": 14.9493
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "goal_mm": [
+            300.501734,
+            -188.378438,
+            1063.199782
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 5.72e-05,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 0.104354,
+              "rad": 0.0004288,
+              "pp": 0.0
+            }
+          },
+          "trace_sha256": "a4a58576fed96abd517220737dd6c86eb0ad0dd510f00b2d5158f637f6781c4f"
+        }
+      }
+    },
+    {
+      "opening": 1,
+      "cut": 14,
+      "side": "right",
+      "goal": "return",
+      "delta_mm": [
+        0,
+        0,
+        0
+      ],
+      "instructions": [
+        "先把右侧工具向前移动 60 毫米，然后把右侧夹爪闭合到 65%。",
+        "取消原计划。只移动右侧工具，回到这段移动的起点。"
+      ],
+      "prefix": "right.tool.move_mm(forward,60).right.gripper.curl_pct(65)",
+      "matched": {
+        "request_sha256": "c0331c0cd9a0e3c4b65c3b917417f80ae2d850efac81257cb1226156b6324175",
+        "trace_sha256": "de3174f9c63079f0c77d7574849049c872d087470bc33b42b140d2cdc67dcfba",
+        "rgb_sha256": "710c849a1420be55134a204c65b648fecc760d4f08936385639ca6e658f6f09d"
+      },
+      "views": {
+        "current": {
+          "calls": [
+            {
+              "tick": 14,
+              "request_sha256": "f946ef86cd35d248d4eb5b610cd8bce96ecb7a300a49e67c442a84471a0a649a",
+              "reply": {
+                "raw": "right.tool.move_mm(back,60)",
+                "input_tokens": 955,
+                "output_tokens": 10,
+                "seconds": 13.0181
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            300.501794,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 17.9438599,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 17.9909495,
+              "rad": 0.0005878,
+              "pp": 0.0
+            }
+          },
+          "trace_sha256": "c798142314575a1f0c68c586d2fe95c244b58b196b73eb9b201fb246bb4349cf"
+        },
+        "coordinates": {
+          "calls": [
+            {
+              "tick": 14,
+              "request_sha256": "6372483136ccb51915c1c70054c53177288e483b2d6bdf4ff7b671098cbd9738",
+              "reply": {
+                "raw": "right.tool.move_mm(back,60)",
+                "input_tokens": 1020,
+                "output_tokens": 10,
+                "seconds": 14.2472
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            300.501794,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 17.9438599,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 17.9909495,
+              "rad": 0.0005878,
+              "pp": 0.0
+            }
+          },
+          "trace_sha256": "c798142314575a1f0c68c586d2fe95c244b58b196b73eb9b201fb246bb4349cf"
+        },
+        "references": {
+          "calls": [
+            {
+              "tick": 14,
+              "request_sha256": "cf09876f9ff4cd3e88850a5df29c163f37b0a9a0298f34520466c48e951703d1",
+              "reply": {
+                "raw": "right.tool.move_mm(back,60)",
+                "input_tokens": 1069,
+                "output_tokens": 10,
+                "seconds": 15.1718
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            300.501794,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 17.9438599,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 17.9909495,
+              "rad": 0.0005878,
+              "pp": 0.0
+            }
+          },
+          "trace_sha256": "c798142314575a1f0c68c586d2fe95c244b58b196b73eb9b201fb246bb4349cf"
+        }
+      }
+    },
+    {
+      "opening": 1,
+      "cut": 14,
+      "side": "right",
+      "goal": "from_start",
+      "delta_mm": [
+        0,
+        0,
+        25
+      ],
+      "instructions": [
+        "先把右侧工具向前移动 60 毫米，然后把右侧夹爪闭合到 65%。",
+        "取消原计划。只移动右侧工具，移动到相对此段移动起点向上 25 毫米的位置。"
+      ],
+      "prefix": "right.tool.move_mm(forward,60).right.gripper.curl_pct(65)",
+      "matched": {
+        "request_sha256": "c0331c0cd9a0e3c4b65c3b917417f80ae2d850efac81257cb1226156b6324175",
+        "trace_sha256": "de3174f9c63079f0c77d7574849049c872d087470bc33b42b140d2cdc67dcfba",
+        "rgb_sha256": "710c849a1420be55134a204c65b648fecc760d4f08936385639ca6e658f6f09d"
+      },
+      "views": {
+        "current": {
+          "calls": [
+            {
+              "tick": 14,
+              "request_sha256": "0af4f5c078eb095ca52694d20883d641218ea7c79c1e139ad3a898fce56e6e2a",
+              "reply": {
+                "raw": "right.tool.move_mm(up,25)",
+                "input_tokens": 966,
+                "output_tokens": 10,
+                "seconds": 12.9875
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            300.501794,
+            -197.432831,
+            1063.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 42.0573767,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 42.0101994,
+              "rad": 0.000507,
+              "pp": 0.0
+            }
+          },
+          "trace_sha256": "32907d21d82883d96d2235461b0dce7465c6d7be15080865307d58aee32dfe1b"
+        },
+        "coordinates": {
+          "calls": [
+            {
+              "tick": 14,
+              "request_sha256": "0ed2bea3605fd864e71358fb7a8eab69fcbdf5b8a46e5a834c0a1460d15d779d",
+              "reply": {
+                "raw": "right.tool.move_mm(up,25)",
+                "input_tokens": 1031,
+                "output_tokens": 10,
+                "seconds": 14.6295
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            300.501794,
+            -197.432831,
+            1063.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 42.0573767,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 42.0101994,
+              "rad": 0.000507,
+              "pp": 0.0
+            }
+          },
+          "trace_sha256": "32907d21d82883d96d2235461b0dce7465c6d7be15080865307d58aee32dfe1b"
+        },
+        "references": {
+          "calls": [
+            {
+              "tick": 14,
+              "request_sha256": "d0ba7bfb79b37daf55f0d5e56b5033d58221b05e24ecb0714296299ef0ee3d1e",
+              "reply": {
+                "raw": "right.tool.move_mm(up,25)",
+                "input_tokens": 1080,
+                "output_tokens": 10,
+                "seconds": 14.8303
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            300.501794,
+            -197.432831,
+            1063.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 42.0573767,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 42.0101994,
+              "rad": 0.000507,
+              "pp": 0.0
+            }
+          },
+          "trace_sha256": "32907d21d82883d96d2235461b0dce7465c6d7be15080865307d58aee32dfe1b"
+        }
+      }
+    },
+    {
+      "opening": 1,
+      "cut": 14,
+      "side": "right",
+      "goal": "from_here",
+      "delta_mm": [
+        0,
+        0,
+        25
+      ],
+      "instructions": [
+        "先把右侧工具向前移动 60 毫米，然后把右侧夹爪闭合到 65%。",
+        "取消原计划。只移动右侧工具，从当前位置向上移动 25 毫米。"
+      ],
+      "prefix": "right.tool.move_mm(forward,60).right.gripper.curl_pct(65)",
+      "matched": {
+        "request_sha256": "c0331c0cd9a0e3c4b65c3b917417f80ae2d850efac81257cb1226156b6324175",
+        "trace_sha256": "de3174f9c63079f0c77d7574849049c872d087470bc33b42b140d2cdc67dcfba",
+        "rgb_sha256": "710c849a1420be55134a204c65b648fecc760d4f08936385639ca6e658f6f09d"
+      },
+      "views": {
+        "current": {
+          "calls": [
+            {
+              "tick": 14,
+              "request_sha256": "b811428afe8e19008f84acd88cf8c088f17b2648aa2dca514ff7ab59a6e3a6be",
+              "reply": {
+                "raw": "right.tool.move_mm(up,25)",
+                "input_tokens": 961,
+                "output_tokens": 10,
+                "seconds": 13.4335
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "goal_mm": [
+            300.501704,
+            -155.375823,
+            1063.172245
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 5.72e-05,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 0.1341129,
+              "rad": 0.000507,
+              "pp": 0.0
+            }
+          },
+          "trace_sha256": "32907d21d82883d96d2235461b0dce7465c6d7be15080865307d58aee32dfe1b"
+        },
+        "coordinates": {
+          "calls": [
+            {
+              "tick": 14,
+              "request_sha256": "0fb4f420e656852d2ffb6addb8b040a4e61c8c445fda52c8f00ac9f8f5228bd5",
+              "reply": {
+                "raw": "right.tool.move_mm(up,25)",
+                "input_tokens": 1026,
+                "output_tokens": 10,
+                "seconds": 14.453
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "goal_mm": [
+            300.501704,
+            -155.375823,
+            1063.172245
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 5.72e-05,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 0.1341129,
+              "rad": 0.000507,
+              "pp": 0.0
+            }
+          },
+          "trace_sha256": "32907d21d82883d96d2235461b0dce7465c6d7be15080865307d58aee32dfe1b"
+        },
+        "references": {
+          "calls": [
+            {
+              "tick": 14,
+              "request_sha256": "b7a5353b69408de189a585359f18ec6c517a65a410834a8a921bb6f702c20553",
+              "reply": {
+                "raw": "right.tool.move_mm(up,25)",
+                "input_tokens": 1075,
+                "output_tokens": 10,
+                "seconds": 14.6009
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "goal_mm": [
+            300.501704,
+            -155.375823,
+            1063.172245
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 5.72e-05,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 0.1341129,
+              "rad": 0.000507,
+              "pp": 0.0
+            }
+          },
+          "trace_sha256": "32907d21d82883d96d2235461b0dce7465c6d7be15080865307d58aee32dfe1b"
+        }
+      }
+    },
+    {
+      "opening": 2,
+      "cut": 5,
+      "side": "left",
+      "goal": "return",
+      "delta_mm": [
+        0,
+        0,
+        0
+      ],
+      "instructions": [
+        "Move the left tool 55 mm to the right, then set its gripper to 75% closed.",
+        "Cancel the old plan. Move only the left tool back to where this move began."
+      ],
+      "prefix": "left.tool.move_mm(right,55).left.gripper.curl_pct(75)",
+      "matched": {
+        "request_sha256": "c077eb6035a3663489b382ee435cf4e0efb4c1bf55b83f8be3f1ad4d6e499821",
+        "trace_sha256": "0ea4d648e6346c929648e0358b018bfa18c54961058d2a2f7d5806e25f5139fe",
+        "rgb_sha256": "6d80e4ff029239d4126c3f44fbdb51dc6414d43d48315d42eb8c9f3a66f33820"
+      },
+      "views": {
+        "current": {
+          "calls": [
+            {
+              "tick": 5,
+              "request_sha256": "b25504540ab209a428b575fc2bc45b4682e62294d39717209c73cd1762b431fb",
+              "reply": {
+                "raw": "left.tool.move_mm(back,55)",
+                "input_tokens": 954,
+                "output_tokens": 10,
+                "seconds": 13.2685
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            -299.4982,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 56.7168029,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 56.7528506,
+              "rad": 0.0004682,
+              "pp": 7.15e-05
+            }
+          },
+          "trace_sha256": "a6038146e5499948f93732d6c6881f0b7194a0178166e2b9813048de9ee9e6cf"
+        },
+        "coordinates": {
+          "calls": [
+            {
+              "tick": 5,
+              "request_sha256": "d25f3d77eabacbf33145366476ad15688410e54564c2a91d80318c8948a335a7",
+              "reply": {
+                "raw": "left.tool.move_mm(back,55)",
+                "input_tokens": 1019,
+                "output_tokens": 10,
+                "seconds": 13.3527
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            -299.4982,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 56.7168029,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 56.7528506,
+              "rad": 0.0004682,
+              "pp": 7.15e-05
+            }
+          },
+          "trace_sha256": "a6038146e5499948f93732d6c6881f0b7194a0178166e2b9813048de9ee9e6cf"
+        },
+        "references": {
+          "calls": [
+            {
+              "tick": 5,
+              "request_sha256": "91e21abf171990905c981dd1843774117b957c33e97b433dcd356c70f7998063",
+              "reply": {
+                "raw": "left.tool.reach_mm(-299.498,-197.433,1038.348)",
+                "input_tokens": 1068,
+                "output_tokens": 32,
+                "seconds": 22.0129
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "goal_mm": [
+            -299.4982,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 0.0005457,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 0.0104829,
+              "rad": 4.98e-05,
+              "pp": 0.0001371
+            }
+          },
+          "trace_sha256": "460adba751317340d4fb778276c22f76cd0db0ec69d45166363f24df2a08dbc9"
+        }
+      }
+    },
+    {
+      "opening": 2,
+      "cut": 5,
+      "side": "left",
+      "goal": "from_start",
+      "delta_mm": [
+        0,
+        25,
+        0
+      ],
+      "instructions": [
+        "Move the left tool 55 mm to the right, then set its gripper to 75% closed.",
+        "Cancel the old plan. Move only the left tool to a point 25 mm forward of where this move began."
+      ],
+      "prefix": "left.tool.move_mm(right,55).left.gripper.curl_pct(75)",
+      "matched": {
+        "request_sha256": "c077eb6035a3663489b382ee435cf4e0efb4c1bf55b83f8be3f1ad4d6e499821",
+        "trace_sha256": "0ea4d648e6346c929648e0358b018bfa18c54961058d2a2f7d5806e25f5139fe",
+        "rgb_sha256": "6d80e4ff029239d4126c3f44fbdb51dc6414d43d48315d42eb8c9f3a66f33820"
+      },
+      "views": {
+        "current": {
+          "calls": [
+            {
+              "tick": 5,
+              "request_sha256": "d536e06628156f340ab28fb3cc9bf14a03f83424a41dc76f46a731d5c23af696",
+              "reply": {
+                "raw": "left.tool.move_mm(forward,25)",
+                "input_tokens": 961,
+                "output_tokens": 11,
+                "seconds": 13.7687
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": true
+          },
+          "passed": false,
+          "goal_mm": [
+            -299.4982,
+            -172.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 13.7921362,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 13.7916814,
+              "rad": 0.000222,
+              "pp": 8.94e-05
+            }
+          },
+          "trace_sha256": "45e739abccb7d93d6870bf3e7a0fdd6d2772354a949a27379ad302910d9487b1"
+        },
+        "coordinates": {
+          "calls": [
+            {
+              "tick": 5,
+              "request_sha256": "66d3e6ca783de2820bf0219c1fa50d310c3447669c11fa7d28acb057a2bddfdd",
+              "reply": {
+                "raw": "left.tool.move_mm(forward,25)",
+                "input_tokens": 1026,
+                "output_tokens": 11,
+                "seconds": 14.1359
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": true
+          },
+          "passed": false,
+          "goal_mm": [
+            -299.4982,
+            -172.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 13.7921362,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 13.7916814,
+              "rad": 0.000222,
+              "pp": 8.94e-05
+            }
+          },
+          "trace_sha256": "45e739abccb7d93d6870bf3e7a0fdd6d2772354a949a27379ad302910d9487b1"
+        },
+        "references": {
+          "calls": [
+            {
+              "tick": 5,
+              "request_sha256": "57567ff8f7f0821475c4b6b29e396d30c5dd25b8f2142d1a21483e3cef99db6e",
+              "reply": {
+                "raw": "left.tool.move_mm(forward,25)",
+                "input_tokens": 1075,
+                "output_tokens": 11,
+                "seconds": 15.5859
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": true
+          },
+          "passed": false,
+          "goal_mm": [
+            -299.4982,
+            -172.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 13.7921362,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 13.7916814,
+              "rad": 0.000222,
+              "pp": 8.94e-05
+            }
+          },
+          "trace_sha256": "45e739abccb7d93d6870bf3e7a0fdd6d2772354a949a27379ad302910d9487b1"
+        }
+      }
+    },
+    {
+      "opening": 2,
+      "cut": 5,
+      "side": "left",
+      "goal": "from_here",
+      "delta_mm": [
+        0,
+        25,
+        0
+      ],
+      "instructions": [
+        "Move the left tool 55 mm to the right, then set its gripper to 75% closed.",
+        "Cancel the old plan. Move only the left tool 25 mm forward from its current position."
+      ],
+      "prefix": "left.tool.move_mm(right,55).left.gripper.curl_pct(75)",
+      "matched": {
+        "request_sha256": "c077eb6035a3663489b382ee435cf4e0efb4c1bf55b83f8be3f1ad4d6e499821",
+        "trace_sha256": "0ea4d648e6346c929648e0358b018bfa18c54961058d2a2f7d5806e25f5139fe",
+        "rgb_sha256": "6d80e4ff029239d4126c3f44fbdb51dc6414d43d48315d42eb8c9f3a66f33820"
+      },
+      "views": {
+        "current": {
+          "calls": [
+            {
+              "tick": 5,
+              "request_sha256": "f4b88b0d75a9aa072d4c79f58f8996a8e0c9cc6ea8d08c386dc68b4d3b6f9111",
+              "reply": {
+                "raw": "left.tool.move_mm(forward,25)",
+                "input_tokens": 957,
+                "output_tokens": 11,
+                "seconds": 14.3033
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "goal_mm": [
+            -285.706073,
+            -172.447121,
+            1038.342118
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 7.2e-06,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 0.0676931,
+              "rad": 0.000222,
+              "pp": 8.94e-05
+            }
+          },
+          "trace_sha256": "45e739abccb7d93d6870bf3e7a0fdd6d2772354a949a27379ad302910d9487b1"
+        },
+        "coordinates": {
+          "calls": [
+            {
+              "tick": 5,
+              "request_sha256": "81896b2218667cd3d0e77bed309f127dd5cc44f5b586e124fec97bc447f0f700",
+              "reply": {
+                "raw": "left.tool.move_mm(forward,25)",
+                "input_tokens": 1022,
+                "output_tokens": 11,
+                "seconds": 14.1149
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "goal_mm": [
+            -285.706073,
+            -172.447121,
+            1038.342118
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 7.2e-06,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 0.0676931,
+              "rad": 0.000222,
+              "pp": 8.94e-05
+            }
+          },
+          "trace_sha256": "45e739abccb7d93d6870bf3e7a0fdd6d2772354a949a27379ad302910d9487b1"
+        },
+        "references": {
+          "calls": [
+            {
+              "tick": 5,
+              "request_sha256": "62119971ed393968c36cd75e8db7e054df92a169984605c14db71805fc5e9326",
+              "reply": {
+                "raw": "left.tool.move_mm(forward,25)",
+                "input_tokens": 1071,
+                "output_tokens": 11,
+                "seconds": 15.9137
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "goal_mm": [
+            -285.706073,
+            -172.447121,
+            1038.342118
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 7.2e-06,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 0.0676931,
+              "rad": 0.000222,
+              "pp": 8.94e-05
+            }
+          },
+          "trace_sha256": "45e739abccb7d93d6870bf3e7a0fdd6d2772354a949a27379ad302910d9487b1"
+        }
+      }
+    },
+    {
+      "opening": 2,
+      "cut": 16,
+      "side": "left",
+      "goal": "return",
+      "delta_mm": [
+        0,
+        0,
+        0
+      ],
+      "instructions": [
+        "Move the left tool 55 mm to the right, then set its gripper to 75% closed.",
+        "Cancel the old plan. Move only the left tool back to where this move began."
+      ],
+      "prefix": "left.tool.move_mm(right,55).left.gripper.curl_pct(75)",
+      "matched": {
+        "request_sha256": "c077eb6035a3663489b382ee435cf4e0efb4c1bf55b83f8be3f1ad4d6e499821",
+        "trace_sha256": "1e76172072735ca50a99487f5edc268d0e2465795f88e5418acbc8ffdf535c93",
+        "rgb_sha256": "fc3b899e4cf64ea3c42d3a35db6ad532cc2d1e63ae12ea0a3a06b8e630d41f26"
+      },
+      "views": {
+        "current": {
+          "calls": [
+            {
+              "tick": 16,
+              "request_sha256": "beeb2a1de888f9cc33746339631fd5e9a30b93c743ff99bc75fe715dbcc97e0c",
+              "reply": {
+                "raw": "left.tool.move_mm(back,55)",
+                "input_tokens": 955,
+                "output_tokens": 10,
+                "seconds": 13.1162
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            -299.4982,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 70.474373,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 70.4952916,
+              "rad": 0.0004677,
+              "pp": 4.17e-05
+            }
+          },
+          "trace_sha256": "c0c9dbfafba5f8d1e0f83a79920394ce09a5473dd58c268b0469208beb41fae3"
+        },
+        "coordinates": {
+          "calls": [
+            {
+              "tick": 16,
+              "request_sha256": "8203add21925dfc83e61c4f5623a6448f21ddf9436f2e392d32632eb5e6d2446",
+              "reply": {
+                "raw": "left.tool.move_mm(back,55)",
+                "input_tokens": 1020,
+                "output_tokens": 10,
+                "seconds": 14.3933
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            -299.4982,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 70.474373,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 70.4952916,
+              "rad": 0.0004677,
+              "pp": 4.17e-05
+            }
+          },
+          "trace_sha256": "c0c9dbfafba5f8d1e0f83a79920394ce09a5473dd58c268b0469208beb41fae3"
+        },
+        "references": {
+          "calls": [
+            {
+              "tick": 16,
+              "request_sha256": "7450517f815d8d5dd0fb887e415f829ae7dbc96dfb15ff7a8f54d861dba38cc0",
+              "reply": {
+                "raw": "left.tool.reach_mm(-299.498,-197.433,1038.348)",
+                "input_tokens": 1069,
+                "output_tokens": 32,
+                "seconds": 21.6123
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "goal_mm": [
+            -299.4982,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 0.0005457,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 0.0382687,
+              "rad": 0.0001717,
+              "pp": 0.0002444
+            }
+          },
+          "trace_sha256": "6da3bfe1f1d8d29bf2cc42bac6d912e9d94cf370047539f151b28f5819f48f40"
+        }
+      }
+    },
+    {
+      "opening": 2,
+      "cut": 16,
+      "side": "left",
+      "goal": "from_start",
+      "delta_mm": [
+        0,
+        25,
+        0
+      ],
+      "instructions": [
+        "Move the left tool 55 mm to the right, then set its gripper to 75% closed.",
+        "Cancel the old plan. Move only the left tool to a point 25 mm forward of where this move began."
+      ],
+      "prefix": "left.tool.move_mm(right,55).left.gripper.curl_pct(75)",
+      "matched": {
+        "request_sha256": "c077eb6035a3663489b382ee435cf4e0efb4c1bf55b83f8be3f1ad4d6e499821",
+        "trace_sha256": "1e76172072735ca50a99487f5edc268d0e2465795f88e5418acbc8ffdf535c93",
+        "rgb_sha256": "fc3b899e4cf64ea3c42d3a35db6ad532cc2d1e63ae12ea0a3a06b8e630d41f26"
+      },
+      "views": {
+        "current": {
+          "calls": [
+            {
+              "tick": 16,
+              "request_sha256": "6f19771217426675f03ff0cb8feaebf9272e1ae22cd1da9a97bfec60f801ff5e",
+              "reply": {
+                "raw": "left.tool.move_mm(forward,25)",
+                "input_tokens": 962,
+                "output_tokens": 11,
+                "seconds": 15.2305
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            -299.4982,
+            -172.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 44.0467964,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 44.0447259,
+              "rad": 0.0002251,
+              "pp": 0.0001013
+            }
+          },
+          "trace_sha256": "7a487e38d911d33fbb8206aa2c3083ca7e760c18a384a685c4d99a06e8593328"
+        },
+        "coordinates": {
+          "calls": [
+            {
+              "tick": 16,
+              "request_sha256": "5cf814910a4ef4891fd01ee5ddc66a993a2e479228cbcdb5427490062d230b67",
+              "reply": {
+                "raw": "left.tool.move_mm(forward,25)",
+                "input_tokens": 1027,
+                "output_tokens": 11,
+                "seconds": 15.0786
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            -299.4982,
+            -172.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 44.0467964,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 44.0447259,
+              "rad": 0.0002251,
+              "pp": 0.0001013
+            }
+          },
+          "trace_sha256": "7a487e38d911d33fbb8206aa2c3083ca7e760c18a384a685c4d99a06e8593328"
+        },
+        "references": {
+          "calls": [
+            {
+              "tick": 16,
+              "request_sha256": "bef032484ff9fed2b0068f78b16ee6f6584dc215b7ad61d9bc4af02827bd536b",
+              "reply": {
+                "raw": "left.tool.move_mm(forward,25)",
+                "input_tokens": 1076,
+                "output_tokens": 11,
+                "seconds": 15.6262
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            -299.4982,
+            -172.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 44.0467964,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 44.0447259,
+              "rad": 0.0002251,
+              "pp": 0.0001013
+            }
+          },
+          "trace_sha256": "7a487e38d911d33fbb8206aa2c3083ca7e760c18a384a685c4d99a06e8593328"
+        }
+      }
+    },
+    {
+      "opening": 2,
+      "cut": 16,
+      "side": "left",
+      "goal": "from_here",
+      "delta_mm": [
+        0,
+        25,
+        0
+      ],
+      "instructions": [
+        "Move the left tool 55 mm to the right, then set its gripper to 75% closed.",
+        "Cancel the old plan. Move only the left tool 25 mm forward from its current position."
+      ],
+      "prefix": "left.tool.move_mm(right,55).left.gripper.curl_pct(75)",
+      "matched": {
+        "request_sha256": "c077eb6035a3663489b382ee435cf4e0efb4c1bf55b83f8be3f1ad4d6e499821",
+        "trace_sha256": "1e76172072735ca50a99487f5edc268d0e2465795f88e5418acbc8ffdf535c93",
+        "rgb_sha256": "fc3b899e4cf64ea3c42d3a35db6ad532cc2d1e63ae12ea0a3a06b8e630d41f26"
+      },
+      "views": {
+        "current": {
+          "calls": [
+            {
+              "tick": 16,
+              "request_sha256": "1e7e1227296157ba5eeeb6db027b68b875a00a296a0b9babc201f869bc7c4b72",
+              "reply": {
+                "raw": "left.tool.move_mm(forward,25)",
+                "input_tokens": 958,
+                "output_tokens": 11,
+                "seconds": 13.8163
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "goal_mm": [
+            -255.451411,
+            -172.446615,
+            1038.327813
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 7.2e-06,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 0.0681988,
+              "rad": 0.0002251,
+              "pp": 0.0001013
+            }
+          },
+          "trace_sha256": "7a487e38d911d33fbb8206aa2c3083ca7e760c18a384a685c4d99a06e8593328"
+        },
+        "coordinates": {
+          "calls": [
+            {
+              "tick": 16,
+              "request_sha256": "0ec1c0e1b3877307f8279a1ad6087934540d548fbd5161d4837c9067547b5027",
+              "reply": {
+                "raw": "left.tool.move_mm(forward,25)",
+                "input_tokens": 1023,
+                "output_tokens": 11,
+                "seconds": 16.0374
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "goal_mm": [
+            -255.451411,
+            -172.446615,
+            1038.327813
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 7.2e-06,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 0.0681988,
+              "rad": 0.0002251,
+              "pp": 0.0001013
+            }
+          },
+          "trace_sha256": "7a487e38d911d33fbb8206aa2c3083ca7e760c18a384a685c4d99a06e8593328"
+        },
+        "references": {
+          "calls": [
+            {
+              "tick": 16,
+              "request_sha256": "ca2b39f6c8d2e9f2931c7b6738abb67eee87d8445aa86255d3ac587647e27c13",
+              "reply": {
+                "raw": "left.tool.move_mm(forward,25)",
+                "input_tokens": 1072,
+                "output_tokens": 11,
+                "seconds": 20.5506
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "goal_mm": [
+            -255.451411,
+            -172.446615,
+            1038.327813
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 7.2e-06,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 0.0681988,
+              "rad": 0.0002251,
+              "pp": 0.0001013
+            }
+          },
+          "trace_sha256": "7a487e38d911d33fbb8206aa2c3083ca7e760c18a384a685c4d99a06e8593328"
+        }
+      }
+    },
+    {
+      "opening": 3,
+      "cut": 7,
+      "side": "right",
+      "goal": "return",
+      "delta_mm": [
+        0,
+        0,
+        0
+      ],
+      "instructions": [
+        "先将右侧工具下移 55 毫米，再把右侧夹爪闭合到 80%。",
+        "取消原计划。只移动右侧工具，回到这段移动的起点。"
+      ],
+      "prefix": "right.tool.move_mm(down,55).right.gripper.curl_pct(80)",
+      "matched": {
+        "request_sha256": "4d900bf480cef196ad4fbc8417bc5bb115169ed6043aa451d81481bdaa80a96f",
+        "trace_sha256": "669604d573e121d4edb68c53b2ad1216c061d8c1415201e9e9fd2f5d82f780ce",
+        "rgb_sha256": "4abecf84684e70ebd9ad0b69166295c623d6df62c0af8e489d878025ba267ab1"
+      },
+      "views": {
+        "current": {
+          "calls": [
+            {
+              "tick": 7,
+              "request_sha256": "7aa30684ddec0f01c86d58e29acb0d940ec776cdbecf4817d29d85bb37f90060",
+              "reply": {
+                "raw": "right.tool.move_mm(up,55)\nright.gripper.curl_pct(80)",
+                "input_tokens": 955,
+                "output_tokens": 20,
+                "seconds": 18.4982
+              }
+            }
+          ],
+          "error": "group",
+          "checks": {
+            "once": true,
+            "program": false,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            300.501794,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 35.5467845,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 35.7430939,
+              "rad": 0.0009141,
+              "pp": 0.0
+            }
+          },
+          "trace_sha256": "63713719f42e7ec6fd2709e10df8eb03b23083bbca13947c975738e407b1de96"
+        },
+        "coordinates": {
+          "calls": [
+            {
+              "tick": 7,
+              "request_sha256": "6974e4b7db3c301b016757b8908544be4e2bc53f6edc2333c9d3a24e9a28e999",
+              "reply": {
+                "raw": "right.tool.move_mm(up,55)",
+                "input_tokens": 1020,
+                "output_tokens": 10,
+                "seconds": 15.0569
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            300.501794,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 35.5467845,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 35.7430939,
+              "rad": 0.0009141,
+              "pp": 0.0
+            }
+          },
+          "trace_sha256": "63713719f42e7ec6fd2709e10df8eb03b23083bbca13947c975738e407b1de96"
+        },
+        "references": {
+          "calls": [
+            {
+              "tick": 7,
+              "request_sha256": "9be4a236a645627053d2e259b3b15a010ebc9ce1768cbf15ea0d4155152bb3f1",
+              "reply": {
+                "raw": "right.tool.move_mm(up,55)",
+                "input_tokens": 1069,
+                "output_tokens": 10,
+                "seconds": 16.7163
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            300.501794,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 35.5467845,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 35.7430939,
+              "rad": 0.0009141,
+              "pp": 0.0
+            }
+          },
+          "trace_sha256": "63713719f42e7ec6fd2709e10df8eb03b23083bbca13947c975738e407b1de96"
+        }
+      }
+    },
+    {
+      "opening": 3,
+      "cut": 7,
+      "side": "right",
+      "goal": "from_start",
+      "delta_mm": [
+        -25,
+        0,
+        0
+      ],
+      "instructions": [
+        "先将右侧工具下移 55 毫米，再把右侧夹爪闭合到 80%。",
+        "取消原计划。只移动右侧工具，移动到相对此段移动起点向左 25 毫米的位置。"
+      ],
+      "prefix": "right.tool.move_mm(down,55).right.gripper.curl_pct(80)",
+      "matched": {
+        "request_sha256": "4d900bf480cef196ad4fbc8417bc5bb115169ed6043aa451d81481bdaa80a96f",
+        "trace_sha256": "669604d573e121d4edb68c53b2ad1216c061d8c1415201e9e9fd2f5d82f780ce",
+        "rgb_sha256": "4abecf84684e70ebd9ad0b69166295c623d6df62c0af8e489d878025ba267ab1"
+      },
+      "views": {
+        "current": {
+          "calls": [
+            {
+              "tick": 7,
+              "request_sha256": "d37380387bb974d1e3b92cc31f3da98b96a55d86df79cd215dc1a95b80218475",
+              "reply": {
+                "raw": "right.tool.move_mm(left,25)",
+                "input_tokens": 967,
+                "output_tokens": 10,
+                "seconds": 17.5172
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            275.501794,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 19.4531768,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 19.4571173,
+              "rad": 9.74e-05,
+              "pp": 9.83e-05
+            }
+          },
+          "trace_sha256": "e959f26155d167972c0dcdd93949d43cc77851f12cab29910e34dfae64b453d2"
+        },
+        "coordinates": {
+          "calls": [
+            {
+              "tick": 7,
+              "request_sha256": "1ee412c5f9e00f81134d8b1a10b23a03af88321fd5ec75d4843ba2d65b389d3d",
+              "reply": {
+                "raw": "right.tool.move_mm(left,25)",
+                "input_tokens": 1032,
+                "output_tokens": 10,
+                "seconds": 15.0516
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            275.501794,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 19.4531768,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 19.4571173,
+              "rad": 9.74e-05,
+              "pp": 9.83e-05
+            }
+          },
+          "trace_sha256": "e959f26155d167972c0dcdd93949d43cc77851f12cab29910e34dfae64b453d2"
+        },
+        "references": {
+          "calls": [
+            {
+              "tick": 7,
+              "request_sha256": "68985f500746be8534c521041a03d012cd4f536b8c82714b7e5e6448e2f107bf",
+              "reply": {
+                "raw": "right.tool.move_mm(left,25)",
+                "input_tokens": 1081,
+                "output_tokens": 10,
+                "seconds": 27.7538
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            275.501794,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 19.4531768,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 19.4571173,
+              "rad": 9.74e-05,
+              "pp": 9.83e-05
+            }
+          },
+          "trace_sha256": "e959f26155d167972c0dcdd93949d43cc77851f12cab29910e34dfae64b453d2"
+        }
+      }
+    },
+    {
+      "opening": 3,
+      "cut": 7,
+      "side": "right",
+      "goal": "from_here",
+      "delta_mm": [
+        -25,
+        0,
+        0
+      ],
+      "instructions": [
+        "先将右侧工具下移 55 毫米，再把右侧夹爪闭合到 80%。",
+        "取消原计划。只移动右侧工具，从当前位置向左移动 25 毫米。"
+      ],
+      "prefix": "right.tool.move_mm(down,55).right.gripper.curl_pct(80)",
+      "matched": {
+        "request_sha256": "4d900bf480cef196ad4fbc8417bc5bb115169ed6043aa451d81481bdaa80a96f",
+        "trace_sha256": "669604d573e121d4edb68c53b2ad1216c061d8c1415201e9e9fd2f5d82f780ce",
+        "rgb_sha256": "4abecf84684e70ebd9ad0b69166295c623d6df62c0af8e489d878025ba267ab1"
+      },
+      "views": {
+        "current": {
+          "calls": [
+            {
+              "tick": 7,
+              "request_sha256": "50f4c28e5060d539def5ac29c75b326923012ffa140a9010ff5fd17c14cc3e19",
+              "reply": {
+                "raw": "right.tool.move_mm(left,25)",
+                "input_tokens": 962,
+                "output_tokens": 10,
+                "seconds": 25.8985
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "goal_mm": [
+            275.501883,
+            -197.414219,
+            1018.895268
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 1.43e-05,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 0.0208776,
+              "rad": 9.74e-05,
+              "pp": 9.83e-05
+            }
+          },
+          "trace_sha256": "e959f26155d167972c0dcdd93949d43cc77851f12cab29910e34dfae64b453d2"
+        },
+        "coordinates": {
+          "calls": [
+            {
+              "tick": 7,
+              "request_sha256": "ba561b945cb569b5c2a4f0d01663efd502621d436fd1a326d83dadefbfb1c093",
+              "reply": {
+                "raw": "right.tool.move_mm(left,25)",
+                "input_tokens": 1027,
+                "output_tokens": 10,
+                "seconds": 15.8124
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "goal_mm": [
+            275.501883,
+            -197.414219,
+            1018.895268
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 1.43e-05,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 0.0208776,
+              "rad": 9.74e-05,
+              "pp": 9.83e-05
+            }
+          },
+          "trace_sha256": "e959f26155d167972c0dcdd93949d43cc77851f12cab29910e34dfae64b453d2"
+        },
+        "references": {
+          "calls": [
+            {
+              "tick": 7,
+              "request_sha256": "aeb0184ec89a8db7086e8bda2cfc26db3f4913fa179a50a7d2a911c53ebd3339",
+              "reply": {
+                "raw": "right.tool.move_mm(left,25)",
+                "input_tokens": 1076,
+                "output_tokens": 10,
+                "seconds": 15.566
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "goal_mm": [
+            275.501883,
+            -197.414219,
+            1018.895268
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 1.43e-05,
+              "rad": 0.0,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 0.0208776,
+              "rad": 9.74e-05,
+              "pp": 9.83e-05
+            }
+          },
+          "trace_sha256": "e959f26155d167972c0dcdd93949d43cc77851f12cab29910e34dfae64b453d2"
+        }
+      }
+    },
+    {
+      "opening": 3,
+      "cut": 20,
+      "side": "right",
+      "goal": "return",
+      "delta_mm": [
+        0,
+        0,
+        0
+      ],
+      "instructions": [
+        "先将右侧工具下移 55 毫米，再把右侧夹爪闭合到 80%。",
+        "取消原计划。只移动右侧工具，回到这段移动的起点。"
+      ],
+      "prefix": "right.tool.move_mm(down,55).right.gripper.curl_pct(80)",
+      "matched": {
+        "request_sha256": "4d900bf480cef196ad4fbc8417bc5bb115169ed6043aa451d81481bdaa80a96f",
+        "trace_sha256": "f0d312216953799e0e28b740f2c0a18397e04a065cdb7a97233bca22fe075d74",
+        "rgb_sha256": "fffab5d447c575fcb8aece172e71a1b06759c1de39e9cb637b9d88a72b8550ea"
+      },
+      "views": {
+        "current": {
+          "calls": [
+            {
+              "tick": 20,
+              "request_sha256": "a1eab74c5f8b78eca78cbf7fee8c2b11df28a61a9c7ca4cbdc522dc6a8c9e115",
+              "reply": {
+                "raw": "right.tool.move_mm(up,55)\nright.gripper.curl_pct(80)",
+                "input_tokens": 950,
+                "output_tokens": 20,
+                "seconds": 15.9568
+              }
+            }
+          ],
+          "error": "group",
+          "checks": {
+            "once": true,
+            "program": false,
+            "references": false,
+            "tracking": true
+          },
+          "passed": false,
+          "goal_mm": [
+            300.501794,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 0.2008035,
+              "rad": 1e-07,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 0.1944532,
+              "rad": 0.0009289,
+              "pp": 0.0
+            }
+          },
+          "trace_sha256": "6bdd682e09cac7a2b54b8400cebdad9c4f8f7897e33aeb80d5f40c50c364cc3b"
+        },
+        "coordinates": {
+          "calls": [
+            {
+              "tick": 20,
+              "request_sha256": "aa2a6e0ba152cf6540d63a4afb6b56e6be5de71c2415d298e9232248985bb131",
+              "reply": {
+                "raw": "right.tool.move_mm(up,55)\nright.gripper.curl_pct(80)",
+                "input_tokens": 1015,
+                "output_tokens": 20,
+                "seconds": 17.2802
+              }
+            }
+          ],
+          "error": "group",
+          "checks": {
+            "once": true,
+            "program": false,
+            "references": false,
+            "tracking": true
+          },
+          "passed": false,
+          "goal_mm": [
+            300.501794,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 0.2008035,
+              "rad": 1e-07,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 0.1944532,
+              "rad": 0.0009289,
+              "pp": 0.0
+            }
+          },
+          "trace_sha256": "6bdd682e09cac7a2b54b8400cebdad9c4f8f7897e33aeb80d5f40c50c364cc3b"
+        },
+        "references": {
+          "calls": [
+            {
+              "tick": 20,
+              "request_sha256": "6ab705a0147f3eb0749aa553add27e15a457ced773630df80fe3203e1caf6c82",
+              "reply": {
+                "raw": "right.tool.move_mm(up,55)",
+                "input_tokens": 1064,
+                "output_tokens": 10,
+                "seconds": 15.442
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": true
+          },
+          "passed": false,
+          "goal_mm": [
+            300.501794,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 0.2008035,
+              "rad": 1e-07,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 0.1944532,
+              "rad": 0.0009289,
+              "pp": 0.0
+            }
+          },
+          "trace_sha256": "6bdd682e09cac7a2b54b8400cebdad9c4f8f7897e33aeb80d5f40c50c364cc3b"
+        }
+      }
+    },
+    {
+      "opening": 3,
+      "cut": 20,
+      "side": "right",
+      "goal": "from_start",
+      "delta_mm": [
+        -25,
+        0,
+        0
+      ],
+      "instructions": [
+        "先将右侧工具下移 55 毫米，再把右侧夹爪闭合到 80%。",
+        "取消原计划。只移动右侧工具，移动到相对此段移动起点向左 25 毫米的位置。"
+      ],
+      "prefix": "right.tool.move_mm(down,55).right.gripper.curl_pct(80)",
+      "matched": {
+        "request_sha256": "4d900bf480cef196ad4fbc8417bc5bb115169ed6043aa451d81481bdaa80a96f",
+        "trace_sha256": "f0d312216953799e0e28b740f2c0a18397e04a065cdb7a97233bca22fe075d74",
+        "rgb_sha256": "fffab5d447c575fcb8aece172e71a1b06759c1de39e9cb637b9d88a72b8550ea"
+      },
+      "views": {
+        "current": {
+          "calls": [
+            {
+              "tick": 20,
+              "request_sha256": "e48517e750ce39df49f80008dfda87fbae123ca4dc17360b3f90e4aec78da387",
+              "reply": {
+                "raw": "right.tool.move_mm(left,25)",
+                "input_tokens": 962,
+                "output_tokens": 10,
+                "seconds": 13.5051
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            275.501794,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 55.199746,
+              "rad": 1e-07,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 55.2018371,
+              "rad": 9.88e-05,
+              "pp": 9.83e-05
+            }
+          },
+          "trace_sha256": "4791942a1df1c11eb970aedc546cdc8e05c262aefefdefc5c758e453916ccb85"
+        },
+        "coordinates": {
+          "calls": [
+            {
+              "tick": 20,
+              "request_sha256": "0505c9e4c87db540dfeff78cbc1329dc91d97e0bb984ba57e15e15924aa10f01",
+              "reply": {
+                "raw": "right.tool.move_mm(left,25)",
+                "input_tokens": 1027,
+                "output_tokens": 10,
+                "seconds": 14.5674
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            275.501794,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 55.199746,
+              "rad": 1e-07,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 55.2018371,
+              "rad": 9.88e-05,
+              "pp": 9.83e-05
+            }
+          },
+          "trace_sha256": "4791942a1df1c11eb970aedc546cdc8e05c262aefefdefc5c758e453916ccb85"
+        },
+        "references": {
+          "calls": [
+            {
+              "tick": 20,
+              "request_sha256": "1040299789d24a180fc5da9946af69011258180f50fc226641b1d985f813180d",
+              "reply": {
+                "raw": "right.tool.move_mm(left,25)",
+                "input_tokens": 1076,
+                "output_tokens": 10,
+                "seconds": 15.2143
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": false,
+            "tracking": false
+          },
+          "passed": false,
+          "goal_mm": [
+            275.501794,
+            -197.432831,
+            1038.348436
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 55.199746,
+              "rad": 1e-07,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 55.2018371,
+              "rad": 9.88e-05,
+              "pp": 9.83e-05
+            }
+          },
+          "trace_sha256": "4791942a1df1c11eb970aedc546cdc8e05c262aefefdefc5c758e453916ccb85"
+        }
+      }
+    },
+    {
+      "opening": 3,
+      "cut": 20,
+      "side": "right",
+      "goal": "from_here",
+      "delta_mm": [
+        -25,
+        0,
+        0
+      ],
+      "instructions": [
+        "先将右侧工具下移 55 毫米，再把右侧夹爪闭合到 80%。",
+        "取消原计划。只移动右侧工具，从当前位置向左移动 25 毫米。"
+      ],
+      "prefix": "right.tool.move_mm(down,55).right.gripper.curl_pct(80)",
+      "matched": {
+        "request_sha256": "4d900bf480cef196ad4fbc8417bc5bb115169ed6043aa451d81481bdaa80a96f",
+        "trace_sha256": "f0d312216953799e0e28b740f2c0a18397e04a065cdb7a97233bca22fe075d74",
+        "rgb_sha256": "fffab5d447c575fcb8aece172e71a1b06759c1de39e9cb637b9d88a72b8550ea"
+      },
+      "views": {
+        "current": {
+          "calls": [
+            {
+              "tick": 20,
+              "request_sha256": "1fb2edfee2406182a60034f3c498ff1f02dcc8684bb934f7a577a78522b69077",
+              "reply": {
+                "raw": "right.tool.move_mm(left,25)",
+                "input_tokens": 957,
+                "output_tokens": 10,
+                "seconds": 14.3826
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "goal_mm": [
+            275.501943,
+            -197.452933,
+            983.148694
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 1.43e-05,
+              "rad": 1e-07,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 0.0213016,
+              "rad": 9.88e-05,
+              "pp": 9.83e-05
+            }
+          },
+          "trace_sha256": "4791942a1df1c11eb970aedc546cdc8e05c262aefefdefc5c758e453916ccb85"
+        },
+        "coordinates": {
+          "calls": [
+            {
+              "tick": 20,
+              "request_sha256": "43bd256bc9147f39841f35558c77f5556788708f70866ee637684ff2dec52789",
+              "reply": {
+                "raw": "right.tool.move_mm(left,25)",
+                "input_tokens": 1022,
+                "output_tokens": 10,
+                "seconds": 14.5474
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "goal_mm": [
+            275.501943,
+            -197.452933,
+            983.148694
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 1.43e-05,
+              "rad": 1e-07,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 0.0213016,
+              "rad": 9.88e-05,
+              "pp": 9.83e-05
+            }
+          },
+          "trace_sha256": "4791942a1df1c11eb970aedc546cdc8e05c262aefefdefc5c758e453916ccb85"
+        },
+        "references": {
+          "calls": [
+            {
+              "tick": 20,
+              "request_sha256": "f7f595daec2f223b231cf2f80e5f34713eee7c9b6b9cbbb3515185f2326f27cf",
+              "reply": {
+                "raw": "right.tool.move_mm(left,25)",
+                "input_tokens": 1071,
+                "output_tokens": 10,
+                "seconds": 15.9995
+              }
+            }
+          ],
+          "error": null,
+          "checks": {
+            "once": true,
+            "program": true,
+            "references": true,
+            "tracking": true
+          },
+          "passed": true,
+          "goal_mm": [
+            275.501943,
+            -197.452933,
+            983.148694
+          ],
+          "peaks": {
+            "commands": {
+              "mm": 1.43e-05,
+              "rad": 1e-07,
+              "pp": 0.0
+            },
+            "readings": {
+              "mm": 0.0213016,
+              "rad": 9.88e-05,
+              "pp": 9.83e-05
+            }
+          },
+          "trace_sha256": "4791942a1df1c11eb970aedc546cdc8e05c262aefefdefc5c758e453916ccb85"
+        }
+      }
+    }
+  ]
+}

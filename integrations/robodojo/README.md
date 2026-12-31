@@ -121,6 +121,18 @@ python -m integrations.robodojo.origins --model "$MODEL" --out runs/origins.json
 python -m integrations.robodojo.origins --replay --out runs/origins.json
 ```
 
+### Results for interrupted translations
+
+The [72 continuations](../../results/robodojo/origins.json) used Qwen3-VL-4B-Instruct on CPU. Every cut had nine matched prefixes. All 72 continuations used exactly one model request. Each cell counts eight requests.
+
+| View | Back to start | Offset from start | Offset from here | Total |
+| --- | ---: | ---: | ---: | ---: |
+| `current` | 0 | 0 | 8 | 8/24 |
+| `coordinates` | 0 | 0 | 8 | 8/24 |
+| `references` | 2 | 0 | 8 | 10/24 |
+
+For all 24 start-relative offsets the model generated `move_mm` from the current reading. Even the two new successes used literal `reach_mm` coordinates. No reply in `references` actually called `reach(id)` or `offset_mm`. The extra presentation helped on two returns and lost no earlier passes, but this run cannot attribute the difference to invoking a named point. The most useful counterexample is a request pair with the same camera frame, direction and distance and different origins. An apparently reasonable 25 mm motion can answer the wrong question. Median model times were 13.47, 14.43 and 15.58 s respectively. The 40 ms simulation clock pauses during generation.
+
 ## Separate imitation control
 
 The original [experiment plan](PROTOCOL.md) and [policy documentation](policy/RCL/README.md) describe the control. It tests how much detail a short RCL program can preserve. The motion predictor uses 96×72 head RGB, causal proprioception and language features. It outputs one endpoint and hierarchical midpoint corrections. An equal-parameter network with a dense output head supplies a comparison. Each had 2,177,920 parameters and trained for 40 epochs on one RTX 5070 with seed 0 and batch size 512. [Training logs](../../results/robodojo/training/) · [Data manifest](policy/RCL/data_manifest.json)

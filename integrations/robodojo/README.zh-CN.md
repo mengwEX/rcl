@@ -121,6 +121,18 @@ python -m integrations.robodojo.origins --model "$MODEL" --out runs/origins.json
 python -m integrations.robodojo.origins --replay --out runs/origins.json
 ```
 
+### 中断后平移的结果
+
+[72 次续接](../../results/robodojo/origins.json)在 CPU 上运行 Qwen3-VL-4B-Instruct。每个切换点的 9 组前缀均一致，72 次续接都只请求了一次模型。每项任务各有 8 条请求。
+
+| 视图 | 返回起点 | 相对起点偏移 | 从当前位置偏移 | 合计 |
+| --- | ---: | ---: | ---: | ---: |
+| `current` | 0 | 0 | 8 | 8/24 |
+| `coordinates` | 0 | 0 | 8 | 8/24 |
+| `references` | 2 | 0 | 8 | 10/24 |
+
+要求相对起点偏移时，24 次输出全部是从当前读数出发的 `move_mm`。新增的两次成功使用了带绝对坐标的 `reach_mm`。在 `references` 视图中，模型一次也没有调用 `reach(id)` 或 `offset_mm`。提供点名的视图多通过两次返回任务，原有成功都保住了，但不能把提升归因于执行了点名动作。最能说明问题的是画面、方向和距离都相同，只有起算点不同的一对请求。工具移动了看似正确的 25 毫米，仍可能答错了问题。三组生成耗时中位数依次为 13.47、14.43 和 15.58 秒。生成期间，40 毫秒的仿真时钟暂停。
+
 ## 独立的模仿学习对照
 
 原[实验方案](PROTOCOL.md)和[策略说明](policy/RCL/README.md)用于研究简短的 RCL 程序可以保留多少运动细节。预测器读取 96×72 头部 RGB、仅含当前和过去观测的本体状态与语言特征，输出一个终点和分层的中点修正。另有等参数量的逐帧回归头作对照。两者各 2,177,920 个参数，在同一块 RTX 5070 上使用种子 0、批大小 512 训练 40 轮。[训练记录](../../results/robodojo/training/) · [数据清单](policy/RCL/data_manifest.json)
