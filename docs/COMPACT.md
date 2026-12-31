@@ -51,6 +51,30 @@ name      = [a-z][a-z0-9_]* ;
 - `quoted_name` is opt-in. Only where both observation and catalog include `"quoted_names": true` may a point ID, direction or axis have ASCII double quotes. `tool.sweep("block","goal")` then compiles identically to `tool.sweep(block,goal)`. No string expressions, escaped contents, arbitrary text, quoted numbers, quoted paths or alternative units are accepted. Existing devices keep the original spelling.
 - Use [canonical RCL](../SPEC.md) for an explicit trajectory mode or a multi-waypoint `path`. A missing compact spelling never implies a missing capability.
 
+## Plan the timing before the actions
+
+A planner can decide which actions start together before choosing their device calls. The optional [timeline helper](../rcl/timeline.py) takes a single line of group widths and explicit waits. With `tree = robot.observe()` from the stand simulator, the following plan asks for one action, a simultaneous pair, a pause of 320 ms, then one more action.
+
+```python
+from rcl import compile_rcl, timeline
+from rcl.compact import COMPACT, expand
+
+timing = "1 2 wait_ms(320) 1"
+rows = """body.stand(2000ms)
+left.hand.move_mm(up,100)
+right.hand.move_mm(up,100)
+left.hand.index.curl_pct(70)"""
+source = timeline.bind(timing, rows, tree)
+timeline.check(timing, compile_rcl(expand(source, tree)))
+preview = robot.check(tree["snapshot"], source, syntax=COMPACT, preview=True)
+```
+
+Each width is a single digit from 1 to 4. Separate entries with spaces or tabs. Use positive integer milliseconds without leading zeros. Fill action slots in order, one uncommented compact call per line. Each row must expand to exactly one action. Put waits in the timing line only. A plan made entirely of waits takes an empty string for `rows`. The same 32-item and 10,000 ms limits apply to the expanded program.
+
+`bind` checks every row and then the complete batch against this observation. A conflict, unsupported finger or wrong row count rejects the entire proposal before dispatch. The code above emits ordinary compact source for `check`. In MuJoCo the gesture took 3,920 ms on H1Hand and 5,120 ms on G1. H1 rejected the missing finger at binding time.
+
+To audit an independently written program, `timeline.pattern(ir)` shows its group widths and waits. `timeline.check(timing, ir)` raises `TIMING` at the first differing group, indexed from zero. These functions take validated IR. They do not compare targets, movement durations or measured outcomes. Use the full [program comparison](../rcl/preview.py) and [receipt checks](ADAPTER.md) for those. Keep the timeline at the client. The device sees only the expanded compact program and still requires its normal preflight, authorization and snapshot.
+
 ## Offering the next wait
 
 For a standalone wait, `rcl.compact.next_wait(tree, max_ms=10000)` returns one existing compact call. Use a checked observation with a finite clock and choose a positive integer limit within the batch budget. The helper rounds the limit down to whole ticks. It rejects a limit below one tick and an invalid or exhausted clock. It uses `wait_remaining()` only when advertised and the whole remaining interval fits. Otherwise it offers the shorter of the aligned limit and the remaining interval as `wait_ms(n)`.

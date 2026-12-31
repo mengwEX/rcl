@@ -51,6 +51,30 @@ name      = [a-z][a-z0-9_]* ;
 - `quoted_name` 按需启用。观察和目录都带 `"quoted_names": true` 时，点位编号、方向或轴才可以加半角双引号。此时 `tool.sweep("block","goal")` 和 `tool.sweep(block,goal)` 展开结果相同。不能写字符串表达式、转义内容、任意文本、带引号的数字或路径，也不能改变单位。现有设备沿用原写法。
 - 指定轨迹模式或包含途经点的 `path` 请用[标准 RCL](../SPEC.zh-CN.md)。简写没有提供某种拼写时，仍应查能力树确认设备是否支持相应功能。
 
+## 先规划时序，再填动作
+
+规划层可以先决定哪些动作同时开始，再选设备调用。[时序工具](../rcl/timeline.py)是可选的，输入一行各组的动作数和明确要求的等待。对站立仿真器读取 `tree = robot.observe()` 后，下面的计划依次执行一个动作、两个同步动作、等待 320 毫秒、再执行一个动作。
+
+```python
+from rcl import compile_rcl, timeline
+from rcl.compact import COMPACT, expand
+
+timing = "1 2 wait_ms(320) 1"
+rows = """body.stand(2000ms)
+left.hand.move_mm(up,100)
+right.hand.move_mm(up,100)
+left.hand.index.curl_pct(70)"""
+source = timeline.bind(timing, rows, tree)
+timeline.check(timing, compile_rcl(expand(source, tree)))
+preview = robot.check(tree["snapshot"], source, syntax=COMPACT, preview=True)
+```
+
+每组用一个 1 到 4 的数字表示动作数。各项用空格或制表符隔开。等待使用无前导零的正整数毫秒。按序填入动作，每行一条无注释的简写调用，且每行只能展开出一个动作。等待只写进时序行。若整段只有等待，`rows` 传空字符串。展开后仍然受 32 项和 10,000 毫秒总预算限制。
+
+`bind` 根据这次观测逐行检查，再校验整批。资源冲突、手指不存在或行数错误都会在派发前拒绝整批提议。示例只生成常规简写程序并调用 `check`。这套动作在 MuJoCo 的 H1Hand 上实测 3,920 毫秒，在 G1 上实测 5,120 毫秒。H1 缺少手指，在绑定时就拒绝了程序。
+
+如果另有独立编写的程序，可以把已通过校验的中间表示交给 `timeline.pattern(ir)` 查看各组动作数和等待，或用 `timeline.check(timing, ir)` 找出首个差异，错误码为 `TIMING`，组编号从 0 开始。它不比较动作目标、运动时长或实测效果，还需[完整程序比较](../rcl/preview.py)和[回执核验](ADAPTER.zh-CN.md)。时序行留在客户端。设备仍接收普通简写程序，按原流程预检、授权并核对快照。
+
 ## 提供下一次等待
 
 需要单独等待时，`rcl.compact.next_wait(tree, max_ms=10000)` 返回一条已有的简写调用。输入应是已校验、带明确期限的观测。上限须为单批预算内的正整数，按设备周期向下取整。上限不足一个周期、时钟无效或时间已耗尽都会拒绝。只有设备声明了 `wait_remaining()` 且剩余时间能一次用完，才会给出这条调用。其他情况取对齐后的上限和剩余时间中较小的值，提供 `wait_ms(n)`。

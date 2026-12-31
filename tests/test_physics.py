@@ -31,6 +31,34 @@ class PhysicsTests(unittest.TestCase):
         self.addCleanup(robot.close)
         return robot
 
+    def test_timeline_on_three_humanoids(self):
+        from contextlib import closing
+
+        from rcl import RCLError, compile_rcl, timeline
+        from rcl.compact import COMPACT, expand
+        from rcl.receipt import verify_success
+        from rcl.sim import Humanoid
+
+        timing = "1 2 wait_ms(320) 1"
+        rows = ("body.stand(2000ms)\nleft.hand.move_mm(up,100)\n"
+                "right.hand.move_mm(up,100)\nleft.hand.index.curl_pct(70)")
+        for robot, elapsed in (("h1", None), ("h1hand", 3920), ("g1", 5120)):
+            with self.subTest(robot=robot), closing(Humanoid("stand", robot)) as h:
+                tree = h.observe()
+                if elapsed is None:
+                    with self.assertRaises(RCLError):
+                        timeline.bind(timing, rows, tree)
+                    self.assertEqual(h.observe(), tree)
+                    continue
+                program = timeline.bind(timing, rows, tree)
+                timeline.check(timing, compile_rcl(expand(program, tree)))
+                self.assertEqual(h.observe(), tree)
+                self.assertEqual(h.check(tree["snapshot"], program, syntax=COMPACT)["planned_ms"], elapsed)
+                result = h.run("gesture", tree["snapshot"], program, syntax=COMPACT)
+                self.assertEqual(result["status"], "succeeded")
+                verified = verify_success(tree, program, result, h.observe(), request_id="gesture", syntax=COMPACT)
+                self.assertEqual((verified["reports"], verified["elapsed_ms"]), (4, elapsed))
+
     def test_stand_and_relative_measurements(self):
         h = self.start("stand")
         source = blocks("README.md", "rcl")[0]
