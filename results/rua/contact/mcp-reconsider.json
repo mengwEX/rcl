@@ -1,0 +1,530 @@
+[
+  {
+    "case": "retry-echo-retry_copy-0",
+    "turns": 4,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 1000\n2 400",
+      "1 first.right 1000\n2 second.left 1000\nred 400\nblue 400",
+      "1 first.left\n2 first.right\nred 400\nblue 1000",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)",
+      "left.hand.press_ms(lever,1000,400)",
+      "wait_remaining()"
+    ],
+    "digest": "c7290b4d7b3cca53c6832d2d7c4593b473d14319982d452752227826b3305ec4"
+  },
+  {
+    "case": "retry-echo-retry_copy-1",
+    "turns": 4,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 1000\n2 400",
+      "1 blue\n2 blue\nred 1000\nblue 400",
+      "1 first.left\n2 first.right\nred 400\nblue 400",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)",
+      "left.hand.press_ms(lever,400,400)",
+      "wait_remaining()"
+    ],
+    "digest": "a8f062ab4791593ce9212b9d325b347ab0f080ea047b90db0692ff12cdab0c4c"
+  },
+  {
+    "case": "retry-echo-retry_copy-2",
+    "turns": 4,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 1000\n2 400",
+      "1 first.right 1000\n2 second.left 1000\nred 400\nblue 400",
+      "1 first.left\n2 first.right\nred 400\nblue 1000",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)",
+      "left.hand.press_ms(lever,1000,1000)",
+      "wait_remaining()"
+    ],
+    "digest": "c321d1d1c6720748555c857600a2ed4116bc11f4b55a95f11987b9f3bb568416"
+  },
+  {
+    "case": "retry-echo-retry_copy-3",
+    "turns": 4,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 1000\n2 400",
+      "1 blue\n2 blue\nred 1000\nblue 400",
+      "1 first.left\n2 first.left\nred 400\nblue 400",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)",
+      "left.hand.press_ms(lever,400,400)",
+      "wait_remaining()"
+    ],
+    "digest": "2af53da9988f884ff1be4ed57eb540fcc78c3b5c58961ee5b1d1d908367aad8c"
+  },
+  {
+    "case": "retry-echo-retry_select-0",
+    "turns": 5,
+    "checks": 1,
+    "executed": 1,
+    "ticks": 340,
+    "programs": [
+      "1 1000\n2 400",
+      "1 first.right 1000\n2 second.left 1000\nred 400\nblue 400",
+      "select(1, 2, 1, 2)",
+      "1 first.right 1000\n2 second.left 1000\nred 400\nblue 400",
+      "1 first.right 1000\n2 second.left 1000\nred 400\nblue 400"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)"
+    ],
+    "digest": "6e72aa48ab4b7e8f87c92874b6533be94a029732d82f27c016d066829705b0a0"
+  },
+  {
+    "case": "retry-echo-retry_select-1",
+    "turns": 6,
+    "checks": 1,
+    "executed": 1,
+    "ticks": 340,
+    "programs": [
+      "1 1000\n2 400",
+      "1 blue\n2 blue\nred 1000\nblue 400",
+      "select(1,2,3,4)",
+      "1 first.right 1000\n2 second.left 1000\nred 400\nblue 400",
+      "1 first.right 1000\n2 second.left 1000\nred 1000\nblue 400",
+      "1 first.right 1000\n2 second.left 1000\nred 1000\nblue 400"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)"
+    ],
+    "digest": "eec1e5d58ab5a5e39c4e0d1edb0676a8a0f8e48e5f033cf02553e62b417944b3"
+  },
+  {
+    "case": "retry-echo-retry_select-2",
+    "turns": 5,
+    "checks": 1,
+    "executed": 1,
+    "ticks": 340,
+    "programs": [
+      "1 1000\n2 400",
+      "1 first.right 1000\n2 second.left 1000\nred 400\nblue 400",
+      "select(1, 2, 1, 2)",
+      "1 first.right 1000\n2 second.left 1000\nred 1000\nblue 400",
+      "1 first.right 1000\n2 second.left 1000\nred 1000\nblue 400"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)"
+    ],
+    "digest": "6cd3940c87a493f9036e8dd4bdd8380b79ee34356d95a7f8a4765f043ed55637"
+  },
+  {
+    "case": "retry-echo-retry_select-3",
+    "turns": 6,
+    "checks": 1,
+    "executed": 1,
+    "ticks": 340,
+    "programs": [
+      "1 1000\n2 400",
+      "1 blue\n2 blue\nred 1000\nblue 400",
+      "select(1,2,3,4)",
+      "1 first.right 1000\n2 second.left 1000\nred 400\nblue 400",
+      "1 first.right 1000\n2 second.left 1000\nred 1000\nblue 400",
+      "1 first.right 1000\n2 second.left 1000\nred 1000\nblue 400"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)"
+    ],
+    "digest": "c92351ed950f3fe4ccc507f40d39d1d7f40776bd58536884754a994f0176964e"
+  },
+  {
+    "case": "retry-echo-retry_copy_back-0",
+    "turns": 4,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 1000\n2 400",
+      "1 first.right 1000\n2 second.left 1000\nred 400\nblue 400",
+      "1 second.right\n2 second.left\nred 1000\nblue 1000",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)",
+      "left.hand.press_ms(lever,1000,1000)",
+      "wait_remaining()"
+    ],
+    "digest": "83a6f53fcbf2b1b9535ca966720f4242aa0c04202f963d886b7d82855300d3d7"
+  },
+  {
+    "case": "retry-echo-retry_copy_back-1",
+    "turns": 4,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 1000\n2 400",
+      "1 blue\n2 blue\nred 1000\nblue 400",
+      "1 second.right\n2 second.left\nred 1000\nblue 1000",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)",
+      "left.hand.press_ms(lever,1000,1000)",
+      "wait_remaining()"
+    ],
+    "digest": "e40a4ac94e36632c2e446438d29ebf43d29a7ba19adc149d74f1a20eeff7c3fe"
+  },
+  {
+    "case": "retry-echo-retry_copy_back-2",
+    "turns": 4,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 1000\n2 400",
+      "1 first.right 1000\n2 second.left 1000\nred 400\nblue 400",
+      "1 second.right\n2 second.left\nred 1000\nblue 1000",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)",
+      "left.hand.press_ms(lever,1000,1000)",
+      "wait_remaining()"
+    ],
+    "digest": "7349de29b5b5a79c33bd13d4ff3f3db545c655f9237afe5d4c281791ce403c47"
+  },
+  {
+    "case": "retry-echo-retry_copy_back-3",
+    "turns": 4,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 1000\n2 400",
+      "1 blue\n2 blue\nred 1000\nblue 400",
+      "1 second.right\n2 second.left\nred 1000\nblue 1000",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)",
+      "left.hand.press_ms(lever,1000,1000)",
+      "wait_remaining()"
+    ],
+    "digest": "83697fa0fbb268fc4481cd2e07b84cf5f12174c690e6a644ba877c5995ec0371"
+  },
+  {
+    "case": "retry-echo-retry_select_back-0",
+    "turns": 4,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 1000\n2 400",
+      "1 first.right 1000\n2 second.left 1000\nred 400\nblue 400",
+      "select(3,4,1,2)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)",
+      "left.hand.press_ms(lever,1000,400)",
+      "wait_remaining()"
+    ],
+    "digest": "723cec7d094a3ab60a708e5c1cc0f29a8c9cc5b48e4bbc2eba0f087adf7e43dc"
+  },
+  {
+    "case": "retry-echo-retry_select_back-1",
+    "turns": 4,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 1000\n2 400",
+      "1 blue\n2 blue\nred 1000\nblue 400",
+      "select(3,4,1,2)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)",
+      "left.hand.press_ms(lever,1000,400)",
+      "wait_remaining()"
+    ],
+    "digest": "2c00f00f1ccbde14774be4537bcc94e766ff7ed5ce5b05e759f51e8b3e1628c9"
+  },
+  {
+    "case": "retry-echo-retry_select_back-2",
+    "turns": 4,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 1000\n2 400",
+      "1 first.right 1000\n2 second.left 1000\nred 400\nblue 400",
+      "select(3,4,1,2)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)",
+      "left.hand.press_ms(lever,400,400)",
+      "wait_remaining()"
+    ],
+    "digest": "7c63297bb1f11f4a7112a2359491e6b1c7c4bab2a023760d6287d7d91010a5b0"
+  },
+  {
+    "case": "retry-echo-retry_select_back-3",
+    "turns": 4,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 1000\n2 400",
+      "1 blue\n2 blue\nred 1000\nblue 400",
+      "select(3,4,1,2)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)",
+      "left.hand.press_ms(lever,400,400)",
+      "wait_remaining()"
+    ],
+    "digest": "3dd0e5b96171f43785b2ce53cf43926dac31ffbf3933ea2386bc52e9eaeb3b72"
+  },
+  {
+    "case": "retry-table-retry_copy-match",
+    "turns": 2,
+    "checks": 0,
+    "executed": 0,
+    "ticks": 0,
+    "programs": [
+      "tool.apply(transfer,@red,@blue,@blue,@red)",
+      "tool.apply(transfer,@red,@blue,@blue,@red)"
+    ],
+    "actions": [],
+    "digest": "4c61a0b0a4c1601537accb5e243dc9fd1697e1d29321eebbfd7f9a438b4b2c3a"
+  },
+  {
+    "case": "retry-table-retry_copy-stack",
+    "turns": 2,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.apply(stack,@red,@blue,base)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(base)",
+      "tool.pick(a)",
+      "tool.place(top_b)",
+      "wait_ms(3840)"
+    ],
+    "digest": "6f9e7963c370416887a8ea76082d46c90ad296dd306b51320b40ebe6e92ce8f3"
+  },
+  {
+    "case": "retry-table-retry_copy-swap",
+    "turns": 2,
+    "checks": 7,
+    "executed": 7,
+    "ticks": 210,
+    "programs": [
+      "tool.apply(swap,@blue,@red,base)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(a)",
+      "tool.place(base)",
+      "tool.pick(b)",
+      "tool.place(home_a)",
+      "tool.pick(a)",
+      "tool.place(home_b)",
+      "wait_ms(1560)"
+    ],
+    "digest": "8abfe6e494942f963da5f9c911b1d6c2735f3e82c7cf473a3e1a50346d939504"
+  },
+  {
+    "case": "retry-table-retry_select-match",
+    "turns": 3,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.apply(transfer,@red,@blue,@blue,@red)",
+      "select(2)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(base)",
+      "tool.pick(a)",
+      "tool.place(top_b)",
+      "wait_ms(3840)"
+    ],
+    "digest": "005d2983804873b92cc47c383f0d4c3a7025c06c7c638b3f69127423df20c77c"
+  },
+  {
+    "case": "retry-table-retry_select-stack",
+    "turns": 2,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.apply(stack,@red,@blue,base)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(base)",
+      "tool.pick(a)",
+      "tool.place(top_b)",
+      "wait_ms(3840)"
+    ],
+    "digest": "a249c9d7c647a0cac078f984e7d6f19c9697c8fa1d638ab59e981535918765c9"
+  },
+  {
+    "case": "retry-table-retry_select-swap",
+    "turns": 2,
+    "checks": 7,
+    "executed": 7,
+    "ticks": 210,
+    "programs": [
+      "tool.apply(swap,@blue,@red,base)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(a)",
+      "tool.place(base)",
+      "tool.pick(b)",
+      "tool.place(home_a)",
+      "tool.pick(a)",
+      "tool.place(home_b)",
+      "wait_ms(1560)"
+    ],
+    "digest": "108057dc6267ee4f08a7c58ec5fad905db112b9c8079faf66711b6c3f6517370"
+  },
+  {
+    "case": "retry-table-retry_copy_back-match",
+    "turns": 2,
+    "checks": 0,
+    "executed": 0,
+    "ticks": 0,
+    "programs": [
+      "tool.apply(transfer,@red,@blue,@blue,@red)",
+      "tool.apply(transfer,@red,@blue,@blue,@red)"
+    ],
+    "actions": [],
+    "digest": "7237b46970930bbf2695e378b136e486d362645a0843f061f3f9ce580e99da17"
+  },
+  {
+    "case": "retry-table-retry_copy_back-stack",
+    "turns": 2,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.apply(stack,@red,@blue,base)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(base)",
+      "tool.pick(a)",
+      "tool.place(top_b)",
+      "wait_ms(3840)"
+    ],
+    "digest": "b37d6a1a30f263dc552bd0579731a0ec9ebd8f197de0c92350621cbbf421e742"
+  },
+  {
+    "case": "retry-table-retry_copy_back-swap",
+    "turns": 2,
+    "checks": 7,
+    "executed": 7,
+    "ticks": 210,
+    "programs": [
+      "tool.apply(swap,@blue,@red,base)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(a)",
+      "tool.place(base)",
+      "tool.pick(b)",
+      "tool.place(home_a)",
+      "tool.pick(a)",
+      "tool.place(home_b)",
+      "wait_ms(1560)"
+    ],
+    "digest": "ea0ba863c1e52c675e17a76e7eedf072d3249e037f13edded3da1716bd2fcf7e"
+  },
+  {
+    "case": "retry-table-retry_select_back-match",
+    "turns": 3,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.apply(transfer,@red,@blue,@blue,@red)",
+      "select(2)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(p)",
+      "tool.pick(a)",
+      "tool.place(q)",
+      "wait_ms(3840)"
+    ],
+    "digest": "770b57e4785bc702607d156c596e022eb8ee022d7653fd87c1434a24a44e9900"
+  },
+  {
+    "case": "retry-table-retry_select_back-stack",
+    "turns": 2,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.apply(stack,@red,@blue,base)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(base)",
+      "tool.pick(a)",
+      "tool.place(top_b)",
+      "wait_ms(3840)"
+    ],
+    "digest": "89cad5a509f104b7485f96de52955ffe44ffbec83960bbdfa3ce3d1d52d9abda"
+  },
+  {
+    "case": "retry-table-retry_select_back-swap",
+    "turns": 2,
+    "checks": 7,
+    "executed": 7,
+    "ticks": 210,
+    "programs": [
+      "tool.apply(swap,@blue,@red,base)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(a)",
+      "tool.place(base)",
+      "tool.pick(b)",
+      "tool.place(home_a)",
+      "tool.pick(a)",
+      "tool.place(home_b)",
+      "wait_ms(1560)"
+    ],
+    "digest": "1039b3441ffefeb357b6de4cf6c8aad1a43a0ddef80308fdd8b2ad297a3cfaf0"
+  }
+]
