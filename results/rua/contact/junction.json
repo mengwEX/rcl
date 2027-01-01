@@ -1,0 +1,356 @@
+{
+  "changes": {
+    "h1": [
+      {
+        "before": "raw",
+        "after": "guard",
+        "gained": [],
+        "lost": [],
+        "supported": false
+      },
+      {
+        "before": "raw",
+        "after": "index",
+        "gained": [
+          [
+            30489,
+            1
+          ]
+        ],
+        "lost": [
+          [
+            30494,
+            0
+          ],
+          [
+            30502,
+            0
+          ]
+        ],
+        "supported": false
+      },
+      {
+        "before": "raw",
+        "after": "visit",
+        "gained": [],
+        "lost": [
+          [
+            30484,
+            0
+          ],
+          [
+            30488,
+            0
+          ],
+          [
+            30489,
+            0
+          ],
+          [
+            30491,
+            0
+          ],
+          [
+            30494,
+            0
+          ],
+          [
+            30495,
+            0
+          ],
+          [
+            30497,
+            0
+          ],
+          [
+            30500,
+            0
+          ],
+          [
+            30501,
+            0
+          ],
+          [
+            30502,
+            0
+          ],
+          [
+            30503,
+            0
+          ]
+        ],
+        "supported": false
+      },
+      {
+        "before": "guard",
+        "after": "index",
+        "gained": [
+          [
+            30489,
+            1
+          ]
+        ],
+        "lost": [
+          [
+            30494,
+            0
+          ],
+          [
+            30502,
+            0
+          ]
+        ],
+        "supported": false
+      },
+      {
+        "before": "index",
+        "after": "visit",
+        "gained": [],
+        "lost": [
+          [
+            30484,
+            0
+          ],
+          [
+            30488,
+            0
+          ],
+          [
+            30489,
+            0
+          ],
+          [
+            30489,
+            1
+          ],
+          [
+            30491,
+            0
+          ],
+          [
+            30495,
+            0
+          ],
+          [
+            30497,
+            0
+          ],
+          [
+            30500,
+            0
+          ],
+          [
+            30501,
+            0
+          ],
+          [
+            30503,
+            0
+          ]
+        ],
+        "supported": false
+      },
+      {
+        "before": "gray",
+        "after": "visit",
+        "gained": [],
+        "lost": [],
+        "supported": false
+      },
+      {
+        "before": "visit",
+        "after": "steer",
+        "gained": [],
+        "lost": [],
+        "supported": false
+      }
+    ],
+    "h1hand": [
+      {
+        "before": "raw",
+        "after": "guard",
+        "gained": [
+          [
+            30489,
+            1
+          ]
+        ],
+        "lost": [],
+        "supported": false
+      },
+      {
+        "before": "raw",
+        "after": "index",
+        "gained": [
+          [
+            30489,
+            1
+          ]
+        ],
+        "lost": [
+          [
+            30494,
+            0
+          ],
+          [
+            30500,
+            0
+          ],
+          [
+            30502,
+            0
+          ]
+        ],
+        "supported": false
+      },
+      {
+        "before": "raw",
+        "after": "visit",
+        "gained": [],
+        "lost": [
+          [
+            30482,
+            0
+          ],
+          [
+            30483,
+            0
+          ],
+          [
+            30484,
+            0
+          ],
+          [
+            30485,
+            0
+          ],
+          [
+            30491,
+            0
+          ],
+          [
+            30494,
+            0
+          ],
+          [
+            30495,
+            0
+          ],
+          [
+            30496,
+            0
+          ],
+          [
+            30497,
+            0
+          ],
+          [
+            30500,
+            0
+          ],
+          [
+            30501,
+            0
+          ],
+          [
+            30502,
+            0
+          ],
+          [
+            30503,
+            0
+          ]
+        ],
+        "supported": false
+      },
+      {
+        "before": "guard",
+        "after": "index",
+        "gained": [],
+        "lost": [
+          [
+            30494,
+            0
+          ],
+          [
+            30500,
+            0
+          ],
+          [
+            30502,
+            0
+          ]
+        ],
+        "supported": false
+      },
+      {
+        "before": "index",
+        "after": "visit",
+        "gained": [],
+        "lost": [
+          [
+            30482,
+            0
+          ],
+          [
+            30483,
+            0
+          ],
+          [
+            30484,
+            0
+          ],
+          [
+            30485,
+            0
+          ],
+          [
+            30489,
+            1
+          ],
+          [
+            30491,
+            0
+          ],
+          [
+            30495,
+            0
+          ],
+          [
+            30496,
+            0
+          ],
+          [
+            30497,
+            0
+          ],
+          [
+            30501,
+            0
+          ],
+          [
+            30503,
+            0
+          ]
+        ],
+        "supported": false
+      },
+      {
+        "before": "gray",
+        "after": "visit",
+        "gained": [],
+        "lost": [],
+        "supported": false
+      },
+      {
+        "before": "visit",
+        "after": "steer",
+        "gained": [],
+        "lost": [],
+        "supported": false
+      }
+    ]
+  },
+  "records": "7c5e912d33caf5a3c72d7f26c84d92d3d0b13ef288321dcc63ca93a917d4f9de",
+  "policy": "9954dbb6013f4a922075fa7d16a253dd68f0f37d04e847d38c679d102d9cc728"
+}
