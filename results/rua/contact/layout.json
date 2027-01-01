@@ -1,0 +1,497 @@
+{
+  "changes": {
+    "h1hand": [
+      {
+        "start": "parked",
+        "candidate": "lines",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "selected": {
+          "start": "parked",
+          "candidate": "lines",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "drops": {
+          "start": "parked",
+          "candidate": "lines",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "changed_first": []
+      },
+      {
+        "start": "reverse",
+        "candidate": "lines_reverse",
+        "gained": [
+          22000,
+          22002,
+          22004,
+          22006,
+          22010,
+          22011,
+          22013,
+          22015,
+          22017,
+          22018,
+          22024
+        ],
+        "lost": [],
+        "sign_test": 0.0009765625,
+        "selected": {
+          "start": "reverse",
+          "candidate": "lines_reverse",
+          "gained": [
+            22000,
+            22002,
+            22004,
+            22006,
+            22010,
+            22011,
+            22013,
+            22015,
+            22017,
+            22018,
+            22024
+          ],
+          "lost": [],
+          "sign_test": 0.0009765625
+        },
+        "drops": {
+          "start": "reverse",
+          "candidate": "lines_reverse",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "changed_first": []
+      },
+      {
+        "start": "lines",
+        "candidate": "paths",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "selected": {
+          "start": "lines",
+          "candidate": "paths",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "drops": {
+          "start": "lines",
+          "candidate": "paths",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "changed_first": []
+      },
+      {
+        "start": "lines_reverse",
+        "candidate": "paths_reverse",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "selected": {
+          "start": "lines_reverse",
+          "candidate": "paths_reverse",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "drops": {
+          "start": "lines_reverse",
+          "candidate": "paths_reverse",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "changed_first": []
+      }
+    ],
+    "h1": [
+      {
+        "start": "parked",
+        "candidate": "lines",
+        "gained": [
+          22017
+        ],
+        "lost": [],
+        "sign_test": 1.0,
+        "selected": {
+          "start": "parked",
+          "candidate": "lines",
+          "gained": [
+            22017
+          ],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "drops": {
+          "start": "parked",
+          "candidate": "lines",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "changed_first": []
+      },
+      {
+        "start": "reverse",
+        "candidate": "lines_reverse",
+        "gained": [
+          22008,
+          22018,
+          22019,
+          22020
+        ],
+        "lost": [],
+        "sign_test": 0.125,
+        "selected": {
+          "start": "reverse",
+          "candidate": "lines_reverse",
+          "gained": [
+            22008,
+            22018,
+            22019,
+            22020
+          ],
+          "lost": [],
+          "sign_test": 0.125
+        },
+        "drops": {
+          "start": "reverse",
+          "candidate": "lines_reverse",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "changed_first": []
+      },
+      {
+        "start": "lines",
+        "candidate": "paths",
+        "gained": [
+          22027
+        ],
+        "lost": [],
+        "sign_test": 1.0,
+        "selected": {
+          "start": "lines",
+          "candidate": "paths",
+          "gained": [
+            22027
+          ],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "drops": {
+          "start": "lines",
+          "candidate": "paths",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "changed_first": [
+          22001,
+          22027
+        ]
+      },
+      {
+        "start": "lines_reverse",
+        "candidate": "paths_reverse",
+        "gained": [
+          22022
+        ],
+        "lost": [],
+        "sign_test": 1.0,
+        "selected": {
+          "start": "lines_reverse",
+          "candidate": "paths_reverse",
+          "gained": [
+            22022
+          ],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "drops": {
+          "start": "lines_reverse",
+          "candidate": "paths_reverse",
+          "gained": [],
+          "lost": [],
+          "sign_test": 1.0
+        },
+        "changed_first": []
+      }
+    ]
+  },
+  "policy": "ece14d0aa14b2240d94b412134d2be6a45864c00074ba1122237c6a7ec396187",
+  "records": {
+    "h1hand": "ecf75e53549a12de6026233f0016aee329f17a47efb57ab22e206cabc1a4faaf",
+    "h1": "2c3ed40296c060873406847b5bf59a3f492b4fb37602f9f9dca5e951abe67bfe"
+  },
+  "order": {
+    "h1hand": {
+      "parked": {
+        "same": [],
+        "different": [
+          22001,
+          22003,
+          22005,
+          22007,
+          22012,
+          22014,
+          22017,
+          22021,
+          22022,
+          22023,
+          22025,
+          22026,
+          22027,
+          22028,
+          22029,
+          22031
+        ],
+        "missing": [
+          22000,
+          22002,
+          22004,
+          22006,
+          22008,
+          22009,
+          22010,
+          22011,
+          22013,
+          22015,
+          22016,
+          22018,
+          22019,
+          22020,
+          22024
+        ],
+        "min_wins": 5,
+        "wins": 16,
+        "drops": 0,
+        "rejected": 123
+      },
+      "lines": {
+        "same": [],
+        "different": [
+          22000,
+          22001,
+          22002,
+          22003,
+          22004,
+          22005,
+          22006,
+          22007,
+          22008,
+          22009,
+          22010,
+          22011,
+          22012,
+          22013,
+          22014,
+          22015,
+          22016,
+          22017,
+          22018,
+          22019,
+          22020,
+          22021,
+          22022,
+          22023,
+          22024,
+          22025,
+          22026,
+          22027,
+          22028,
+          22029,
+          22031
+        ],
+        "missing": [],
+        "min_wins": 11,
+        "wins": 27,
+        "drops": 0,
+        "rejected": 46,
+        "supported": false
+      },
+      "paths": {
+        "same": [],
+        "different": [
+          22000,
+          22001,
+          22002,
+          22003,
+          22004,
+          22005,
+          22006,
+          22007,
+          22008,
+          22009,
+          22010,
+          22011,
+          22012,
+          22013,
+          22014,
+          22015,
+          22016,
+          22017,
+          22018,
+          22019,
+          22020,
+          22021,
+          22022,
+          22023,
+          22024,
+          22025,
+          22026,
+          22027,
+          22028,
+          22029,
+          22031
+        ],
+        "missing": [],
+        "min_wins": 11,
+        "wins": 27,
+        "drops": 0,
+        "rejected": 68,
+        "supported": false
+      }
+    },
+    "h1": {
+      "parked": {
+        "same": [],
+        "different": [
+          22001,
+          22003,
+          22005,
+          22006,
+          22007,
+          22009,
+          22010,
+          22011,
+          22012,
+          22013,
+          22015,
+          22016,
+          22017,
+          22019,
+          22020,
+          22021,
+          22022,
+          22023,
+          22025,
+          22026,
+          22027,
+          22028,
+          22029,
+          22031
+        ],
+        "missing": [
+          22000,
+          22002,
+          22004,
+          22008,
+          22014,
+          22018,
+          22024
+        ],
+        "min_wins": 4,
+        "wins": 20,
+        "drops": 0,
+        "rejected": 100
+      },
+      "lines": {
+        "same": [],
+        "different": [
+          22000,
+          22001,
+          22002,
+          22003,
+          22004,
+          22005,
+          22006,
+          22007,
+          22008,
+          22009,
+          22010,
+          22011,
+          22012,
+          22013,
+          22014,
+          22015,
+          22016,
+          22017,
+          22018,
+          22019,
+          22020,
+          22021,
+          22022,
+          22023,
+          22024,
+          22025,
+          22026,
+          22027,
+          22028,
+          22029,
+          22031
+        ],
+        "missing": [],
+        "min_wins": 8,
+        "wins": 25,
+        "drops": 0,
+        "rejected": 6,
+        "supported": false
+      },
+      "paths": {
+        "same": [
+          22001,
+          22027
+        ],
+        "different": [
+          22000,
+          22002,
+          22003,
+          22004,
+          22005,
+          22006,
+          22007,
+          22008,
+          22009,
+          22010,
+          22011,
+          22012,
+          22013,
+          22014,
+          22015,
+          22016,
+          22017,
+          22018,
+          22019,
+          22020,
+          22021,
+          22022,
+          22023,
+          22024,
+          22025,
+          22026,
+          22028,
+          22029,
+          22031
+        ],
+        "missing": [],
+        "min_wins": 9,
+        "wins": 27,
+        "drops": 0,
+        "rejected": 14,
+        "supported": false
+      }
+    }
+  }
+}
