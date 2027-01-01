@@ -102,3 +102,37 @@ enabled on both sides. No blending with requested endpoints after a change.
   movement as a miss. Prefer the option only with at least one gain, no losses
   at 800 ms and no new support or curl failures. No policy changes on the
   new starts. These are short simulations, with no official task score.
+
+## Stabilize both hands on G1 Stand
+
+A position target alone leaves wrist rotation unconstrained. The four development
+seeds 65200–65203 come from the [height-change study](../integrations/rua/PROTOCOL.md#act-on-one-measured-rise-or-fall).
+On those starts we varied the rotational weight, damping and gain. Freeze 0.045 m
+per radian, 0.0005 damping and gain 2.8 for a damped least-squares update of the
+same five arm joints during waits. Keep the original balance controller, position
+targets and per-update joint limits. A pose objective need not be achievable.
+
+Use `python -m benchmarks.hand_wait run` with `--development`, then without.
+The 96 new starts 65440–65535 cross both hands, all six body directions, 16 or
+32 mm, 640 or 1,000 ms and waits of 800 or 2,400 ms. Each starts with a 2,000 ms
+stand and one movement. Compare ordinary waiting, anchoring both positions and
+anchoring both positions and rotations. Each wait is two consecutive groups
+split at 400 ms. Finish with a 12 mm reversal over 800 ms. Count a failed
+movement as a miss. Do not continue after a failed initial command.
+
+Require matching initial receipts, scenes and starting attitudes for all three
+controllers. Sample the two world-space hand sites every 20 ms. Measure distance
+from the start and the shortest angle between site orientations. For this local
+comparison require both hands within 15 mm and 3 degrees on every tick, double
+support, head height at least 1.20 m and torso upright at least 0.9 throughout
+the wait, and a successful next command. These limits belong to this experiment.
+They do not change RCL wait semantics.
+
+Report successes and paired losses, worst and median peak errors, maximum time-step
+changes and excess path length (total travel minus endpoint separation) to detect
+unnecessary movement. Break out both wait lengths. Prefer the pose option for
+these exercises only with a gain in complete cases and no losses versus either
+alternative, lower median peak displacement and angle than the position option,
+and no new balance or follow-up failures. Keep the default. Use `audit` to check
+the stored samples and `replay` for a full fresh simulation. These runs end
+after the final command and do not score the full upstream horizon.

@@ -84,6 +84,35 @@ printf '%s\n' 'body.stand(2000ms).right.hand.move_mm(down,24,800ms).wait_ms(800)
 
 On seed 65203, during the final 800 ms, the left hand peaked 28.32 mm away from its starting point with ordinary waiting and 2.91 mm away with feedback. The right hand went from 3.06 to 2.79 mm. The test checks a split wait and a subsequent movement too. Use the [drift check](ADAPTER.md#check-for-motion-while-waiting) to decide whether a particular hold is acceptable.
 
+### Check hand rotation too
+
+Use `--hold-hand-poses` (Python `hold_hand_poses=True`) in place of `--hold-hands` for the G1 Stand exercise above. During each wait the controller uses the measured positions and orientations of both hand sites at the start of waiting. It balances the errors with a damped least-squares update on five arm joints. Rotation is a soft objective. The original per-update limits remain in force. The next non-wait group clears the orientation targets.
+
+The [test plan](../benchmarks/PROTOCOL.md) uses four development starts and [96 separate runs](../results/motion/hand-wait) on each controller. Each row below counts an entire sequence, including the next movement. Both hands must stay within 15 mm and 3° of their respective references at every 20 ms sample. The robot must also stay upright with double support and sufficient head height. This is a local test of the adapter, with no language model in the loop.
+
+| Controller | 800 ms | 2,400 ms | Total | Peak mm, median / max | Peak degrees, median / max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ordinary | 42/48 | 40/48 | 82/96 | 2.98 / 42.35 | 0.39 / 5.70 |
+| Position | 45/48 | 43/48 | 88/96 | 0.95 / 3.61 | 0.33 / 5.44 |
+| Position and orientation | 48/48 | 47/48 | 95/96 | 0.75 / 2.16 | 0.23 / 3.70 |
+
+The pose option gained 13 cases over ordinary waiting and 7 over position feedback. It lost none. All three kept support and completed all following commands. At seed 65523 the right hand moved forward 16 mm over one second. During the 2,400 ms wait a hand rotated 3.70°, the remaining failure. The pose option met the criteria for this exercise. Ordinary waiting remains the default.
+
+A smaller peak can still involve extra travel. The table shows the largest single 20 ms changes and the travel beyond straight endpoint separation or shortest rotation. For each quantity take the larger value across hands in each run.
+
+| Controller | Largest step mm / ° | Extra mm, median / max | Extra degrees, median / max |
+| --- | ---: | ---: | ---: |
+| Ordinary | 1.025 / 0.154 | 1.64 / 58.02 | 0.25 / 8.44 |
+| Position | 0.591 / 0.157 | 1.98 / 13.22 | 0.20 / 9.64 |
+| Position and orientation | 0.584 / 0.125 | 1.90 / 9.48 | 0.30 / 6.77 |
+
+Median extra angular travel increased with the pose option. `audit` computes these measures from recorded samples. `replay` also regenerates the measurements in MuJoCo. Add `--development` to either command for the four tuning starts.
+
+```bash
+python3 -m benchmarks.hand_wait audit
+.venv/bin/python -m benchmarks.hand_wait replay
+```
+
 ## Stepping on G1
 
 The optional [G1Steps driver](../rcl/sim/walking.py) runs a placement exercise inside the unmodified G1 Stand environment. Use the usual simulator installation. The default Stand driver and upstream reward are unchanged.

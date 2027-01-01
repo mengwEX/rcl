@@ -26,6 +26,7 @@ class G1StandController:
         self.kp = np.zeros(m.nu)
         self.kd = np.zeros(m.nu)
         self.targets, self.arms, self.fingers = {}, {}, {}
+        self.held_rotations = {}
 
         def servo(name, kp, kd):
             i = m.actuator(name + "_joint").id
@@ -63,14 +64,41 @@ class G1StandController:
         ids, limit = self.fingers[path]
         self.rest[ids] = fraction * limit
 
+    def hold_hands(self, rotation=False):
+        self.held_rotations.clear()
+        for side in ("left", "right"):
+            site = self.u.data.site(side+"_hand")
+            self.targets[side] = site.xpos.copy()
+            if rotation:
+                self.held_rotations[side] = site.xmat.copy().reshape(3, 3)
+
+    def _pose_delta(self, ids, site, target, rotation):
+        """Soft orientation objective for a five-joint arm during a wait."""
+        angular = np.empty_like(self.jac)
+        mujoco.mj_jacSite(self.u.model, self.u.data, self.jac, angular, site.id)
+        # The rotational Jacobian is in world coordinates. Express the
+        # shortest rotation from the observed axes to the held axes there.
+        diff = rotation @ site.xmat.reshape(3, 3).T
+        quat, vector = np.empty(4), np.empty(3)
+        mujoco.mju_mat2Quat(quat, diff.ravel())
+        mujoco.mju_quat2Vel(vector, quat, 1.)
+        # An angular error of one radian has the weight of 45 mm here.
+        weight = .045
+        j = np.vstack((self.jac, weight*angular))[:, self.v[ids]]
+        error = np.r_[target-site.xpos, weight*vector]
+        return 2.8*np.linalg.solve(j.T @ j + .0005*np.eye(len(ids)), j.T @ error)
+
     def _servo(self, side, target):
         u = self.u
         site = u.data.site(side + "_hand")
         ids = self.arms[side]
-        mujoco.mj_jacSite(u.model, u.data, self.jac, None, site.id)
-        j = self.jac[:, self.v[ids]]
-        delta = j.T @ np.linalg.solve(j @ j.T + 0.0005 * np.eye(3), target - site.xpos)
-        proposed = u.data.qpos[self.q[ids]] + np.clip(1.6 * delta, -0.12, 0.12)
+        if side in self.held_rotations:
+            delta = self._pose_delta(ids, site, target, self.held_rotations[side])
+        else:
+            mujoco.mj_jacSite(u.model, u.data, self.jac, None, site.id)
+            j = self.jac[:, self.v[ids]]
+            delta = 1.6 * (j.T @ np.linalg.solve(j @ j.T + 0.0005 * np.eye(3), target - site.xpos))
+        proposed = u.data.qpos[self.q[ids]] + np.clip(delta, -0.12, 0.12)
         self.rest[ids] = np.clip(proposed, *u.model.jnt_range[self.joints[ids]].T)
 
     def command(self):

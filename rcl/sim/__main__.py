@@ -66,7 +66,9 @@ def main():
     parser.add_argument("--compensate", action="store_true", help="Enable bounded integral correction")
     parser.add_argument("--fingertips", action="store_true", help="Enable H1Hand Stand index-pad translations")
     parser.add_argument("--finger-names", action="store_true", help="Offer calibrated directions for --fingertips")
-    parser.add_argument("--hold-hands", action="store_true", help="G1 Stand feedback on both hand sites during waits")
+    hands = parser.add_mutually_exclusive_group()
+    hands.add_argument("--hold-hands", action="store_true", help="G1 Stand feedback on hand positions during waits")
+    hands.add_argument("--hold-hand-poses", action="store_true", help="Also track hand orientation on G1 waits")
     parser.add_argument("--sweep-calibration", type=Path, help="Device-specific stroke JSON for Push")
     parser.add_argument("--two-hands", type=Path, help="Two-hand Push policy calibration JSON")
     parser.add_argument("--json", action="store_true", help="Emit entire tree as JSON")
@@ -79,14 +81,14 @@ def main():
         parser.error("--window-ms requires durations")
     if not supported(args.robot, args.task):
         parser.error("G1 supports --task stand only")
-    if args.hold_hands and (args.robot, args.task) != ("g1", "stand"):
-        parser.error("--hold-hands requires --robot g1 --task stand")
+    if (args.hold_hands or args.hold_hand_poses) and (args.robot, args.task) != ("g1", "stand"):
+        parser.error("Hand feedback requires --robot g1 --task stand")
     try:
         options = push_settings(args)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     with Humanoid(args.task, args.robot, args.seed, args.profile, args.compensate,
-                  hold_hands=args.hold_hands, **options) as robot:
+                  hold_hands=args.hold_hands, hold_hand_poses=args.hold_hand_poses, **options) as robot:
         if args.command == "serve":
             serve(robot, sys.stdin, sys.stdout)
             return 0
