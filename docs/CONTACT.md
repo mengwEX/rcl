@@ -515,6 +515,23 @@ For long lists, call `menu.templates(tree)` or `names.templates(tree)`. Each row
 
 This row offers four calls. It never offers blue followed by green. The client only groups pairs with the same ordering rule and exactly the same allowed hold times. Expanding all rows recovers the original choices as a set. `reverse=True` reverses the rows and the lists inside them, preserving each pair. No new device syntax is needed.
 
+#### Ask for a duration first
+
+With short replies, the agent can choose from `hold_ms(480)` and `wait_ms(2880)` in the earlier example. A hold is for each switch. A wait is the entire action. Use the same view with `menu.timing(tree)` for device IDs or `names.timing(tree)` for registered tags. In the example, `choose` asks the operator for one listed line.
+
+```python
+split = names.timing(host.observe())
+options = split.durations(host.observe())
+duration = choose(options)
+pairs = split.pairs(duration, host.observe())
+pair = choose(pairs) if pairs else None
+source = split.bind(duration, pair, host.observe())
+```
+
+A hold opens a smaller menu such as `then(@blue,@red)` and `together(@red,@blue)`. Only the pairs actually offered for that hold appear. Order matters for `then`. For a wait, `pairs` is empty and `bind` requires `None`. Durations follow their first appearance and pairs follow the original order within the duration. Both queries accept `reverse=True`. These strings are client choices. A partial answer cannot move the device.
+
+Read the same observation again before every selection and final binding. A changed snapshot or binding invalidates both choices. Discard them and start over with a newly checked menu. Submit only the final bound compact line, using the original snapshot, after verifying authority. [The timing experiment](../integrations/rua/buttons/timing.py) records both decisions and measures them separately.
+
 ### Calibrate the two-arm switch station
 
 An [independent MuJoCo model](../integrations/rua/buttons/device.py) has four sliding spring switches under gravity and two gravity-compensated X5 arms. Each arm reaches two assigned switches. The driver uses a 25 Hz pose schedule and samples travel and contact every 4 ms. A reading of at least 5,000 µm means active. At least 100 mN of normal force from the assigned fingertip geometry establishes contact. Check contact from 40 ms before through 12 ms after activation, require a single high run within 40 ms of the target length, and allow 16 ms of edge skew. Check every unselected switch for unintended load or activation.

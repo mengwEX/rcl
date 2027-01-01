@@ -515,6 +515,23 @@ source = names.bind(answer, host.observe())
 
 这一行只能写出四种调用，不能先按蓝键再按绿键。仅在顺序规则相同且允许的时长集合完全一致时，才能合并多组按键。展开所有模板得到的选择集合与原菜单相同。`reverse=True` 会翻转行序和各字段的选项列表，保留每对按键内部的顺序。设备不需要支持新语法。
 
+#### 先问时长，再选按键
+
+上例中可以先从 `hold_ms(480)` 和 `wait_ms(2880)` 中选一项。按压时长指每个按键分别保持多久，等待则是完整动作。按设备编号选择用 `menu.timing(tree)`，按观测标签选择用 `names.timing(tree)`。下例的 `choose` 让操作方从列表中选一行。
+
+```python
+split = names.timing(host.observe())
+options = split.durations(host.observe())
+duration = choose(options)
+pairs = split.pairs(duration, host.observe())
+pair = choose(pairs) if pairs else None
+source = split.bind(duration, pair, host.observe())
+```
+
+选择按压时长后会得到更短的菜单，例如 `then(@blue,@red)` 和 `together(@red,@blue)`。只列出原菜单在该时长下确实提供的按键组合。`then` 的先后顺序不能交换。选等待时，`pairs` 为空，`bind` 要求第二项为 `None`。时长按首次出现的顺序排列，同一时长内保留原有顺序。两次查询都可用 `reverse=True` 倒序展示。这些短句只供客户端选择，部分答案不能驱动设备。
+
+每次选择和最终绑定前都重新读取观测。快照或绑定发生变化就丢弃两次选择，用重新检查过的菜单从头开始。核实权限后，只用原快照提交最终绑定出的简写程序。[时长对照实验](../integrations/rua/buttons/timing.py)保留并分别统计了两次决策。
+
 ### 标定双臂按键台
 
 [独立 MuJoCo 模型](../integrations/rua/buttons/device.py)包含四个受重力作用的弹簧开关和两条带重力补偿的 X5 机械臂。每臂负责两个开关。驱动以 25 Hz 更新位姿，每 4 毫秒采样一次下压行程和接触。下压至少 5000 微米计为激活，指定夹指的法向力至少 100 毫牛计为接触。激活前 40 毫秒至后 12 毫秒内须有接触，激活只能有一段，保持时长允许相差 40 毫秒，两个开关各边沿允许相差 16 毫秒。未选开关全程检查意外受力和激活。

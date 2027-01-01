@@ -67,6 +67,11 @@ class PressMenu:
         self._verify(tree)
         return _templates(self.choices, reverse)
 
+    def timing(self, tree):
+        """Choose the hold or an explicit wait before choosing a pair."""
+        self._verify(tree)
+        return PressTiming(self)
+
     def tagged(self, tree, tags):
         """Give each offered switch exactly one unambiguous, observed target tag."""
         self._verify(tree)
@@ -131,6 +136,10 @@ class TaggedPressMenu:
         self._verify(tree)
         return _templates(self.choices, reverse)
 
+    def timing(self, tree):
+        self._verify(tree)
+        return PressTiming(self)
+
     def bind(self, answer, tree):
         check_source(answer)
         self._verify(tree)
@@ -143,6 +152,63 @@ class TaggedPressMenu:
                 if candidate == f"together({second},{first},{ms})":
                     return source
         raise RCLError("NO_CHOICE", "Use one offered tag pair and hold or a listed wait")
+
+
+@dataclass(frozen=True)
+class PressTiming:
+    """A read-only view. Only a complete choice can produce a compact line."""
+
+    menu: PressMenu | TaggedPressMenu
+
+    def _rows(self, tree):
+        self.menu._verify(tree)
+        rows = {}
+        for label, source in self.menu.choices:
+            if WAIT.fullmatch(label):
+                rows[label] = {None: source}
+            else:
+                prefix, ms = label[:-1].rsplit(",", 1)
+                rows.setdefault(f"hold_ms({ms})", {})[prefix + ")"] = source
+        return rows
+
+    def durations(self, tree, *, reverse=False):
+        """Each distinct hold or wait in order of first appearance."""
+        return _ordered(self._rows(tree), reverse)
+
+    def _options(self, duration, tree):
+        check_source(duration)
+        options = self._rows(tree).get(duration.strip(" \r\n\t"))
+        if options is None:
+            raise RCLError("NO_CHOICE", "Use one offered hold or wait")
+        return options
+
+    def pairs(self, duration, tree, *, reverse=False):
+        """List only the pairs offered at this hold. A wait has no second choice."""
+        options = self._options(duration, tree)
+        return _ordered([] if None in options else options, reverse)
+
+    def bind(self, duration, pair, tree):
+        """Require None for a wait. Accept either member order for a parallel pair."""
+        options = self._options(duration, tree)
+        if pair is None and None in options:
+            return options[None]
+        if pair is not None and None not in options:
+            check_source(pair)
+            candidate = pair.strip(" \r\n\t")
+            for label, source in options.items():
+                if candidate == label:
+                    return source
+                if label.startswith("together("):
+                    first, second = label[9:-1].split(",")
+                    if candidate == f"together({second},{first})":
+                        return source
+        raise RCLError("NO_CHOICE", "Use a pair offered at this hold, or no pair for a wait")
+
+
+def _ordered(items, reverse):
+    if type(reverse) is not bool:
+        raise RCLError("INPUT", "Expected a boolean order flag")
+    return list(reversed(items) if reverse else items)
 
 
 def _templates(choices, reverse):

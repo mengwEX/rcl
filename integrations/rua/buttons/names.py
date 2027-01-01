@@ -34,10 +34,10 @@ def scenario(seed):
             "rails": [-16+(11*i+3) % 33, -16+(5*i+18) % 33]}
 
 
-def schedule(seed):
+def schedule(seed, modes=MODES):
     for i, (language, intent, reverse) in enumerate(product(q.LANGUAGES, q.INTENTS, (False, True))):
-        start = (seed+i) % len(MODES)
-        for mode in MODES[start:]+MODES[:start]:
+        start = (seed+i) % len(modes)
+        for mode in modes[start:]+modes[:start]:
             yield language, intent, reverse, mode
 
 
@@ -68,15 +68,31 @@ def bind(offer, raw, tree):
         return None
 
 
-def episode(station, operator, seed):
-    case = scenario(seed)
+def capture(station, case):
+    """Register the same head image used for inference and preflight every choice."""
     host = q.reset(station, case)
     png, reading = station.rgb(), station.registration
     tree = host.observe()
     labels = registered(tree, reading)
     require(reading["rgb"] == rgb_digest(png), "Registration and operator images differ")
-    menu = q.choices(tree, seed)
+    menu = q.choices(tree, case["seed"])
     menu.preflight(host)
+    return host, png, reading, tree, labels, menu
+
+
+def execute(station, host, case, tree, operator, reading, role, answers):
+    """Run each distinct accepted choice once from the shared opening."""
+    require(host.observe() == tree, "Changed device during selection")
+    before = q.opening(host)
+    branches = {code: q.branch(station, case, code, before)
+                for code in dict.fromkeys(d["code"] for d in answers if d["code"])}
+    return dict(case=case, role=role, operator=checkpoint() if operator is not None else None,
+                rgb_sha256=reading["rgb"], reading=reading, before=before, answers=answers, branches=branches)
+
+
+def episode(station, operator, seed):
+    case = scenario(seed)
+    host, png, reading, tree, labels, menu = capture(station, case)
     answers = []
     for lang, intent, reverse, mode in schedule(seed):
         user, offer = display(tree, menu, labels, q.task(case, lang, intent), reverse, mode)
@@ -88,23 +104,17 @@ def episode(station, operator, seed):
         source = bind(offer, reply["raw"], host.observe())
         answers.append(dict(language=lang, intent=intent, reverse=reverse, mode=mode,
                             user=user, reply=reply, code=source))
-    require(host.observe() == tree, "Changed device during selection")
-    before = q.opening(host)
-    branches = {code: q.branch(station, case, code, before)
-                for code in dict.fromkeys(d["code"] for d in answers if d["code"])}
-    return dict(case=case, role=ROLE, operator=checkpoint() if operator is not None else None,
-                rgb_sha256=reading["rgb"], reading=reading, before=before, answers=answers, branches=branches)
+    return execute(station, host, case, tree, operator, reading, ROLE, answers)
 
 
-def inspect(row, seed, *, control=False):
-    case = scenario(seed)
+def evidence(row, case, role, control):
     tree = row["before"]
     check_tree(tree)
     require(equal(case, row["case"]) and tree["snapshot"] == "t0-r0" and tree["scene"]["tick"] == 0
-            and row["role"] == ROLE and row["operator"] == (None if control else checkpoint())
+            and row["role"] == role and row["operator"] == (None if control else checkpoint())
             and row["rgb_sha256"] == row["reading"]["rgb"], "Changed calibration or episode")
     labels = registered(tree, row["reading"])
-    menu = q.choices(tree, seed)
+    menu = q.choices(tree, case["seed"])
     branches = row["branches"]
     require(list(branches) == list(dict.fromkeys(d["code"] for d in row["answers"] if d["code"] is not None)),
             "Different execution branches")
@@ -113,6 +123,12 @@ def inspect(row, seed, *, control=False):
         require(equal(branch["run"]["before"], tree), "Changed branch placement")
         registered(branch["run"]["after"], row["reading"])
         samples[code] = q.inspect_branch(case, code, branch)
+    return tree, labels, menu, samples
+
+
+def inspect(row, seed, *, control=False):
+    case = scenario(seed)
+    tree, labels, menu, samples = evidence(row, case, ROLE, control)
     scores = {}
     for key, answer in zip(schedule(seed), row["answers"], strict=True):
         lang, intent, reverse, mode = key
@@ -155,8 +171,8 @@ def audit(path, seeds, *, control=False, station=None):
     return result
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def command(description, name, dev, test, run_episode, examine, score):
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument("action", choices=["run", "audit", "replay"])
     parser.add_argument("--development", action="store_true")
     parser.add_argument("--control", action="store_true")
@@ -165,10 +181,10 @@ def main():
     args = parser.parse_args()
     if args.control and not args.out:
         parser.error("Write scripted controls to a separate path")
-    seeds = DEV if args.development else TEST
-    path = args.out or q.ROOT / ("names-dev.jsonl.gz" if args.development else "names-test.jsonl.gz")
+    seeds = dev if args.development else test
+    path = args.out or q.ROOT / (name + ("-dev.jsonl.gz" if args.development else "-test.jsonl.gz"))
     if args.action == "audit":
-        result = audit(path, seeds, control=args.control)
+        result = score(path, seeds, control=args.control)
     else:
         from .device import Station
 
@@ -177,13 +193,17 @@ def main():
                 with nullcontext() if args.control else Inference(args.model) as operator:
                     def trials():
                         for seed in seeds:
-                            row = episode(station, operator, seed)
-                            marks, _ = inspect(row, seed, control=args.control)
+                            row = run_episode(station, operator, seed)
+                            marks, _ = examine(row, seed, control=args.control)
                             print(seed, sum(v == "correct" for v in marks.values()), len(row["branches"]), flush=True)
                             yield row
                     save(path, trials())
-            result = audit(path, seeds, station=station if args.action == "replay" else None, control=args.control)
+            result = score(path, seeds, station=station if args.action == "replay" else None, control=args.control)
     print(json.dumps(result, allow_nan=False, indent=2))
+
+
+def main():
+    command(__doc__, "names", DEV, TEST, episode, inspect, audit)
 
 
 if __name__ == "__main__":
