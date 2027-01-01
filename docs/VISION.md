@@ -214,6 +214,53 @@ done
 
 Use `replay` in place of `audit` with `.venv/bin/python` for the three standing robots and `.venv-rua/bin/python` for X5 to reproduce admission, sensor paths and camera observations. Both sets were physically replayed. The tests do not share a common dynamics model.
 
+### Show the measurements without quoting the old command
+
+[Study design](../integrations/rua/PROTOCOL.md#show-motion-history-without-quoting-executable-commands) · [Recorded decisions and paths](../results/motion/context) · [Scorer](../integrations/rua/move_context.py)
+
+**Removing the old line eliminated literal copies. It did not preserve reliable waits.** In the same confirmation trials, RUA copied the completed command in 88 invalid label replies and zero structured replies. In `context`, the 18 invalid answers were all for waits. Twelve repeated the instruction in prose and six invented `stay()`. The previous command and the way we show a blocked intent changed together on refusals.
+
+We replayed all six development and 24 confirmation openings per device. All succeeded. A pair needs the same follow-up correct under both menu orders. A full start needs every pair at that opening. The first count is for development. All remaining columns are for confirmation. Token totals count follow-up generations. Copies are exact after stripping whitespace. Extra declines are refusals on feasible requests.
+
+| Robot | View | Dev pairs | Confirmation | Fwd / Rev | Both | Full | EN / ZH | Wait | Invalid / Copy | Extra declines | Tokens in / out |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| g1 | `calls` | 18/18 | 143/144 | 72 / 71 | 71/72 | 23/24 | 72 / 71 | 48/48 | 0 / 0 | 0 | 69450 / 1840 |
+| g1 | `labels` | 8/18 | 106/144 | 50 / 56 | 43/72 | 2/24 | 51 / 55 | 42/48 | 36 / 22 | 2 | 65946 / 1000 |
+| g1 | `context` | 16/18 | 133/144 | 68 / 65 | 62/72 | 14/24 | 61 / 72 | 37/48 | 2 / 0 | 9 | 63618 / 677 |
+| h1 | `calls` | 18/18 | 142/144 | 72 / 70 | 70/72 | 22/24 | 72 / 70 | 48/48 | 0 / 0 | 0 | 69432 / 1840 |
+| h1 | `labels` | 13/18 | 127/144 | 67 / 60 | 56/72 | 8/24 | 61 / 66 | 43/48 | 17 / 12 | 0 | 65928 / 791 |
+| h1 | `context` | 15/18 | 138/144 | 71 / 67 | 66/72 | 18/24 | 66 / 72 | 42/48 | 3 / 0 | 3 | 63600 / 690 |
+| h1hand | `calls` | 18/18 | 143/144 | 72 / 71 | 71/72 | 23/24 | 72 / 71 | 48/48 | 0 / 0 | 0 | 69612 / 1840 |
+| h1hand | `labels` | 13/18 | 123/144 | 63 / 60 | 53/72 | 6/24 | 60 / 63 | 43/48 | 21 / 16 | 0 | 66108 / 838 |
+| h1hand | `context` | 15/18 | 135/144 | 68 / 67 | 65/72 | 17/24 | 63 / 72 | 39/48 | 8 / 0 | 1 | 63780 / 713 |
+| x5 | `calls` | 20/24 | 163/192 | 80 / 83 | 72/96 | 2/24 | 82 / 81 | 48/48 | 3 / 3 | 0 | 104160 / 3493 |
+| x5 | `labels` | 15/24 | 127/192 | 65 / 62 | 53/96 | 0/24 | 60 / 67 | 46/48 | 57 / 38 | 7 | 91936 / 1463 |
+| x5 | `context` | 23/24 | 173/192 | 86 / 87 | 83/96 | 12/24 | 83 / 90 | 40/48 | 5 / 0 | 3 | 88416 / 911 |
+
+Compare `context` with each control at the same request and start. Count individual changes and lost waits at each order. A new invalid answer was parseable in the control.
+
+| Robot | Control | Pairs + / − | Individual + / − | Lost waits | New invalid |
+| --- | --- | ---: | ---: | ---: | ---: |
+| g1 | `calls` | 1 / 10 | 1 / 11 | 11 | 2 |
+| g1 | `labels` | 24 / 5 | 33 / 6 | 6 | 2 |
+| h1 | `calls` | 2 / 6 | 2 / 6 | 6 | 3 |
+| h1 | `labels` | 12 / 2 | 13 / 2 | 2 | 1 |
+| h1hand | `calls` | 1 / 7 | 1 / 9 | 9 | 8 |
+| h1hand | `labels` | 15 / 3 | 16 / 4 | 4 | 4 |
+| x5 | `calls` | 18 / 7 | 19 / 9 | 8 | 5 |
+| x5 | `labels` | 39 / 9 | 58 / 12 | 6 | 3 |
+
+No mode moved on a wait request. X5 had eight blocked repeats per mode. Calls, labels and context explicitly declined 0, 4 and 0, respectively. They selected another movement 5, 0 and 7 times. Each such choice was physically tested in a separate branch. A device can reject an unreachable destination while still accepting the wrong alternative. **No robot met the criteria for switching to context.** This led to [a test of explicit wait and refusal instructions](../integrations/rua/PROTOCOL.md#put-wait-duration-and-refusal-guidance-next-to-the-measured-move).
+
+```sh
+for robot in g1 h1 h1hand x5; do
+    python3 -m integrations.rua.move_context audit "$robot" --development
+    python3 -m integrations.rua.move_context audit "$robot"
+done
+```
+
+As above, replace `audit` with `replay` and use the simulator environment for each robot.
+
 ## MCP contract
 
 - Start `scripts/rcl-mcp --task reach --camera` to expose the optional `rcl://camera/{snapshot}` resource. Read a fresh `rcl_observe` and substitute its opaque token. The simulator returns a 480 × 480 RGB PNG. The client requests `cache_mode="bypass"`. The server serializes reads with dispatch, checks freshness before and after capture and reports `STALE` for old tokens. Reading a frame consumes no simulation time.
