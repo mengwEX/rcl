@@ -217,6 +217,36 @@ With neither override, let `q` be the tick in ms (1 for a legacy tree without a 
 
 When a translation advertises `min_m`, its catalog entry includes `directions`, `min_mm`, `max_mm` and `tolerance_mm` together. The last three are the tree's metre values multiplied by 1,000. On [H1Hand Stand](SIMULATION.md#index-pad-motion) with `--fingertips`, `left.hand.index.move_mm(up,10)` expands to `.left.hand.index.move(up,10mm,hand,800ms)`. Check the frame on that exact action. `left.hand.move_mm(up,10)` uses the body frame and moves a different point.
 
+### Above a point with one optional change of view
+
+A request to move **above** a marker uses world +Z for either hand. Keep the marker, height and duration together. This [client helper](../rcl/locate.py) returns one existing compact command at a time. A driver needs a world reach and a clock. An optional look also needs body-frame translation and measured endpoints.
+
+```text
+left.tool.above_or_wait_mm(red_ring,220,800ms).look_once(back,60,640ms)
+```
+
+The host offers only complete calls within the current grant. Omit the suffix unless the viewpoint change is authorized. Use a single `Request` for a given instruction. Supply only unique, current target centers in `scene.objects`. Withhold a point if the views disagree. `calibrated` and `exposure` come from the sensing adapter. Neither is model output.
+
+| Observation | Single returned command |
+| --- | --- |
+| Calibrated, named target present | `left.tool.offset_mm(red_ring,0,0,220,800ms)` |
+| Calibrated, no point, first view, authorized suffix | `left.tool.move_mm(back,60,640ms)` |
+| Missing calibration, no authorized look or second miss | `wait_ms(800)` |
+
+```python
+from rcl.locate import Request
+
+line = "left.tool.above_or_wait_mm(red_ring,220,800ms).look_once(back,60,640ms)"
+task = Request(tree, [line], request_id="look_1", exposure=frame_id, calibrated=ready)
+step = task.select(answer, tree, exposure=frame_id, calibrated=ready)
+```
+
+Only `step.source` may go to normal preflight. If `step.kind == "look"`, use the original request ID for that move. Wait for the measured result and a **new** exposure. Call `task.after_look(current, exposure=next_id, calibrated=ready_now, receipt=result)`. It checks the move receipt and the actual positions. It returns one reach or a wait. Dispatch that next command under a different ID. A stale frame, changed instruction, failed motion or unknown outcome does not authorize a retry.
+
+A streaming host can instead use `after_tracking` with a list of its own verified windows. Each record contains `request_id`, `before` (the opening snapshot), `source` (the compact look command), `start_ms` relative to the look, `ms` and `result="tracked"`. The host must authenticate and correlate the measurements before calling this interface. The helper rechecks the contiguous interval against the scene clock and checks the measured endpoint. Keep the request and the verified windows outside model control. Persist the dispatch in the host journal before sending it. The in-memory selection lock covers one object only. If a process loses that object, reconcile the prior dispatch before allowing new motion.
+
+The [tests](../tests/test_locate.py) exercise simultaneous selection, changed receipts and a second missing position. With HumanoidBench installed, run `.venv/bin/python -m unittest tests.test_locate`. On Reach seed 106 with compensation, H1 and H1Hand tracked a point 60 mm above the goal in 9800 ms with endpoint errors of 12.4 and 16.7 mm. Both adapters advertised 50 mm tolerance. Disabling registration on the same openings produced two timed waits. These are scripted adapter checks.
+
 ### Repeat a hand move or return to a point
 
 A tool starts at 300 mm. A 25 mm forward request takes it to 324 mm. Moving back 25 mm now targets **299 mm**. Returning to the start targets **300 mm**. Run `python3 -m examples.repeat_motion` to see both commands on two in-memory arms with different encoders.

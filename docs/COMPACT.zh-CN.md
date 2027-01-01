@@ -217,6 +217,36 @@ finish()
 
 平移能力声明 `min_m` 时，目录项同时给出 `directions`、`min_mm`、`max_mm` 和 `tolerance_mm`。后三项为树中的米值乘以 1,000。[H1Hand Stand](SIMULATION.zh-CN.md#食指指腹平移) 启用 `--fingertips` 后，`left.hand.index.move_mm(up,10)` 展开为 `.left.hand.index.move(up,10mm,hand,800ms)`。逐项检查动作自己的坐标系。`left.hand.move_mm(up,10)` 使用本体系，移动的是另一个测点。
 
+### 移到指定点正上方，允许换一次视角
+
+无论左右手，标记**正上方**都沿世界坐标 +Z。把标记、高度和时长写在一起。[客户端辅助接口](../rcl/locate.py)每次只返回一条已有的紧凑命令。设备需支持世界坐标到点和时钟。可选的换视角还要求机体坐标平移及端点测量。
+
+```text
+left.tool.above_or_wait_mm(red_ring,220,800ms).look_once(back,60,640ms)
+```
+
+主机只列出当前授权范围内的完整调用。没有换视角权限时省略后缀。同一条指令只使用一个 `Request`。`scene.objects` 只提供当前观测中能唯一确定的目标中心。多视角不一致时不提供该点。`calibrated` 和 `exposure` 由传感器适配器提供，模型无权填写。
+
+| 当前观测 | 返回的唯一命令 |
+| --- | --- |
+| 已标定，指定目标有读数 | `left.tool.offset_mm(red_ring,0,0,220,800ms)` |
+| 已标定、无读数、首次观测、允许后退 | `left.tool.move_mm(back,60,640ms)` |
+| 缺标定、无读数且未获准换视角、或第二次仍无读数 | `wait_ms(800)` |
+
+```python
+from rcl.locate import Request
+
+line = "left.tool.above_or_wait_mm(red_ring,220,800ms).look_once(back,60,640ms)"
+task = Request(tree, [line], request_id="look_1", exposure=frame_id, calibrated=ready)
+step = task.select(answer, tree, exposure=frame_id, calibrated=ready)
+```
+
+只把 `step.source` 送入常规预检。若 `step.kind == "look"`，用原请求 ID 执行换视角，等实测结果和**新一帧**观测，再调用 `task.after_look(current, exposure=next_id, calibrated=ready_now, receipt=result)`。它会核对运动回执和实际位置，只能返回到点或等待。下一条命令使用新的请求 ID。旧帧、改令、运动失败或结果不明时都不能据此重试。
+
+流式主机也可将独立核验过的控制窗口列表交给 `after_tracking`。每条记录包括 `request_id`、`before`（起始快照）、`source`（换视角的紧凑命令）、相对运动起点的 `start_ms`、`ms` 与 `result="tracked"`。主机须先验证测量来源及其与实际派发的对应关系。辅助接口再按场景时钟核对连续区间和实测终点。请求对象与已验收窗口都由主机保管，派发前先持久化。内存锁只覆盖同一个对象。若进程丢失请求对象，先核对上次派发结果再考虑新动作。
+
+[测试](../tests/test_locate.py)覆盖并发选择、被改动的回执和二次定位失败。安装 HumanoidBench 后运行 `.venv/bin/python -m unittest tests.test_locate`。在 Reach 种子 106 开启补偿时，H1 和 H1Hand 用 9800 毫秒到达目标正上方 60 毫米，终点误差分别为 12.4 和 16.7 毫米。两者声明的容差均为 50 毫米。相同初始场景禁用标定后都执行了定时等待。这些是脚本适配检查。
+
 ### 重复手部移动，或回到起点
 
 工具从 300 毫米处出发，请求前进 25 毫米，实际到达 324 毫米。这时后退 25 毫米的目标是 **299 毫米**。回到起点的目标是 **300 毫米**。运行 `python3 -m examples.repeat_motion`，可在两种采用不同编码器的内存机械臂上验证。
