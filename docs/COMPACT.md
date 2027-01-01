@@ -112,6 +112,22 @@ Each row is one group. `do_ms` gives the total duration of each action by target
 
 `timeline.clock(ir)` extracts these rows from checked IR. Use an independent expectation. On disagreement `TIMING` identifies the first zero-based `step` and the `expected` and `actual` rows. A missing row is `null`. Withhold the batch on a mismatch. A match covers targets and nominal action times only. It cannot establish the correct verb, direction, path waypoint times, press hold interval, arrival under load or permission to move. See the [three-device example](../examples/durations.py).
 
+### Check how many times each duration was specified
+
+A planner can return one line per group. Write `part=800ms` for a movement, `+` between simultaneous movements and `wait_ms(320)` on its own line. Only integer milliseconds are accepted. This client-side notation produces clock data. It does not run a robot.
+
+```python
+from rcl import timeline
+
+rows = timeline.read_rows("right.gripper=480ms + left.tool=800ms\nwait_ms(320)",
+                          supplied_ms=[800, 480, 320])
+assert rows == [{"do_ms": {"left.tool": 800, "right.gripper": 480}}, {"wait_ms": 320}]
+```
+
+For requests with one explicit time per operation, pass those integers separately as `supplied_ms` or call `timeline.check_durations(rows, times)` after reading a JSON clock. Include each wait once and each simultaneous part separately. Every occurrence must be used exactly once. For example, supplying only `[640]` rejects `right.tool=640ms` followed by `wait_ms(640)` as `TIMING`. If both durations were actually specified, supply `[640, 640]`. A lone `?` indicates an incomplete schedule and cannot be bound.
+
+Omit this check when the request uses defaults, one duration for several actions or an overall deadline. The client supplies the values from an independent source. It should never derive them from the proposed schedule. Matching the values cannot establish their intended targets, order or grouping. Keep the independent `check_clock` comparison and ordinary preflight.
+
 ### Combine an explicit clock with untimed actions
 
 One planner may supply the clock and another the movement. For a dual arm that advertises the call below, give `timeline.bind_clock` one plain catalog call per line, without a duration. With external JSON use `timeline.read_clock` first.

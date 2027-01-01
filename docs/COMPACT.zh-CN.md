@@ -112,6 +112,22 @@ timeline.check_clock(expected, ir)
 
 `timeline.clock(ir)` 从校验后的中间表示提取上述各行。预期时间表应独立提供。若有差异，`TIMING` 给出首个不同组的从零开始编号 `step`、预期行 `expected` 和实际行 `actual`。缺行用 `null`。有差异就不要发送这批动作。匹配只证明目标部位和标称动作时长一致，不能确认动作种类、方向、各路径点时间、按住时长、负载下的实际到达时间或运动授权。可运行[三种设备的示例](../examples/durations.py)。
 
+### 核对每个时长出现的次数
+
+规划层可以每行写一组。`part=800ms` 表示部位动作时长，`+` 连接同时进行的动作，`wait_ms(320)` 单独占一行。只接受整数毫秒。这种客户端记法生成时间表数据，不执行机器人动作。
+
+```python
+from rcl import timeline
+
+rows = timeline.read_rows("right.gripper=480ms + left.tool=800ms\nwait_ms(320)",
+                          supplied_ms=[800, 480, 320])
+assert rows == [{"do_ms": {"left.tool": 800, "right.gripper": 480}}, {"wait_ms": 320}]
+```
+
+若请求给每项操作都明确写了时长，将这些整数单独传给 `supplied_ms`。读取 JSON 时间表后也可调用 `timeline.check_durations(rows, times)`。每次等待计一次，同时动作则每个部位分别计。原始时长每出现一次只用一次，不能漏掉。例如，只提供 `[640]` 时，先写 `right.tool=640ms` 再写 `wait_ms(640)` 会报 `TIMING`。如果确实分别指定了两次 640 毫秒，就传 `[640, 640]`。单独一个 `?` 表示时间表不完整，不能绑定。
+
+请求使用默认值、多个动作共用一个时长或只有总截止时间时，不适用这项检查。客户端应从独立来源取得时长，不能用提案反推。即使数值和次数全部对上，部位、顺序或分组仍可能有误。保留独立时间表的 `check_clock` 核对和设备预检。
+
 ### 把独立时间表和未指定时长的动作合成一份提案
 
 一个规划器可以提供时间表，另一个选择动作。下面假定双臂机器人已提供对应调用。传给 `timeline.bind_clock` 的每一行只填一个目录中的普通调用，省略时长。从外部读取 JSON 时先用 `timeline.read_clock`。

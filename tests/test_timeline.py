@@ -31,6 +31,52 @@ class TimelineTests(unittest.TestCase):
         self.host = Adapter(Fixture())
         self.tree = self.host.observe()
 
+    def test_clock_rows_check_every_duration_before_binding(self):
+        source = "  left.gripper=800ms + right.gripper=480ms\r\nwait_ms(320)\nright.gripper=800ms "
+        expected = [{"do_ms": {"right.gripper": 480, "left.gripper": 800}},
+                    {"wait_ms": 320}, {"do_ms": {"right.gripper": 800}}]
+        supplied = [480, 800, 320, 800]
+        self.assertEqual(timeline.read_rows(source, supplied_ms=supplied), expected)
+        timeline.check_durations(timeline.read_clock(json.dumps(expected)), tuple(supplied))
+        plan = timeline.bind_clock(expected, ROWS, self.tree, window_ms=160)
+        timeline.check_clock(expected, compile_rcl(expand(plan, self.tree)))
+        self.assertEqual(self.host.observe(), self.tree)
+        self.assertEqual(supplied, [480, 800, 320, 800])
+
+    def test_time_values_cannot_be_duplicated_omitted_or_invented(self):
+        for source, supplied in [
+                ("right.tool=640ms\nwait_ms(640)", [640]),
+                ("right.tool=640ms + left.tool=640ms", [640]),
+                ("wait_ms(640)", [640, 640]),
+                ("wait_ms(640)", []),
+                ("wait_ms(320)", [160, 160]),
+                ("left.hand.index=40ms", [400]),
+                ("?", [400])]:
+            with self.subTest(source=source, supplied=supplied), self.assertRaises(RCLError) as ctx:
+                timeline.read_rows(source, supplied_ms=supplied)
+            self.assertEqual(ctx.exception.detail["code"], "TIMING")
+        rows = timeline.read_rows("right.tool=640ms\nwait_ms(640)", supplied_ms=[640, 640])
+        self.assertEqual(rows[1], {"wait_ms": 640})
+
+    def test_clock_rows_reject_malformed_groups(self):
+        for source in ("", "tool=12", "left=2ms + left=2ms", "tool=1ms+wait_ms(100)", "a=5ms\n\nb=2ms",
+                       "tool..left=1ms", "tool.3=1ms", "left=1.0ms", "wait_ms(0)", "a=01ms", "a=12mm",
+                       "a=3ms // ok", "a=1ms\r", "a=1ms\n?", "a=1ms + ?", "a=1ms\nwait_ms(10000)",
+                       "a=10001ms", "wait_ms(1)\n"*33, "a=1ms+b=2ms+c=3ms+d=4ms+e=5ms", "a"*16385,
+                       None, [], True):
+            with self.subTest(source=str(source)[:45]), self.assertRaises(RCLError):
+                timeline.read_rows(source)
+        for supplied in (1, "1", [True], [1.0], [0], [10001], [1]*33, None, {"a": 1}):
+            with self.assertRaises(RCLError):
+                timeline.check_durations([{"wait_ms": 1}], supplied)
+
+    def test_literal_values_alone_do_not_certify_targets_or_order(self):
+        expected = timeline.read_rows("wait_ms(320)\nleft.gripper=800ms", supplied_ms=[320, 800])
+        observed = timeline.read_rows("right.gripper=800ms\nwait_ms(320)", supplied_ms=[320, 800])
+        calls = timeline.bind_clock(observed, RIGHT, self.tree)
+        with self.assertRaises(RCLError):
+            timeline.check_clock(expected, compile_rcl(expand(calls, self.tree)))
+
     def test_bound_program_runs_once_through_compact_on_a_dual_arm(self):
         original = deepcopy(self.tree)
         source = timeline.bind(PATTERN, ROWS, self.tree)

@@ -2,6 +2,7 @@
 
 import json
 import re
+from collections import Counter
 from itertools import zip_longest
 
 from .compact import catalog, expand
@@ -118,6 +119,54 @@ def read_clock(source):
     except (ValueError, RecursionError) as exc:
         raise RCLError("INPUT", "Expected JSON clock groups with unique keys") from exc
     _validate_clock(rows)
+    return rows
+
+
+def check_durations(rows, supplied_ms):
+    """Account for each independently supplied duration once, including waits.
+
+    This tests values and multiplicity. To verify their targets and order use
+    check_clock with a separate schedule as well.
+    """
+    _validate_clock(rows)
+    if (type(supplied_ms) not in (list, tuple) or len(supplied_ms) > MAX_ITEMS
+            or any(type(ms) is not int or not 1 <= ms <= MAX_MS for ms in supplied_ms)):
+        raise RCLError("INPUT", "Supply one integer duration per timed operation")
+    remaining = Counter(supplied_ms)
+    for i, group in enumerate(rows):
+        values = group["do_ms"].values() if "do_ms" in group else [group["wait_ms"]]
+        for ms in values:
+            if remaining[ms] == 0:
+                raise RCLError("TIMING", "Unspecified or reused duration", step=i, actual=ms)
+            remaining[ms] -= 1
+    if any(remaining.values()):
+        raise RCLError("TIMING", "Unused durations", expected=sorted(remaining.elements()))
+
+
+def read_rows(source, *, supplied_ms=None):
+    """Parse a non-executable schedule. One line per group, plus for simultaneous parts."""
+    check_source(source)
+    lines = source.replace("\r\n", "\n").strip(" \t\n")
+    if lines == "?":
+        raise RCLError("TIMING", "Incomplete schedule")
+    rows = []
+    for i, raw in enumerate(lines.split("\n")):
+        line = raw.strip(" \t")
+        wait = WAIT.fullmatch(line)
+        if wait:
+            rows.append({"wait_ms": int(wait[1])})
+        else:
+            times = {}
+            for part in line.split("+"):
+                match = re.fullmatch(r"([a-z][a-z0-9_.]*)=([1-9][0-9]{0,4})ms", part.strip(" \t"))
+                if not match or match[1] in times:
+                    raise RCLError("SYNTAX", "Expected a unique target=durationms in this group", step=i)
+                times[match[1]] = int(match[2])
+            rows.append({"do_ms": times})
+    if supplied_ms is not None:
+        check_durations(rows, supplied_ms)
+    else:
+        _validate_clock(rows)
     return rows
 
 
