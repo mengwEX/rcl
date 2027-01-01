@@ -356,7 +356,7 @@ menu = cues.offer(before, ["left.hand", "right.hand"], ["rose", "fell"],
 choice = menu.select("each_seen(rose).move_mm(forward,24,800ms)", before)
 follow = HeightPlan(choice, opening, request_id="first", threshold_mm=12)
 
-# 开头指令经独立授权并执行后
+# After independent approval and execution of the opening
 result = follow.resolve(receipt, current)
 ```
 
