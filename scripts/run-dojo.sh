@@ -22,8 +22,9 @@ if [[ "$mode" != --dry-run ]]; then
         probe=(conda run --no-capture-output -n "$sim" python)
     fi
     # Kit can exit zero on a missing device. Require a marker after RGB readback.
-    if ! "${probe[@]}" "$root/integrations/robodojo/camera.py" >"$out/camera.log" 2>&1 ||
-        ! grep -q '^RCL_ISAAC_RGB_OK ' "$out/camera.log"; then
+    probe_status=0
+    "${probe[@]}" "$root/integrations/robodojo/camera.py" >"$out/camera.log" 2>&1 || probe_status=$?
+    if ! python3 -I "$root/integrations/robodojo/camera_report.py" "$out" "$probe_status"; then
         echo "No usable Isaac RGB frame. No benchmark started. Inspect $out/camera.log" >&2
         exit 3
     fi
