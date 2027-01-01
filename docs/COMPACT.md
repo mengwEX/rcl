@@ -186,6 +186,33 @@ With neither override, let `q` be the tick in ms (1 for a legacy tree without a 
 
 When a translation advertises `min_m`, its catalog entry includes `directions`, `min_mm`, `max_mm` and `tolerance_mm` together. The last three are the tree's metre values multiplied by 1,000. On [H1Hand Stand](SIMULATION.md#index-pad-motion) with `--fingertips`, `left.hand.index.move_mm(up,10)` expands to `.left.hand.index.move(up,10mm,hand,800ms)`. Check the frame on that exact action. `left.hand.move_mm(up,10)` uses the body frame and moves a different point.
 
+### Repeat a hand move or return to a point
+
+A tool starts at 300 mm. A 25 mm forward request takes it to 324 mm. Moving back 25 mm now targets **299 mm**. Returning to the start targets **300 mm**. Run `python3 -m examples.repeat_motion` to see both commands on two in-memory arms with different encoders.
+
+The optional client helper `rcl.move_reference.from_move(before, source, receipt, after, request_id=key)` accepts a single completed body-axis `move_mm` on a hand or tool. The requested length must exceed the device's tolerance. It verifies measured displacement against the same physical site in two world observations. It keeps the first point as well as the requested motion.
+
+Planning passes an ordered subset of authorized calls to `movement.offer(after, calls)`. The operator receives `menu.describe()` and returns one listed label. Resolve it with `menu.bind(answer, latest_tree)` before ordinary preflight. The result is the original compact string. These labels have no meaning in the RCL parser.
+
+| Reply | Eligible call on the same site |
+| --- | --- |
+| `select(repeat)` | Same requested direction, distance and duration in the **current** body axes |
+| `select(opposite)` | Opposite direction with the same requested distance and duration |
+| `select(start_position)` | `reach_mm` to the opening **world** position with the same duration |
+| `select(wait)` | One explicitly offered `wait_ms` |
+
+Check each candidate against the actual device before displaying the menu. For example, a 32 mm downward move from 1,038 mm can succeed but repeating it can cross a 980 mm floor.
+
+```python
+menu, refused = movement.offer(after, authorized).preflight(host)
+label = choose(menu.describe(), refused)
+source = menu.bind(label, host.observe())
+```
+
+`refused` maps original calls to geometry errors. A sole refused call yields `NO_CHOICE`. A stale or inconsistent check invalidates the entire menu. When a request cannot be fulfilled, the client can decline locally without sending a command. It must never substitute a wait or reverse direction. Always check the final selection again at dispatch.
+
+For instance, a standing hand with relative moves alone cannot promise a return to a world position. A point return specifies neither orientation nor a reverse trajectory. An explicit `movement.after_wait(before, source, receipt, after, request_id=key)` can carry the reference across one verified wait. Build a new menu on that observation. A changed observation invalidates every previous binding.
+
 ### Ask for one step
 
 After `body.stand()` succeeds, **observe again**. Look for `left.foot.step_mm` and `right.foot.step_mm` in that catalog. On the [G1 example](SIMULATION.md#stepping-on-g1), `left.foot.step_mm(forward,60)` moves the left ankle 60 mm along the initial body heading in 5,000 ms. It reserves `body`. A second line runs after landing. Always preflight the pair, even if each call is legal on its own.

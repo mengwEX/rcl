@@ -1,0 +1,166 @@
+"""Bind follow-up labels to a caller's offers after one verified hand or tool move."""
+
+import math
+from dataclasses import dataclass, field, replace
+
+from . import peers
+from .checker import validate
+from .compact import COMPACT, _offset, expand
+from .language import DIRECTIONS, RCLError, check_source, compile_rcl
+from .receipt import verify_success
+
+_OPPOSITE = {a: b for a, v in DIRECTIONS.items() for b, w in DIRECTIONS.items()
+             if v == tuple(-x for x in w)}
+
+
+def _site(tree, path):
+    node = next((n for n in tree["nodes"] if n["path"] == path), None)
+    point = tree.get("scene", {}).get("sites", {}).get(path)
+    if not point or not node or node["role"] not in ("hand", "tool"):
+        raise RCLError("FEEDBACK_LOST", "Expected a measured hand or tool site")
+    return node, point
+
+
+def _same_point(before, after, target):
+    node, a = _site(before, target)
+    other, b = _site(after, target)
+    if a["site"] != b["site"] or node["role"] != other["role"]:
+        raise RCLError("TARGET", "Changed role or measured site")
+    return node, a["position_m"], b["position_m"]
+
+
+@dataclass(frozen=True)
+class MotionOffer:
+    """The host keeps the menu and supplies a fresh observation before dispatch."""
+
+    movement: "Movement"
+    choices: tuple
+
+    def preflight(self, host):
+        """Filter geometry refusals on this device without adding a replacement action."""
+        tree = host.observe()
+        current = self.movement.offer(tree, [source for _, source in self.choices])
+        if current != self:
+            raise RCLError("STALE", "Changed motion bindings")
+        keep, refused = [], {}
+        for _, source in current.choices:
+            answer = host.check(tree["snapshot"], source, syntax=COMPACT)
+            if isinstance(answer, dict) and answer.get("status") == "rejected":
+                reason = answer.get("error")
+                if isinstance(reason, dict) and reason.get("code") in ("LIMIT", "UNREACHABLE", "COLLISION"):
+                    refused[source] = reason["code"]
+                    continue
+                raise RCLError("PRECONDITION", "Preflight failed outside a geometry check")
+            canonical = expand(source, tree)
+            duration = validate(compile_rcl(canonical), tree)
+            if (not isinstance(answer, dict) or answer.get("status") != "valid"
+                    or answer.get("canonical") != canonical or type(answer.get("planned_ms")) is not int
+                    or answer["planned_ms"] != duration):
+                raise RCLError("PRECONDITION", "The host did not confirm this exact compact call")
+            keep.append(source)
+        self.movement._check(host.observe())
+        if not keep:
+            raise RCLError("NO_CHOICE", "The device refused every offered motion")
+        return self.movement.offer(tree, keep), refused
+
+    def describe(self):
+        move = self.movement
+        info = {"target": move.target, "direction": move.direction, "requested_mm": move.distance_m*1000,
+                "duration_ms": move.ms, "measured_body_mm": [v*1000 for v in move.actual_m],
+                "start_world_m": list(move.start_m), "available": [key for key, _ in self.choices]}
+        for label, source in self.choices:
+            if label == "select(wait)":
+                info["wait_ms"] = int(source[len("wait_ms("):-1])
+        return info
+
+    def bind(self, answer, tree):
+        check_source(answer)
+        current = self.movement.offer(tree, [source for _, source in self.choices])
+        if current != self:
+            raise RCLError("STALE", "Changed motion bindings")
+        for label, source in self.choices:
+            if answer.strip() == label:
+                return source
+        raise RCLError("NO_CHOICE", "Choose exactly one displayed motion label")
+
+
+@dataclass(frozen=True)
+class Movement:
+    target: str
+    direction: str
+    distance_m: float
+    ms: int
+    actual_m: tuple
+    start_m: tuple
+    observation: str = field(repr=False)
+
+    def _check(self, tree):
+        if peers._encode(tree) != self.observation:
+            raise RCLError("STALE", "Expected the last verified movement observation")
+
+    def after_wait(self, before, source, receipt, after, *, request_id):
+        self._check(before)
+        verified = verify_success(before, source, receipt, after, request_id=request_id, syntax=COMPACT)
+        if verified["reports"] or not peers.WAIT.fullmatch(source):
+            raise RCLError("PRECONDITION", "Bridge one successful wait at a time")
+        _same_point(before, after, self.target)
+        return replace(self, observation=peers._encode(after))
+
+    def _label(self, source, tree):
+        check_source(source)
+        valid_wait = peers.WAIT.fullmatch(source)
+        call = peers.CALL.fullmatch(source)
+        if not valid_wait and (not call or call[1] != self.target
+                               or not source.startswith((self.target+".move_mm(", self.target+".reach_mm("))):
+            raise RCLError("NO_CHOICE", "Use one compact call on the measured site or a single wait")
+        program = compile_rcl(expand(source, tree))
+        if valid_wait:
+            return "wait"
+        step, = program["steps"]
+        action, = step["do"]
+        if action["target"] != self.target or action["ms"] != self.ms:
+            raise RCLError("NO_CHOICE", "Use the same target and duration")
+        if action["op"] == "move" and action["frame"] == "body" and action["distance_m"] == self.distance_m:
+            if action["direction"] == self.direction:
+                return "repeat"
+            if action["direction"] == _OPPOSITE[self.direction]:
+                return "opposite"
+        if action["op"] == "reach":
+            # Reuse compact's six-place millimetre rounding for a fixed world point.
+            start = [float(s[:-2])/1000 for s in _offset(self.start_m, (0, 0, 0))]
+            if action["frame"] == "world" and math.dist(start, action["position_m"]) < 1e-12:
+                return "start_position"
+        raise RCLError("NO_CHOICE", "Expected the same or opposite body move, or the measured start in world axes")
+
+    def offer(self, tree, calls):
+        """Only label available calls in their original order. Never supply a missing action."""
+        self._check(tree)
+        if not isinstance(calls, (list, tuple)) or not 1 <= len(calls) <= 4:
+            raise RCLError("BUDGET", "Supply one to four distinct authorized calls")
+        choices = tuple((f"select({self._label(source, tree)})", source) for source in calls)
+        if len({key for key, _ in choices}) != len(choices):
+            raise RCLError("AMBIGUOUS", "Two calls have the same motion label")
+        return MotionOffer(self, choices)
+
+
+def from_move(before, source, receipt, after, *, request_id):
+    """Bind to one complete body-axis move with independent world endpoint feedback."""
+    verified = verify_success(before, source, receipt, after, request_id=request_id, syntax=COMPACT)
+    if verified["reports"] != 1:
+        raise RCLError("PRECONDITION", "Expected one measured move")
+    report, = receipt["reports"]
+    action = report["action"]
+    if (action["op"] != "move" or action["frame"] != "body" or action["ms"] != verified["elapsed_ms"]):
+        raise RCLError("PRECONDITION", "Expected a body-axis move with no other steps")
+    target = action["target"]
+    node, start, end = _same_point(before, after, target)
+    if action["distance_m"] <= node["actions"]["move"]["tolerance_m"]:
+        raise RCLError("PRECONDITION", "A stationary site must not be able to pass")
+    yaw = before["scene"]["body_yaw_rad"]
+    c, s = math.cos(yaw), math.sin(yaw)
+    x, y, z = report["actual"]
+    delta = [b-a for a, b in zip(start, end, strict=True)]
+    if math.dist((c*x-s*y, s*x+c*y, z), delta) > 1e-8:
+        raise RCLError("FEEDBACK_LOST", "World endpoints disagree with the measured body displacement")
+    return Movement(target, action["direction"], action["distance_m"], action["ms"],
+                    tuple(report["actual"]), tuple(start), peers._encode(after))

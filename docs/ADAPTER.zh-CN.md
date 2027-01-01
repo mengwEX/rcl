@@ -209,6 +209,10 @@ python3 -m examples.arm run examples/from-point.rclc --syntax compact/0.4 --move
 python3 -m examples.arm run examples/from-point.rclc --syntax compact/0.4 --move-from-mm --model counts
 ```
 
+### 保留手或工具移动的起点
+
+要支持[后续动作标签](COMPACT.zh-CN.md#重复手部移动或回到起点)，请为 `hand` 或 `tool` 保持稳定的 `scene.sites[path].site`。每次动作前后都在同一世界坐标系测量 `position_m`，以动作开始时的机身坐标系报告三维位移。客户端按起始 `body_yaw_rad` 旋转回执里的位移，与两个世界坐标的差比较，偏差不得超过 10 纳米。两者应由同一组未经舍入的测量值计算。这是数据一致性检查，设备实际精度仍以 `tolerance_m` 衡量。原点发生变化时让未使用的引用失效。驱动能以世界坐标点为目标时才声明 `reach`。
+
 ## 4. 接入验收
 
 1. 用[能力树 Schema](../schemas/tree.schema.json)和 `python3 -m rcl.conformance tree.json program.rcl` 检查导出的树。命令只读取离线数据，不能证明轨迹实际可行。

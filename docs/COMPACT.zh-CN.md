@@ -186,6 +186,33 @@ finish()
 
 平移能力声明 `min_m` 时，目录项同时给出 `directions`、`min_mm`、`max_mm` 和 `tolerance_mm`。后三项为树中的米值乘以 1,000。[H1Hand Stand](SIMULATION.zh-CN.md#食指指腹平移) 启用 `--fingertips` 后，`left.hand.index.move_mm(up,10)` 展开为 `.left.hand.index.move(up,10mm,hand,800ms)`。逐项检查动作自己的坐标系。`left.hand.move_mm(up,10)` 使用本体系，移动的是另一个测点。
 
+### 重复手部移动，或回到起点
+
+工具从 300 毫米处出发，请求前进 25 毫米，实际到达 324 毫米。这时后退 25 毫米的目标是 **299 毫米**。回到起点的目标是 **300 毫米**。运行 `python3 -m examples.repeat_motion`，可在两种采用不同编码器的内存机械臂上验证。
+
+客户端可选用 `rcl.move_reference.from_move(before, source, receipt, after, request_id=key)`。只接受一次已完成的手或工具沿机身轴的 `move_mm`。请求距离须大于设备容差。程序核对同一物理测点在两次世界坐标观测中的变化和回执里的实测位移，同时保留最初的测点位置和请求的动作。
+
+规划层按展示顺序将已授权的调用子集交给 `movement.offer(after, calls)`。操作者接收 `menu.describe()` 并返回其中一个标签。调用方用 `menu.bind(answer, latest_tree)` 取回原始 compact 字符串，再按常规流程预检。这些标签仅供客户端使用，RCL 解析器不接受。
+
+| 答复 | 同一测点可绑定的调用 |
+| --- | --- |
+| `select(repeat)` | 沿**当前**机身坐标系重复原请求的方向、距离和时长 |
+| `select(opposite)` | 方向相反，保留请求的距离和时长 |
+| `select(start_position)` | 用 `reach_mm` 在相同时长内到达最初测得的**世界**坐标 |
+| `select(wait)` | 明确提供的一个 `wait_ms` |
+
+展示菜单前还应逐项调用实际设备的预检。从 1,038 毫米处向下移动 32 毫米可以成功，再做一次却可能越过 980 毫米的下限。
+
+```python
+menu, refused = movement.offer(after, authorized).preflight(host)
+label = choose(menu.describe(), refused)
+source = menu.bind(label, host.observe())
+```
+
+`refused` 记录原调用及对应的几何错误。若所有候选都被拒绝，返回 `NO_CHOICE`。快照过期或检查结果不一致时整个菜单失效。无法满足请求时，客户端可以在本地拒绝，不能擅自改成等待或反向移动。正式派发时仍须检查最终选择。
+
+例如站立时手部只支持相对位移，就不能承诺回到世界坐标起点。回到起点仅指定位置，不保证姿态或沿原路径返回。需要等待时，`movement.after_wait(before, source, receipt, after, request_id=key)` 可将引用延续到单次已核实等待后的新观测。此时须重建菜单，任何旧绑定都已失效。
+
 ### 请求迈一步
 
 `body.stand()` 成功后**重新观察**，在新目录中查找 `left.foot.step_mm` 和 `right.foot.step_mm`。[G1 示例](SIMULATION.zh-CN.md#用-g1-迈步)中的 `left.foot.step_mm(forward,60)` 让左踝沿起始朝向前进 60 毫米，耗时 5,000 毫秒，独占 `body`。第二行要等落脚后才执行。即使每句单独合法，也要对两句一起预检。

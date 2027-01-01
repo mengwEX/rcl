@@ -209,6 +209,10 @@ python3 -m examples.arm run examples/from-point.rclc --syntax compact/0.4 --move
 python3 -m examples.arm run examples/from-point.rclc --syntax compact/0.4 --move-from-mm --model counts
 ```
 
+### Preserve the start of a hand or tool move
+
+For [follow-up labels](COMPACT.md#repeat-a-hand-move-or-return-to-a-point), keep a stable `scene.sites[path].site` on a `hand` or `tool`. Measure `position_m` in the same world frame before and after each command. Report the 3-D displacement in the opening body frame. The client rotates the report by the opening `body_yaw_rad` and checks the difference between the world samples within 10 nm. Compute both from the same unrounded samples. This checks internal consistency. Device accuracy still has its own `tolerance_m`. If the origin changes, invalidate outstanding references. Advertise `reach` only where the driver can aim at a world point.
+
 ## 4. Verify an implementation
 
 1. Validate a recorded tree with the [tree schema](../schemas/tree.schema.json) and `python3 -m rcl.conformance tree.json program.rcl`. The CLI is offline. It checks the declared contract and cannot prove physical feasibility.
