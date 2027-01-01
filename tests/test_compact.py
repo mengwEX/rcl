@@ -14,6 +14,7 @@ from rcl.compact import (
     catalog,
     default_duration,
     expand,
+    group_plan,
     next_wait,
     read_reply,
 )
@@ -31,6 +32,34 @@ class CompactTests(unittest.TestCase):
         self.host = Adapter(BenchArm())
         self.tree = self.host.observe()
         self.snap = self.tree["snapshot"]
+
+    def test_group_plan_preserves_atomic_groups_and_rejects_an_invalid_tail(self):
+        robot = MockRobot()
+        tree = robot.observe()
+        parallel = ("parallel(\n left.hand.move_mm(up,60,700ms), // same time\n"
+                    " right.hand.index.curl_pct(50))")
+        groups = (parallel, "head.rotate_deg(z,-10)", "wait_ms(320)")
+        source = "// start\r\n" + groups[0] + " . " + groups[1] + "// .\r\n" + groups[2] + " // end"
+        plan = group_plan(source, tree)
+        self.assertEqual(plan.groups, groups)
+        self.assertEqual(plan.canonical, expand(source, tree))
+        self.assertEqual(len(compile_rcl(plan.canonical)["steps"]), len(plan.groups))
+        self.assertEqual(robot.observe(), tree)
+        for extra in ("\nhead.rotate_deg(bad,5)", "\nfinish()", "\nleft.shin.move_mm(up,15)", ".wait_ms(0)"):
+            with self.subTest(extra=extra), self.assertRaises(RCLError):
+                group_plan(source + "\n" + extra, tree)
+        self.assertEqual(robot.observe(), tree)
+
+    def test_group_plan_retains_source_for_new_observation(self):
+        source = "tool.offset_mm(goal,5,-20,15).tool.gripper.curl_pct(60)"
+        plan = group_plan(source, self.tree)
+        self.assertEqual(plan.groups, tuple(CALLS.splitlines()))
+        self.assertEqual(plan.canonical, CANONICAL)
+        later = deepcopy(self.tree)
+        later["scene"]["objects"].pop("goal")
+        with self.assertRaises(RCLError):
+            expand(plan.groups[0], later)
+        self.assertEqual(self.host.observe(), self.tree)
 
     def test_next_wait_only_offers_one_checked_batch_and_requires_new_observation(self):
         class TimedArm(BenchArm):

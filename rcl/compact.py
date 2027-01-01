@@ -314,9 +314,10 @@ class _Compact(_Parser):
         self.count += len(members)
         return "parallel("+",".join(members)+")"
 
-    def program(self):
+    def program(self, parts=None):
         output = [f'rcl("{self.tree["profile"]}")']
         while True:
+            start = self.start
             if self.token == "wait_remaining" and self.tree.get("wait_remaining") is True:
                 self.take()
                 if self.arguments() or self.token:
@@ -339,6 +340,8 @@ class _Compact(_Parser):
                 self.fail("Run one sweep alone and observe again", "BATCH")
             if self.count > MAX_ITEMS:
                 self.fail("Too many actions", "BUDGET")
+            if parts is not None:
+                parts.append(self.source[start:self.previous_end])
             if not self.token:
                 return "".join(output)
             gap = self.source[self.previous_end:self.start]
@@ -348,12 +351,31 @@ class _Compact(_Parser):
                 self.fail("Separate complete actions with a dot or newline")
 
 
-def expand(source, tree):
-    """Return checked canonical source. This never steps a robot or runs driver preflight."""
+def _checked(source, tree, parts=None):
     check_source(source)
-    canonical = _Compact(source, tree).program()
+    canonical = _Compact(source, tree).program(parts)
     validate(compile_rcl(canonical), tree)
     return canonical
+
+
+def expand(source, tree):
+    """Return checked canonical source. This never steps a robot or runs driver preflight."""
+    return _checked(source, tree)
+
+
+@dataclass(frozen=True)
+class GroupPlan:
+    """An opening proposal. Each group needs current capabilities and a fresh driver check before use."""
+
+    canonical: str
+    groups: tuple[str, ...]
+
+
+def group_plan(source, tree):
+    """Return outer compact groups only after the entire proposal has passed expansion and validation."""
+    parts = []
+    canonical = _checked(source, tree, parts)
+    return GroupPlan(canonical, tuple(parts))
 
 
 @dataclass(frozen=True)

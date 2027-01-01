@@ -59,6 +59,32 @@ class PhysicsTests(unittest.TestCase):
                 verified = verify_success(tree, program, result, h.observe(), request_id="gesture", syntax=COMPACT)
                 self.assertEqual((verified["reports"], verified["elapsed_ms"]), (4, elapsed))
 
+    def test_group_plan_observes_between_actions_on_two_humanoids(self):
+        from contextlib import closing
+
+        from rcl.compact import COMPACT, group_plan
+        from rcl.receipt import verify_success
+        from rcl.sim import Humanoid
+
+        proposal = ("body.stand(2000ms).parallel(left.hand.move_mm(up,100),right.hand.move_mm(up,100))\n"
+                    "wait_ms(320)\nleft.hand.index.curl_pct(70)")
+        for robot in ("h1hand", "g1"):
+            with self.subTest(robot=robot), closing(Humanoid("stand", robot)) as h:
+                first = h.observe()
+                plan = group_plan(proposal, first)
+                expected = h.check(first["snapshot"], plan.canonical)["planned_ms"]
+                self.assertEqual(len(plan.groups), 4)
+                elapsed = 0
+                for i, group in enumerate(plan.groups):
+                    request = f"part-{i}"
+                    before = h.observe()
+                    self.assertEqual(before["snapshot"] == first["snapshot"], i == 0)
+                    result = h.run(request, before["snapshot"], group, syntax=COMPACT)
+                    reading = verify_success(before, group, result, h.observe(), request_id=request, syntax=COMPACT)
+                    elapsed += reading["elapsed_ms"]
+                    self.assertEqual(reading["reports"], (1, 2, 0, 1)[i])
+                self.assertEqual(elapsed, expected)
+
     def test_stand_and_relative_measurements(self):
         h = self.start("stand")
         source = blocks("README.md", "rcl")[0]

@@ -51,6 +51,19 @@ name      = [a-z][a-z0-9_]* ;
 - `quoted_name` 按需启用。观察和目录都带 `"quoted_names": true` 时，点位编号、方向或轴才可以加半角双引号。此时 `tool.sweep("block","goal")` 和 `tool.sweep(block,goal)` 展开结果相同。不能写字符串表达式、转义内容、任意文本、带引号的数字或路径，也不能改变单位。现有设备沿用原写法。
 - 指定轨迹模式或包含途经点的 `path` 请用[标准 RCL](../SPEC.zh-CN.md)。简写没有提供某种拼写时，仍应查能力树确认设备是否支持相应功能。
 
+## 逐组复核已提出的动作序列
+
+Agent 一次写出多步、驱动需要逐步观察时，可用 `rcl.compact.group_plan(source, tree)`。只有整段提案通过初始快照校验才会返回结果。`plan.canonical` 是完整展开式，`plan.groups` 是由各组紧凑源代码组成的不可变元组。`parallel(...)` 始终保持为一组。解析器会识别路径内的点号、组间注释和调用内换行。
+
+```python
+from rcl.compact import group_plan
+
+plan = group_plan("left.hand.move_mm(up,60,700ms).wait_ms(320)", tree)
+assert plan.groups == ("left.hand.move_mm(up,60,700ms)", "wait_ms(320)")
+```
+
+先让驱动预检完整批次。逐组执行时，每组得到确认后重新观察，复核剩余计划，再用当前快照校验下一组源码。先前的展开式不能授权复用旧定位点、沿用截止时间变化前的时长，或直接派发动作。若执行结果不明或指令改变，先停下并核对实际情况。这个辅助函数不发送命令、不产生执行回执，也不判定任务是否完成。
+
 ## 运动时长与停顿
 
 要求工具用 640 毫秒完成移动，就把 `640ms` 放在**动作参数里**。若接着还要停 320 毫秒，再写下一组。

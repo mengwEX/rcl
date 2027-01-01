@@ -51,6 +51,19 @@ name      = [a-z][a-z0-9_]* ;
 - `quoted_name` is opt-in. Only where both observation and catalog include `"quoted_names": true` may a point ID, direction or axis have ASCII double quotes. `tool.sweep("block","goal")` then compiles identically to `tool.sweep(block,goal)`. No string expressions, escaped contents, arbitrary text, quoted numbers, quoted paths or alternative units are accepted. Existing devices keep the original spelling.
 - Use [canonical RCL](../SPEC.md) for an explicit trajectory mode or a multi-waypoint `path`. A missing compact spelling never implies a missing capability.
 
+## Review a proposed sequence one group at a time
+
+Use `rcl.compact.group_plan(source, tree)` if an Agent writes several steps together and the driver needs to observe between them. It checks the entire proposal against the opening snapshot before returning anything. `plan.canonical` holds the full expansion. `plan.groups` is an immutable tuple of compact source strings. A `parallel(...)` call stays together. Dots in a part name, comments between groups and line breaks inside a call are handled by the parser.
+
+```python
+from rcl.compact import group_plan
+
+plan = group_plan("left.hand.move_mm(up,60,700ms).wait_ms(320)", tree)
+assert plan.groups == ("left.hand.move_mm(up,60,700ms)", "wait_ms(320)")
+```
+
+Preflight the whole batch with the driver. For stepped execution, obtain a new observation after each confirmed group, review what remains and validate each next source against its current snapshot. A prior expansion cannot grant access to an old point, preserve a duration after the deadline changes or authorize dispatch. Stop on an unknown outcome or changed instruction and reconcile before continuing. This helper does not send a command, create a receipt or imply task success.
+
 ## Motion duration or pause
 
 To move one tool over 640 ms, put `640ms` **inside** its call. To pause for another 320 ms, append a new group.
