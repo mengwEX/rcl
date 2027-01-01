@@ -80,6 +80,34 @@ class CueTest(unittest.TestCase):
         self.frame["readings"][HANDS[0]].append("warm")
         self.check("STALE", self.view.resolve, MOVE, self.tree, **self.frame)
 
+    def test_an_operator_cannot_substitute_a_visible_tag_for_a_missing_one(self):
+        request = "warm"
+        for present in (False, True):
+            sample = {"exposure": "camera", "readings": {HANDS[0]: ["cold"], HANDS[1]: ["warm"] if present else []}}
+            scoped = dict(sample, required_tag=request)
+            view = cues.observe(self.tree, HANDS, WORDS, **scoped)
+            display = view.describe()
+            self.assertEqual(display["required_tag"], request)
+            display["required_tag"] = "cold"
+            for tag in ("cold", "bright"):
+                self.check("SCOPE", view.resolve, MOVE.replace(request, tag), self.tree, **scoped)
+            original = view.resolve(MOVE, self.tree, **scoped)
+            self.assertEqual(original.status, "matched" if present else "skipped")
+            self.assertEqual(original.target, HANDS[1] if present else None)
+            self.check("STALE", view.resolve, MOVE, self.tree, **sample)
+            self.check("STALE", view.resolve, MOVE, self.tree, required_tag="cold", **sample)
+            self.check("SYNTAX", view.resolve, "left.hand.move_mm(up,20,640ms)", self.tree, **scoped)
+        self.assertEqual(self.robot.observe(), self.tree)
+
+    def test_scope_is_a_separate_fixed_input(self):
+        self.check("STALE", self.view.resolve, MOVE, self.tree, required_tag="warm", **self.frame)
+        for bad in (False, [], 1, "", "Warm", "unknown", " warm", "warm,cold", "warm\n"):
+            self.check("NO_REFERENCE", cues.observe, self.tree, HANDS, WORDS, required_tag=bad, **self.frame)
+        for pair, error in [((None, ["warm"]), "UNOBSERVED"), ((["warm"], ["warm"]), "AMBIGUOUS")]:
+            frame = {"exposure": "sensor-3", "readings": dict(zip(HANDS, pair, strict=True)), "required_tag": "warm"}
+            scoped = cues.observe(self.tree, HANDS, WORDS, **frame)
+            self.check(error, scoped.resolve, MOVE, self.tree, **frame)
+
     def test_unknown_or_unsupported_cue_cannot_dispatch_a_substitute(self):
         self.check("NO_REFERENCE", self.view.resolve, MOVE.replace("warm", "hot"), self.tree, **self.frame)
         for raw in [None, "", "finish()", "warm", MOVE+"."+MOVE, MOVE+"\n"+MOVE, MOVE+"// fine",

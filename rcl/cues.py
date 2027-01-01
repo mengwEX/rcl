@@ -45,25 +45,30 @@ class View:
     readings: tuple
     exposure: str
     observation: str = field(repr=False)
+    required_tag: str | None = None
 
     def describe(self):
         return {
             "vocabulary": list(self.vocabulary),
             "tags": {node: None if tags is None else list(tags) for node, tags in self.readings},
+            **({"required_tag": self.required_tag} if self.required_tag is not None else {}),
         }
 
-    def resolve(self, source, tree, *, exposure, readings):
+    def resolve(self, source, tree, *, exposure, readings, required_tag=None):
         """Check the same frame again. Never choose a different node if preflight fails."""
         check_source(source)
-        latest = observe(tree, self.paths, self.vocabulary, exposure=exposure, readings=readings)
+        latest = observe(tree, self.paths, self.vocabulary, exposure=exposure, readings=readings,
+                         required_tag=required_tag)
         if latest != self:
-            raise RCLError("STALE", "The observation, exposure or labels have changed")
+            raise RCLError("STALE", "The observation, exposure, labels or requested tag changed")
         line = IF_SEEN.fullmatch(source.strip(" \t\r\n"))
         if not line:
             raise RCLError("SYNTAX", "Write one if_seen(tag).method(arguments) call")
         tag, action = line.groups()
         if tag not in self.vocabulary:
             raise RCLError("NO_REFERENCE", "The requested tag is not in this vocabulary")
+        if self.required_tag is not None and tag != self.required_tag:
+            raise RCLError("SCOPE", "The proposed condition differs from the requested tag")
         if any(labels is None for _, labels in self.readings):
             raise RCLError("UNOBSERVED", "A missing reading cannot establish absence or uniqueness")
         matches = [path for path, labels in self.readings if tag in labels]
@@ -87,11 +92,13 @@ def _checked(path, action, tree):
     return source
 
 
-def observe(tree, paths, vocabulary, *, exposure, readings):
+def observe(tree, paths, vocabulary, *, exposure, readings, required_tag=None):
     """Labels are data from the caller, never permissions or instructions.
 
     Supply one entry per possible node, including empty or uncertain readings.
     An empty collection means known absence. None means unknown.
+    When a request names a specific tag, provide it here and again at resolution
+    from the original request, independently of any detections or generated code.
     """
     check_tree(tree)
     if not isinstance(exposure, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}", exposure):
@@ -108,6 +115,8 @@ def observe(tree, paths, vocabulary, *, exposure, readings):
     if not isinstance(readings, dict) or readings.keys() != set(paths):
         raise RCLError("UNOBSERVED", "Supply one reading for every eligible node")
     tags = _names(vocabulary)
+    if required_tag is not None and (not isinstance(required_tag, str) or required_tag not in tags):
+        raise RCLError("NO_REFERENCE", "The required tag must belong to the observation vocabulary")
     table = []
     for path in sorted(paths):
         labels = readings[path]
@@ -116,4 +125,4 @@ def observe(tree, paths, vocabulary, *, exposure, readings):
             if not set(labels) <= set(tags):
                 raise RCLError("NO_REFERENCE", "A reading is outside the declared vocabulary")
         table.append((path, labels))
-    return View(tuple(sorted(paths)), tags, tuple(table), exposure, _encode(tree))
+    return View(tuple(sorted(paths)), tags, tuple(table), exposure, _encode(tree), required_tag)

@@ -270,6 +270,8 @@ Use `rcl.cues.observe(tree, paths, vocabulary, exposure=id, readings=labels)` wi
 | Several matches | `AMBIGUOUS` |
 | Changed tree, exposure or valid reading | `STALE` |
 
+If a request names **red**, a green tag in the image must not let the operator switch to `if_seen(green)`. Set `required_tag="red"` on **both** `observe` and `resolve`. Take the value from the request before reading the scene. A different tag in the reply gives `SCOPE`, even if red is absent. Omitting or changing this setting on resolution gives `STALE`. A tag outside the vocabulary gives `NO_REFERENCE`. With neither call scoped, any tag in the vocabulary remains a valid condition.
+
 Use one compact method directly on the selected node. No chained calls, nested selectors, relative subpaths or completion markers. Check the selected command against its capabilities. If absent, require a valid call on every eligible node before reporting a skip. A misspelled tag is an error. Only use this form when skipping the action is acceptable. To handle an obligatory action, ask for more evidence when no node matches.
 
 Only the resulting compact line can go through normal authorization, preflight and execution. A skip settles the condition alone. It supplies no hold, wait, motion receipt or task verdict. See [connecting sensors](ADAPTER.md#link-sensor-readings-to-peer-nodes).

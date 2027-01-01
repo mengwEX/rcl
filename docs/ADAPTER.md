@@ -274,6 +274,7 @@ The optional [`if_seen` selector](COMPACT.md#move-only-when-a-tag-is-present) is
 3. Identify the exposure with 1–128 ASCII characters, starting with an alphanumeric character and continuing with those characters or `_.:-`. Change it whenever the sample, calibration or association changes. The client owns this identifier.
 4. Supply a list of tags for **every** eligible path. Use `[]` only after a definite negative reading. Use `None` for unknown, occluded or missing data. Never remove a path from the eligible set to make a match unique.
 5. Keep the original view with the pending reply. Recheck it against current inputs, then do normal preflight for a match. Invalidate pending work on a camera change even when the measured robot pose has not changed. A successful binding only identifies a node. It cannot validate the sensor itself or establish the user's intent.
+6. Where the request fixes one condition, keep its `required_tag` separately from the sensor vocabulary. Supply the same tag at observation and resolution. Keep it even if the tag is missing. Send the entire conditional reply through this resolver. Do not fall back to a direct node command on any error. The constraint covers the tag only. Check the chosen method, arguments, and permission for the action separately.
 
 ## When a request changes during a streamed action
 
