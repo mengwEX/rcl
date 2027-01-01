@@ -84,6 +84,14 @@ printf '%s\n' 'body.stand(2000ms).right.hand.move_mm(down,24,800ms).wait_ms(800)
 
 On seed 65203, during the final 800 ms, the left hand peaked 28.32 mm away from its starting point with ordinary waiting and 2.91 mm away with feedback. The right hand went from 3.06 to 2.79 mm. The test checks a split wait and a subsequent movement too. Use the [drift check](ADAPTER.md#check-for-motion-while-waiting) to decide whether a particular hold is acceptable.
 
+Watch the [18-second replay](../media/hand-wait.mp4) of the two probes in the [measured condition study](VISION.md#keep-the-requested-condition-when-it-is-absent). The full-body camera shows ordinary waiting. Two close-ups compare the same hand with ordinary waiting and with position feedback. The ring marks its position at wait onset. The graphs use all 40 samples per wait and the upper numbers show the running peak. The camera projection can hide depth. The curves measure three-dimensional displacement. The probes are independent of the operator's choices.
+
+```bash
+MUJOCO_GL=egl .venv/bin/python -m integrations.rua.wait_video /tmp/g1-hand-wait.mp4
+```
+
+Choose a new output path. Add `--zh-font PATH` with a local Chinese font for Chinese labels, or use `--preview` and a new directory for eight frames.
+
 ### Check hand rotation too
 
 Use `--hold-hand-poses` (Python `hold_hand_poses=True`) in place of `--hold-hands` for the G1 Stand exercise above. During each wait the controller uses the measured positions and orientations of both hand sites at the start of waiting. It balances the errors with a damped least-squares update on five arm joints. Rotation is a soft objective. The original per-update limits remain in force. The next non-wait group clears the orientation targets.

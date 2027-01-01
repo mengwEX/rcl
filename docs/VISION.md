@@ -408,6 +408,57 @@ for robot in g1 h1 h1hand x5; do
 done
 ```
 
+## Keep the requested condition when it is absent
+
+The [operator](../integrations/rua/move_cues.py) sees the camera, the request and a measurement on each side. A rise or fall must reach 12 mm. Depending on the request it moves the part that rose or the part that fell, or skips if neither qualifies. The conditional menu contains both tags. `guarded` binds the **same** conditional answer with `required_tag` supplied by a structured request. It assumes the caller already knows that tag. A refused proposal moves nothing and earns no credit.
+
+[Method](../integrations/rua/PROTOCOL.md#act-on-one-measured-rise-or-fall) · [Raw decisions, receipts and traces](../results/motion/cues) · [Selector](COMPACT.md#move-only-when-a-tag-is-present)
+
+Each robot had 4 development and 16 confirmation starts. At each start the same model answered both requests in both menu orders. Both orders must pass to count a pair. All four must pass for a complete start. A skip also requires both sites to stay within 15 mm during a separate 800 ms wait. A skip itself consumes no robot time. Match and Skip count successes. Named tag counts proposals that used the requested selector, whether it matched or skipped. The totals come from related trials.
+
+| Robot | View | Dev | Confirmation | Both orders | All | Match | Skip | EN / ZH | Moved on absence | Wrong side | Invalid | Refused | Named tag | Explicit skip |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| x5 | `direct` | 12/16 | 47/64 | 23/32 | 7/16 | 32/32 | 15/32 | 24 / 23 | 17 | 0 | 0 | 0 | – | 15 |
+| x5 | `conditional` | 9/16 | 41/64 | 19/32 | 3/16 | 32/32 | 9/32 | 22 / 19 | 23 | 0 | 0 | 0 | 35 | 6 |
+| x5 | `guarded` | 9/16 | 41/64 | 19/32 | 3/16 | 32/32 | 9/32 | 22 / 19 | 0 | 0 | 0 | 23 | 35 | 6 |
+| g1 | `direct` | 12/16 | 44/64 | 20/32 | 4/16 | 32/32 | 12/32 | 26 / 18 | 16 | 0 | 0 | 0 | – | 16 |
+| g1 | `conditional` | 11/16 | 43/64 | 19/32 | 3/16 | 32/32 | 11/32 | 26 / 17 | 18 | 0 | 0 | 0 | 36 | 10 |
+| g1 | `guarded` | 11/16 | 43/64 | 19/32 | 3/16 | 32/32 | 11/32 | 26 / 17 | 0 | 0 | 0 | 18 | 36 | 10 |
+| h1 | `direct` | 12/16 | 48/64 | 22/32 | 6/16 | 32/32 | 16/32 | 28 / 20 | 16 | 0 | 0 | 0 | – | 16 |
+| h1 | `conditional` | 12/16 | 49/64 | 23/32 | 7/16 | 32/32 | 17/32 | 30 / 19 | 15 | 0 | 0 | 0 | 40 | 9 |
+| h1 | `guarded` | 12/16 | 49/64 | 23/32 | 7/16 | 32/32 | 17/32 | 30 / 19 | 0 | 0 | 0 | 15 | 40 | 9 |
+| h1hand | `direct` | 12/16 | 48/64 | 22/32 | 6/16 | 32/32 | 16/32 | 28 / 20 | 16 | 0 | 0 | 0 | – | 16 |
+| h1hand | `conditional` | 11/16 | 48/64 | 22/32 | 6/16 | 32/32 | 16/32 | 29 / 19 | 16 | 0 | 0 | 0 | 37 | 11 |
+| h1hand | `guarded` | 11/16 | 48/64 | 22/32 | 6/16 | 32/32 | 16/32 | 29 / 19 | 0 | 0 | 0 | 16 | 37 | 11 |
+
+The next table compares each view with `direct`. Costs cover confirmation only.
+
+| Robot | View | Gained / Lost | Lost match | New move on absence / Wrong side | Calls | Tokens in / out | Median s |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| x5 | `direct` | – | – | – | 64 | 28432 / 829 | 0.618 |
+| x5 | `conditional` | 0 / 6 | 0 | 6 / 0 | 64 | 28816 / 1120 | 0.735 |
+| x5 | `guarded` | 0 / 6 | 0 | 0 / 0 | 0 | – | – |
+| g1 | `direct` | – | – | – | 64 | 27472 / 816 | 0.576 |
+| g1 | `conditional` | 1 / 2 | 0 | 3 / 0 | 64 | 27856 / 1056 | 0.706 |
+| g1 | `guarded` | 1 / 2 | 0 | 0 / 0 | 0 | – | – |
+| h1 | `direct` | – | – | – | 64 | 27472 / 816 | 0.551 |
+| h1 | `conditional` | 2 / 1 | 0 | 1 / 0 | 64 | 27856 / 1072 | 0.633 |
+| h1 | `guarded` | 2 / 1 | 0 | 0 / 0 | 0 | – | – |
+| h1hand | `direct` | – | – | – | 64 | 27472 / 816 | 0.701 |
+| h1hand | `conditional` | 1 / 1 | 0 | 1 / 0 | 64 | 27856 / 1040 | 0.791 |
+| h1hand | `guarded` | 1 / 1 | 0 | 0 / 0 | 0 | – | – |
+
+On confirmation, every view passed all 128 matches across robots. On the 128 absent conditions, literal paths led to 65 unwanted movements and conditional calls to 72. The guard refused all 72 substitutions. It kept the same 181/256 total as the unguarded conditional replies, compared with 187/256 for direct replies. The guarded H1 comparison alone gained in both individual and paired passes without a new unwanted movement or lost match. It gained two and lost one, so keep the alternatives available. The guard prevents substitution when an independent tag is available. It cannot correct a misread instruction.
+
+The 512 confirmation calls used 144 physical follow-up branches including the extra G1 waits. Identical actions shared a branch. All branches were replayed with the same openings and camera checks. Ordinary waits passed 16/16 on X5, H1 and H1Hand with worst drifts of 0.0052, 1.48 and 2.24 mm. G1 passed 13/16. The [position feedback option](SIMULATION.md#track-both-hands-during-a-g1-wait) improved G1 to 16/16 with no losses and reduced the worst drift from 21.63 to 2.37 mm. With the original decisions this would change direct passes from 44 to 48 and both conditional views from 43 to 46. No extra model calls are counted.
+
+```sh
+for robot in g1 h1 h1hand x5; do
+    python3 -m integrations.rua.move_cues audit "$robot" --development
+    python3 -m integrations.rua.move_cues audit "$robot"
+done
+```
+
 ## MCP contract
 
 - Start `scripts/rcl-mcp --task reach --camera` to expose the optional `rcl://camera/{snapshot}` resource. Read a fresh `rcl_observe` and substitute its opaque token. The simulator returns a 480 × 480 RGB PNG. The client requests `cache_mode="bypass"`. The server serializes reads with dispatch, checks freshness before and after capture and reports `STALE` for old tokens. Reading a frame consumes no simulation time.
