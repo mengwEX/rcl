@@ -276,6 +276,32 @@ Use one compact method directly on the selected node. No chained calls, nested s
 
 Only the resulting compact line can go through normal authorization, preflight and execution. A skip settles the condition alone. It supplies no hold, wait, motion receipt or task verdict. See [connecting sensors](ADAPTER.md#link-sensor-readings-to-peer-nodes).
 
+### Select a condition before looking at the readings
+
+For optional actions, a planner can see the instruction and `menu.choices()` before it sees the tags. The client checks one complete reply and keeps that choice. The observer supplies readings after selection. Resolve the original plan against the current tree and sample. The example uses fixed readings and a fixed operator reply. A live client must obtain and recheck its own sample.
+
+```python
+from rcl import MockRobot, cues
+
+robot = MockRobot()
+tree = robot.observe()
+hands = ("left.hand", "right.hand")
+words = ("red", "blue")
+scope = {"required_tag": "red"}
+menu = cues.offer(tree, hands, words, ["move_mm(up,20,640ms)"], **scope)
+options = menu.choices()
+plan = menu.select("if_seen(red).move_mm(up,20,640ms)", tree)
+
+sample = dict(exposure="camera.42", readings={"left.hand": [], "right.hand": ["red"]})
+view = cues.observe(tree, hands, words, **scope, **sample)
+result = plan.resolve(view, robot.observe(), **scope, **sample)
+assert result.source == "right.hand.move_mm(up,20,640ms)"
+```
+
+A menu contains the same choices for every reading, including absence. It checks all specified methods on every eligible part and offers up to 64 combinations of tag and method. Pass a list of target-free calls. The optional `required_tag` limits what the client accepts without revealing an answer in the choices. Keep it fixed at all three calls or omit it at all three. Without an independent constraint the planner can still misread the instruction.
+
+`select` accepts a single exact choice with optional outer whitespace. It never accepts a direct path, an altered argument or an extra action. A new snapshot, peer set or vocabulary requires a fresh selection. Unknown and duplicate matches keep their original errors. Do normal device preflight and check permissions on the resolved line. No call above moves the robot.
+
 ### Ask for one step
 
 After `body.stand()` succeeds, **observe again**. Look for `left.foot.step_mm` and `right.foot.step_mm` in that catalog. On the [G1 example](SIMULATION.md#stepping-on-g1), `left.foot.step_mm(forward,60)` moves the left ankle 60 mm along the initial body heading in 5,000 ms. It reserves `body`. A second line runs after landing. Always preflight the pair, even if each call is legal on its own.

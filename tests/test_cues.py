@@ -37,6 +37,68 @@ class CueTest(unittest.TestCase):
         self.assertEqual(ack["reports"][0]["action"]["target"], "right.hand")
         self.check("STALE", self.view.resolve, MOVE, self.robot.observe(), **self.frame)
 
+    def test_plan_before_reading_cam_and_resolve_only_the_original_method(self):
+        methods = ["move_mm(up,20,640ms)", "move_mm(down,8,640ms)"]
+        menu = cues.offer(self.tree, HANDS, WORDS, methods)
+        self.assertEqual(menu.choices(reverse=True), menu.choices()[::-1])
+        self.assertEqual(len(menu.choices()), 6)
+        methods.clear()
+        menu.choices().clear()
+        plan = menu.select("  "+MOVE+"\n", self.tree)
+        for index, tags in enumerate([(["warm"], []), ([], ["warm"]), ([], [])]):
+            frame = dict(exposure=str(index), readings=dict(zip(HANDS, tags)))
+            view = cues.observe(self.tree, list(reversed(HANDS)), WORDS, **frame)
+            resolution = plan.resolve(view, self.tree, **frame)
+            expected = HANDS[index]+".move_mm(up,20,640ms)" if index < 2 else None
+            self.assertEqual(resolution.source, expected)
+        self.assertEqual(self.robot.observe(), self.tree)
+        self.assertEqual(len(menu.choices()), 6)
+        for source in ("skip()", MOVE+".$", MOVE+"\n"+MOVE, MOVE.replace("20", "10"), "left.hand.move_mm(up,20)"):
+            self.check("SCOPE", menu.select, source, self.tree)
+
+    def test_planning_limits_are_independent_of_readings(self):
+        method = "move_mm(up,20,640ms)"
+        menu = cues.offer(self.tree, HANDS, WORDS, [method], required_tag="warm")
+        self.assertEqual(menu.choices(), cues.offer(self.tree, HANDS, WORDS, [method]).choices())
+        self.check("SCOPE", menu.select, MOVE.replace("warm", "cold"), self.tree)
+        self.check("INPUT", menu.choices, reverse=1)
+        chosen = menu.select(MOVE, self.tree)
+        scoped = dict(self.frame, required_tag="warm")
+        view = cues.observe(self.tree, HANDS, WORDS, **scoped)
+        self.assertEqual(chosen.resolve(view, self.tree, **scoped).target, HANDS[1])
+        self.check("STALE", chosen.resolve, self.view, self.tree, **self.frame)
+        self.check("STALE", chosen.resolve, view, self.tree, **self.frame)
+        self.check("INPUT", chosen.resolve, None, self.tree, **scoped)
+        self.check("STALE", chosen.resolve, view, self.tree, **dict(scoped, exposure="later"))
+        self.check("SCOPE", replace(chosen, source=MOVE.replace("20", "8")).resolve, view, self.tree, **scoped)
+        self.check("STALE", replace(chosen, menu=replace(menu, paths=HANDS[:1])).resolve, view, self.tree, **scoped)
+        updated = self.robot.run("pause", self.tree["snapshot"], "wait_ms(100)", syntax=COMPACT)
+        self.assertEqual(updated["status"], "succeeded")
+        self.check("STALE", menu.select, MOVE, self.robot.observe())
+        self.check("STALE", chosen.resolve, view, self.robot.observe(), **scoped)
+
+    def test_no_condition_can_repair_uncertainty_or_ambiguity(self):
+        menu = cues.offer(self.tree, HANDS, WORDS, ["move_mm(up,20,640ms)"])
+        plan = menu.select(MOVE, self.tree)
+        for tags, code in [((["warm"], ["warm"]), "AMBIGUOUS"), ((None, []), "UNOBSERVED")]:
+            frame = {"exposure": "sample", "readings": dict(zip(HANDS, tags))}
+            view = cues.observe(self.tree, HANDS, WORDS, **frame)
+            self.check(code, plan.resolve, view, self.tree, **frame)
+
+    def test_a_menu_checks_all_peers_and_bounds_its_cross_product(self):
+        step = "move_mm(up,8,640ms)"
+        for methods, code in [([], "BUDGET"), ([step] * 22, "BUDGET"), ([step, step], "AMBIGUOUS"),
+                              (["move_mm(up,8).wait_ms(40)"], "SYNTAX"), ([{}], "INPUT")]:
+            self.check(code, cues.offer, self.tree, HANDS, WORDS, methods)
+        for method in ("move_mm(up,9999)", "if_seen(warm)", "wait_ms(10)", "finish()", "garbage("):
+            with self.assertRaises(RCLError):
+                cues.offer(self.tree, HANDS, WORDS, [method])
+        other = deepcopy(self.tree)
+        node = next(n for n in other["nodes"] if n["path"] == "right.hand")
+        node["actions"]["move"]["max_m"] = .005
+        with self.assertRaises(RCLError):
+            cues.offer(other, HANDS, WORDS, [step])
+
     def test_the_same_call_tracks_a_tag_on_either_gripper(self):
         paths = ("left.gripper", "right.gripper")
         robot = Adapter(Fixture())

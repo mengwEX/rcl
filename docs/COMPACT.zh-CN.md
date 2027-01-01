@@ -276,6 +276,32 @@ if result.status == "selected":
 
 只有解析后的普通紧凑语法才进入授权、预检和执行。跳过只说明本次条件不成立，不产生保持、等待、运动回执或任务结论。参见[接入传感器](ADAPTER.zh-CN.md#把传感器读数关联到同类节点)。
 
+### 先选条件，再看读数
+
+处理可跳过的动作时，规划层可先只看指令和 `menu.choices()`。客户端核对完整答复并保存所选条件和动作，再让感知层给出标签。用最新的树和样本解析原提案。示例用固定的答复和读数，实际接入时需要获取并复核当前样本。
+
+```python
+from rcl import MockRobot, cues
+
+robot = MockRobot()
+tree = robot.observe()
+hands = ("left.hand", "right.hand")
+words = ("red", "blue")
+scope = {"required_tag": "red"}
+menu = cues.offer(tree, hands, words, ["move_mm(up,20,640ms)"], **scope)
+options = menu.choices()
+plan = menu.select("if_seen(red).move_mm(up,20,640ms)", tree)
+
+sample = dict(exposure="camera.42", readings={"left.hand": [], "right.hand": ["red"]})
+view = cues.observe(tree, hands, words, **scope, **sample)
+result = plan.resolve(view, robot.observe(), **scope, **sample)
+assert result.source == "right.hand.move_mm(up,20,640ms)"
+```
+
+无论标签出现还是缺失，菜单的候选项都相同。传入没有目标前缀的方法列表。菜单检查每种方法能否用于每个候选部位，标签和方法组合最多 64 个。可选的 `required_tag` 限制客户端能接受的答案，不根据指定标签删减选项。要么在三个调用中提供同一个值，要么都不提供。缺少独立约束时，规划层仍有可能误读指令。
+
+`select` 只接受完整的一项，允许首尾空白。直接写部位路径、替换参数或追加动作都会被拒绝。树快照、候选部位或词表发生变化后要重新选择。读数未知或有多个匹配仍按原规则报错。解析所得命令仍需经过授权和设备预检。以上调用都不会驱动机器人。
+
 ### 请求迈一步
 
 `body.stand()` 成功后**重新观察**，在新目录中查找 `left.foot.step_mm` 和 `right.foot.step_mm`。[G1 示例](SIMULATION.zh-CN.md#用-g1-迈步)中的 `left.foot.step_mm(forward,60)` 让左踝沿起始朝向前进 60 毫米，耗时 5,000 毫秒，独占 `body`。第二行要等落脚后才执行。即使每句单独合法，也要对两句一起预检。
