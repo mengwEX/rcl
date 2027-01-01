@@ -315,6 +315,21 @@ class BridgeTests(unittest.TestCase):
                              "extra_info": {"detailed_instruction": "Move up"},
                              "instruction": "ignore", "task_id": "private", "seed": 17})
 
+    def test_ee_schema_preserves_dimensions_and_rejects_conflicts(self):
+        from .policy.RUA import deploy
+        env = SimpleNamespace(robot_action_dim_info=self.info, deploy_cfg={"port": 1234})
+        view = deploy._validation_env(env)
+        self.assertEqual(view.action_type, "ee")
+        self.assertIs(view.robot_action_dim_info, self.info)
+        self.assertEqual(env.deploy_cfg, {"port": 1234})
+        self.assertFalse(hasattr(env, "action_type"))
+        bad = dict(self.obs[0]["state"], left_ee_pose=[0, 1])
+        with self.assertRaises(ValueError):
+            deploy.validate_action_chunk([bad], view)
+        env.deploy_cfg["action_type"] = "joint"
+        with self.assertRaisesRegex(ValueError, "end-effector"):
+            deploy._validation_env(env)
+
     def test_deploy_interrupts_a_chunk_and_uses_the_observed_hold(self):
         from .policy.RUA import deploy
         from .policy.RUA import model as rua
@@ -347,7 +362,7 @@ class BridgeTests(unittest.TestCase):
                 return obs
 
             env = SimpleNamespace(is_episode_end=lambda: len(steps) == 10, get_obs=read,
-                                  take_action=steps.append)
+                                  take_action=steps.append, robot_action_dim_info=self.info, deploy_cfg={})
             deploy.eval_one_episode(env, SimpleNamespace(call=call))
             self.assertEqual(seen, [0, 2, 3])
             self.assertAlmostEqual(steps[1]["left_ee_pose"][2], 1.008, places=6)
@@ -389,7 +404,8 @@ class BridgeTests(unittest.TestCase):
 
             env = SimpleNamespace(is_episode_end=lambda: n() == 18,
                                   get_running_env_idx_list=lambda: [2] if n() >= 12 else [5, 2],
-                                  get_obs_batch=read, take_action_batch=advance)
+                                  get_obs_batch=read, take_action_batch=advance,
+                                  robot_action_dim_info=self.info, deploy_cfg={})
             deploy.eval_one_episode_batch(env, SimpleNamespace(call=call))
             self.assertEqual(filled, [(0, [5, 2]), (3, [5]), (8, [2]), (11, [5]), (16, [2])])
             for idx in (2, 5):

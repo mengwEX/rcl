@@ -3,6 +3,7 @@
 
 from collections import deque
 from numbers import Integral
+from types import SimpleNamespace
 
 from XPolicyLab.utils.action_chunks import validate_action_batch, validate_action_chunk
 
@@ -12,6 +13,20 @@ def env_index(value):
     if isinstance(value, bool) or not isinstance(value, Integral) or value < 0:
         raise ValueError("Expected a nonnegative integer environment index")
     return int(value)
+
+
+def _validation_env(env):
+    """Supply RUA's EE mode when the simulator omits it from deploy_cfg."""
+    cfg = getattr(env, "deploy_cfg", None) or {}
+    modes = (getattr(env, "action_type", None), cfg.get("action_type"))
+    if any(mode and mode != "ee" for mode in modes):
+        raise ValueError("RUA requires end-effector actions")
+    dims = getattr(env, "robot_action_dim_info", None)
+    if not isinstance(dims, dict) or any(modes):
+        return env
+    # The upstream validator otherwise assumes joint control. Keep the
+    # simulator's dimensions and leave its shared configuration untouched.
+    return SimpleNamespace(action_type="ee", robot_action_dim_info=dims, deploy_cfg=cfg)
 
 
 def instruction(obs):
@@ -44,7 +59,7 @@ def eval_one_episode(TASK_ENV, model_client):
         previous = scope
         if not pending:
             chunk = model_client.call(func_name="get_action")
-            validate_action_chunk(chunk, TASK_ENV)
+            validate_action_chunk(chunk, _validation_env(TASK_ENV))
             pending.extend(chunk)
         TASK_ENV.take_action(pending.popleft())
 
@@ -76,7 +91,7 @@ def eval_one_episode_batch(TASK_ENV, model_client):
         needed = [idx for idx in active if not pending[idx]]
         if needed:
             chunks = model_client.call(func_name="get_action_batch", obs=needed)
-            validate_action_batch(chunks, len(needed), TASK_ENV)
+            validate_action_batch(chunks, len(needed), _validation_env(TASK_ENV))
             for idx, chunk in zip(needed, chunks, strict=True):
                 pending[idx].extend(chunk)
         TASK_ENV.take_action_batch([pending[idx].popleft() for idx in active], active)
