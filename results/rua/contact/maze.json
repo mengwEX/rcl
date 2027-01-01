@@ -1,0 +1,58 @@
+{
+  "changes": {
+    "h1": [
+      {
+        "start": "hand",
+        "candidate": "travel",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "supported": false
+      },
+      {
+        "start": "gray",
+        "candidate": "learned",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "supported": false
+      },
+      {
+        "start": "travel",
+        "candidate": "learned",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "supported": false
+      }
+    ],
+    "h1hand": [
+      {
+        "start": "hand",
+        "candidate": "travel",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "supported": false
+      },
+      {
+        "start": "gray",
+        "candidate": "learned",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "supported": false
+      },
+      {
+        "start": "travel",
+        "candidate": "learned",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "supported": true
+      }
+    ]
+  },
+  "records": "879247de02de42fcad29621603b27ca1f00be68bce030c0c54e1b954a0364a6f",
+  "policy": "63be44e014750c5c5acc8aa58d52e0c0983776fcf9661dc7c0a3de656a1b5de6"
+}

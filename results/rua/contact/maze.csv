@@ -1,0 +1,9 @@
+robot,method,episodes,strict,passed,complete,crossed,held,wall_episodes,falls,first_correct,mean_return,calls,valid,input_tokens,output_tokens
+h1,hand,72,0,0,0,0,0,0,0,0,0.0,145,0,92236,14349
+h1,travel,72,0,0,0,0,0,0,0,0,0.0,144,0,93944,5328
+h1,learned,72,0,0,11,0,0,6,0,11,115.77,144,22,96403,4752
+h1,gray,72,0,0,5,0,0,12,1,11,108.91,182,30,123788,5020
+h1hand,hand,72,0,0,0,0,0,0,0,0,0.0,145,0,91915,13725
+h1hand,travel,72,0,0,0,0,0,0,0,0,0.0,144,0,93944,5328
+h1hand,learned,72,0,0,10,0,0,0,0,10,105.56,144,20,96405,4752
+h1hand,gray,72,0,0,5,0,1,7,0,8,89.23,180,24,122523,5064
