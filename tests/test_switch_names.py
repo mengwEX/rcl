@@ -7,13 +7,14 @@ from collections import Counter
 from copy import deepcopy
 from dataclasses import replace
 from importlib.util import find_spec
+from itertools import product
 
 from benchmarks.walking import read
 from integrations.rua.assets import DEFAULT, MOUNTS
 from integrations.rua.buttons import calibration as c
 from integrations.rua.buttons import names, registration
 from integrations.rua.buttons import requests as q
-from rcl import RCLError
+from rcl import RCLError, press_pair
 
 
 class Names(unittest.TestCase):
@@ -74,6 +75,32 @@ class Names(unittest.TestCase):
         moved["scene"]["objects"]["c"]["tags"] = ["red"]
         with self.assertRaises(RCLError):
             tagged.bind("together(@red,@green,480)", moved)
+
+    def test_templates_preserve_sparse_pairs_each_order_and_hold(self):
+        sources = [q.WAIT, "wait_ms(320)", c.pair("ac", 480), c.pair("ac", 320), c.pair("bd", 480),
+                   q.sequence("ac", 640, "right_first"), q.sequence("ad", 640, "left_first")]
+        sparse = press_pair.offer(self.tree, sources)
+        for menu in (sparse, self.menu):
+            for view in (menu, menu.tagged(self.tree, names.TAGS)):
+                answers = []
+                for reverse in (False, True):
+                    rows = view.templates(self.tree, reverse=reverse)
+                    self.assertEqual(len(rows), 5 if menu is sparse else 3)
+                    values = []
+                    for row in rows:
+                        for fields in product(*row["fields"].values()):
+                            answer = row["template"].format_map(dict(zip(row["fields"], fields, strict=True)))
+                            values.append((answer, view.bind(answer, self.tree)))
+                    self.assertCountEqual(values, view.choices)
+                    answers.append(values)
+                self.assertEqual(answers[0], answers[1][::-1])
+                for invalid in (0, None, "false"):
+                    with self.assertRaises(RCLError):
+                        view.templates(self.tree, reverse=invalid)
+                with self.assertRaises(RCLError):
+                    view.templates(dict(self.tree, snapshot="stale"))
+                with self.assertRaises(RCLError):
+                    replace(view, choices=((view.choices[0][0], view.choices[1][1]),)).templates(self.tree)
 
     def test_weak_votes_do_not_trigger_guessing(self):
         votes = {k: [0 if x != tag else 400 for x in q.COLORS] for k, tag in self.tags.items()}

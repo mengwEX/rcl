@@ -57,11 +57,19 @@ class PressMenu:
                 raise RCLError("PRECONDITION", "The device did not confirm every proposed switch program")
         self._check(host.observe())
 
-    def tagged(self, tree, tags):
-        """Give each offered switch exactly one unambiguous, observed target tag."""
+    def _verify(self, tree):
         self._check(tree)
         if self != offer(tree, [source for _, source in self.choices]):
             raise RCLError("STALE", "Changed switch bindings")
+
+    def templates(self, tree, *, reverse=False):
+        """Display the same choices using one field for a complete ordered pair."""
+        self._verify(tree)
+        return _templates(self.choices, reverse)
+
+    def tagged(self, tree, tags):
+        """Give each offered switch exactly one unambiguous, observed target tag."""
+        self._verify(tree)
         if not isinstance(tags, (list, tuple)) or not 1 <= len(tags) <= 2*len(self.choices):
             raise RCLError("ARITY", "Supply one observed target tag for each offered switch")
         matches = references.tag_status(tree, "target", tags)
@@ -92,14 +100,11 @@ class PressMenu:
     def bind(self, answer, tree, *, literal=False):
         """Accept one form only. For a parallel pair, member order has no effect."""
         check_source(answer)
-        self._check(tree)
+        self._verify(tree)
         if type(literal) is not bool:
             raise RCLError("INPUT", "Choose one switch menu format")
         selected = answer.strip(" \r\n\t")
-        current = offer(tree, [source for _, source in self.choices])
-        if self != current:
-            raise RCLError("STALE", "Changed switch bindings")
-        for label, source in current.choices:
+        for label, source in self.choices:
             if selected == (source if literal else label):
                 return source
             if label.startswith("together("):
@@ -117,10 +122,18 @@ class TaggedPressMenu:
     tags: tuple
     choices: tuple
 
-    def bind(self, answer, tree):
-        check_source(answer)
+    def _verify(self, tree):
         if self.menu.tagged(tree, self.tags) != self:
             raise RCLError("STALE", "Changed tagged switch bindings")
+
+    def templates(self, tree, *, reverse=False):
+        """Keep the tag pair indivisible. Only equal hold sets may be combined."""
+        self._verify(tree)
+        return _templates(self.choices, reverse)
+
+    def bind(self, answer, tree):
+        check_source(answer)
+        self._verify(tree)
         candidate = answer.strip(" \r\n\t")
         for label, source in self.choices:
             if candidate == label:
@@ -130,6 +143,34 @@ class TaggedPressMenu:
                 if candidate == f"together({second},{first},{ms})":
                     return source
         raise RCLError("NO_CHOICE", "Use one offered tag pair and hold or a listed wait")
+
+
+def _templates(choices, reverse):
+    """Factor out common hold sets without adding crossed pairs, orders or times."""
+    if type(reverse) is not bool:
+        raise RCLError("INPUT", "Expected a boolean order flag")
+    by_pair = {}
+    for label, _ in choices:
+        if WAIT.fullmatch(label):
+            by_pair[label, None] = []
+        else:
+            verb, args = label[:-1].split("(")
+            pair, ms = args.rsplit(",", 1)
+            by_pair.setdefault((verb, pair), []).append(int(ms))
+    groups = {}
+    for (verb, pair), holds in by_pair.items():
+        groups.setdefault((verb, tuple(sorted(holds))), []).append(pair)
+    rows = []
+    for (verb, holds), pairs in groups.items():
+        if not holds:
+            rows.append({"template": verb, "fields": {}})
+            continue
+        fields = {"pair": pairs, "hold_ms": list(holds)}
+        if reverse:
+            for values in fields.values():
+                values.reverse()
+        rows.append({"template": verb + "({pair},{hold_ms})", "fields": fields})
+    return rows[::-1] if reverse else rows
 
 
 def offer(tree, sources):

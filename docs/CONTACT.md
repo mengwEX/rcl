@@ -505,6 +505,16 @@ source = names.bind(answer, host.observe())
 
 The [client](../rcl/press_pair.py) resolves each tag against the current target objects. Supply one unique tag per offered switch. If the menu offers `together(@red,@blue,480)`, the reverse spelling identifies the same simultaneous press. `then` preserves order. Binding returns the original compact program, with the device IDs. A missing, repeated, ambiguous or stale binding stops selection. A tag alone never permits a press. Check the owner’s intent independently and reobserve if the scene changes. The station omits colors by default.
 
+#### Keep a pair together in a template
+
+For long lists, call `menu.templates(tree)` or `names.templates(tree)`. Each row contains a template and lists of allowed values. Pick **one row**, then one whole value per field. A pair such as `"@blue,@red"` is a single value, including the comma. Return the filled call through the same menu’s `bind` method. A literal wait has an empty field table.
+
+```json
+{"template":"then({pair},{hold_ms})","fields":{"pair":["@blue,@red","@green,@red"],"hold_ms":[320,480]}}
+```
+
+This row offers four calls. It never offers blue followed by green. The client only groups pairs with the same ordering rule and exactly the same allowed hold times. Expanding all rows recovers the original choices as a set. `reverse=True` reverses the rows and the lists inside them, preserving each pair. No new device syntax is needed.
+
 ### Calibrate the two-arm switch station
 
 An [independent MuJoCo model](../integrations/rua/buttons/device.py) has four sliding spring switches under gravity and two gravity-compensated X5 arms. Each arm reaches two assigned switches. The driver uses a 25 Hz pose schedule and samples travel and contact every 4 ms. A reading of at least 5,000 µm means active. At least 100 mN of normal force from the assigned fingertip geometry establishes contact. Check contact from 40 ms before through 12 ms after activation, require a single high run within 40 ms of the target length, and allow 16 ms of edge skew. Check every unselected switch for unintended load or activation.
