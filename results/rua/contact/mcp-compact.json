@@ -1,0 +1,323 @@
+[
+  {
+    "case": "prefix-short-match",
+    "turns": 2,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.choose(transfer,@red)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(p)",
+      "tool.pick(a)",
+      "tool.place(q)",
+      "wait_ms(3840)"
+    ],
+    "digest": "6a026b7cf22da06469196d3fd7f1d243fde4d846becf7b7e661f2e098de88e2d"
+  },
+  {
+    "case": "prefix-short-stack",
+    "turns": 2,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.choose(stack,@red)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(base)",
+      "tool.pick(a)",
+      "tool.place(top_b)",
+      "wait_ms(3840)"
+    ],
+    "digest": "3f55898eca1d3b466666360ac741c2a3e265b307fb6f76957f35cfd6b2c14fbf"
+  },
+  {
+    "case": "prefix-short-swap",
+    "turns": 2,
+    "checks": 7,
+    "executed": 7,
+    "ticks": 210,
+    "programs": [
+      "tool.choose(swap,@red)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(base)",
+      "tool.pick(a)",
+      "tool.place(home_b)",
+      "tool.pick(b)",
+      "tool.place(home_a)",
+      "wait_ms(1560)"
+    ],
+    "digest": "ab4bfdfc1459c3cca4597e933a8172e1648d2190e377d4d2d5fc80d4f700410e"
+  },
+  {
+    "case": "prefix-revised-match",
+    "turns": 2,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.choose(move,@red)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(p)",
+      "tool.pick(a)",
+      "tool.place(q)",
+      "wait_ms(3840)"
+    ],
+    "digest": "e1393526c10f395f5143a4f8bf28de15fb87c06c05e19ecd556262e643b8cdaa"
+  },
+  {
+    "case": "prefix-revised-stack",
+    "turns": 2,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.choose(stack,@red)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(base)",
+      "tool.pick(a)",
+      "tool.place(top_b)",
+      "wait_ms(3840)"
+    ],
+    "digest": "6b0b7b7f608dcd82b11a35c7fbdbe2a6680b6420b47d4c71247a7bce627feef9"
+  },
+  {
+    "case": "prefix-revised-swap",
+    "turns": 2,
+    "checks": 7,
+    "executed": 7,
+    "ticks": 210,
+    "programs": [
+      "tool.choose(swap,@red)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(base)",
+      "tool.pick(a)",
+      "tool.place(home_b)",
+      "tool.pick(b)",
+      "tool.place(home_a)",
+      "wait_ms(1560)"
+    ],
+    "digest": "2a79ca2c0c0d6baaa26b4bbd06f3e7e5846fca5055b2ec10f06db0dddee95dfb"
+  },
+  {
+    "case": "prefix-revised_back-match",
+    "turns": 2,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.choose(move,@red)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(p)",
+      "tool.pick(a)",
+      "tool.place(q)",
+      "wait_ms(3840)"
+    ],
+    "digest": "141eaa4ca63336ec680087695beed4afd9a7fef420e91e785779f44ea54977f7"
+  },
+  {
+    "case": "prefix-revised_back-stack",
+    "turns": 2,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.choose(stack,@red)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(base)",
+      "tool.pick(a)",
+      "tool.place(top_b)",
+      "wait_ms(3840)"
+    ],
+    "digest": "3c56e12595a3fa4b0b381d3b6147a41d1a99b23509127b333056ab51507d3137"
+  },
+  {
+    "case": "prefix-revised_back-swap",
+    "turns": 2,
+    "checks": 7,
+    "executed": 7,
+    "ticks": 210,
+    "programs": [
+      "tool.choose(swap,@red)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(base)",
+      "tool.pick(a)",
+      "tool.place(home_b)",
+      "tool.pick(b)",
+      "tool.place(home_a)",
+      "wait_ms(1560)"
+    ],
+    "digest": "c217dc69df771f3b6d61ad51999a803969d654e52f90c767f8017b0c750e508d"
+  },
+  {
+    "case": "numbered-43520-0",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 1000\n2 400",
+      "1 1000\n2 400",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)",
+      "left.hand.press_ms(lever,1000,400)",
+      "wait_remaining()"
+    ],
+    "digest": "1fc239d77005b9427d38c97e0ac20264ae173814f5d048924cf64a0a17e77b40"
+  },
+  {
+    "case": "numbered-43520-1",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 1000\n2 400",
+      "1 1000\n2 400",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)",
+      "left.hand.press_ms(lever,1000,400)",
+      "wait_remaining()"
+    ],
+    "digest": "f20390dae1c07bcfc6fdedcf95c79e978d9f1bb3589058a5a08eccdac70e1c45"
+  },
+  {
+    "case": "numbered-43520-2",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 1000\n2 400",
+      "1 1000\n2 400",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)",
+      "left.hand.press_ms(lever,1000,400)",
+      "wait_remaining()"
+    ],
+    "digest": "d72d26ca50d269eaab6a02403efddbac1c3f3a426c1ed2e5414ee29d4ef46daf"
+  },
+  {
+    "case": "numbered-43520-3",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 1000\n2 400",
+      "1 1000\n2 400",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)",
+      "left.hand.press_ms(lever,1000,400)",
+      "wait_remaining()"
+    ],
+    "digest": "d88e75368157725f9eeaa1da7ee200d9bc35db4ba9a8de0e05f5c2c495504cc0"
+  },
+  {
+    "case": "numbered-43521-0",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 400\n2 1000",
+      "1 400\n2 1000",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,400,1000)",
+      "left.hand.press_ms(lever,400,1000)",
+      "wait_remaining()"
+    ],
+    "digest": "dda8aec1b414194c19ae173a2b82257ef08bbfbdf8fc460280d9647ae1c79493"
+  },
+  {
+    "case": "numbered-43521-1",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 400\n2 1000",
+      "1 400\n2 1000",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,400,1000)",
+      "left.hand.press_ms(lever,400,1000)",
+      "wait_remaining()"
+    ],
+    "digest": "74a2eeafcf5004d6811e1d37f148768455a2380c998578939b6564e8cf3bd1f8"
+  },
+  {
+    "case": "numbered-43521-2",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 400\n2 1000",
+      "1 400\n2 1000",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,400,1000)",
+      "left.hand.press_ms(lever,400,1000)",
+      "wait_remaining()"
+    ],
+    "digest": "b367ccc367f0cd9d87f6d3b557764787f1b653b7dc8af7f69fa0704621c2076d"
+  },
+  {
+    "case": "numbered-43521-3",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 400\n2 1000",
+      "1 400\n2 1000",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,400,1000)",
+      "left.hand.press_ms(lever,400,1000)",
+      "wait_remaining()"
+    ],
+    "digest": "27c16d7e1bb5a24404e8319e34be3531a19b72308e8b01677c8e35bf20814862"
+  }
+]
