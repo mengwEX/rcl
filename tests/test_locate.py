@@ -50,6 +50,41 @@ def tracked():
 
 
 class Locate(unittest.TestCase):
+    def test_discovery_covers_exactly_the_authorized_combinations(self):
+        tree = Adapter(Tool()).observe()
+        offers = [call.replace("red_ring", name).replace("220", str(height)).replace("800ms", f"{time}ms")
+                  for call in (LOOK, DIRECT) for name in ("red_ring", "blue_patch")
+                  for height in (220, 180) for time in (800, 1120)]
+        task = request(tree, offers)
+        view = task.describe()
+        self.assertEqual(view, request(tree, offers[::-1], calibrated=False).describe())
+        self.assertEqual(view["TIME"], ["800ms", "1120ms"])
+        self.assertEqual(view["HEIGHT_MM"], [180, 220])
+        self.assertEqual(view["TARGET"], ["blue_patch", "red_ring"])
+        self.assertEqual(len(view["templates"]), 2)
+        rendered = [
+            template.replace("TARGET", target).replace("HEIGHT_MM", str(height)).replace("TIME", time)
+            for template in view["templates"] for target in view["TARGET"]
+            for height in view["HEIGHT_MM"] for time in view["TIME"]
+        ]
+        self.assertCountEqual(rendered, offers)
+        view["templates"].clear()
+        self.assertEqual(len(task.describe()["templates"]), 2)
+        self.assertEqual(task.select(LOOK, tree, **FIRST), locate.Step("look", MOVE))
+
+    def test_sparse_grant_cannot_suggest_an_extra_look(self):
+        tree = Adapter(Tool()).observe()
+        other = DIRECT.replace("red_ring", "blue_patch")
+        task = request(tree, [LOOK, other])
+        view = task.describe()
+        self.assertEqual(view, {"calls": sorted([LOOK, other])})
+        view["calls"].append(DIRECT)
+        self.assertNotIn(DIRECT, task.describe()["calls"])
+        with self.assertRaises(RCLError) as caught:
+            task.select(DIRECT, tree, **FIRST)
+        self.assertEqual(caught.exception.detail["code"], "SCOPE")
+        self.assertEqual(task.select(other, tree, **FIRST), locate.Step("wait", WAIT))
+
     def test_repeated_forms_share_checks_only_inside_one_offer(self):
         tree = Adapter(Tool()).observe()
         choices = [LOOK.replace("red_ring", f"mark{i}") for i in range(200)]

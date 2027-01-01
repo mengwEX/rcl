@@ -107,6 +107,22 @@ class Request:
     def choices(self):
         return tuple(self._options)
 
+    def describe(self):
+        """Show literal tools and suffixes. Advertise only combinations in the grant."""
+        templates, targets, heights, times = set(), set(), set(), set()
+        for source, point in self._options.items():
+            suffix = source.partition(")")[2]
+            templates.add(f"{point.path}.above_or_wait_mm(TARGET,HEIGHT_MM,TIME){suffix}")
+            targets.add(point.name)
+            heights.add(point.height)
+            times.add(point.ms)
+        # Each accepted source has exactly one spelling for these four
+        # fields. The options are distinct, so equality proves full coverage.
+        if len(templates) * len(targets) * len(heights) * len(times) != len(self._options):
+            return {"calls": sorted(self._options)}
+        return {"templates": sorted(templates), "TARGET": sorted(targets),
+                "HEIGHT_MM": sorted(heights), "TIME": [f"{ms}ms" for ms in sorted(times)]}
+
     def select(self, answer, tree, *, exposure, calibrated):
         """Return a single checked compact call. Never dispatch or speculate past a look."""
         check_source(answer)

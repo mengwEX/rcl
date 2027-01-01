@@ -247,6 +247,16 @@ A streaming host can instead use `after_tracking` with a list of its own verifie
 
 The [tests](../tests/test_locate.py) exercise simultaneous selection, changed receipts and a second missing position. With HumanoidBench installed, run `.venv/bin/python -m unittest tests.test_locate`. On Reach seed 106 with compensation, H1 and H1Hand tracked a point 60 mm above the goal in 9800 ms with endpoint errors of 12.4 and 16.7 mm. Both adapters advertised 50 mm tolerance. Disabling registration on the same openings produced two timed waits. These are scripted adapter checks.
 
+#### Showing the available point requests
+
+Use `task.describe()` to present the original grant. For example, a complete menu with two tools, eight marks, five heights and three durations uses two templates and three lists to represent 240 choices. The tool names and any optional look are literal. A camera name cannot replace a tool. Complete one template using only the entries for `TARGET`, `HEIGHT_MM` and `TIME`. The time entries already include `ms`. Pass the complete line to `task.select`.
+
+```json
+{"templates":["left.tool.above_or_wait_mm(TARGET,HEIGHT_MM,TIME)"],"TARGET":["blue_patch","red_ring"],"HEIGHT_MM":[180,220],"TIME":["800ms","1120ms"]}
+```
+
+Every combination shown must be authorized. For example, if only one of two marks allows a second look, the description returns `{"calls":[...]}` with the exact calls instead. Changing the description cannot change the original grant. Discovery is independent of the current visibility of a mark.
+
 ### Repeat a hand move or return to a point
 
 A tool starts at 300 mm. A 25 mm forward request takes it to 324 mm. Moving back 25 mm now targets **299 mm**. Returning to the start targets **300 mm**. Run `python3 -m examples.repeat_motion` to see both commands on two in-memory arms with different encoders.

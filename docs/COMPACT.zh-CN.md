@@ -247,6 +247,16 @@ step = task.select(answer, tree, exposure=frame_id, calibrated=ready)
 
 [测试](../tests/test_locate.py)覆盖并发选择、被改动的回执和二次定位失败。安装 HumanoidBench 后运行 `.venv/bin/python -m unittest tests.test_locate`。在 Reach 种子 106 开启补偿时，H1 和 H1Hand 用 9800 毫秒到达目标正上方 60 毫米，终点误差分别为 12.4 和 16.7 毫米。两者声明的容差均为 50 毫米。相同初始场景禁用标定后都执行了定时等待。这些是脚本适配检查。
 
+#### 展示可选的定位请求
+
+用 `task.describe()` 展示原始授权。例如，两种工具、八个标记、五种高度和三种时长组成的完整菜单，只需两条模板和三份取值表就能表达 240 种选择。工具名和可选的换视角后缀必须照抄，不能用摄像头名代替工具。只用 `TARGET`、`HEIGHT_MM`、`TIME` 中列出的值填好一条模板。时间选项已包含 `ms`。把完整的一行交给 `task.select`。
+
+```json
+{"templates":["left.tool.above_or_wait_mm(TARGET,HEIGHT_MM,TIME)"],"TARGET":["blue_patch","red_ring"],"HEIGHT_MM":[180,220],"TIME":["800ms","1120ms"]}
+```
+
+模板展示的每种组合都须得到授权。例如，两个标记中只有一个允许再次观察，此时接口改用 `{"calls":[...]}` 逐条列出允许的调用。修改返回的描述不会改变原始授权。可选项与当前能否看见标记无关。
+
 ### 重复手部移动，或回到起点
 
 工具从 300 毫米处出发，请求前进 25 毫米，实际到达 324 毫米。这时后退 25 毫米的目标是 **299 毫米**。回到起点的目标是 **300 毫米**。运行 `python3 -m examples.repeat_motion`，可在两种采用不同编码器的内存机械臂上验证。
