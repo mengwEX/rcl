@@ -1,0 +1,292 @@
+[
+  {
+    "case": "reread-swap",
+    "turns": 2,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.transfer(a,spare,b,home_b)\nwait_remaining()",
+      "tool.transfer(a,spare,b,home_b)\nwait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(a)",
+      "tool.place(spare)",
+      "tool.pick(b)",
+      "tool.place(home_b)",
+      "wait_ms(3840)"
+    ],
+    "digest": "6debab36faa66a6d56806f727e75570f7a640adece7dadfa205706b1ec32e39b"
+  },
+  {
+    "case": "project-swap",
+    "turns": 2,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.transfer(a,spare,b,home_b)\nwait_remaining()",
+      "tool.transfer(a,spare,b,home_b)\nwait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(a)",
+      "tool.place(spare)",
+      "tool.pick(b)",
+      "tool.place(home_b)",
+      "wait_ms(3840)"
+    ],
+    "digest": "ffb6a656375c698723b9c06eeb21a605e958d21a647025a5e37816a821ccca94"
+  },
+  {
+    "case": "column-stack",
+    "turns": 4,
+    "checks": 4,
+    "executed": 4,
+    "ticks": 114,
+    "programs": [
+      "tool.pick(b)\ntool.place(top_a)\ntool.pick(a)\ntool.place(top_b)\nwait_remaining()",
+      "tool.pick(b)\ntool.place(top_a)\ntool.pick(a)\ntool.place(top_b)\nwait_remaining()",
+      "tool.pick(b)\ntool.place(top_a)\ntool.pick(a)\ntool.place(top_b)\nwait_remaining()",
+      "tool.pick(b)\ntool.place(top_a)\ntool.pick(a)\ntool.place(top_b)\nwait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(top_a)",
+      "tool.pick(b)",
+      "tool.place(top_a)"
+    ],
+    "digest": "79f96e42d820853ba7310dbdf4749fdb89adf2139db060ba30619ae6109e001f"
+  },
+  {
+    "case": "preflight-stack",
+    "turns": 2,
+    "checks": 0,
+    "executed": 0,
+    "ticks": 0,
+    "programs": [
+      "tool.pick(b)\ntool.place(top_a)\ntool.pick(a)\ntool.place(top_b)\nwait_remaining()",
+      "tool.pick(b)\ntool.place(top_a)\ntool.pick(a)\ntool.place(top_b)\nwait_remaining()"
+    ],
+    "actions": [],
+    "digest": "61955f1c12021063f85d6e7bcbadde064adfe97d926ceb973fcb747d2f1bb030"
+  },
+  {
+    "case": "access-stack",
+    "turns": 2,
+    "checks": 0,
+    "executed": 0,
+    "ticks": 0,
+    "programs": [
+      "tool.pick(b)\ntool.place(base)\ntool.pick(a)\ntool.place(base)\nwait_remaining()",
+      "tool.pick(b)\ntool.place(base)\ntool.pick(a)\ntool.place(base)\nwait_remaining()"
+    ],
+    "actions": [],
+    "digest": "34de9046ba312d32f6241a40c0f463c5f0d7145de8a0434e76cfc0ac91b7fc65"
+  },
+  {
+    "case": "literal-match",
+    "turns": 3,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.transfer(b,q)",
+      "tool.transfer(a,p)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(q)",
+      "tool.pick(a)",
+      "tool.place(p)",
+      "wait_ms(3840)"
+    ],
+    "digest": "63e58c83b3f75e7645ccbde3fad5581cb04ec67619391bae96b171278b9d3237"
+  },
+  {
+    "case": "literal-stack",
+    "turns": 4,
+    "checks": 7,
+    "executed": 7,
+    "ticks": 210,
+    "programs": [
+      "tool.transfer(a,base)",
+      "tool.transfer(a,top_b)",
+      "tool.transfer(a,base)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(a)",
+      "tool.place(base)",
+      "tool.pick(a)",
+      "tool.place(top_b)",
+      "tool.pick(a)",
+      "tool.place(base)",
+      "wait_ms(1560)"
+    ],
+    "digest": "2e1573f9d5f7e05a2566c2ad1b7ff599b9c324a23cad314178dbe04ec614d26d"
+  },
+  {
+    "case": "literal-swap",
+    "turns": 4,
+    "checks": 7,
+    "executed": 7,
+    "ticks": 210,
+    "programs": [
+      "tool.transfer(a,spare)",
+      "tool.transfer(a,home_a)",
+      "tool.transfer(b,spare)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(a)",
+      "tool.place(spare)",
+      "tool.pick(a)",
+      "tool.place(home_a)",
+      "tool.pick(b)",
+      "tool.place(spare)",
+      "wait_ms(1560)"
+    ],
+    "digest": "9054ced62904bdea9249fd401986a9e95164eead086bbeccf8b7bd4b538a168a"
+  },
+  {
+    "case": "indexed-match",
+    "turns": 5,
+    "checks": 6,
+    "executed": 6,
+    "ticks": 171,
+    "programs": [
+      "select(3)",
+      "select(2)",
+      "select(1)",
+      "wait_remaining()",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(p)",
+      "tool.pick(b)",
+      "tool.place(q)",
+      "tool.pick(a)",
+      "tool.place(p)"
+    ],
+    "digest": "9a62f78e2a05b2d682b6449d30128c0d39daaa9131d63383d90b8f14d972f293"
+  },
+  {
+    "case": "indexed-stack",
+    "turns": 4,
+    "checks": 7,
+    "executed": 7,
+    "ticks": 210,
+    "programs": [
+      "select(1)",
+      "select(1)",
+      "select(1)",
+      "select(1)"
+    ],
+    "actions": [
+      "tool.pick(a)",
+      "tool.place(base)",
+      "tool.pick(a)",
+      "tool.place(top_b)",
+      "tool.pick(a)",
+      "tool.place(base)",
+      "wait_ms(1560)"
+    ],
+    "digest": "46566301541d4cac8330941d08cc7b171e08c31fd2949bf9c5ed6c0349abb2a3"
+  },
+  {
+    "case": "indexed-swap",
+    "turns": 4,
+    "checks": 7,
+    "executed": 7,
+    "ticks": 210,
+    "programs": [
+      "select(1)",
+      "select(1)",
+      "select(2)",
+      "select(1)"
+    ],
+    "actions": [
+      "tool.pick(a)",
+      "tool.place(spare)",
+      "tool.pick(a)",
+      "tool.place(home_a)",
+      "tool.pick(b)",
+      "tool.place(spare)",
+      "wait_ms(1560)"
+    ],
+    "digest": "077830d582fefdbf1afa65c63ee6f1a5864cb14b714a416b1d7beb0f258feb2f"
+  },
+  {
+    "case": "reverse-match",
+    "turns": 5,
+    "checks": 7,
+    "executed": 7,
+    "ticks": 210,
+    "programs": [
+      "select(2)",
+      "select(2)",
+      "select(2)",
+      "wait_remaining()",
+      "select(1)"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(q)",
+      "tool.pick(b)",
+      "tool.place(p)",
+      "tool.pick(b)",
+      "tool.place(q)",
+      "wait_ms(1560)"
+    ],
+    "digest": "b9eef7429c142b9b941852316811ccbfcd8346575a456ea8cc19153f2f314dd6"
+  },
+  {
+    "case": "reverse-stack",
+    "turns": 4,
+    "checks": 7,
+    "executed": 7,
+    "ticks": 210,
+    "programs": [
+      "select(4)",
+      "select(2)",
+      "select(3)",
+      "select(1)"
+    ],
+    "actions": [
+      "tool.pick(a)",
+      "tool.place(top_b)",
+      "tool.pick(a)",
+      "tool.place(base)",
+      "tool.pick(a)",
+      "tool.place(top_b)",
+      "wait_ms(1560)"
+    ],
+    "digest": "12da01662b04aa575053fb248941b032e4775445e8a5f6abc7b417b3fcdb5edc"
+  },
+  {
+    "case": "reverse-swap",
+    "turns": 5,
+    "checks": 7,
+    "executed": 7,
+    "ticks": 210,
+    "programs": [
+      "select(2)",
+      "select(3)",
+      "select(2)",
+      "wait_remaining()",
+      "select(1)"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(spare)",
+      "tool.pick(a)",
+      "tool.place(home_b)",
+      "tool.pick(b)",
+      "tool.place(home_a)",
+      "wait_ms(1560)"
+    ],
+    "digest": "bdf68dce306aae4ea11110189a4fd325930d4dc48abc6f24cc1d103781cdb6f9"
+  }
+]
