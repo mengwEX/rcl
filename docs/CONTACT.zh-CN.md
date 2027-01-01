@@ -624,6 +624,37 @@ python3 -m integrations.rua.buttons.names audit
 .venv-rua/bin/python -m integrations.rua.buttons.comparison comparison.mp4 --seed 64603
 ```
 
+### 同时选择开关和按住时长
+
+[实验设计](../integrations/rua/PROTOCOL.md#separate-switch-timing-from-the-pair) · [运行器](../integrations/rua/buttons/timing.py) · [开发记录](../results/buttons/timing-dev.jsonl.gz) · [验证记录](../results/buttons/timing-test.jsonl.gz)
+
+**用一条模板同时填写开关组合和时长，192 条请求中有 160 条在菜单正反两种顺序下都答对。** 对比列出 37 行的菜单，新增 42 条成功，丢失 10 条。反转菜单仍然会让单次成功数从 185 降到 166。模板作为可选显示方式保留。它沿用同一组颜色标签、允许的组合与时长，解析器依然要求完整匹配。
+
+Qwen3-VL-4B-Instruct 在三种条件下看到相同的头部图像和实测颜色表。验证集含 24 个新布局，每个布局分别用中文和英文提出三种按压请求及一条等待请求。每种菜单顺序共 192 次，每种意图各 48 次。最后一列只看要求按压的请求，两种顺序都要合法选中正确时长，开关选择独立计分。`timing` 只看第一轮。
+
+| 显示方式 | 开发 /32 | 正序 / 反序 | 双序通过 /192 | 同时 / 左先 / 右先 / 等待 | 英 / 中 | 双序时长 /144 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `tagged` | 20 | 155 / 157 | 128 | 39 / 21 / 20 / 48 | 60 / 68 | 99 |
+| `templates` | 30 | 185 / 166 | 160 | 46 / 34 / 32 / 48 | 72 / 88 | 140 |
+| `timing` | 12 | 72 / 72 | 72 | 24 / 0 / 0 / 48 | 48 / 24 | 24 |
+
+| 显示方式 | 调用数 | 输入 / 输出 token | 每次决策中位秒数 | 无效 / 时长错 / 顺序错 / 开关错 |
+| --- | ---: | ---: | ---: | ---: |
+| `tagged` | 384 | 312384 / 4180 | 0.4904 | 4 / 45 / 10 / 13 |
+| `templates` | 384 | 211776 / 4151 | 0.4509 | 0 / 2 / 23 / 8 |
+| `timing` | 432 | 188832 / 5715 | 0.5832 | 240 / 0 / 0 / 0 |
+
+先问时长再选组合没有通过预定标准。384 次首轮回答中 96 次选择等待，48 次选择一个时长，240 次无效。模型经常把顺序或开关也写进来，例如 `hold_ms(640) then hold_ms(640)`。解析器拒绝整个回答，只有有效的按压时长才会触发第二问。不能删掉无效动作中的一部分来提取时长。用模板时最常见的错误变成了顺序颠倒。
+
+实测的 96 个开关标签全部正确。等待请求均未导致按压。包括选错但合法的动作在内，140 条不同的物理分支全部通过独立执行检查和回放。没有二次触发，在采样分辨率下按住时长误差与同时按下的时差均为零。初始状态和绑定程序完全相同时，多次决策共用一次物理执行结果。
+
+```sh
+python3 -m integrations.rua.buttons.timing audit --development
+python3 -m integrations.rua.buttons.timing audit
+.venv-rua/bin/python -m integrations.rua.buttons.timing replay --development
+.venv-rua/bin/python -m integrations.rua.buttons.timing replay
+```
+
 ### 对同一开关依次按压
 
 驱动可以在按压能力与目录中公布 `max_presses`，默认值为一。取值更大时，调用者可在首个保持时间之后继续列出其余保持时间。上限不能超过 32 个动作，也不能超过 10000 毫秒内以最短时长能执行的次数。当前装置在允许两次按压时可以使用以下程序。

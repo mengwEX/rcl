@@ -624,6 +624,37 @@ python3 -m integrations.rua.buttons.names audit
 .venv-rua/bin/python -m integrations.rua.buttons.comparison comparison.mp4 --seed 64603
 ```
 
+### Choosing the pair and hold time
+
+[Study design](../integrations/rua/PROTOCOL.md#separate-switch-timing-from-the-pair) · [Runner](../integrations/rua/buttons/timing.py) · [Development](../results/buttons/timing-dev.jsonl.gz) · [Confirmation](../results/buttons/timing-test.jsonl.gz)
+
+**The single filled template got 160 of 192 requests right in both menu orders.** It gained 42 and lost 10 compared with the full 37-line menu. Even with the template, reversing the menu reduced individual successes from 185 to 166. Keep the template as an optional display. It uses the same color tags, offered pairs, times and exact command parser.
+
+Qwen3-VL-4B-Instruct saw the same head image and measured color table under each condition. Each of the 24 new arrangements has two languages, three press intents and a wait in each language. Each order has 192 responses, with 48 per intent. The last column requires an accepted duration in both orders on press requests, independently of whether the pair was right. For `timing` this is just the first answer.
+
+| Display | Dev /32 | Fwd / Rev | Both /192 | Together / Left first / Right first / Wait | EN / ZH | Hold /144 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `tagged` | 20 | 155 / 157 | 128 | 39 / 21 / 20 / 48 | 60 / 68 | 99 |
+| `templates` | 30 | 185 / 166 | 160 | 46 / 34 / 32 / 48 | 72 / 88 | 140 |
+| `timing` | 12 | 72 / 72 | 72 | 24 / 0 / 0 / 48 | 48 / 24 | 24 |
+
+| Display | Calls | Input / output tokens | Median seconds per decision | Invalid / duration / order / keys errors |
+| --- | ---: | ---: | ---: | ---: |
+| `tagged` | 384 | 312384 / 4180 | 0.4904 | 4 / 45 / 10 / 13 |
+| `templates` | 384 | 211776 / 4151 | 0.4509 | 0 / 2 / 23 / 8 |
+| `timing` | 432 | 188832 / 5715 | 0.5832 | 240 / 0 / 0 / 0 |
+
+The two-turn format failed the selection rule. Of 384 first replies, 96 chose wait, 48 selected one time and 240 were invalid. The model often added order or switch names, such as `hold_ms(640) then hold_ms(640)`. The parser refused these. Only a valid hold opened the second question. Never extract a time by deleting part of an invalid action. With templates the largest remaining error was reversing the order.
+
+All 96 switch tags matched the fixture. No wait triggered a press. The 140 distinct physical branches, including admitted mistakes, all passed the independent actuation checks and replay. No switch triggered twice. Hold error and simultaneous onset skew were both zero at the sampling resolution. Repeated decisions share a physical branch when the initial state and bound program agree.
+
+```sh
+python3 -m integrations.rua.buttons.timing audit --development
+python3 -m integrations.rua.buttons.timing audit
+.venv-rua/bin/python -m integrations.rua.buttons.timing replay --development
+.venv-rua/bin/python -m integrations.rua.buttons.timing replay
+```
+
 ### Ordered holds on one switch
 
 A driver can advertise `max_presses` in the press capability and catalog. Its default is one. A larger value lets the caller append more hold arguments after the first. It cannot exceed the 32-item budget or the number of minimum-duration presses in a 10000 ms request. In the instrument fixture the following program is legal when the capability allows two holds.
