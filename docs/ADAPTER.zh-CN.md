@@ -186,6 +186,17 @@ python3 -m rcl.conformance "$work/tree.json" --window-ms 160 --emit-durations "$
 python3 -m rcl.conformance "$work/tree.json" --window-ms 160 --durations "$work/timing.json"
 ```
 
+要核对规划层为单个程序提供的[独立时间表](COMPACT.zh-CN.md#核对各个动作何时结束)，可以复用上面的观测树。检查完全离线。若改为连续移动 1,120 毫秒，尽管总时长一致，也不会通过。
+
+```bash
+printf '%s\n' 'left.hand.move_mm(up,20,800ms).wait_ms(320)' > "$work/raise.rclc"
+printf '%s\n' '[{"do_ms":{"left.hand":800}},{"wait_ms":320}]' > "$work/clock.json"
+python3 -m rcl.conformance "$work/tree.json" "$work/raise.rclc" \
+  --syntax compact/0.4 --expect-clock "$work/clock.json"
+```
+
+在客户端使用 `timeline.read_clock(text)`，可在 `timeline.check_clock` 比较动作组之前拦下重复 JSON 键、错误的组结构、非整数时长或过长输入。这个可选文件由调用方提供，无需改驱动。
+
 ### 点名和机身方向
 
 设备已启用 `reach` 且标定了机身朝向时，可在**该节点的 reach 能力内部**加上 `"move_from_mm": true`，用 `scene.objects` 发布世界坐标点。若发布的是临时起点，应在该组开始时实测。点名只在本机器人当前回合有效，指令环境变化时应使临时点名过期。点名、位置、坐标变换或权限变化时让旧快照失效。找不到指定点就拒绝。宿主在预检前换算[机身方向](COMPACT.zh-CN.md#以指定点为起算点)。驱动收到一次普通的世界坐标到点动作，执行后测量终点，无需增加电机接口。

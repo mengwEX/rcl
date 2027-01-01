@@ -1,5 +1,6 @@
 """Optional client-side grouping of single compact calls. No new robot syntax or authorization."""
 
+import json
 import re
 from itertools import zip_longest
 
@@ -100,6 +101,24 @@ def _validate_clock(rows):
         elapsed += max(values)
         if items > MAX_ITEMS or elapsed > MAX_MS:
             raise RCLError("BUDGET", "Clock exceeds the batch limit", step=i)
+
+
+def read_clock(source):
+    """Decode a bounded JSON clock. Repeated targets or fields must not overwrite a value."""
+    check_source(source)
+
+    def distinct(pairs):
+        row = dict(pairs)
+        if len(row) != len(pairs):
+            raise ValueError("Duplicate clock key")
+        return row
+
+    try:
+        rows = json.loads(source, object_pairs_hook=distinct)
+    except (ValueError, RecursionError) as exc:
+        raise RCLError("INPUT", "Expected JSON clock groups with unique keys") from exc
+    _validate_clock(rows)
+    return rows
 
 
 def check_clock(expected, program):

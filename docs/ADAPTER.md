@@ -186,6 +186,17 @@ python3 -m rcl.conformance "$work/tree.json" --window-ms 160 --emit-durations "$
 python3 -m rcl.conformance "$work/tree.json" --window-ms 160 --durations "$work/timing.json"
 ```
 
+To check a planner's [independent clock](COMPACT.md#check-when-each-action-ends) for one program, reuse the tree above. The checker runs offline. A continuous 1,120 ms movement would fail this check even at the same total time.
+
+```bash
+printf '%s\n' 'left.hand.move_mm(up,20,800ms).wait_ms(320)' > "$work/raise.rclc"
+printf '%s\n' '[{"do_ms":{"left.hand":800}},{"wait_ms":320}]' > "$work/clock.json"
+python3 -m rcl.conformance "$work/tree.json" "$work/raise.rclc" \
+  --syntax compact/0.4 --expect-clock "$work/clock.json"
+```
+
+In a client, `timeline.read_clock(text)` rejects duplicate JSON keys, malformed groups, noninteger durations and oversized input before `timeline.check_clock` compares the groups. This optional file belongs to the caller. No device change is required.
+
 ### Named points and body directions
 
 For an enabled `reach` with a calibrated body yaw, a driver may add `"move_from_mm": true` **inside that node's reach capability**. Publish the world point under `scene.objects`. For a temporary start position, measure it when that group starts. Scope its ID to this robot and episode, expire it when the context changes and invalidate snapshots when an ID, point, transform or permission changes. Reject missing points. The host resolves the [body direction](COMPACT.md#a-displacement-from-a-named-point) before preflight. The driver receives one ordinary world reach and measures its endpoint. No extra actuator interface is required.

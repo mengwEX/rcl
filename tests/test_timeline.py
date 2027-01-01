@@ -1,7 +1,12 @@
 """Timing can be supplied and checked separately from the concrete device calls."""
 
+import json
+import subprocess
+import sys
 import unittest
 from copy import deepcopy
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from examples.arm import BenchArm
 from rcl import MockRobot, RCLError, compile_rcl, timeline
@@ -120,6 +125,38 @@ class TimelineTests(unittest.TestCase):
             with self.subTest(clock=str(malformed)[:80]), self.assertRaises(RCLError) as ctx:
                 timeline.check_clock(malformed, program)
             self.assertIn(ctx.exception.detail["code"], ("INPUT", "BUDGET"))
+
+    def test_independent_json_clock(self):
+        raw = '[{"do_ms":{"left.tool":800}},{"wait_ms":320}]'
+        self.assertEqual(timeline.read_clock(raw), json.loads(raw))
+        for bad in (b"[]", None, "?", "CLOCK " + raw, raw+raw, " "*16384+raw, "["*3000,
+                    '[{"wait_ms":1,"wait_ms":320}]', '[{"wait_ms":null}]', '[{"wait_ms":NaN}]',
+                    '[{"do_ms":{"body":2,"body":1}}]', r'[{"do_ms":{"a":1,"\u0061":1}}]'):
+            with self.subTest(reply=str(bad)[:48]), self.assertRaises(RCLError):
+                timeline.read_clock(bad)
+
+    def test_cli_checks_an_independent_clock_without_dispatch(self):
+        with TemporaryDirectory() as folder:
+            tree, source, clock = [Path(folder)/key for key in ("tree", "source", "clock")]
+            tree.write_text(json.dumps(self.tree), encoding="utf-8")
+            source.write_text("left.gripper.curl_pct(35,320ms).wait_ms(320)", encoding="utf-8")
+            clock.write_text('[{"do_ms":{"left.gripper":320}},{"wait_ms":320}]', encoding="utf-8")
+
+            def run(*paths):
+                return subprocess.run([sys.executable, "-m", "rcl.conformance", tree, *paths, "--syntax",
+                                       COMPACT, "--expect-clock", clock], capture_output=True, text=True)
+
+            ok = run(source)
+            self.assertEqual(ok.returncode, 0, ok.stderr)
+            self.assertIn("target times and waits match", ok.stdout)
+            self.assertEqual(run().returncode, 2)
+            self.assertEqual(run(source, source).returncode, 2)
+            source.write_text("left.gripper.curl_pct(35,640ms)", encoding="utf-8")
+            wrong = run(source)
+            self.assertEqual(wrong.returncode, 2)
+            self.assertEqual(json.loads(wrong.stderr)["code"], "TIMING")
+            clock.write_text('[{"do_ms":{"left.gripper":1,"left.gripper":640}}]', encoding="utf-8")
+            self.assertEqual(json.loads(run(source).stderr)["code"], "INPUT")
 
     def test_reject_hidden_groups_missing_and_surplus_calls(self):
         for row in ("", "\n", "wait_ms(160)", "wait_remaining()", "finish()", "unknown()",

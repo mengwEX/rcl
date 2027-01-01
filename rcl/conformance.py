@@ -293,6 +293,7 @@ def main():
     timing.add_argument("--durations", type=Path, help="Check a duration view from the same snapshot")
     timing.add_argument("--emit-durations", type=Path, help="Create reference duration templates")
     parser.add_argument("--window-ms", type=int, help="Consumer window for the duration view, in ms")
+    parser.add_argument("--expect-clock", type=Path, help="Check the target times and waits of one program against JSON")
     parser.add_argument("--receipt", type=Path, help="Check a receipt for exactly one program. Require success by default")
     parser.add_argument("--superseded", action="store_true", help="Require a stale rejection or interruption")
     parser.add_argument("--reference-log", type=Path, help="Check all later reach and go references at group start")
@@ -302,6 +303,8 @@ def main():
     args = parser.parse_args()
     if args.window_ms is not None and not (args.durations or args.emit_durations):
         parser.error("--window-ms requires --durations or --emit-durations")
+    if args.expect_clock and len(args.sources) != 1:
+        parser.error("--expect-clock requires one program")
     audit = (args.receipt, args.after, args.request_id)
     if args.superseded and not args.receipt:
         parser.error("--superseded requires --receipt")
@@ -332,6 +335,13 @@ def main():
             if args.schema:
                 check_schema(program, "program")
             ms = validate(program, tree)
+            if args.expect_clock:
+                from .language import MAX_BYTES
+                from .timeline import check_clock, read_clock
+                with args.expect_clock.open(encoding="utf-8", newline="") as stream:
+                    expected = read_clock(stream.read(MAX_BYTES + 1))
+                check_clock(expected, program)
+                print(f"{args.expect_clock}: target times and waits match")
             print(f"{path}: valid for this snapshot, {ms} ms")
             if args.receipt:
                 from .receipt import verify_revision, verify_success
