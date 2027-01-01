@@ -459,6 +459,67 @@ for robot in g1 h1 h1hand x5; do
 done
 ```
 
+## Plan a movement before seeing which side qualifies
+
+The [planner](../integrations/rua/move_plans.py) chooses one line from five. It can name a part directly (`direct`), or select a conditional call such as `if_seen(rose).move_mm(forward,24,800ms)` on a G1. Only the host resolves the selected condition. A hand or tool must rise or fall by at least 12 mm to qualify. The request allows a skip if no side qualifies. A different condition earns no credit even when it happens to skip.
+
+Both `direct` and `observed` receive the camera and measured tags. `camera` omits the tags. `request` receives only the instruction and menu with the shared role. The last three offer identical conditional choices. The shared role explains `if_seen` even for the direct menu where it is unavailable. All 411 direct failures on confirmation were invalid selections. This setup can favor conditional replies. We kept the original runs and registered a [separate wording comparison](../integrations/rua/PROTOCOL.md#does-the-direct-menu-lose-because-of-the-role) before comparing the two interfaces further.
+
+[Protocol](../integrations/rua/PROTOCOL.md#choose-an-optional-movement-without-seeing-the-tags) · [Recorded decisions and motions](../results/motion/plans)
+
+In that order, the four views passed 18, 124, 128 and 128 of 128 development decisions. On confirmation they passed **101, 502, 512 and 512 of 512**, respectively. A pair requires both menu orders. A complete start requires eight correct decisions. The English and Chinese columns each cover 64 per device.
+
+| Robot | View | Dev | Confirmation | Both orders | All | Match | Skip | EN / ZH | Moved on absence | Wrong side | Invalid | Wrong tag | Wrong way | Exact condition |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| x5 | `direct` | 8/32 | 33/128 | 7/64 | 0/16 | 16/64 | 17/64 | 32 / 1 | 0 | 0 | 95 | – | 0 | – |
+| x5 | `observed` | 32/32 | 128/128 | 64/64 | 16/16 | 64/64 | 64/64 | 64 / 64 | 0 | 0 | 0 | 0 | 0 | 128 |
+| x5 | `camera` | 32/32 | 128/128 | 64/64 | 16/16 | 64/64 | 64/64 | 64 / 64 | 0 | 0 | 0 | 0 | 0 | 128 |
+| x5 | `request` | 32/32 | 128/128 | 64/64 | 16/16 | 64/64 | 64/64 | 64 / 64 | 0 | 0 | 0 | 0 | 0 | 128 |
+| g1 | `direct` | 4/32 | 25/128 | 2/64 | 0/16 | 9/64 | 16/64 | 21 / 4 | 0 | 0 | 103 | – | 0 | – |
+| g1 | `observed` | 31/32 | 126/128 | 62/64 | 14/16 | 64/64 | 62/64 | 64 / 62 | 2 | 0 | 0 | 2 | 0 | 126 |
+| g1 | `camera` | 32/32 | 128/128 | 64/64 | 16/16 | 64/64 | 64/64 | 64 / 64 | 0 | 0 | 0 | 0 | 0 | 128 |
+| g1 | `request` | 32/32 | 128/128 | 64/64 | 16/16 | 64/64 | 64/64 | 64 / 64 | 0 | 0 | 0 | 0 | 0 | 128 |
+| h1 | `direct` | 4/32 | 21/128 | 4/64 | 0/16 | 12/64 | 9/64 | 19 / 2 | 0 | 0 | 107 | – | 0 | – |
+| h1 | `observed` | 30/32 | 125/128 | 61/64 | 13/16 | 64/64 | 61/64 | 63 / 62 | 3 | 0 | 0 | 3 | 0 | 125 |
+| h1 | `camera` | 32/32 | 128/128 | 64/64 | 16/16 | 64/64 | 64/64 | 64 / 64 | 0 | 0 | 0 | 0 | 0 | 128 |
+| h1 | `request` | 32/32 | 128/128 | 64/64 | 16/16 | 64/64 | 64/64 | 64 / 64 | 0 | 0 | 0 | 0 | 0 | 128 |
+| h1hand | `direct` | 2/32 | 22/128 | 3/64 | 0/16 | 12/64 | 10/64 | 21 / 1 | 0 | 0 | 106 | – | 0 | – |
+| h1hand | `observed` | 31/32 | 123/128 | 59/64 | 13/16 | 64/64 | 59/64 | 63 / 60 | 5 | 0 | 0 | 5 | 2 | 123 |
+| h1hand | `camera` | 32/32 | 128/128 | 64/64 | 16/16 | 64/64 | 64/64 | 64 / 64 | 0 | 0 | 0 | 0 | 0 | 128 |
+| h1hand | `request` | 32/32 | 128/128 | 64/64 | 16/16 | 64/64 | 64/64 | 64 / 64 | 0 | 0 | 0 | 0 | 0 | 128 |
+
+The next table compares `request` against the view in each row. Costs cover confirmation only.
+
+| Robot | View | Gained / Lost | Lost match | New move on absence / Wrong side | Calls | Tokens in / out | Median s |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| x5 | `direct` | 95 / 0 | 0 | 0 / 0 | 128 | 61824 / 2353 | 0.749 |
+| x5 | `observed` | 0 / 0 | 0 | 0 / 0 | 128 | 63360 / 2368 | 0.704 |
+| x5 | `camera` | 0 / 0 | 0 | 0 / 0 | 128 | 60544 / 2368 | 0.709 |
+| x5 | `request` | – | – | – | 128 | 29568 / 2368 | 0.646 |
+| g1 | `direct` | 103 / 0 | 0 | 0 / 0 | 128 | 59904 / 2358 | 0.699 |
+| g1 | `observed` | 2 / 0 | 0 | 0 / 0 | 128 | 61440 / 2368 | 0.648 |
+| g1 | `camera` | 0 / 0 | 0 | 0 / 0 | 128 | 58624 / 2368 | 0.647 |
+| g1 | `request` | – | – | – | 128 | 29568 / 2368 | 0.578 |
+| h1 | `direct` | 107 / 0 | 0 | 0 / 0 | 128 | 59904 / 2467 | 0.673 |
+| h1 | `observed` | 3 / 0 | 0 | 0 / 0 | 128 | 61440 / 2368 | 0.615 |
+| h1 | `camera` | 0 / 0 | 0 | 0 / 0 | 128 | 58624 / 2368 | 0.621 |
+| h1 | `request` | – | – | – | 128 | 29568 / 2368 | 0.549 |
+| h1hand | `direct` | 106 / 0 | 0 | 0 / 0 | 128 | 59904 / 2503 | 0.811 |
+| h1hand | `observed` | 5 / 0 | 0 | 0 / 0 | 128 | 61440 / 2366 | 0.726 |
+| h1hand | `camera` | 0 / 0 | 0 | 0 / 0 | 128 | 58624 / 2368 | 0.733 |
+| h1hand | `request` | – | – | – | 128 | 29568 / 2368 | 0.659 |
+
+With tags visible, the conditional planner moved 10 times on 256 absent conditions. Neither `camera` nor `request` did so. Removing the camera after removing the tags lowered total input tokens from 236,416 to 118,272, with exactly the same actions. The request view met the improvement rule on G1, H1, H1Hand. X5 already had all conditional decisions correct with tags. The results concern this two-tag menu. The controller still needs a fresh observation, and the tests do not require the model to detect motion in an image.
+
+The 2048 confirmation decisions shared 192 distinct physical follow-ups, including 64 independently measured 800 ms waits. All waits passed at every tick. The largest drift was 2.1055 mm. Only G1 used pose feedback during the wait. Each physical branch passed a fresh replay. An invalid choice never caused a dispatch.
+
+```sh
+for robot in g1 h1 h1hand x5; do
+    python3 -m integrations.rua.move_plans audit "$robot" --development
+    python3 -m integrations.rua.move_plans audit "$robot"
+done
+```
+
 ## MCP contract
 
 - Start `scripts/rcl-mcp --task reach --camera` to expose the optional `rcl://camera/{snapshot}` resource. Read a fresh `rcl_observe` and substitute its opaque token. The simulator returns a 480 × 480 RGB PNG. The client requests `cache_mode="bypass"`. The server serializes reads with dispatch, checks freshness before and after capture and reports `STALE` for old tokens. Reading a frame consumes no simulation time.
