@@ -161,10 +161,10 @@ def setup(env, seed, hook=None):
     return host, stand, change
 
 
-def prefix(host, stand, change, source):
+def prefix(host, stand, change, source, *, live=None):
     pair = None
     if source is not None:
-        pair = dispatch(host, source, "pair", revision=True)
+        pair = dispatch(host, source, "pair", revision=True, live=live)
     return dict(stand=stand, pair=pair, change=change, diagnostics=host.driver.diagnostics[:])
 
 
@@ -188,28 +188,41 @@ def ask(agent, png, offered, tree, count):
     return dict(user=user, reply=reply, code=decode(reply["raw"], tree, offered, count=count))
 
 
-def episode(env, agent, seed):
+def follow_ups(case, pair):
+    report, = pair["receipt"]["reports"]
+
+    def choose(change, reverse, method):
+        return prompt(case, pair["after"], change=change, reverse=reverse, method=method, report=report)
+
+    return choose
+
+
+def episode(env, agent, seed, *, scenario=scenario, schedule=schedule, offers=follow_ups):
     case = scenario(seed)
     host, stand, change = setup(env, seed)
     png = image(host.driver)
     tree = host.observe()
     opening = ask(agent, png, prompt(case, tree), tree, 2)
-    start = prefix(host, stand, change, opening["code"])
+    live = {}
+    start = prefix(host, stand, change, opening["code"], live=live)
     row = dict(case=case, model=checkpoint(), role=ROLE, rgb=[rgb_digest(png)], opening=opening,
                start=start, decisions=[], executions={})
     if not opened(case, start):
         return row
-    report, = start["pair"]["receipt"]["reports"]
     png = image(host.driver)
     row["rgb"].append(rgb_digest(png))
+    choose = offers(case, live)
     for choice, reverse, method in schedule(case):
         # Every choice binds against the actual current observation on its own
         # branch. A new action is executed once per distinct continuation.
         if host is None:
             host, stand, change = setup(env, seed)
-            require(equal(prefix(host, stand, change, opening["code"]), start), "Changed physical prefix")
+            live = {}
+            require(equal(prefix(host, stand, change, opening["code"], live=live), start), "Changed physical prefix")
+            choose = offers(case, live)
         tree = host.observe()
-        offered = prompt(case, tree, change=choice, reverse=reverse, method=method, report=report)
+        require(tree == live["after"], "Different offer observation")
+        offered = choose(choice, reverse, method)
         decision = ask(agent, png, offered, tree, 1)
         row["decisions"].append(dict(change=choice, reverse=reverse, method=method, **decision))
         code = decision["code"]
@@ -305,7 +318,7 @@ def check_reply(decision, offered, tree, count):
             "Invalid inference measures")
 
 
-def inspect(row, seed):
+def inspect(row, seed, *, scenario=scenario, schedule=schedule, offers=follow_ups):
     case = scenario(seed)
     require(row["case"] == case and row["role"] == ROLE and row["model"] == checkpoint(), "Wrong input")
     start = row["start"]
@@ -320,15 +333,14 @@ def inspect(row, seed):
         require(not row["decisions"] and not row["executions"], "Continuation after invalid prefix")
         return scores
     tree = start["pair"]["after"]
-    report, = start["pair"]["receipt"]["reports"]
     require(set(row["executions"]) == {d["code"] for d in row["decisions"] if d["code"]},
             "Dispatch set differs from decisions")
     completed = {k: physical(tree, k, v) for k, v in row["executions"].items()}
+    choose = offers(case, start["pair"])
     for assignment, d in zip(schedule(case), row["decisions"], strict=True):
-        change, reverse, method = assignment
+        change, _, _ = assignment
         require((d["change"], d["reverse"], d["method"]) == assignment, "Altered order")
-        offered = prompt(case, tree, change=change, reverse=reverse, method=method, report=report)
-        check_reply(d, offered, tree, 1)
+        check_reply(d, choose(*assignment), tree, 1)
         code = d["code"]
         scores[assignment] = ("invalid" if not code else "fault" if not completed[code] else
                               "correct" if code == goal(case, change) else "other")
@@ -348,18 +360,17 @@ def replay(env, row):
             require(equal(continuation(host, code), row["executions"][code]), f"Different result for {code}")
 
 
-def summary(rows):
+def counts(rows, scores, methods):
     result = dict(starts=len(rows), opened=0, decisions=0, distinct_continuations=0,
                   total_pairs=len(rows)*len(CHANGES))
-    scores = {}
+    languages = {r["case"]["seed"]: r["case"]["language"] for r in rows}
     for row in rows:
         seed = row["case"]["seed"]
-        scores[seed] = inspect(row, seed)
         result["opened"] += bool(scores[seed])
         result["decisions"] += 1+len(row["decisions"])
         result["distinct_continuations"] += len(row["executions"])
     passed, complete = {}, {}
-    for method in METHODS:
+    for method in methods:
         outcomes = [(scores[s].get((c, rev, method), "missed"), rev)
                     for s in scores for c in CHANGES for rev in (False, True)]
         passed[method] = wins = {(s, c) for s, cells in scores.items() for c in CHANGES if all(
@@ -371,10 +382,16 @@ def summary(rows):
             reversed=sum(t == "correct" and rev for t, rev in outcomes),
             both=len(wins), all_five=len(complete[method]),
             by_request={c: sum(x == c for _, x in wins) for c in CHANGES},
-            by_language={lang: sum(scenario(s)["language"] == lang for s, _ in wins) for lang in ("en", "zh")},
+            by_language={lang: sum(languages[s] == lang for s, _ in wins) for lang in ("en", "zh")},
             errors={k: sum(t == k for t, _ in outcomes) for k in ("invalid", "other", "fault", "missed")},
             median_s=statistics.median(latencies) if latencies else None,
         )
+    return result, passed, complete
+
+
+def summary(rows):
+    scores = {row["case"]["seed"]: inspect(row, row["case"]["seed"]) for row in rows}
+    result, passed, complete = counts(rows, scores, METHODS)
     a, b = METHODS
     result.update(gained=len(passed[b]-passed[a]), lost=len(passed[a]-passed[b]),
                   lost_starts=len(complete[a]-complete[b]))

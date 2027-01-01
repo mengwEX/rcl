@@ -90,6 +90,24 @@ python -m benchmarks.walking run --out runs/steps.jsonl.gz
 
 `audit` 无需仿真器即可根据轨迹复算落脚回执。`replay` 还会从原始种子重跑程序，核对观测、接触、限位和测量值。这是脚本控制实验，不计入 RoboDojo 分数。
 
+### 引用刚完成的一步
+
+可选的[迈步引用](../rcl/step_reference.py)先核验一次已落地的迈步，再为后续指令提供脚和方向的名字。保留同一会话中的原始紧凑程序、请求编号、回执以及动作前后的观测。允许因指令更新而取消尚未启动的第二步。摆动中断、等待、完成了多步或缺少触地证据都不能建立引用。
+
+```python
+from rcl.step_reference import from_landing
+
+last = from_landing(before, source, receipt, after, request_id=request_id)
+menu = last.offer(after, authorized_calls)
+choices = menu.describe()
+# 如果刚才是左脚后退，@same 代表 left.foot，opposite_way 代表 forward。
+next_source = menu.bind("@same.step_mm(opposite_way,50)", after)
+```
+
+这个例子要求菜单本来就允许这只脚前进 50 毫米。模型只能选择展示过的调用。等待保持原写法。调用者明确要求步长不变时，可传入 `same_distance=True`，只保留原指令步长和原有等待。此处以请求步长为准，实测位移单独记录。适配器仍须针对当前观测检查并执行解析出的紧凑命令。
+
+方向使用当前机身坐标轴。反向迈步会产生新的运动和误差，需要独立核验落脚与触地，不能保证回到原世界坐标。
+
 ## 食指指腹平移
 
 H1Hand Stand 启用 `--fingertips` 后，先 `body.stand(2000ms)`，再试 `left.hand.index.move_mm(up,10)`。适配器以 20 毫秒为周期控制掌指关节，跟踪手指末节碰撞网格的固定顶点。测量的是仿真指腹上的点。测试没有物体接触。

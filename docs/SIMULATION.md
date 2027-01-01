@@ -90,6 +90,24 @@ In [48 new starts](../results/walking/g1.jsonl.gz) (63200–63247), each 20 s ep
 
 `audit` recomputes the published step reports from the traces without a simulator. `replay` also re-executes the commands from their seeds and checks observations, contacts, bounds and measurements. These are scripted placements and carry no RoboDojo score.
 
+### Refer to the last completed step
+
+The optional [step reference](../rcl/step_reference.py) checks a completed step before naming the feet and directions for a follow-up. Keep the original compact program, request ID, receipt and observations from the same session. A new instruction may have cancelled an unstarted second step. A partial swing, a wait, multiple completed steps or missing contact evidence cannot supply this reference.
+
+```python
+from rcl.step_reference import from_landing
+
+last = from_landing(before, source, receipt, after, request_id=request_id)
+menu = last.offer(after, authorized_calls)
+choices = menu.describe()
+# If the left foot stepped back, @same means left.foot and opposite_way means forward.
+next_source = menu.bind("@same.step_mm(opposite_way,50)", after)
+```
+
+The example requires an offered 50 mm forward step on that foot. Only displayed calls can be selected. An offered wait stays literal. To retain just steps with the previous requested length and any wait, set `same_distance=True` when the caller explicitly specifies that constraint. This uses the requested distance, not the measured displacement. The adapter still checks and executes the resolved compact command on the current observation.
+
+Directions use the current body axes. Reversing a step is a new motion with its own tolerance and contact checks. It cannot guarantee return to the original world position.
+
 ## Index pad motion
 
 Try `left.hand.index.move_mm(up,10)` after `body.stand(2000ms)` on H1Hand Stand with `--fingertips`. This optional adapter tracks a fixed vertex on each distal collision mesh and controls the finger's base joints every 20 ms. The measured site is a point on the simulated pad. The test involves no object contact.

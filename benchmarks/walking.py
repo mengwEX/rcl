@@ -4,6 +4,7 @@ import argparse
 import gzip
 import json
 import math
+from copy import deepcopy
 from pathlib import Path
 
 from rcl.adapter import Adapter
@@ -58,7 +59,7 @@ def equal(a, b):
     return math.isclose(a, b, abs_tol=1e-8, rel_tol=1e-8) if type(a) is float else a == b
 
 
-def dispatch(host, source, request, *, revision=False):
+def dispatch(host, source, request, *, revision=False, live=None):
     """Check with real snapshot tokens, then give them stable names for replay."""
     from rcl.receipt import verify_revision
 
@@ -69,6 +70,8 @@ def dispatch(host, source, request, *, revision=False):
         verify_success(before, source, result, after, request_id=request, syntax=COMPACT)
     elif revision and result["status"] == "interrupted":
         verify_revision(before, source, result, after, request_id=request, syntax=COMPACT)
+    if live is not None:
+        live.update(deepcopy(dict(before=before, source=source, receipt=result, after=after)))
     for name, scene in (("before", before), ("after", after)):
         require(result[name] == scene["snapshot"], "Unrelated snapshot")
         scene["snapshot"] = result[name] = f't{scene["scene"]["tick"]}-r{scene.get("instruction_revision", 0)}'
