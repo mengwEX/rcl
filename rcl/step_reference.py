@@ -20,8 +20,12 @@ class StepOffer:
     """One displayed list and its exact compact sources. A choice never causes dispatch."""
 
     peers: peers.Offer
-    way: str
+    landing: "Landing"
     choices: tuple
+
+    @property
+    def way(self):
+        return self.landing.direction
 
     def describe(self):
         return {"@same": self.peers.same, "@other": self.peers.other,
@@ -30,8 +34,9 @@ class StepOffer:
 
     def bind(self, answer, tree):
         check_source(answer)
-        if self.peers.observation != peers._encode(tree):
-            raise RCLError("STALE", "Use the original step observation")
+        current = self.landing.offer(tree, [s for _, s in self.peers.choices])
+        if current != self:
+            raise RCLError("STALE", "Changed step bindings")
         for label, key in self.choices:
             if answer.strip() == label:
                 return self.peers.bind(key, tree)
@@ -76,7 +81,7 @@ class Landing:
         if len(labels) != len(menu.choices):
             originals = dict(menu.choices)
             menu = peers.offer(tree, self.foot, other, [originals[key] for _, key in labels])
-        return StepOffer(menu, self.direction, tuple(labels))
+        return StepOffer(menu, self, tuple(labels))
 
 
 def from_landing(before, source, receipt, tree, *, request_id):

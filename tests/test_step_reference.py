@@ -2,6 +2,7 @@
 
 import unittest
 from copy import deepcopy
+from dataclasses import replace
 
 from rcl import RCLError
 from rcl.adapter import Adapter
@@ -41,6 +42,9 @@ class References(unittest.TestCase):
             landing = from_landing(before, source, receipt, tree, request_id="first")
             for sign in (1, -1):
                 menu = landing.offer(tree, CALLS[::sign])
+                changed = replace(menu, choices=((labels[1], menu.choices[0][1]),))
+                with self.assertRaises(RCLError):
+                    changed.bind(labels[1], tree)
                 display = menu.describe()
                 self.assertEqual(display["available"], labels[::sign])
                 self.assertEqual([display["same_way"], display["opposite_way"]], ["forward", "back"])

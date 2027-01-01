@@ -146,6 +146,23 @@ To use anatomical directions, enable `--finger-names` together with `--fingertip
 python -m rcl.sim run --task stand --robot h1hand --seed 63400 --fingertips --finger-names --syntax compact/0.4 examples/sim/finger-names.rclc
 ```
 
+### Copy a measured finger movement after a delay
+
+Run `.venv/bin/python -m examples.pad_copy`. The [example](../examples/pad_copy.py) verifies a single finger translation, carries the reference through ten 80 ms waits and offers two distances on the other finger plus a wait. The following answer selects the earlier anatomical direction and measured travel.
+
+```python
+from rcl.pad_reference import from_move
+
+last = from_move(before, source, receipt, after, request_id="open")
+# For each intervening wait, replace last with last.after_wait(...).
+menu = last.offer(after, "right.hand.index", authorized_calls)
+next_source = menu.bind("@other.move_by(same_way,measured)", after)
+```
+
+Use the observation at the end of the last verified wait, or the one immediately after the move. `@same` and `@other` name the two finger paths. `requested` copies the argument. `measured` copies displacement projected onto the original axis, rounded to 0.001 mm. The target finger supplies its own mapping for `same_way`. The two labels can select one command when distances coincide. `relative=False` shows literal direction names. `same_direction=True` removes other directions only when the caller imposes that restriction.
+
+At seed 63601 the left index received 6 mm away from its middle finger and traveled 6.182 mm along that axis. The right index received 6.182 mm and traveled 6.269 mm. The local axes were `right` then `left`. Both passed the device tolerance. These are scripted choices in free space. The client returns one original offered command. The host still checks the current observation and posture before motion.
+
 ### Replacing a two-finger command
 
 With `Humanoid("stand", "h1hand", fingertips=True, interrupt_pads=True)`, a new owner instruction can interrupt an equal-duration pair of pad translations between 20 ms references. During subsequent waits the controller targets the measured positions at interruption until a new action starts. The default policy completes the active group. See the [driver contract](ADAPTER.md#check-for-replacement-between-references) and the [protocol](../benchmarks/PROTOCOL.md#superseding-an-h1hand-index-movement).

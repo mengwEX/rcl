@@ -55,6 +55,7 @@ if [[ "$mode" == --humanoid || "$mode" == --all ]]; then
     done
     run_module "$sim" examples.revision
     run_module "$sim" examples.walk
+    run_module "$sim" examples.pad_copy
     run_module "$sim" benchmarks.walking replay
     run_module "$sim" integrations.rua.walking replay --development
     run_module "$sim" integrations.rua.walking replay

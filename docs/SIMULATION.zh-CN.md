@@ -146,6 +146,23 @@ python -m benchmarks.index_pad replay --rotation
 python -m rcl.sim run --task stand --robot h1hand --seed 63400 --fingertips --finger-names --syntax compact/0.4 examples/sim/finger-names.rclc
 ```
 
+### 延迟后复现手指实测位移
+
+运行 `.venv/bin/python -m examples.pad_copy`。[示例](../examples/pad_copy.py)核验一次单指平移，再逐条核验十次 80 毫秒等待，随后为另一根手指提供两个距离和一次等待。以下回答选用上次相对手指的方向和实测行程。
+
+```python
+from rcl.pad_reference import from_move
+
+last = from_move(before, source, receipt, after, request_id="open")
+# 如果中间有等待，每次都用 last.after_wait(...) 的返回值更新 last。
+menu = last.offer(after, "right.hand.index", authorized_calls)
+next_source = menu.bind("@other.move_by(same_way,measured)", after)
+```
+
+`after` 使用最后一次核实的等待结束时的观测，没有等待时用动作刚结束的观测。`@same` 和 `@other` 指向这两根手指。`requested` 复制原参数。`measured` 复制实际位移在原始动作轴上的投影，四舍六入五成双到 0.001 毫米。目标手指用自己的标定表解释 `same_way`。距离相等时两个名称可以指向同一条命令。`relative=False` 显示原方向名。只有调用者指定方向不变时才用 `same_direction=True` 去掉其他方向。
+
+种子 63601 下，左手食指按要求远离中指 6 毫米，沿指令轴实测 6.182 毫米。右手食指收到 6.182 毫米，实测 6.269 毫米。两次局部轴分别为 `right` 和 `left`，都在设备容差内。这是无接触的脚本测试。客户端返回一条原有候选命令，执行前主机仍要核对当前观测和姿势。
+
 ### 更换双指指令
 
 使用 `Humanoid("stand", "h1hand", fingertips=True, interrupt_pads=True)` 时，控制方可以在 20 毫秒一次的参考值之间中断等时长的双指平移。中断后的等待期间，控制器持续跟踪中断时测得的位置，直到新动作开始。默认策略会执行完当前组。见[适配器约定](ADAPTER.zh-CN.md#每次下发参考值前检查指令)和[实验方案](../benchmarks/PROTOCOL.md#superseding-an-h1hand-index-movement)。
