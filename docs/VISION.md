@@ -361,6 +361,53 @@ for robot in g1 h1 h1hand x5; do
 done
 ```
 
+### Return to the starting point or reverse direction
+
+[Study design](../integrations/rua/PROTOCOL.md#tell-a-return-to-a-world-point-from-a-reversal) · [Recordings](../results/motion/effects) · [Scorer](../integrations/rua/move_effects.py) · [Action descriptions](COMPACT.md#show-the-reference-frame-of-each-goal)
+
+The operator at `82d6c02` saw an intent name, a frame label as well, or an explanation of each effect with its frame and duration. All 24 development and 96 confirmation openings succeeded. We replayed 304 distinct confirmation branches. The 624 requests per display include both menu orders on each of 312 follow-ups.
+
+On X5, `effects` raised individual scores from 185 to 191 of 192 and both-order scores from 90 to 95 of 96 over `intent`. Returns to the original world position rose from 43 to 47 of 48. A reversal replaced a return four times with `intent`, six times with `frame` and never with `effects`. No view confused a reversal with a return in the other direction. All 16 blocked requests were handled correctly under `intent` and `effects`. Two caused other movements with `frame`.
+
+Only X5 met the preference criteria on confirmation. Each humanoid lost two waits with `effects`, which led to six unwanted movements in total. Both `effects` and `intent` passed 617/624 in aggregate. The former passed 305/312 in both orders, the latter 306/312. The detailed view cost 339,842 input tokens against 286,610. This study measured waiting drift at the originally moved part. It cannot establish that another part held still.
+
+| Robot | View | Dev pairs | Confirmation | Fwd / Rev | Both | Full | EN / ZH | Wait | Invalid | Extra declines | Tokens in / out | Declined / Blocked | Moved on block / wait | Named / Voluntary / Wrong block |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| g1 | `intent` | 18/18 | 144/144 | 72 / 72 | 72/72 | 24/24 | 72 / 72 | 48/48 | 0 | 0 | 65256 / 672 | 0 / 0 | 0 / 0 | 0 / 0 / 0 |
+| g1 | `frame` | 16/18 | 138/144 | 68 / 70 | 66/72 | 18/24 | 66 / 72 | 48/48 | 0 | 0 | 68280 / 672 | 0 / 0 | 0 / 0 | 0 / 0 / 0 |
+| g1 | `effects` | 18/18 | 142/144 | 72 / 70 | 70/72 | 22/24 | 70 / 72 | 46/48 | 0 | 0 | 76344 / 674 | 0 / 0 | 0 / 2 | 0 / 0 / 0 |
+| h1 | `intent` | 18/18 | 144/144 | 72 / 72 | 72/72 | 24/24 | 72 / 72 | 48/48 | 0 | 0 | 65184 / 672 | 0 / 0 | 0 / 0 | 0 / 0 / 0 |
+| h1 | `frame` | 16/18 | 140/144 | 70 / 70 | 68/72 | 20/24 | 68 / 72 | 48/48 | 0 | 0 | 68208 / 672 | 0 / 0 | 0 / 0 | 0 / 0 / 0 |
+| h1 | `effects` | 18/18 | 142/144 | 72 / 70 | 70/72 | 22/24 | 70 / 72 | 46/48 | 0 | 0 | 76272 / 674 | 0 / 0 | 0 / 2 | 0 / 0 / 0 |
+| h1hand | `intent` | 18/18 | 144/144 | 72 / 72 | 72/72 | 24/24 | 72 / 72 | 48/48 | 0 | 0 | 65394 / 672 | 0 / 0 | 0 / 0 | 0 / 0 / 0 |
+| h1hand | `frame` | 15/18 | 136/144 | 68 / 68 | 64/72 | 16/24 | 64 / 72 | 48/48 | 0 | 0 | 68418 / 672 | 0 / 0 | 0 / 0 | 0 / 0 / 0 |
+| h1hand | `effects` | 18/18 | 142/144 | 72 / 70 | 70/72 | 22/24 | 70 / 72 | 46/48 | 0 | 0 | 76482 / 674 | 0 / 0 | 0 / 2 | 0 / 0 / 0 |
+| x5 | `intent` | 21/24 | 185/192 | 90 / 95 | 90/96 | 20/24 | 89 / 96 | 48/48 | 0 | 0 | 90776 / 911 | 16 / 16 | 0 / 0 | 16 / 0 / 0 |
+| x5 | `frame` | 19/24 | 175/192 | 87 / 88 | 82/96 | 16/24 | 79 / 96 | 48/48 | 0 | 0 | 96152 / 907 | 14 / 16 | 2 / 0 | 14 / 0 / 0 |
+| x5 | `effects` | 23/24 | 191/192 | 96 / 95 | 95/96 | 23/24 | 95 / 96 | 48/48 | 0 | 0 | 110744 / 912 | 16 / 16 | 0 / 0 | 16 / 0 / 0 |
+
+Compare `effects` with each control at the same request and start. Count individual changes and lost waits at each order. A new invalid answer was parseable in the control.
+
+| Robot | Control | Pairs + / − | Individual + / − | Lost waits | New invalid |
+| --- | --- | ---: | ---: | ---: | ---: |
+| g1 | `intent` | 0 / 2 | 0 / 2 | 2 | 0 |
+| g1 | `frame` | 6 / 2 | 6 / 2 | 2 | 0 |
+| h1 | `intent` | 0 / 2 | 0 / 2 | 2 | 0 |
+| h1 | `frame` | 4 / 2 | 4 / 2 | 2 | 0 |
+| h1hand | `intent` | 0 / 2 | 0 / 2 | 2 | 0 |
+| h1hand | `frame` | 8 / 2 | 8 / 2 | 2 | 0 |
+| x5 | `intent` | 5 / 0 | 6 / 0 | 0 | 0 |
+| x5 | `frame` | 13 / 0 | 16 / 0 | 0 | 0 |
+
+Use `replay` in place of `audit` for physical verification.
+
+```sh
+for robot in g1 h1 h1hand x5; do
+    python3 -m integrations.rua.move_effects audit "$robot" --development
+    python3 -m integrations.rua.move_effects audit "$robot"
+done
+```
+
 ## MCP contract
 
 - Start `scripts/rcl-mcp --task reach --camera` to expose the optional `rcl://camera/{snapshot}` resource. Read a fresh `rcl_observe` and substitute its opaque token. The simulator returns a 480 × 480 RGB PNG. The client requests `cache_mode="bypass"`. The server serializes reads with dispatch, checks freshness before and after capture and reports `STALE` for old tokens. Reading a frame consumes no simulation time.
