@@ -27,6 +27,12 @@ if [[ "$mode" == --offline || "$mode" == --all ]]; then
     run_module python3 benchmarks.walking audit
     run_module python3 integrations.rua.walking audit --development
     run_module python3 integrations.rua.walking audit
+    run_module python3 integrations.rua.step_directions audit --development
+    run_module python3 integrations.rua.step_directions audit
+    for robot in g1 h1 h1hand x5; do
+        run_module python3 integrations.rua.move_choices audit "$robot" --development
+        run_module python3 integrations.rua.move_choices audit "$robot"
+    done
     run_module python3 benchmarks.index_revision audit --development
     run_module python3 benchmarks.index_revision audit
     run_module python3 benchmarks.index_hold audit --development
@@ -59,6 +65,12 @@ if [[ "$mode" == --humanoid || "$mode" == --all ]]; then
     run_module "$sim" benchmarks.walking replay
     run_module "$sim" integrations.rua.walking replay --development
     run_module "$sim" integrations.rua.walking replay
+    run_module "$sim" integrations.rua.step_directions replay --development
+    run_module "$sim" integrations.rua.step_directions replay
+    for robot in g1 h1 h1hand; do
+        run_module "$sim" integrations.rua.move_choices replay "$robot" --development
+        run_module "$sim" integrations.rua.move_choices replay "$robot"
+    done
     run_module "$sim" benchmarks.index_pad replay
     run_module "$sim" benchmarks.index_pad replay --rotation
     run_module "$sim" benchmarks.index_revision replay --development
@@ -88,6 +100,8 @@ if [[ "$mode" == --arms || "$mode" == --all ]]; then
         run_module "$arms" integrations.rua.replay --stage "$stage"
     done
     run_module "$arms" integrations.rua.transfer --replay
+    run_module "$arms" integrations.rua.move_choices replay x5 --development
+    run_module "$arms" integrations.rua.move_choices replay x5
     run_module "$arms" integrations.rua.pointing --backend mujoco --development --audit
     for engine in mujoco isaac; do
         run_module "$arms" integrations.rua.pointing --backend "$engine" --audit

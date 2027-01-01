@@ -215,7 +215,7 @@ def reproduce_prefix(world, row):
     return host
 
 
-def episode(world, operator, case):
+def episode(world, operator, case, *, menus=continuations):
     host, ready, photo = begin(world, case)
     requested = move(case, case["side"], case["axis"])
     decision = respond(operator, photo, host.observe(), opening(case), requested)
@@ -225,7 +225,7 @@ def episode(world, operator, case):
     row = {"case": case, "model": checkpoint() if operator else None, "role": ROLE, "ready": ready,
                "initial_image": rgb_digest(photo), "initial": decision, "assigned": not matched,
                "first": first, "image": rgb_digest(image), "decisions": [], "branches": {}}
-    inventory, queries, row["refused"] = continuations(case, live, host=host)
+    inventory, queries, row["refused"] = menus(case, live, host=host)
     for (intent, reverse, mode), options in queries.items():
         target = inventory[intent]
         wanted = DECLINE if target in row["refused"] else target
@@ -283,7 +283,7 @@ def physical(first, source, branch):
     return True, record["error"]*1000
 
 
-def inspect(row, case, control=False):
+def inspect(row, case, control=False, *, menus=continuations):
     require(row["case"] == case and row["model"] == (None if control else checkpoint()) and row["role"] == ROLE,
             "Changed test or model")
     require(all(isinstance(row[k], str) and len(row[k]) == 64 and bytes.fromhex(row[k]).hex() == row[k]
@@ -299,7 +299,7 @@ def inspect(row, case, control=False):
     check_answer(row["initial"], opening(case), first["before"], initial, control)
     require(row["assigned"] is (row["initial"]["code"] != initial), "Changed opening credit")
     check_step(first, initial, "first")
-    inventory, queries, refused = continuations(case, first, refusals=row["refused"])
+    inventory, queries, refused = menus(case, first, refusals=row["refused"])
     branches = row["branches"]
     require(set(branches) == {d["code"] for d in row["decisions"] if d["code"] not in (None, DECLINE)},
             "Missing or extra branches")
@@ -334,13 +334,13 @@ def replay(world, row):
         reproduce_prefix(world, row)
 
 
-def summarize(records, marks, measurements):
+def summarize(records, marks, measurements, *, earlier="calls", later="labels"):
     result = {"openings": len(records), "matched": sum(not r["assigned"] for r in records),
               "branches": sum(len(v) for v in measurements),
               "max_move_error_mm": max((p[1] for v in measurements for k, p in v.items() if k != WAIT), default=None),
               "max_wait_drift_mm": max((v[WAIT][1] for v in measurements if WAIT in v), default=None)}
     passed, paired = {}, {}
-    for mode in ("calls", "labels"):
+    for mode in (earlier, later):
         cells = [m for m in marks if m["mode"] == mode]
         passed[mode] = {(m["seed"], m["intent"], m["reverse"]) for m in cells if m["passed"]}
         counts = {k: sum(m[k] for m in cells) for k in ("follow", "passed", "invalid", "moved_on_wait",
@@ -357,38 +357,39 @@ def summarize(records, marks, measurements):
                                  for s in {m["seed"] for m in cells})
         counts["orders"] = [sum(m["reverse"] is reverse for m in good) for reverse in (False, True)]
         result[mode] = counts
-    gains, losses = passed["labels"]-passed["calls"], passed["calls"]-passed["labels"]
-    before, after = result["calls"], result["labels"]
+    gains, losses = passed[later]-passed[earlier], passed[earlier]-passed[later]
+    before, after = result[earlier], result[later]
     lost_waits = sum(v == "wait" for _, v, _ in losses)
     invalid = {mode: {(m["seed"], m["intent"], m["reverse"]) for m in marks
                       if m["invalid"] and m["mode"] == mode} for mode in passed}
-    added_invalid = len(invalid["labels"]-invalid["calls"])
+    added_invalid = len(invalid[later]-invalid[earlier])
     result["comparison"] = {
         "gained": len(gains), "lost": len(losses), "lost_waits": lost_waits, "added_invalid": added_invalid,
-        "both_gained": len(paired["labels"]-paired["calls"]), "both_lost": len(paired["calls"]-paired["labels"]),
+        "both_gained": len(paired[later]-paired[earlier]), "both_lost": len(paired[earlier]-paired[later]),
         "favor_labels": (after["both"] > before["both"] and len(gains) > len(losses)
                       and all(after["language"][k] >= v for k, v in before["language"].items())
                       and not (lost_waits or added_invalid or after["moved_on_wait"] or after["moved_on_block"]))}
     return result
 
 
-def audit(path, robot, seeds, control=False, world=None):
+def audit(path, robot, seeds, control=False, world=None, *, make_case=scenario, menus=continuations, report=summarize):
     rows, scores, measures = [], [], []
     for seed, row in zip(seeds, read(path), strict=True):
-        marks, checked = inspect(row, scenario(robot, seed), control)
+        marks, checked = inspect(row, make_case(robot, seed), control, menus=menus)
         if world is not None:
             replay(world, row)
             print("Replayed", robot, seed, flush=True)
         rows.append(row)
         scores.extend(marks)
         measures.append(checked)
-    return summarize(rows, scores, measures)
+    return report(rows, scores, measures)
 
 
-def main():
+def main(*, make_case=scenario, menus=continuations, report=summarize, splits=(DEV, TEST), root=ROOT,
+         description=__doc__):
     from contextlib import nullcontext
 
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument("action", choices=("run", "audit", "replay"))
     parser.add_argument("robot", choices=ROBOTS)
     parser.add_argument("--control", action="store_true")
@@ -396,9 +397,9 @@ def main():
     parser.add_argument("--model", type=Path)
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
-    seeds, label = (DEV, "dev") if args.development else (TEST, "test")
+    seeds, label = (splits[0], "dev") if args.development else (splits[1], "test")
     robot = args.robot
-    target = args.out or ROOT / f"{robot}-{label}.jsonl.gz"
+    target = args.out or root / f"{robot}-{label}.jsonl.gz"
     if args.control and not args.out:
         parser.error("Write scripted controls to a separate path with --out")
     with station(robot) if args.action != "audit" else nullcontext() as world:
@@ -406,13 +407,14 @@ def main():
             with nullcontext() if args.control else Inference(args.model) as operator:
                 def episodes():
                     for seed in seeds:
-                        case = scenario(robot, seed)
-                        row = episode(world, operator, case)
-                        scores, _ = inspect(row, case, args.control)
+                        case = make_case(robot, seed)
+                        row = episode(world, operator, case, menus=menus)
+                        scores, _ = inspect(row, case, args.control, menus=menus)
                         print(robot, seed, sum(m["passed"] for m in scores), flush=True)
                         yield row
                 save(target, episodes())
-        result = audit(target, robot, seeds, args.control, world if args.action == "replay" else None)
+        result = audit(target, robot, seeds, args.control, world if args.action == "replay" else None,
+                       make_case=make_case, menus=menus, report=report)
         print(json.dumps(result, allow_nan=False, ensure_ascii=False))
 
 

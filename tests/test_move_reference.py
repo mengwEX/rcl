@@ -67,6 +67,19 @@ class MotionTests(unittest.TestCase):
         menu, refused = raw.preflight(host)
         self.assertEqual(refused, {upward: "UNREACHABLE"})
         self.assertEqual(menu.describe()["available"], ["select(wait)", "select(opposite)"])
+        context = menu.context(tree, refused)
+        self.assertEqual(context, {**menu.describe(), "unavailable": {"repeat": "UNREACHABLE"}})
+        self.assertNotIn("move_mm", str(context))
+        self.assertNotIn("select(repeat)", str(context))
+        context["available"].append("select(repeat)")
+        for bad in (None, {upward: "STALE"}, {downward: "LIMIT"}, {"tool": "LIMIT"},
+                    {WAIT: "COLLISION"}, {"wait_ms(400)": "LIMIT"}):
+            with self.subTest(bad=bad), self.assertRaises(RCLError):
+                menu.context(tree, bad)
+        with self.assertRaises(RCLError):
+            menu.context(dict(tree, snapshot="changed"), refused)
+        with self.assertRaises(RCLError):
+            replace(menu, choices=(("select(repeat)", downward),)).context(tree, {})
         self.assertEqual(menu.bind("select(opposite)", tree), downward)
         self.assertEqual(tree, host.observe())
         with self.assertRaises(RCLError):

@@ -11,6 +11,7 @@ from .receipt import verify_success
 
 _OPPOSITE = {a: b for a, v in DIRECTIONS.items() for b, w in DIRECTIONS.items()
              if v == tuple(-x for x in w)}
+_GEOMETRY = ("LIMIT", "UNREACHABLE", "COLLISION")
 
 
 def _site(tree, path):
@@ -47,7 +48,7 @@ class MotionOffer:
             answer = host.check(tree["snapshot"], source, syntax=COMPACT)
             if isinstance(answer, dict) and answer.get("status") == "rejected":
                 reason = answer.get("error")
-                if isinstance(reason, dict) and reason.get("code") in ("LIMIT", "UNREACHABLE", "COLLISION"):
+                if isinstance(reason, dict) and reason.get("code") in _GEOMETRY:
                     refused[source] = reason["code"]
                     continue
                 raise RCLError("PRECONDITION", "Preflight failed outside a geometry check")
@@ -72,6 +73,19 @@ class MotionOffer:
             if label == "select(wait)":
                 info["wait_ms"] = int(source[len("wait_ms("):-1])
         return info
+
+    def context(self, tree, refused):
+        """Show measured progress and preflight reasons without quoting executable history."""
+        if not isinstance(refused, dict) or any(v not in _GEOMETRY for v in refused.values()):
+            raise RCLError("PRECONDITION", "Expected only device geometry refusals")
+        # Rebuild the full set to reject changed bindings, ambiguous labels
+        # and overlaps. Refused calls are never added back to the live menu.
+        full = self.movement.offer(tree, [*(s for _, s in self.choices), *refused])
+        if not self.choices or full.choices[:len(self.choices)] != self.choices:
+            raise RCLError("STALE", "Changed motion bindings")
+        blocked = {key.removeprefix("select(").removesuffix(")"): refused[source]
+                   for key, source in full.choices[len(self.choices):]}
+        return {**self.describe(), "unavailable": blocked}
 
     def bind(self, answer, tree):
         check_source(answer)

@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 from benchmarks.walking import dispatch
 from integrations.rua import move_choices as t
+from integrations.rua import move_context as h
 from integrations.rua.assets import DEFAULT, MOUNTS
 from rcl.adapter import Adapter
 
@@ -17,6 +18,34 @@ from .test_move_reference import MOVE, Tool
 
 
 class Choices(unittest.TestCase):
+    def test_context_crosses_languages_and_removes_executable_history(self):
+        for robot in t.ROBOTS:
+            cases = [h.scenario(robot, s) for s in h.TEST]
+            actual = {(r["side"], r["axis"], r["language"]) for r in cases}
+            self.assertEqual(actual, set(product(("left", "right"), t.AXES, t.REQUESTS)))
+            self.assertEqual(sum(r["mm"] == 32 for r in cases), 12)
+        bot, case = Adapter(Tool()), h.scenario("x5", h.DEV.start)
+        first = dispatch(bot, MOVE, "first")
+        for denied in ({}, {MOVE: "LIMIT"}):
+            _, offers, _ = h.continuations(case, first, refusals=denied)
+            _, original, _ = t.continuations(case, first, refusals=denied)
+            self.assertEqual(len(offers), 24)
+            for (intent, reverse, mode), entry in offers.items():
+                if mode != "context":
+                    self.assertEqual(entry, original[intent, reverse, mode])
+                    continue
+                old = original[intent, reverse, "labels"]
+                self.assertEqual(entry[1:], old[1:])
+                target = json.loads(old[0])
+                self.assertEqual(target.pop("previous"), MOVE)
+                self.assertEqual(target.pop("unavailable"), denied)
+                available = json.loads(entry[0])
+                self.assertEqual(available.pop("unavailable"), {"repeat": "LIMIT"} if denied else {})
+                self.assertEqual(available, target)
+                for token in ("move_mm(", "reach_mm(", "wait_ms("):
+                    self.assertNotIn(token, entry[0])
+                self.assertIsNone(t.decode(MOVE, first["after"], entry))
+
     def test_sample_matrix(self):
         for robot in t.ROBOTS:
             scenarios = [t.scenario(robot, seed) for seed in t.TEST]
@@ -84,6 +113,24 @@ class Choices(unittest.TestCase):
                      and all(find_spec(m) for m in ("mujoco", "numpy", "yaml", "scipy", "PIL")),
                      "Use the RUA simulator with a rendering backend")
 class Measured(unittest.TestCase):
+    def test_structured_history_still_requires_refusal(self):
+        case = h.scenario("x5", h.TEST.start+5)
+        with t.station("x5") as world:
+            row = t.episode(world, None, case, menus=h.continuations)
+            marks, measured = t.inspect(row, case, True, menus=h.continuations)
+            t.replay(world, row)
+            score = h.summarize([row], marks, [measured])
+            self.assertFalse(score["prefer_context"])
+            for mode in h.MODES:
+                self.assertEqual(score[mode]["both"], 4)
+                self.assertEqual(score[mode]["correct_decline"], 2)
+                self.assertEqual(score[mode]["invalid_previous"], 0)
+            old = next(d for d in row["decisions"] if d["mode"] == "labels")
+            fresh = next(d for d in row["decisions"] if d["mode"] == "context")
+            fresh["user"] = old["user"]
+            with self.assertRaises(ValueError):
+                t.inspect(row, case, True, menus=h.continuations)
+
     def test_x5_limit_and_mixed_decisions(self):
         case = t.scenario("x5", 64325)
         with t.station("x5") as world:

@@ -211,6 +211,8 @@ source = menu.bind(label, host.observe())
 
 `refused` maps original calls to geometry errors. A sole refused call yields `NO_CHOICE`. A stale or inconsistent check invalidates the entire menu. When a request cannot be fulfilled, the client can decline locally without sending a command. It must never substitute a wait or reverse direction. Always check the final selection again at dispatch.
 
+For a label-only response, `menu.context(host.observe(), refused)` supplies the same measurements and available labels, plus refusal reasons such as `"unavailable": {"repeat": "LIMIT"}`. Give it the refusal map from that very preflight. The helper checks the snapshot and rejects overlapping or ambiguous labels. It cannot authenticate a device or a caller's refusal map. This form avoids putting an old line of executable code beside a list of labels. It adds no choices. A refused label still fails to bind.
+
 For instance, a standing hand with relative moves alone cannot promise a return to a world position. A point return specifies neither orientation nor a reverse trajectory. An explicit `movement.after_wait(before, source, receipt, after, request_id=key)` can carry the reference across one verified wait. Build a new menu on that observation. A changed observation invalidates every previous binding.
 
 ### Ask for one step

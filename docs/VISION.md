@@ -179,6 +179,41 @@ Keep paths for the general menu. Relative directions gained 14 requests and lost
 
 Use `python3 -m integrations.rua.step_directions audit` to recompute all paired changes offline. Replace `audit` with `replay` to repeat the physics. Add `--development` for the smaller set. To collect fresh answers, use `run --model "$MODEL" --out runs/directions.jsonl.gz`.
 
+## Repeat a move or return to its starting point
+
+[Protocol](../integrations/rua/PROTOCOL.md#repeat-the-move-reverse-direction-wait-or-return-to-the-measured-start) · [Bindings](COMPACT.md#repeat-a-hand-move-or-return-to-a-point) · [Archives](../results/motion) · [g1](../results/motion/g1-test.jsonl.gz) · [h1](../results/motion/h1-test.jsonl.gz) · [h1hand](../results/motion/h1hand-test.jsonl.gz) · [x5](../results/motion/x5-test.jsonl.gz)
+
+Ask for one measured hand move. Now repeat it, reverse it or wait. On X5, also ask to return to the opening world position. The same four directions of intent can involve very different destinations. RUA sees the previous compact command, requested motion and measurements. Compare full calls with labels for exactly the same available actions. A device rejection removes the call in both cases. Declining is an explicit client decision.
+
+All openings passed. On six development cases per device, full calls and labels solved 17 and 11 of 18 G1 requests in both orders, 18 and 14 on H1, 18 and 13 on H1Hand, and 20 and 15 of 24 on X5. The tables below use the 24 confirmation cases per device. Each standing robot has 72 follow-up requests and X5 has 96. Run each menu in both orders. A complete start needs every follow-up correct both ways. Branches count distinct follow-up executions per start, shared across prompts. Gains and losses compare labels against calls. Copies count invalid label responses that reproduced the opening line exactly after trimming.
+
+| Robot | Openings | Branches | Calls | Labels | Both orders | Complete starts | Paired + / − | Individual + / − | Invalid calls / labels | Copies |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| g1 | 24/24 | 72 | 141/144 | 106/144 | 69 → 37 | 21 → 1 | 1 / 33 | 1 / 36 | 0 / 36 | 25 |
+| h1 | 24/24 | 72 | 142/144 | 129/144 | 70 → 57 | 22 → 9 | 2 / 15 | 2 / 15 | 0 / 15 | 11 |
+| h1hand | 24/24 | 72 | 141/144 | 124/144 | 69 → 52 | 21 → 6 | 0 / 17 | 0 / 17 | 0 / 20 | 15 |
+| x5 | 24/24 | 92 | 167/192 | 127/192 | 75 → 52 | 5 → 1 | 9 / 32 | 13 / 53 | 5 / 59 | 40 |
+
+| Robot | Calls forward / reverse | Labels forward / reverse | Calls EN / ZH | Labels EN / ZH | Lost waits | Extra declines, calls / labels | Peak move error / wait drift (mm) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| g1 | 72 / 69 | 50 / 56 | 72 / 69 | 53 / 53 | 4 | 0 / 2 | 3.528 / 3.080 |
+| h1 | 72 / 70 | 67 / 62 | 72 / 70 | 63 / 66 | 4 | 0 / 0 | 2.854 / 1.404 |
+| h1hand | 72 / 69 | 64 / 60 | 72 / 69 | 62 / 62 | 5 | 0 / 0 | 2.409 / 2.843 |
+| x5 | 84 / 83 | 62 / 65 | 84 / 83 | 60 / 67 | 0 | 0 / 5 | 0.124 / 0.006 |
+
+No movement followed a wait request. A lost wait means a previously correct wait became invalid or was declined. **No device met the criteria for labels.** In 91 of 130 invalid label replies the model copied the previous literal command. That observation motivates a [separate display test](../integrations/rua/PROTOCOL.md#show-motion-history-without-quoting-executable-commands).
+
+X5 had eight requests where repeating a 32 mm vertical move would cross a limit. With full calls RUA produced five invalid responses, two reverse moves (64336) and one world return (64330). With labels it declined three and returned five invalid answers. Both forms kept the prohibited command out of the queue. An allowed substitute is still a task error. For actual world-return requests, calls substituted a reverse move 15 times and labels never did. Neither selected a point return when asked to reverse.
+
+```sh
+for robot in g1 h1 h1hand x5; do
+    python3 -m integrations.rua.move_choices audit "$robot" --development
+    python3 -m integrations.rua.move_choices audit "$robot"
+done
+```
+
+Use `replay` in place of `audit` with `.venv/bin/python` for the three standing robots and `.venv-rua/bin/python` for X5 to reproduce admission, sensor paths and camera observations. Both sets were physically replayed. The tests do not share a common dynamics model.
+
 ## MCP contract
 
 - Start `scripts/rcl-mcp --task reach --camera` to expose the optional `rcl://camera/{snapshot}` resource. Read a fresh `rcl_observe` and substitute its opaque token. The simulator returns a 480 × 480 RGB PNG. The client requests `cache_mode="bypass"`. The server serializes reads with dispatch, checks freshness before and after capture and reports `STALE` for old tokens. Reading a frame consumes no simulation time.
