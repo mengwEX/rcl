@@ -131,6 +131,15 @@ check_study "$fetch" tabletop.withdrawal mechanical --followup-stops
 check_additional equivalent
 check_additional effects
 check_additional delivery
+python3 -m integrations.rua.tabletop.expectation_audit --check
+python3 -m integrations.rua.tabletop.expectation_audit --pickups --check
+python3 -m integrations.rua.tabletop.expectation_audit --releases --check
+python3 -m integrations.rua.tabletop.alias_audit audit
+python3 -m integrations.rua.tabletop.alias_audit audit --comparison
+if [[ "$mode" == replay ]]; then
+    "$fetch" -m integrations.rua.tabletop.alias_audit replay
+    "$fetch" -m integrations.rua.tabletop.alias_audit replay --comparison
+fi
 python3 -m integrations.rua.tabletop.completion --check
 check_study "$sim" contact.mcp_traces mcp
 check_study "$sim" contact.mcp_traces mcp --plans
@@ -155,5 +164,6 @@ python3 -m integrations.rua.diagnose overview | diff -u results/rua/rsi/redraft-
 python3 -m integrations.rua.redraft comparison --check
 python3 -m integrations.rua.scorecard --check
 python3 -m integrations.rua.orders --check
+python3 -m integrations.rua.representative --check
 python3 -m integrations.rua.inspector --check
 echo "Contact and mobility $mode passed"

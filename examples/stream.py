@@ -2,7 +2,7 @@
 
 from contextlib import contextmanager
 
-from examples.arm import BenchArm, NATIVE
+from examples.arm import NATIVE, BenchArm
 from rcl.adapter import Adapter, Feedback
 from rcl.compact import COMPACT
 

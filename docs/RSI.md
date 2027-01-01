@@ -33,6 +33,18 @@ python3 -m integrations.rua.diagnose overview
 python3 -m integrations.rua.redraft development --check
 ```
 
+### Would a shorter retry budget have worked?
+
+We applied the [frozen rules](../results/rua/rsi/redraft.json) to the 36 reserved comparisons specified [in advance](../integrations/rua/contact/PROTOCOL.md#when-would-stopping-after-the-first-refusal-discard-useful-work). All three rules fail. The denominator is 10,235 recorded follow-up calls across 29,696 episodes. We count a call as avoidable only if the entire remaining exchange consisted of pre-dispatch refusals with unchanged state and camera.
+
+| Stop after | Avoidable calls | Cases that still advanced | Of those, strict passes |
+| --- | ---: | ---: | ---: |
+| Every qualifying refusal | 9,123 | 531 | 238 |
+| A selected error code | 501 | 2 | 0 |
+| A code in its selected context | 1,950 | 2 | 0 |
+
+The last rule clears the 10% cost threshold but fails the zero-regression condition. On gray-image swap episodes 26866 and 26868 the opening `ROLE` error was followed by a receipt with nonzero elapsed time. Both finished unsuccessfully. Counting them as saved work would hide a change of behavior. The [per-study counts](../results/rua/rsi/redraft.csv) can be regenerated with `python3 -m integrations.rua.redraft comparison --check`. This is a retrospective audit of existing replies. The runtime still permits another proposal.
+
 ## When accepting more programs makes the task worse
 
 In [H1Hand development](../results/rua/contact/remap-policy.json) 40 of 64 attempts at the second panel were initially refused. Keeping the same observation and showing complete field spellings let RUA repair all 40 syntactically. Ten of those repaired episodes passed the physical task. With numbered options only nine repairs bound and one of those passed. Count the first error in both cases.
@@ -360,7 +372,7 @@ bash scripts/setup-sim.sh
 MUJOCO_GL=egl .venv/bin/python -m integrations.rua.timing_video --out timing.mp4
 ```
 
-Use `bash scripts/verify.sh --humanoid` to include all older physical comparisons. Use `--arms` for the independent X5 workcell or `--agent` for XPolicyLab playback after the corresponding [environment setup](../integrations/rua/README.md#reproduce). `--all` runs all four groups. The replay scripts read archived outputs and never submit a score.
+Use `bash scripts/verify.sh --humanoid` for the older physical comparisons. Use `--arms` for the independent X5 workcell or `--agent` for XPolicyLab playback after the corresponding [environment setup](../integrations/rua/README.md#reproduce). `--contact` also needs `bash scripts/setup-contact.sh`. It replays contact, mobility and tabletop trials with camera checks. `--all` runs all five groups and can take several hours. To check just one archived comparison with standard Python, try `bash scripts/verify-contact.sh audit updates`. None of these commands submits a score.
 
 The commands below **regenerate** the model responses with the pinned checkpoint. Run them after the humanoid setup on a CUDA host with uv. The model download is approximately 8.9 GB. Use fresh paths so earlier runs remain available. For a local checkpoint add `--model /path/to/model` to `fit`, `wording`, `run` and `generate`. Use the same checkpoint throughout. The search starts with the archived development baseline. If its decision changes, inspect why before comparing a different method.
 

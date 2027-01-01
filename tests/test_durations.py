@@ -153,6 +153,7 @@ class DurationTests(unittest.TestCase):
     @unittest.skipUnless(importlib.util.find_spec("mcp"), "Install MCP in the test environment")
     def test_mcp_time_view_is_read_only(self):
         from mcp import Client
+
         from rcl.mcp_server import server_for
 
         async def run():

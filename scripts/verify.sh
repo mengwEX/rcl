@@ -5,8 +5,8 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 mode="${1:---offline}"
 workers="${RCL_WORKERS:-4}"
 case "$mode" in
-    --offline|--humanoid|--arms|--agent|--all) ;;
-    *) echo "Usage: bash scripts/verify.sh [--offline|--humanoid|--arms|--agent|--all]" >&2; exit 2 ;;
+    --offline|--humanoid|--arms|--agent|--contact|--all) ;;
+    *) echo "Usage: bash scripts/verify.sh [--offline|--humanoid|--arms|--agent|--contact|--all]" >&2; exit 2 ;;
 esac
 [[ $# -le 1 && "$workers" =~ ^[1-9][0-9]*$ ]] || { echo "Use one mode and a positive RCL_WORKERS." >&2; exit 2; }
 
@@ -106,5 +106,12 @@ if [[ "$mode" == --agent || "$mode" == --all ]]; then
     run_module "$arms" integrations.robodojo.revise --replay
     run_module "$arms" integrations.robodojo.origins --replay
     run_module "$arms" integrations.rua.addressing --replay
+fi
+if [[ "$mode" == --contact || "$mode" == --all ]]; then
+    [[ -x "$sim" && -x .venv-fetch/bin/python ]] || {
+        echo "Run bash scripts/setup-sim.sh and bash scripts/setup-contact.sh first." >&2; exit 2;
+    }
+    run_module .venv-fetch/bin/python unittest discover -q
+    bash scripts/verify-contact.sh replay
 fi
 echo "Passed $mode"

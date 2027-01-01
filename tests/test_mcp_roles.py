@@ -11,6 +11,7 @@ from unittest.mock import patch
 class RoleTests(unittest.TestCase):
     def test_shared_session_limits_and_wire_hints(self):
         from mcp import Client
+
         from examples.arm import BenchArm
         from rcl.adapter import Adapter
         from rcl.compact import COMPACT
@@ -67,6 +68,7 @@ class RoleTests(unittest.TestCase):
 
     def test_owner_change_invalidates_a_valid_plan_without_robot_motion(self):
         from mcp import Client
+
         from examples.arm import BenchArm
         from examples.roles import call
         from rcl.adapter import Adapter

@@ -66,6 +66,8 @@ bash scripts/setup-rua.sh
 
 ## Which changes should ship?
 
+One of [six paired tests](docs/RESULTS.md) changes the goal after release. On 64 layouts RUA had to handle stop, stack and exchange in both menu orders. Naming the remaining work increased complete layouts from **2 to 32**. One previously successful layout regressed. A new movement still followed 12 of 128 stop requests. Open the [offline explorer](results/rua/inspector.html) locally to compare individual runs from all 44 studies.
+
 Our [humanoid RSI study](docs/RSI.md) selects examples from development failures, changes the usage guide and reruns the same model in simulation. One guide raised the pass count from 111/120 to 119/120 but turned a correct right-hand action into a left-hand one. We kept the original. [Watch both outcomes](media/timing.mp4) or run `bash scripts/verify.sh` to check the recorded decisions offline.
 
 ## How RUA operates a robot

@@ -1,0 +1,11 @@
+study,context,baseline,candidate,requires,trials_per_guide,resets,before,after,gained,lost,gained_ids,lost_ids,stops_seen_before,moves_after_stop_before,stops_seen_after,moves_after_stop_after
+selectors,h1,visit,scoped,strict,3,24,0,0,0,0,,,,,,
+selectors,h1hand,visit,scoped,strict,3,24,0,0,0,0,,,,,,
+delayed,h1,journal,tagged,strict,3,24,0,13,13,0,38400 38402 38403 38404 38405 38407 38410 38411 38413 38414 38415 38418 38420,,,,,
+delayed,h1hand,journal,tagged,strict,3,24,0,12,12,0,38401 38404 38405 38406 38409 38411 38413 38417 38419 38420 38421 38423,,,,,
+signatures,h1,rule_list,rule_fields,strict_exact_rule,4,16,3,6,5,2,47872 47874 47880 47882 47883,47875 47885,,,,
+signatures,h1hand,rule_list,rule_fields,strict_exact_rule,4,16,3,7,6,2,47872 47874 47878 47880 47882 47883,47875 47885,,,,
+frames,h1,map_rows,per_frame,strict,8,16,0,2,2,0,47110 47117,,,,,
+frames,h1hand,map_rows,per_frame,strict,8,16,0,2,2,0,47110 47117,,,,,
+prefixes,all,semantic,revised,clean_wait,6,64,13,22,13,4,44929 44931 44933 44938 44944 44946 44956 44967 44976 44978 44985 44986 44987,44934 44950 44973 44977,,,,
+updates,all,tail,resume,clean_wait,6,64,2,32,31,1,46209 46212 46214 46220 46222 46223 46225 46227 46228 46229 46230 46233 46236 46237 46238 46239 46241 46242 46244 46247 46248 46249 46252 46256 46257 46259 46261 46263 46264 46266 46267,46235,128,38,128,12

@@ -33,6 +33,18 @@ python3 -m integrations.rua.diagnose overview
 python3 -m integrations.rua.redraft development --check
 ```
 
+### 缩短重试预算有效吗
+
+把[冻结的规则](../results/rua/rsi/redraft.json)应用于[事先约定](../integrations/rua/contact/PROTOCOL.md#when-would-stopping-after-the-first-refusal-discard-useful-work)的 36 项保留对照，三条规则都没有通过。共 29,696 回合，符合分析条件的后续调用 10,235 次。只有剩余回答全部在派发前被拒，且状态与画面始终相同，才将这些调用计为可节约。
+
+| 何时停止 | 可节约调用 | 后续仿真时间仍前进的回合 | 其中严格通过 |
+| --- | ---: | ---: | ---: |
+| 每次符合条件的拒绝 | 9,123 | 531 | 238 |
+| 命中选定错误码 | 501 | 2 | 0 |
+| 命中选定错误码和上下文 | 1,950 | 2 | 0 |
+
+最后一条达到 10% 的节约门槛，但没达到零反例。在灰图对照的交换任务 26866 和 26868 中，首轮 `ROLE` 错误之后仍有实际执行回执。两局最终都失败了，把这两例算成节省会掩盖行为变化。可用 `python3 -m integrations.rua.redraft comparison --check` 复核[逐项统计](../results/rua/rsi/redraft.csv)。本次只回查已记录的回答，运行时仍允许重新提案。
+
 ## 多接受一些写法，会不会反而做错更多动作
 
 [H1Hand 开发实验](../results/rua/contact/remap-policy.json)中，64 次换屏后有 40 次初次回答被拒。保留原观测，展示各字段的完整写法后，RUA 的 40 次改写都能绑定，其中 10 局完成了物理任务。改用编号选择，只有 9 次改写能绑定，其中 1 局完成任务。两组都保留第一次错误。
@@ -360,7 +372,7 @@ bash scripts/setup-sim.sh
 MUJOCO_GL=egl .venv/bin/python -m integrations.rua.timing_video --out timing.mp4
 ```
 
-`bash scripts/verify.sh --humanoid` 还会重跑旧的人形实验。按[对应环境说明](../integrations/rua/README.zh-CN.md)安装后，`--arms` 检查双臂工作台，`--agent` 重放 XPolicyLab 接入，`--all` 完成全部四类检查。重放读取存档，不会提交成绩。
+`bash scripts/verify.sh --humanoid` 重跑旧的人形实验。按[对应环境说明](../integrations/rua/README.zh-CN.md)安装后，`--arms` 检查双臂工作台，`--agent` 重放 XPolicyLab 接入。`--contact` 还需运行 `bash scripts/setup-contact.sh` 安装依赖，会重放接触、移动和桌面任务并核对相机画面。`--all` 完成全部五类检查，可能需要数小时。只用标准 Python 核对一项实验可运行 `bash scripts/verify-contact.sh audit updates`。这些命令都不会提交成绩。
 
 以下命令在 CUDA 主机上用固定版本的大模型**重新生成**。请先完成上面的人形安装，并安装 uv。下载模型约需 8.9 GB。每次使用新的输出目录，保留历史结果。已有本地模型时可给 `fit`、`wording`、`run`、`generate` 加上 `--model /path/to/model`，全程保持同一模型。搜索从归档的开发基准开始。如果本机的采纳决定发生变化，先检查原因，再决定是否比较不同方法。
 
