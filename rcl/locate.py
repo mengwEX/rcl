@@ -102,6 +102,7 @@ class Request:
         self._lock = Lock()
         self._selected = False
         self._pending = None
+        self._resolution = None
 
     @property
     def choices(self):
@@ -123,6 +124,24 @@ class Request:
         return {"templates": sorted(templates), "TARGET": sorted(targets),
                 "HEIGHT_MM": sorted(heights), "TIME": [f"{ms}ms" for ms in sorted(times)]}
 
+    def _remember(self, point, step, *, calibrated, after_look):
+        state = "uncalibrated" if not calibrated else "located" if step.kind == "above" else "unlocated"
+        self._resolution = step, {
+            "target": point.name,
+            "observation": state,
+            "after_look": after_look,
+            "branch": step.kind,
+            "command": step.source,
+        }
+        return step
+
+    def explain(self, step):
+        """Describe the branch just selected. This is never an execution receipt."""
+        with self._lock:
+            if self._resolution is None or self._resolution[0] is not step:
+                raise RCLError("STALE", "Use the current resolution from this request")
+            return dict(self._resolution[1])
+
     def select(self, answer, tree, *, exposure, calibrated):
         """Return a single checked compact call. Never dispatch or speculate past a look."""
         check_source(answer)
@@ -142,7 +161,7 @@ class Request:
                 if remaining is not None and move["ms"] + point.ms > remaining:
                     raise RCLError("LIMIT", "No time for the second decision")
                 self._pending = point
-            return step
+            return self._remember(point, step, calibrated=calibrated, after_look=False)
 
     def _next(self, tree, exposure, calibrated, verify):
         _sample(tree, exposure, calibrated)
@@ -156,7 +175,9 @@ class Request:
                 raise RCLError("STALE", "No outstanding look on this request")
             verify(before, point)
             self._pending = None
-            return point.choose(tree, calibrated, first=False)
+            self._resolution = None
+            step = point.choose(tree, calibrated, first=False)
+            return self._remember(point, step, calibrated=calibrated, after_look=True)
 
     def after_look(self, tree, *, exposure, calibrated, receipt):
         """For a standard compact driver, require the verified measurement for the one allowed look."""

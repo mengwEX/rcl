@@ -257,6 +257,18 @@ Use `task.describe()` to present the original grant. For example, a complete men
 
 Every combination shown must be authorized. For example, if only one of two marks allows a second look, the description returns `{"calls":[...]}` with the exact calls instead. Changing the description cannot change the original grant. Discovery is independent of the current visibility of a mark.
 
+#### Explain the selected branch
+
+Keep the exact `step` returned by the host's `Request`. Call `task.explain(step)` to see which observation led to its command. In this example, a timed wait was part of the selected instruction.
+
+```json
+{"target":"red_ring","observation":"uncalibrated","after_look":false,"branch":"wait","command":"wait_ms(800)"}
+```
+
+`located` leads to `above`. `unlocated` can lead to one permitted `look` or the fallback `wait`. `uncalibrated` always selects `wait`. Resolving the new exposure sets `after_look` to true and replaces the earlier explanation. A step from another request, a copy or an old step cannot retrieve this decision.
+
+The explanation describes the decision only. Compare the chosen target and timing with the instruction, then verify the actual command, measured duration and outcome using separate execution receipts. An incorrect target can still cause a well-tracked wait.
+
 ### Repeat a hand move or return to a point
 
 A tool starts at 300 mm. A 25 mm forward request takes it to 324 mm. Moving back 25 mm now targets **299 mm**. Returning to the start targets **300 mm**. Run `python3 -m examples.repeat_motion` to see both commands on two in-memory arms with different encoders.

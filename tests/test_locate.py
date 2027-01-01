@@ -45,11 +45,40 @@ def tracked():
     windows = [{"request_id": "a", "before": tree["snapshot"], "source": MOVE,
                 "start_ms": i*160, "ms": 160, "result": "tracked"} for i in range(4)]
     task = request(tree)
-    assert task.select(LOOK, tree, **FIRST) == locate.Step("look", MOVE)
-    return task, after, windows
+    step = task.select(LOOK, tree, **FIRST)
+    assert step == locate.Step("look", MOVE)
+    return task, step, after, windows
 
 
 class Locate(unittest.TestCase):
+    def test_resolution_distinguishes_an_unavailable_reading_from_a_failed_action(self):
+        tree = Adapter(Tool()).observe()
+        for calibrated, opening, line, condition, branch, call in (
+            (False, mark(deepcopy(tree)), LOOK, "uncalibrated", "wait", WAIT),
+            (True, tree, DIRECT, "unlocated", "wait", WAIT),
+            (True, mark(deepcopy(tree)), LOOK, "located", "above", ABOVE),
+            (True, tree, LOOK, "unlocated", "look", MOVE),
+        ):
+            task = request(opening, calibrated=calibrated)
+            step = task.select(line, opening, exposure="camera:1", calibrated=calibrated)
+            record = task.explain(step)
+            self.assertEqual(record, {"target": "red_ring", "observation": condition, "after_look": False,
+                                      "branch": branch, "command": call})
+            record["branch"] = "other"
+            self.assertEqual(task.explain(step)["branch"], branch)
+            with self.assertRaises(RCLError):
+                task.explain(locate.Step(branch, call))
+
+    def test_new_resolution_replaces_the_look_reason(self):
+        for ready, expected in ((True, "located"), (False, "uncalibrated")):
+            task, first, seen, windows = tracked()
+            self.assertEqual(task.explain(first)["branch"], "look")
+            result = task.after_tracking(seen, windows=windows, exposure="camera:2", calibrated=ready)
+            self.assertTrue(task.explain(result)["after_look"])
+            self.assertEqual(task.explain(result)["observation"], expected)
+            with self.assertRaises(RCLError):
+                task.explain(first)
+
     def test_discovery_covers_exactly_the_authorized_combinations(self):
         tree = Adapter(Tool()).observe()
         offers = [call.replace("red_ring", name).replace("220", str(height)).replace("800ms", f"{time}ms")
@@ -174,7 +203,7 @@ class Locate(unittest.TestCase):
             q.after_look(after, receipt=receipt, **SECOND)
 
     def test_stream_needs_new_exposure_complete_tracking_and_the_right_endpoint(self):
-        q, after, windows = tracked()
+        q, _, after, windows = tracked()
         with self.assertRaises(RCLError):
             q.after_tracking(after, windows=windows, **FIRST)
         for field, value in (("source", WAIT), ("request_id", "b"), ("before", "stale"),
@@ -206,7 +235,7 @@ class Locate(unittest.TestCase):
 
     def test_second_miss_or_lost_registration_waits(self):
         for calibrated in (True, False):
-            q, after, windows = tracked()
+            q, _, after, windows = tracked()
             if calibrated:
                 after["scene"]["objects"].clear()
             result = q.after_tracking(after, exposure="other", calibrated=calibrated, windows=windows)

@@ -257,6 +257,18 @@ step = task.select(answer, tree, exposure=frame_id, calibrated=ready)
 
 模板展示的每种组合都须得到授权。例如，两个标记中只有一个允许再次观察，此时接口改用 `{"calls":[...]}` 逐条列出允许的调用。修改返回的描述不会改变原始授权。可选项与当前能否看见标记无关。
 
+#### 解释为什么执行这个动作
+
+保留主机 `Request` 返回的原始 `step`。用 `task.explain(step)` 查看决定这条命令的观测条件。以下例子中，定时等待是所选指令的一部分。
+
+```json
+{"target":"red_ring","observation":"uncalibrated","after_look":false,"branch":"wait","command":"wait_ms(800)"}
+```
+
+`located` 对应 `above`。`unlocated` 在授权时可先执行一次 `look`，否则进入 `wait`。`uncalibrated` 总是选择 `wait`。处理新观测后，`after_look` 为真，之前的解释失效。来自其他请求的步骤、复制的步骤或旧步骤都不能取出当前决定。
+
+解释只说明为何选择这条命令。先对照指令检查所选目标和时长，再用独立执行回执核对实际命令、实测时长和结果。目标选错时也可能出现按时完成的等待。
+
 ### 重复手部移动，或回到起点
 
 工具从 300 毫米处出发，请求前进 25 毫米，实际到达 324 毫米。这时后退 25 毫米的目标是 **299 毫米**。回到起点的目标是 **300 毫米**。运行 `python3 -m examples.repeat_motion`，可在两种采用不同编码器的内存机械臂上验证。
