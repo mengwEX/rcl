@@ -189,6 +189,13 @@ def classify(case, intent, branch_data):
     return "correct"
 
 
+def check_generation(reply):
+    require(type(reply["input_tokens"]) is int and reply["input_tokens"] > 0 and
+            type(reply["output_tokens"]) is int and 0 < reply["output_tokens"] <= checkpoint()["budget"]
+            and type(reply["seconds"]) in (float, int)
+            and math.isfinite(reply["seconds"]) and reply["seconds"] >= 0, "Wrong generation measures")
+
+
 def inspect(row, seed, *, control=False):
     case = scenario(seed)
     require(equal(row["case"], case) and row["role"] == ROLE and
@@ -215,10 +222,7 @@ def inspect(row, seed, *, control=False):
             require(set(reply) == {"raw"} and code == sequence(case["keys"], case["hold"], intent),
                     "Changed mechanical control")
         else:
-            require(type(reply["input_tokens"]) is int and reply["input_tokens"] > 0 and
-                    type(reply["output_tokens"]) is int and 0 < reply["output_tokens"] <= checkpoint()["budget"]
-                    and type(reply["seconds"]) in (float, int)
-                    and math.isfinite(reply["seconds"]) and reply["seconds"] >= 0, "Wrong generation measures")
+            check_generation(reply)
         result = classify(case, intent, samples.get(code))
         if result == "correct":
             require(code == sequence(case["keys"], case["hold"], intent), "Different switch program")
@@ -238,8 +242,10 @@ def replay(station, row):
         require(c.same_replay(raw, branch(station, case, code, row["before"])), "Different switch motion")
 
 
-def summarize(rows, records, *, control=False):
-    result = {"starts": len(rows), "tasks": len(rows)*8, "generations": 0 if control else len(rows)*32,
+def summarize(rows, records, *, control=False, modes=MODES):
+    lengths = {row["case"]["seed"]: row["case"]["hold"] for row in rows}
+    result = {"starts": len(rows), "tasks": len(rows)*8,
+              "generations": 0 if control else sum(len(marks) for marks, _ in records),
               "physical_branches": sum(len(row["branches"]) for row in rows),
               "distinct_rgb": len({r["rgb_sha256"] for r in rows}),
               "sensors": c.summarize([m for _, data in records for m, _ in data.values()])}
@@ -247,7 +253,7 @@ def summarize(rows, records, *, control=False):
               for key, value in marks.items()}
     tasks = list(dict.fromkeys(k[:3] for k in scores))
     paired, risks, failures = {}, {}, {}
-    for mode in MODES:
+    for mode in modes:
         paired[mode] = good = {k for k in tasks if all(scores[(*k, rev, mode)] == "correct" for rev in (False, True))}
         risks[mode] = {k[:4] for k, v in scores.items() if k[-1] == mode and k[2] == "wait"
                        and v not in ("correct", "invalid")}
@@ -256,7 +262,7 @@ def summarize(rows, records, *, control=False):
         result[mode] = dict(both=len(good), forward=per_order[False], reversed=per_order[True],
                             by_intent={i: sum(k[2] == i for k in good) for i in INTENTS},
                             by_language={l: sum(k[1] == l for k in good) for l in LANGUAGES},
-                            by_length={str(t): sum(scenario(k[0])["hold"] == t and k[2] != "wait" for k in good)
+                            by_length={str(t): sum(lengths[k[0]] == t and k[2] != "wait" for k in good)
                                        for t in HOLDS}, presses_after_wait=len(risks[mode]),
                             errors=dict(Counter(v for k, v in scores.items() if k[-1] == mode and v != "correct")))
         if not control:
@@ -264,7 +270,7 @@ def summarize(rows, records, *, control=False):
             result[mode].update(input_tokens=sum(r["input_tokens"] for r in replies),
                                 output_tokens=sum(r["output_tokens"] for r in replies),
                                 median_s=round(statistics.median(r["seconds"] for r in replies), 4))
-    first, second = MODES
+    first, second = modes
     gained, lost = paired[second]-paired[first], paired[first]-paired[second]
     lost_waits = sum(k[2] == "wait" for k in lost)
     new_press = len(risks[second]-risks[first])

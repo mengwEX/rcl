@@ -492,6 +492,19 @@ assert host.check(tree["snapshot"], source, syntax=COMPACT)["status"] == "valid"
 
 Pick a single response format. With `literal=True` only the corresponding full compact lines are accepted. Either format allows the two members of a simultaneous command in reverse order and returns the original checked command. Reversing a sequence needs a separate offer. The number is the hold **per switch**. With 2,400 ms of overhead per action, the example takes 2,880 ms together and 5,760 ms in sequence. The client neither authorizes a press nor retries on an invalid answer. Submit the bound source using the original snapshot and the ordinary RCL host. The shorter names do not exist on the wire.
 
+### Resolve observed switch names on the client
+
+Use [the registered station](../integrations/rua/buttons/device.py) with `Station(register=True)` only on a calibrated, fixed scene. The [reader](../integrations/rua/buttons/registration.py) samples four 41 × 41 regions in the same 640 × 400 head image sent to the operator. It counts red, blue, green and yellow votes before seeing a task. Each winner needs at least 250 votes and 90% of classified pixels in its own window. Uncertain observations stay unnamed. Never infer the last color from the others. This calibration is specific to these rails, lights and camera.
+
+```python
+menu.preflight(host)
+names = menu.tagged(tree, ["@"+tree["scene"]["objects"][key]["tags"][0] for key in ("a", "c")])
+available = [label for label, _ in names.choices]
+source = names.bind(answer, host.observe())
+```
+
+The [client](../rcl/press_pair.py) resolves each tag against the current target objects. Supply one unique tag per offered switch. If the menu offers `together(@red,@blue,480)`, the reverse spelling identifies the same simultaneous press. `then` preserves order. Binding returns the original compact program, with the device IDs. A missing, repeated, ambiguous or stale binding stops selection. A tag alone never permits a press. Check the owner’s intent independently and reobserve if the scene changes. The station omits colors by default.
+
 ### Calibrate the two-arm switch station
 
 An [independent MuJoCo model](../integrations/rua/buttons/device.py) has four sliding spring switches under gravity and two gravity-compensated X5 arms. Each arm reaches two assigned switches. The driver uses a 25 Hz pose schedule and samples travel and contact every 4 ms. A reading of at least 5,000 µm means active. At least 100 mN of normal force from the assigned fingertip geometry establishes contact. Check contact from 40 ms before through 12 ms after activation, require a single high run within 40 ms of the target length, and allow 16 ms of edge skew. Check every unselected switch for unintended load or activation.

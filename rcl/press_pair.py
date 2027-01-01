@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, field
 
+from . import references
 from .checker import validate
 from .compact import COMPACT, expand
 from .conformance import check_tree
@@ -56,6 +57,38 @@ class PressMenu:
                 raise RCLError("PRECONDITION", "The device did not confirm every proposed switch program")
         self._check(host.observe())
 
+    def tagged(self, tree, tags):
+        """Give each offered switch exactly one unambiguous, observed target tag."""
+        self._check(tree)
+        if self != offer(tree, [source for _, source in self.choices]):
+            raise RCLError("STALE", "Changed switch bindings")
+        if not isinstance(tags, (list, tuple)) or not 1 <= len(tags) <= 2*len(self.choices):
+            raise RCLError("ARITY", "Supply one observed target tag for each offered switch")
+        matches = references.tag_status(tree, "target", tags)
+        if len(matches) != len(tags):
+            raise RCLError("AMBIGUOUS", "Duplicate switch tag")
+        names = {}
+        for tag, result in matches.items():
+            if result["status"] != "UNIQUE":
+                raise RCLError(result["status"], "A switch tag must identify one observed target")
+            if result["target"] in names:
+                raise RCLError("AMBIGUOUS", "A switch may have only one offered spelling")
+            names[result["target"]] = tag
+        rows, used = [], set()
+        for label, source in self.choices:
+            if WAIT.fullmatch(label):
+                rows.append((label, source))
+                continue
+            form, args = label[:-1].split("(")
+            first, second, hold = args.split(",")
+            if first not in names or second not in names:
+                raise RCLError("NO_REFERENCE", "Missing a tag for an offered switch")
+            used.update((first, second))
+            rows.append((f"{form}({names[first]},{names[second]},{hold})", source))
+        if set(names) != used:
+            raise RCLError("NO_CHOICE", "Unexpected target outside the offer")
+        return TaggedPressMenu(self, tuple(tags), tuple(rows))
+
     def bind(self, answer, tree, *, literal=False):
         """Accept one form only. For a parallel pair, member order has no effect."""
         check_source(answer)
@@ -74,6 +107,29 @@ class PressMenu:
                 if selected == (reversed_source if literal else reverse):
                     return source
         raise RCLError("NO_CHOICE", "Select one offered program without changing the switches, order or timing")
+
+
+@dataclass(frozen=True)
+class TaggedPressMenu:
+    """Client spelling only. The driver always receives the original compact program."""
+
+    menu: PressMenu
+    tags: tuple
+    choices: tuple
+
+    def bind(self, answer, tree):
+        check_source(answer)
+        if self.menu.tagged(tree, self.tags) != self:
+            raise RCLError("STALE", "Changed tagged switch bindings")
+        candidate = answer.strip(" \r\n\t")
+        for label, source in self.choices:
+            if candidate == label:
+                return source
+            if label.startswith("together("):
+                first, second, ms = label[9:-1].split(",")
+                if candidate == f"together({second},{first},{ms})":
+                    return source
+        raise RCLError("NO_CHOICE", "Use one offered tag pair and hold or a listed wait")
 
 
 def offer(tree, sources):

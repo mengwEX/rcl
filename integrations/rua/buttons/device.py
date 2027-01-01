@@ -53,12 +53,15 @@ def build(robot):
 class Station:
     """The switch sensor and contact force are sampled every 4 ms. IK runs at 25 Hz."""
 
-    def __init__(self, assets=DEFAULT, *, capture=None, drive="calibrated"):
+    def __init__(self, assets=DEFAULT, *, capture=None, drive="calibrated", register=False):
         if round(STEP_SECONDS*1000, 6) != TICK or TICK*SUBSTEPS != WINDOW:
             raise ValueError("X5 timing differs from the station clock")
         if drive not in DRIVES:
             raise ValueError("Unknown drive profile")
         self.drive = drive
+        if type(register) is not bool:
+            raise ValueError("Choose whether to measure switch colors at reset")
+        self.register = register
         self.robot = CalibratedX5(assets, assets)
         self.sim = MuJoCo(self.robot, scene=build(self.robot))
         self.model, self.data = self.sim.model, self.sim.data
@@ -99,6 +102,12 @@ class Station:
         self.unexpected = False
         self.samples = [self.sample()]
         self.poses = [self.joints().ravel().tolist()]
+        self.registration, self.tags = None, {}
+        if self.register:
+            from .registration import labels, measure
+
+            self.registration = measure(self.rgb())
+            self.tags = labels(self.registration)
         return Adapter(self)
 
     def joints(self):
@@ -140,6 +149,8 @@ class Station:
             node["actions"]["press"] = capability(side)
             node["state"]["switches"] = {k: self.samples[-1][KEYS.index(k)] >= DEPTH_UM for k in BUTTONS[side]}
         tree["scene"]["objects"] = {k: {"role": "target", "position_m": self.position(k)} for k in KEYS}
+        for k, tag in self.tags.items():
+            tree["scene"]["objects"][k]["tags"] = [tag]
         return tree
 
     def preflight(self, program):
