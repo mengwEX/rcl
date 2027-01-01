@@ -52,6 +52,8 @@ bash scripts/run-dojo.sh --run
 
 即使仿真进程崩溃，启动器也会在 `camera.log` 旁生成 `camera.json`。查看 `ready` 和 `failure`。例如 `graphics_device_unavailable` 表示 Kit 无法创建图形设备。只有收到一条完整的 RGB 读回标记且进程正常退出才算通过。这个文件只描述相机探测，分数始终为空，即使后续实测成功也不变。干跑只列出计划，调试步数只检查通信，成绩要从已完成的评测读取。
 
+即使 Vulkan 列出了显卡，Kit 也可能跳过该设备。若 `gpu.foundation.plugin` 报出 `No device could be created` 且没有读到 RGB 画面，探测会记录 `graphics_device_unavailable`，即使进程正常退出。若第一次尝试失败后恢复并成功读到唯一一帧，仍按实测结果判定。在 Linux 上可对照 `vulkaninfo --summary` 和 Kit 的 GPU 表，检查显卡是否被激活。仅通过 CUDA 推理无法验证相机。
+
 ## 一批动作执行到一半时改指令
 
 每个活动环境使用独立的非负整数 `env_idx`。批次可重排，环境完成后可缩小批次。已经结束的编号在下一次重置之前不能再次加入。单环境模式下一局使用同一个编号。客户端和模型都会拒绝布尔值、浮点数及字符串编号，防止错误访问另一个环境。模型先解码整批观测再更新，某张图像格式出错时不会覆盖前面的读数。

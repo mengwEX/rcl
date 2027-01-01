@@ -15,12 +15,17 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class Report(unittest.TestCase):
     def test_diagnosis(self):
+        attempt = b"[Error] [gpu.foundation.plugin] No device could be created. Some known system issues:\n"
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
             for code, raw, expected in (
                 (0, RGB + b"\r\n", None),
                 (0, RGB + b" extra\n", "missing_or_duplicate_frame_proof"),
                 (0, b"", "missing_or_duplicate_frame_proof"),
+                (0, attempt, "graphics_device_unavailable"),
+                (0, attempt + RGB, None),
+                (0, attempt + RGB + b"\n" + RGB, "missing_or_duplicate_frame_proof"),
+                (0, b"[unrelated] No device could be created.\n", "missing_or_duplicate_frame_proof"),
                 (0, b"\n".join((RGB, RGB)), "missing_or_duplicate_frame_proof"),
                 (1, RGB, "worker_failed"),
                 (0, b"Fatal Python error: failure\n" + RGB, "worker_failed"),

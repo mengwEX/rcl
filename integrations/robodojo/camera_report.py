@@ -14,7 +14,9 @@ def inspect(folder, exit_code):
         raise ValueError("Expected shell exit status")
     raw = (folder / "camera.log").read_bytes()
     frames = raw.splitlines().count(RGB)
-    if b"Failed to create any GPU devices" in raw:
+    # Kit can log an unsuccessful first attempt and then recover in compatibility mode.
+    creation_failed = b"[gpu.foundation.plugin] No device could be created." in raw
+    if b"Failed to create any GPU devices" in raw or (creation_failed and frames == 0):
         reason = "graphics_device_unavailable"
     elif b"RuntimeError: No nonuniform RGB image received" in raw:
         reason = "no_rgb_variation"

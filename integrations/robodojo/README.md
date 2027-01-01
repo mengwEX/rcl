@@ -52,6 +52,8 @@ bash scripts/run-dojo.sh --run
 
 The launcher records `camera.json` next to `camera.log`, even when the simulator process crashes. Check `ready` and `failure`. For example, `graphics_device_unavailable` means Kit could not create a graphics device. A successful probe requires one full RGB marker and a clean exit. This file describes only the camera check. Its score is always null, even if a later evaluation succeeds. A dry run only enumerates the plan. Debug steps only check transport. Obtain a score from a completed evaluation.
 
+A device listed by Vulkan may still be skipped by Kit. If the log reports `No device could be created` from `gpu.foundation.plugin` and no RGB frame, the probe reports `graphics_device_unavailable` even when the process exits cleanly. A single successful RGB readback after a recoverable first attempt remains valid. On Linux compare `vulkaninfo --summary` with the Kit GPU table and check its active column. CUDA inference alone cannot validate the camera.
+
 ## Changes inside an action chunk
 
 Use one nonnegative integer `env_idx` per active environment. A batch can change order or shrink as episodes finish. A completed index cannot return until the next reset. In single mode keep the same index throughout the episode. The client and model reject booleans, fractional numbers and string indices before they can address another slot. The model decodes the complete batch before updating any slot. A malformed image leaves the earlier readings intact.
