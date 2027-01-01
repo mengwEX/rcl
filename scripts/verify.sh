@@ -48,7 +48,9 @@ if [[ "$mode" == --offline || "$mode" == --all ]]; then
         run_module python3 integrations.rua.move_cues audit "$robot" --development
         run_module python3 integrations.rua.move_cues audit "$robot"
         run_module python3 integrations.rua.move_plans audit "$robot" --development
+        run_module python3 integrations.rua.move_plans audit "$robot" --development --wording
         run_module python3 integrations.rua.move_plans audit "$robot"
+        run_module python3 integrations.rua.move_plans audit "$robot" --wording
     done
     run_module python3 benchmarks.index_revision audit --development
     run_module python3 benchmarks.index_revision audit
@@ -100,7 +102,9 @@ if [[ "$mode" == --humanoid || "$mode" == --all ]]; then
         run_module "$sim" integrations.rua.move_cues replay "$robot" --development
         run_module "$sim" integrations.rua.move_cues replay "$robot"
         run_module "$sim" integrations.rua.move_plans replay "$robot" --development
+        run_module "$sim" integrations.rua.move_plans replay "$robot" --development --wording
         run_module "$sim" integrations.rua.move_plans replay "$robot"
+        run_module "$sim" integrations.rua.move_plans replay "$robot" --wording
     done
     run_module "$sim" benchmarks.index_pad replay
     run_module "$sim" benchmarks.index_pad replay --rotation
@@ -151,7 +155,9 @@ if [[ "$mode" == --arms || "$mode" == --all ]]; then
     run_module "$arms" integrations.rua.move_cues replay x5 --development
     run_module "$arms" integrations.rua.move_cues replay x5
     run_module "$arms" integrations.rua.move_plans replay x5 --development
+    run_module "$arms" integrations.rua.move_plans replay x5 --development --wording
     run_module "$arms" integrations.rua.move_plans replay x5
+    run_module "$arms" integrations.rua.move_plans replay x5 --wording
     run_module "$arms" integrations.rua.pointing --backend mujoco --development --audit
     for engine in mujoco isaac; do
         run_module "$arms" integrations.rua.pointing --backend "$engine" --audit

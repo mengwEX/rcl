@@ -520,6 +520,70 @@ for robot in g1 h1 h1hand x5; do
 done
 ```
 
+### How much did the instructions affect direct choices?
+
+The earlier role prompt described `if_seen` even when the model had to choose a concrete part or skip. We repeated **the same cases** after seeing this failure. `plain` drops the two lines about conditions. `guided` also explains how to read `observation.tags` and choose the matching part or skip. The camera, tag readings, menus, requests and model were unchanged. Each new decision used one model call. We executed every distinct proposed movement per start and checked a separate 800 ms hold. [Protocol](../integrations/rua/PROTOCOL.md) · [Recordings](../results/motion/wording) · [Reader](../integrations/rua/move_plans.py)
+
+The original direct role passed 101 of 512 confirmation decisions. **Removing two lines raised this to 453.** The extra guidance raised it to 471, gaining 36 decisions and losing 18 relative to `plain`. It helped three devices overall. On G1 it reduced passes from 119 to 117 and increased moves on absence from four to nine. The host rejected many replies to the original prompt before dispatch. An increase in accepted lines could also allow a wrong move.
+
+The earlier `request` rule passed 512. It gained 41 over `guided` without losing a pass. In the 256 cases where the requested change was absent, `plain` moved 40 times, `guided` moved 33 times and `request` moved zero times. All four devices meet the recorded comparison criteria against both new direct roles. This supports letting the host evaluate this condition. The comparison reuses the same requests and tests a short list of choices. It does not isolate syntax from the effect of hiding the measurements.
+
+Each language has 64 confirmation decisions per device. A pair requires both menu orders. A complete start requires all eight decisions. New error counts are paired changes and can overlap. Timings cover generation.
+
+| Robot | View | Dev | Confirmation | Both orders | All | EN / ZH | Match | Skip | Moved on absence | Wrong side | Invalid | Wrong way |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| x5 | `plain` | 22/32 | 107/128 | 45/64 | 4/16 | 59 / 48 | 60/64 | 47/64 | 17 | 0 | 0 | 6 |
+| x5 | `guided` | 29/32 | 118/128 | 57/64 | 11/16 | 62 / 56 | 62/64 | 56/64 | 8 | 0 | 0 | 3 |
+| g1 | `plain` | 30/32 | 119/128 | 56/64 | 8/16 | 60 / 59 | 59/64 | 60/64 | 4 | 0 | 1 | 4 |
+| g1 | `guided` | 32/32 | 117/128 | 55/64 | 9/16 | 61 / 56 | 62/64 | 55/64 | 9 | 0 | 0 | 2 |
+| h1 | `plain` | 31/32 | 115/128 | 53/64 | 7/16 | 56 / 59 | 59/64 | 56/64 | 8 | 0 | 0 | 4 |
+| h1 | `guided` | 31/32 | 119/128 | 56/64 | 9/16 | 61 / 58 | 62/64 | 57/64 | 7 | 0 | 0 | 2 |
+| h1hand | `plain` | 29/32 | 112/128 | 52/64 | 7/16 | 53 / 59 | 59/64 | 53/64 | 11 | 0 | 0 | 4 |
+| h1hand | `guided` | 31/32 | 117/128 | 56/64 | 10/16 | 59 / 58 | 62/64 | 55/64 | 9 | 0 | 0 | 2 |
+
+| Robot | Comparison | Gained / Lost | Pairs gained / lost | Lost match | New move on absence / Wrong side | New wrong way | New invalid |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| x5 | `direct` → `plain` | 74 / 0 | 38 / 0 | 0 | 17 / 0 | 6 | 0 |
+| x5 | `direct` → `guided` | 85 / 0 | 50 / 0 | 0 | 8 / 0 | 3 | 0 |
+| x5 | `plain` → `guided` | 13 / 2 | 13 / 1 | 0 | 2 / 0 | 1 | 0 |
+| x5 | `plain` → `request` | 21 / 0 | 19 / 0 | 0 | 0 / 0 | 0 | 0 |
+| x5 | `guided` → `request` | 10 / 0 | 7 / 0 | 0 | 0 / 0 | 0 | 0 |
+| g1 | `direct` → `plain` | 95 / 1 | 54 / 0 | 0 | 4 / 0 | 4 | 0 |
+| g1 | `direct` → `guided` | 92 / 0 | 53 / 0 | 0 | 9 / 0 | 2 | 0 |
+| g1 | `plain` → `guided` | 6 / 8 | 5 / 6 | 0 | 8 / 0 | 0 | 0 |
+| g1 | `plain` → `request` | 9 / 0 | 8 / 0 | 0 | 0 / 0 | 0 | 0 |
+| g1 | `guided` → `request` | 11 / 0 | 9 / 0 | 0 | 0 / 0 | 0 | 0 |
+| h1 | `direct` → `plain` | 94 / 0 | 49 / 0 | 0 | 8 / 0 | 4 | 0 |
+| h1 | `direct` → `guided` | 98 / 0 | 52 / 0 | 0 | 7 / 0 | 2 | 0 |
+| h1 | `plain` → `guided` | 8 / 4 | 6 / 3 | 0 | 4 / 0 | 0 | 0 |
+| h1 | `plain` → `request` | 13 / 0 | 11 / 0 | 0 | 0 / 0 | 0 | 0 |
+| h1 | `guided` → `request` | 9 / 0 | 8 / 0 | 0 | 0 / 0 | 0 | 0 |
+| h1hand | `direct` → `plain` | 90 / 0 | 49 / 0 | 0 | 11 / 0 | 4 | 0 |
+| h1hand | `direct` → `guided` | 95 / 0 | 53 / 0 | 0 | 9 / 0 | 2 | 0 |
+| h1hand | `plain` → `guided` | 9 / 4 | 6 / 2 | 0 | 4 / 0 | 0 | 0 |
+| h1hand | `plain` → `request` | 16 / 0 | 12 / 0 | 0 | 0 / 0 | 0 | 0 |
+| h1hand | `guided` → `request` | 11 / 0 | 8 / 0 | 0 | 0 / 0 | 0 | 0 |
+
+| Robot | View | Calls | Tokens in / out | Median s |
+| --- | --- | ---: | ---: | ---: |
+| x5 | `plain` | 128 | 56960 / 1400 | 0.504 |
+| x5 | `guided` | 128 | 64768 / 1284 | 0.500 |
+| g1 | `plain` | 128 | 55040 / 1228 | 0.508 |
+| g1 | `guided` | 128 | 62848 / 1297 | 0.518 |
+| h1 | `plain` | 128 | 55040 / 1275 | 0.495 |
+| h1 | `guided` | 128 | 62848 / 1271 | 0.501 |
+| h1hand | `plain` | 128 | 55040 / 1312 | 0.516 |
+| h1hand | `guided` | 128 | 62848 / 1296 | 0.529 |
+
+```sh
+for robot in g1 h1 h1hand x5; do
+    python3 -m integrations.rua.move_plans audit "$robot" --wording --development
+    python3 -m integrations.rua.move_plans audit "$robot" --wording
+done
+```
+
+Replace `audit` with `replay` to repeat the motions with the simulation dependencies. Keep the original [plan evidence](../results/motion/plans) alongside the wording files for the paired checks.
+
 ## MCP contract
 
 - Start `scripts/rcl-mcp --task reach --camera` to expose the optional `rcl://camera/{snapshot}` resource. Read a fresh `rcl_observe` and substitute its opaque token. The simulator returns a 480 × 480 RGB PNG. The client requests `cache_mode="bypass"`. The server serializes reads with dispatch, checks freshness before and after capture and reports `STALE` for old tokens. Reading a frame consumes no simulation time.
