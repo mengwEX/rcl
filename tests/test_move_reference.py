@@ -54,6 +54,22 @@ def execute(bot, key, source):
 
 
 class MotionTests(unittest.TestCase):
+    def test_repeat_blocked_at_same_height_on_both_encoders(self):
+        from examples.blocked_motion import run
+
+        for model in ("mm", "counts"):
+            blocked = run(model, "intent(repeat)")
+            moved = run(model, "intent(opposite)")
+            stopped = run(model, "decline()")
+            self.assertEqual(blocked["result"]["reason"], "UNREACHABLE")
+            self.assertEqual(stopped["result"]["status"], "declined")
+            for item in (blocked, stopped):
+                self.assertIsNone(item["result"]["source"])
+                self.assertEqual(item["height_mm"], 520)
+                self.assertFalse(item["changed"])
+            self.assertEqual(moved["result"]["status"], "selected")
+            self.assertEqual(moved["height_mm"], 400)
+
     def test_filter_only_actions_the_device_refuses(self):
         from examples.arm import BenchArm
 
@@ -90,6 +106,39 @@ class MotionTests(unittest.TestCase):
         self.assertEqual(controls.bind(WAIT, tree), WAIT)
         self.assertEqual(controls.bind("select(opposite)", tree), downward)
         self.assertIsNone(controls.bind(" decline() ", tree))
+        request = raw.intents(tree)
+        self.assertEqual(request["available"], ["intent(repeat)", "intent(wait)", "intent(opposite)", "decline()"])
+        self.assertNotIn("unavailable", request)
+        self.assertNotIn("move_mm", str(request))
+        self.assertNotIn("UNREACHABLE", str(request))
+        resolve = raw.resolve_intent
+        denied = resolve("intent(repeat)", tree, menu, refused)
+        self.assertEqual((denied.status, denied.intent, denied.reason), ("blocked", "repeat", "UNREACHABLE"))
+        self.assertIsNone(denied.source)
+        for key, call in (("wait", WAIT), ("opposite", downward)):
+            picked = resolve(f"intent({key})", tree, menu, refused)
+            self.assertEqual((picked.status, picked.intent, picked.source), ("selected", key, call))
+            self.assertIsNone(picked.reason)
+        voluntary = resolve("decline()", tree, menu, refused)
+        self.assertEqual(voluntary.status, "declined")
+        self.assertIsNone(voluntary.intent)
+        self.assertIsNone(voluntary.source)
+        request["available"].append("intent(start_position)")
+        for bad in ("intent(start_position)", "select(opposite)", "intent(wait).", "wait_ms(800)",
+                    "intent(repeat)\nintent(opposite)", upward, None):
+            with self.subTest(bad=bad), self.assertRaises(RCLError):
+                resolve(bad, tree, menu, refused)
+        for changed, errors in ((menu, {}), (raw, refused), (None, refused), (menu, {upward: "STALE"}),
+                                (menu, {downward: "LIMIT"}), (move.offer(tree, [downward, WAIT]), refused)):
+            with self.subTest(errors=errors), self.assertRaises(RCLError):
+                resolve("intent(opposite)", tree, changed, errors)
+        for reply in ("decline()", "intent(wait)", "intent(repeat)"):
+            with self.assertRaises(RCLError):
+                resolve(reply, dict(tree, snapshot="changed"), menu, refused)
+        with self.assertRaises(RCLError):
+            replace(raw, choices=(("select(wait)", downward),)).intents(tree)
+        with self.assertRaises(RCLError):
+            menu.bind("intent(opposite)", tree)
         view["reply_by_intent"]["repeat"] = "select(repeat)"
         for bad in ("select(repeat)", "select(wait)", "wait_ms(801)", upward, "hold()", "decline()\n"+WAIT):
             with self.subTest(bad=bad), self.assertRaises(RCLError):

@@ -12,6 +12,7 @@ from benchmarks.walking import dispatch
 from integrations.rua import move_choices as t
 from integrations.rua import move_context as h
 from integrations.rua import move_controls as p
+from integrations.rua import move_intents as q
 from integrations.rua.assets import DEFAULT, MOUNTS
 from rcl.adapter import Adapter
 
@@ -19,6 +20,31 @@ from .test_move_reference import MOVE, Tool
 
 
 class Choices(unittest.TestCase):
+    def test_intent_view_is_independent_of_device_refusals(self):
+        case = q.scenario("x5", q.DEV.start)
+        first = dispatch(Adapter(Tool()), MOVE, "first")
+        blocked = {MOVE: "LIMIT"}
+        inventory, before, _ = q.continuations(case, first, refusals={})
+        _, after, _ = q.continuations(case, first, refusals=blocked)
+        for reverse in (False, True):
+            shown = []
+            for intent in inventory:
+                key = intent, reverse, "intent"
+                visible = json.loads(after[intent, reverse, "visible"][0])
+                self.assertEqual(visible.pop("unavailable"), {"repeat": "LIMIT"})
+                self.assertEqual(visible, json.loads(after[key][0]))
+                self.assertEqual(before[key][0], after[key][0])
+                visible.pop("request")
+                shown.append(visible)
+                for choice, command in inventory.items():
+                    answer = f"intent({choice})"
+                    self.assertEqual(t.decode(answer, first["after"], before[key]), command)
+                    self.assertEqual(t.decode(answer, first["after"], after[key]),
+                                     t.DECLINE if command in blocked else command)
+                for bad in ("intent(other)", MOVE, "select(opposite)", "intent(repeat)\nintent(opposite)"):
+                    self.assertIsNone(t.decode(bad, first["after"], after[key]))
+            self.assertTrue(all(entry == shown[0] for entry in shown))
+
     def test_guide_is_the_same_for_every_request_at_a_given_pose(self):
         for robot in t.ROBOTS:
             cases = [p.scenario(robot, s) for s in p.TEST]
@@ -145,6 +171,24 @@ class Choices(unittest.TestCase):
                      and all(find_spec(m) for m in ("mujoco", "numpy", "yaml", "scipy", "PIL")),
                      "Use the RUA simulator with a rendering backend")
 class Measured(unittest.TestCase):
+    def test_intent_replay_blocks_a_second_downward_move(self):
+        case = q.scenario("x5", q.TEST.start+5)
+        with t.station("x5") as world:
+            row = t.episode(world, None, case, menus=q.continuations)
+            marks, measured = t.inspect(row, case, True, menus=q.continuations)
+            t.replay(world, row)
+            score = q.summarize([row], marks, [measured])
+            self.assertEqual(score["intent"]["both"], 4)
+            self.assertEqual(score["intent"]["named_block"], 2)
+            self.assertEqual(score["intent"]["direct_decline"], 0)
+            self.assertEqual(score["context"]["direct_decline"], 2)
+            self.assertNotIn(row["first"]["source"], row["branches"])
+            d = next(x for x in row["decisions"] if x["mode"] == "intent" and x["intent"] == "repeat")
+            self.assertEqual((d["reply"]["raw"], d["code"]), ("intent(repeat)", "decline()"))
+            d["reply"]["raw"] = "intent(opposite)"
+            with self.assertRaises(ValueError):
+                t.inspect(row, case, True, menus=q.continuations)
+
     def test_guide_needs_a_real_refusal_and_unmodified_table(self):
         case = p.scenario("x5", p.TEST.start+5)
         with t.station("x5") as world:

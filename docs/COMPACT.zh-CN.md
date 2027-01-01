@@ -228,6 +228,28 @@ line = controls.bind(answer, host.observe())
 
 只有明确回答 `decline()` 才返回 `None`。此时仅在本地记录拒绝，不下发动作。非法回答或观测过期会抛出 RCL 错误。有效的非空结果仍需通过授权、快照匹配及常规下发检查。菜单不能保证所选动作符合人的请求，允许的动作范围应独立决定。
 
+#### 先识别请求，再判断能否执行
+
+运行 `python3 -m examples.blocked_motion`。两种[内存机械臂](../examples/blocked_motion.py)从 400 毫米升到 520 毫米。再升 120 毫米会超出 550 毫米的上限。选择 `intent(repeat)` 后两台都停在 520 毫米，只有明确选择 `intent(opposite)` 才会下降。
+
+宿主保留授权候选的完整顺序。可选的客户端视图允许操作者指出请求的原意，即使设备不能完成这个动作。给操作者看请求和这个视图，预检结果留在宿主。
+
+```python
+from rcl.compact import COMPACT
+
+full = movement.offer(after, authorized)
+allowed, refused = full.preflight(host)
+reply = choose_intent(request, full.intents(host.observe()))
+latest = host.observe()
+result = full.resolve_intent(reply, latest, allowed, refused)
+if result.status == "selected":
+    receipt = host.run(key, latest["snapshot"], result.source, syntax=COMPACT)
+```
+
+候选名称包括 `intent(repeat)`、`intent(opposite)`、`intent(start_position)`、`intent(wait)`，只显示原来提供的意图。它们仅用于客户端答复，不能写进普通 RCL 程序。选中可执行动作时，`selected` 携带原紧凑调用。下发时仍要检查并验证回执。`blocked` 只携带意图和几何拒绝原因，主动回答 `decline()` 时也没有动作源码。这两种都只记录，不下发。观测过期、语法错误或预检结果与原候选不一致时停止。全部候选被拒时，预检抛出 `NO_CHOICE`，到此结束。
+
+宿主必须自己保留授权范围和真实预检结果。调用者不能通过回传这两个对象证明拥有权限。模型仍可能误解请求，选中另一个允许执行的动作，需要单独测试这种错误。
+
 ### 请求迈一步
 
 `body.stand()` 成功后**重新观察**，在新目录中查找 `left.foot.step_mm` 和 `right.foot.step_mm`。[G1 示例](SIMULATION.zh-CN.md#用-g1-迈步)中的 `left.foot.step_mm(forward,60)` 让左踝沿起始朝向前进 60 毫米，耗时 5,000 毫秒，独占 `body`。第二行要等落脚后才执行。即使每句单独合法，也要对两句一起预检。

@@ -31,6 +31,16 @@ def _same_point(before, after, target):
 
 
 @dataclass(frozen=True)
+class MotionResolution:
+    """The host may submit only a selected source to its ordinary authorization checks."""
+
+    status: str
+    intent: str | None = None
+    source: str | None = None
+    reason: str | None = None
+
+
+@dataclass(frozen=True)
 class MotionOffer:
     """The host keeps the menu and supplies a fresh observation before dispatch."""
 
@@ -91,6 +101,35 @@ class MotionOffer:
         """Present a wait with its exact duration and link refused intents to an explicit decline."""
         self.context(tree, refused)
         return MotionControls(self, tuple(refused.items()))
+
+    def intents(self, tree):
+        """Describe what a request could mean before exposing device feasibility."""
+        if self.movement.offer(tree, [s for _, s in self.choices]) != self:
+            raise RCLError("STALE", "Changed motion bindings")
+        labels = ["intent(" + key[7:] for key, _ in self.choices]
+        return {**self.describe(), "available": [*labels, "decline()"]}
+
+    def resolve_intent(self, answer, tree, allowed, refused):
+        """Intersect the named intent with the preflight result. Never choose a substitute."""
+        check_source(answer)
+        labels = self.intents(tree)["available"]
+        if not isinstance(allowed, MotionOffer) or allowed.movement != self.movement:
+            raise RCLError("STALE", "Expected a preflight of this movement")
+        allowed.context(tree, refused)
+        remaining = tuple(pair for pair in self.choices if pair[1] not in refused)
+        if allowed.choices != remaining or len(remaining) + len(refused) != len(self.choices):
+            raise RCLError("PRECONDITION", "Preflight does not partition the original offer")
+        token = answer.strip()
+        if token == "decline()":
+            return MotionResolution("declined")
+        for label, (key, source) in zip(labels[:-1], self.choices, strict=True):
+            if token != label:
+                continue
+            name = key[7:-1]
+            if source in refused:
+                return MotionResolution("blocked", name, reason=refused[source])
+            return MotionResolution("selected", name, allowed.bind(key, tree))
+        raise RCLError("NO_CHOICE", "Choose exactly one displayed intent or decline()")
 
     def bind(self, answer, tree):
         check_source(answer)

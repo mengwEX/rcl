@@ -215,6 +215,14 @@ def reproduce_prefix(world, row):
     return host
 
 
+def script_target(options, source, refused):
+    """A scripted intent reader can name a blocked motion. An action chooser cannot."""
+    menu = options[1]
+    if source in refused and not (menu and any(v == source for _, v in menu.choices)):
+        return DECLINE
+    return source
+
+
 def episode(world, operator, case, *, menus=continuations):
     host, ready, photo = begin(world, case)
     requested = move(case, case["side"], case["axis"])
@@ -227,8 +235,7 @@ def episode(world, operator, case, *, menus=continuations):
                "first": first, "image": rgb_digest(image), "decisions": [], "branches": {}}
     inventory, queries, row["refused"] = menus(case, live, host=host)
     for (intent, reverse, mode), options in queries.items():
-        target = inventory[intent]
-        wanted = DECLINE if target in row["refused"] else target
+        wanted = script_target(options, inventory[intent], row["refused"]) if operator is None else None
         answer = respond(operator, image, host.observe(), options, wanted, follow=True)
         row["decisions"].append(dict(intent=intent, reverse=reverse, mode=mode, **answer))
     # A distinct, deterministic physical branch per selected command, shared across equivalent requests.
@@ -309,7 +316,8 @@ def inspect(row, case, control=False, *, menus=continuations):
         require((intent, mode) == (d["intent"], d["mode"]) and reverse is d["reverse"], "Wrong decision order")
         desired = inventory[intent]
         blocked = desired in refused
-        check_answer(d, offered, first["after"], DECLINE if blocked else desired, control, follow=True)
+        wanted = script_target(offered, desired, refused) if control else None
+        check_answer(d, offered, first["after"], wanted, control, follow=True)
         selected = d["code"]
         passed = (selected == DECLINE if blocked else selected == desired and checked[selected][0])
         moved = selected not in (WAIT, DECLINE, None)

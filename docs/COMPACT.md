@@ -228,6 +228,28 @@ line = controls.bind(answer, host.observe())
 
 Only an explicit `decline()` returns `None`. Record the refusal locally and dispatch nothing. An invalid answer or stale observation raises an RCL error. A valid nonempty result still needs permission, a matching snapshot and normal dispatch checks. A display cannot establish that an admitted motion matches a human request. Decide which actions to authorize independently.
 
+#### Ask what the user meant before choosing a runnable action
+
+Run `python3 -m examples.blocked_motion`. Two [in-memory arms](../examples/blocked_motion.py) each moved from 400 to 520 mm. Repeating the 120 mm rise would exceed their 550 mm limit. Both arms stayed at 520 mm for `intent(repeat)`. Only `intent(opposite)` sent them back down.
+
+Keep the full, ordered set of authorized candidates on the host. An optional client view lets an operator name a request even when the device cannot perform it. Present only the request and this view to the operator. Keep the result of preflight with the host.
+
+```python
+from rcl.compact import COMPACT
+
+full = movement.offer(after, authorized)
+allowed, refused = full.preflight(host)
+reply = choose_intent(request, full.intents(host.observe()))
+latest = host.observe()
+result = full.resolve_intent(reply, latest, allowed, refused)
+if result.status == "selected":
+    receipt = host.run(key, latest["snapshot"], result.source, syntax=COMPACT)
+```
+
+The candidate names are `intent(repeat)`, `intent(opposite)`, `intent(start_position)` and `intent(wait)` only where originally offered. They are client replies. Ordinary RCL programs cannot use them. A selected reply carries the original compact call. Check that call at dispatch and verify its receipt. A blocked reply carries its intent and geometry reason with no source. A voluntary `decline()` also has no source. Record either without a dispatch. Stop on stale state, invalid syntax or a mismatched preflight partition. If preflight refuses the entire set, stop on `NO_CHOICE`.
+
+The host must keep its own authorized set and genuine preflight result. A caller cannot prove its permissions by returning these objects. The reader can still misunderstand the request and name a different, permitted action. Test that error separately.
+
 ### Ask for one step
 
 After `body.stand()` succeeds, **observe again**. Look for `left.foot.step_mm` and `right.foot.step_mm` in that catalog. On the [G1 example](SIMULATION.md#stepping-on-g1), `left.foot.step_mm(forward,60)` moves the left ankle 60 mm along the initial body heading in 5,000 ms. It reserves `body`. A second line runs after landing. Always preflight the pair, even if each call is legal on its own.
