@@ -362,6 +362,17 @@ result = follow.resolve(receipt, current)
 
 With measured changes of +26 and −26 mm, `result.source` is `left.hand.move_mm(forward,24,800ms)`. Two matches produce one parallel command. No match gives `None`. If the menu requires a particular tag, pass it again as `required_tag` at resolution. Use `if_seen` for a unique match.
 
+To let a planner propose both lines in one reply, use `HeightPlan.read` **before** approving the first move. Here the host lets the planner choose which hand to raise. The host sets the 12 mm threshold and controls the two menus.
+
+```python
+other = "parallel(left.hand.move_mm(down,26,800ms),right.hand.move_mm(up,26,800ms))"
+reply = opening + "\neach_seen(rose).move_mm(forward,24,800ms)"
+follow = HeightPlan.read(reply, before, menu=menu, openings=[opening, other],
+                         request_id="first", threshold_mm=12)
+```
+
+Supply 1–64 different opening lines. The reply must contain one offered opening and one offered condition, separated by LF or CRLF. One final newline and surrounding spaces or tabs are optional. On any error discard the whole reply. If accepted, check `follow.opening` against the same observation before dispatch, then call `follow.resolve(receipt, current)` as above. The reader never executes either line.
+
 The opening must move every eligible part in one body-frame group for the full interval, with each distance above its adapter tolerance. Use the signed difference between the two world heights. Both boundaries are inclusive. The receipt must confirm the same endpoint displacement for every part. A changed instruction, stale observation or newly invalid menu stops the response. Only this checked transition bridges two snapshots. Ordinary selections remain bound to one. Always preflight and authorize the resulting command separately.
 
 [Adapter requirements](ADAPTER.md#carry-a-selected-call-across-a-measured-height-change) · [Tests](../tests/test_height.py)

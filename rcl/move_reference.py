@@ -265,6 +265,32 @@ class HeightPlan:
     request_id: str
     threshold_mm: int
 
+    @classmethod
+    def read(cls, source, tree, *, menu, openings, request_id, threshold_mm):
+        """Read an offered opening and a height rule together, before either can run.
+
+        The host supplies both menus, the measurement threshold and the request ID.
+        Only LF or CRLF separates lines. Allow one final newline.
+        """
+        check_source(source)
+        if not isinstance(menu, cues.Menu):
+            raise RCLError("INPUT", "Supply the current conditional menu")
+        if not isinstance(openings, (list, tuple)) or not 1 <= len(openings) <= 64:
+            raise RCLError("BUDGET", "Offer 1 to 64 opening lines")
+        for line in openings:
+            check_source(line)
+            if not line.strip() or line.splitlines() != [line]:
+                raise RCLError("SYNTAX", "Offer one opening per line")
+        if len(set(openings)) != len(openings):
+            raise RCLError("AMBIGUOUS", "Do not repeat an opening")
+        lines = source.replace("\r\n", "\n").removesuffix("\n").split("\n")
+        if len(lines) != 2 or any("\r" in line for line in lines):
+            raise RCLError("SYNTAX", "Expected one opening and one conditional line")
+        opening, rule = (line.strip(" \t") for line in lines)
+        if opening not in openings:
+            raise RCLError("SCOPE", "Choose an offered opening")
+        return cls(menu.select(rule, tree), opening, request_id, threshold_mm)
+
     def __post_init__(self):
         if not isinstance(self.choice, cues.Plan) or not isinstance(self.choice.menu, cues.Menu):
             raise RCLError("INPUT", "Select one conditional call before the opening")

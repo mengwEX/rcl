@@ -53,6 +53,37 @@ class HeightTest(unittest.TestCase):
         self.assertEqual(receipt["status"], "succeeded")
         return receipt, self.bot.observe()
 
+    def test_read_two_lines_without_moving(self):
+        expected = self.plan(MIXED, "fell", lock="fell")
+        choice = expected.choice
+        source = f"{MIXED}\r\n{choice.source}\r\n"
+        args = dict(menu=choice.menu, openings=[BOTH, MIXED], request_id="first", threshold_mm=19)
+        selected = HeightPlan.read(source, self.start, **args)
+        self.assertEqual(selected, expected)
+        self.assertEqual(self.bot.observe(), self.start)
+        receipt, tree = self.run_first(selected.opening)
+        self.assertEqual(selected.resolve(receipt, tree, required_tag="fell").targets, PARTS[1:])
+        with self.assertRaises(RCLError):
+            HeightPlan.read(source, tree, **args)
+
+    def test_neither_partial_program_nor_unoffered_action_is_accepted(self):
+        choice = self.plan(lock="rose").choice
+        source = f"{BOTH}\n{choice.source}"
+        args = dict(menu=choice.menu, openings=[BOTH], request_id="first", threshold_mm=19)
+        for text in (None, BOTH, choice.source, "\n"+source, source+"\n\n", source+"\n"+UP,
+                     source.replace("\n", "\r"), source.replace("\n", "\u2028"),
+                     source.replace("rose", "fell"), source.replace("24", "25"),
+                     source.replace(BOTH, MIXED), source.replace(BOTH, UP), source.replace("\n", "\n\n")):
+            with self.subTest(text=text), self.assertRaises(RCLError):
+                HeightPlan.read(text, self.start, **args)
+        for changes in (dict(menu=None), dict(openings=BOTH), dict(openings=[]), dict(openings=[BOTH, BOTH]),
+                        dict(openings=[BOTH, None]), dict(openings=[BOTH, source]), dict(openings=[BOTH]*65)):
+            with self.subTest(changes=changes), self.assertRaises(RCLError):
+                HeightPlan.read(source, self.start, **{**args, **changes})
+        with self.assertRaises(RCLError):
+            HeightPlan.read(source.replace(BOTH, UP), self.start, **{**args, "openings": [UP]})
+        self.assertEqual(self.bot.observe(), self.start)
+
     def test_displacement_is_measured_and_inclusive(self):
         plan, larger, single = self.plan(), self.plan(threshold=20), self.plan(selector="if_seen")
         receipt, tree = self.run_first()

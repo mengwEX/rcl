@@ -362,6 +362,17 @@ result = follow.resolve(receipt, current)
 
 如果实测左手上升 26 毫米，右手下降 26 毫米，`result.source` 为 `left.hand.move_mm(forward,24,800ms)`。两个匹配部位得到一条并行命令。没有匹配则为 `None`。菜单限定了标签时，解析也要传原来的 `required_tag`。只接受唯一匹配时使用 `if_seen`。
 
+规划器可以一次回复两行。请在**批准第一步之前**用 `HeightPlan.read` 一起读取。下例由规划器选择哪只手上升，由宿主控制两个菜单和 12 毫米的阈值。
+
+```python
+other = "parallel(left.hand.move_mm(down,26,800ms),right.hand.move_mm(up,26,800ms))"
+reply = opening + "\neach_seen(rose).move_mm(forward,24,800ms)"
+follow = HeightPlan.read(reply, before, menu=menu, openings=[opening, other],
+                         request_id="first", threshold_mm=12)
+```
+
+开头菜单包含 1 至 64 条互不重复的单行命令。回复必须从两个菜单各选一行，先写开头，再写条件，以 LF 或 CRLF 分隔。行首尾可有空格或制表符，文末可有一次换行。任一处出错都要舍弃整份回复。通过后，先依据同一份观测检查 `follow.opening`，执行后再按上例调用 `follow.resolve(receipt, current)`。读取器本身不会执行任何一行。
+
 开头必须对全部候选部位执行一组同时、等时、身体坐标系下的移动，每段距离都要超过适配器容差。升降看首尾世界高度之差，等于正负阈值也算。回执中每个部位的实测位移都要和端点吻合。中途改指令、快照过时或菜单失效都要停止。只有经核对的这段运动能连接两份快照。普通选择仍绑定一份快照。后续命令必须单独预检和授权。
 
 [适配要求](ADAPTER.zh-CN.md#在实测升降后使用预选指令) · [测试](../tests/test_height.py)
