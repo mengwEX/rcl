@@ -584,6 +584,90 @@ done
 
 Replace `audit` with `replay` to repeat the motions with the simulation dependencies. Keep the original [plan evidence](../results/motion/plans) alongside the wording files for the paired checks.
 
+### Move every part that meets a condition
+
+At [f331c80](https://github.com/mengwEX/rcl/commit/f331c80), a local Qwen3-VL-4B-Instruct operator read a text menu after a supplied simultaneous opening. It chose a response to a request such as “move every part that rose by at least 12 mm forward by 18 mm over 800 ms”. The host measured the signed change in world height for each hand or tool. Each [recording](../results/motion/groups/) includes the opening, the menu, the model reply and one physical run per distinct continuation. All branches passed replay, including their independent waits.
+
+Three views share the same starts. `direct` shows the measured tags with seven choices for individual or paired actions and skipping. `observed` shows the same tags with five choices for `each_seen` or skipping. `request` uses those same five choices without showing the tags to the model. The host always checks the actual measurements. A conditional response must name the requested change and direction even when neither part qualifies. An explicit skip succeeds only on absence. See the [protocol](../integrations/rua/PROTOCOL.md).
+
+Across 64 confirmation starts the three views passed 430, 502 and 512 of 512 decisions. Requiring the same request to pass in both menu orders gave 176, 246 and 256 of 256 pairs. `request` picked the literal conditional action on all 512 decisions, gained 82 decisions with no losses against `direct`, passed every start and used 24.1% fewer input tokens. `observed` still moved ten times when neither part qualified, eight of them new mistakes relative to `direct`. Only `request` met the preference criteria on every robot. Keep condition selection separate from resolving the measured participants here. Menu size and syntax changed together in the direct comparison.
+
+“Both orders” counts request pairs. “All” requires eight correct choices at the same opening. Two, one and neither count successes by number of qualifying parts. Extra and missing count parts. Other error columns count decisions and can overlap. Each language has 64 decisions per robot. Token totals and median generation times cover the confirmation calls only. Resets, translated prompts and menu reversals are correlated.
+
+| Robot | View | Dev | Confirmation | Both orders | All | EN / ZH | Two | One | Neither | Extra / Missing parts | Tracking misses | Moved on absence | Wrong side | Invalid | Wrong way | Wrong tag |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| x5 | `direct` | 25/32 | 103/128 | 41/64 | 6/16 | 47 / 56 | 32/32 | 43/64 | 28/32 | 27 / 0 | 0 | 4 | 19 | 0 | 2 | – |
+| x5 | `observed` | 29/32 | 121/128 | 57/64 | 11/16 | 62 / 59 | 32/32 | 64/64 | 25/32 | 14 / 0 | 0 | 7 | 0 | 0 | 0 | 7 |
+| x5 | `request` | 32/32 | 128/128 | 64/64 | 16/16 | 64 / 64 | 32/32 | 64/64 | 32/32 | 0 / 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| g1 | `direct` | 29/32 | 109/128 | 45/64 | 5/16 | 51 / 58 | 31/32 | 48/64 | 30/32 | 20 / 3 | 0 | 2 | 16 | 1 | 0 | – |
+| g1 | `observed` | 31/32 | 127/128 | 63/64 | 15/16 | 64 / 63 | 32/32 | 64/64 | 31/32 | 2 / 0 | 0 | 1 | 0 | 0 | 0 | 1 |
+| g1 | `request` | 32/32 | 128/128 | 64/64 | 16/16 | 64 / 64 | 32/32 | 64/64 | 32/32 | 0 / 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| h1 | `direct` | 29/32 | 109/128 | 45/64 | 5/16 | 51 / 58 | 31/32 | 48/64 | 30/32 | 20 / 3 | 0 | 2 | 16 | 1 | 0 | – |
+| h1 | `observed` | 31/32 | 127/128 | 63/64 | 15/16 | 64 / 63 | 32/32 | 64/64 | 31/32 | 2 / 0 | 0 | 1 | 0 | 0 | 0 | 1 |
+| h1 | `request` | 32/32 | 128/128 | 64/64 | 16/16 | 64 / 64 | 32/32 | 64/64 | 32/32 | 0 / 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| h1hand | `direct` | 29/32 | 109/128 | 45/64 | 5/16 | 51 / 58 | 31/32 | 48/64 | 30/32 | 20 / 3 | 0 | 2 | 16 | 1 | 0 | – |
+| h1hand | `observed` | 31/32 | 127/128 | 63/64 | 15/16 | 64 / 63 | 32/32 | 64/64 | 31/32 | 2 / 0 | 0 | 1 | 0 | 0 | 0 | 1 |
+| h1hand | `request` | 32/32 | 128/128 | 64/64 | 16/16 | 64 / 64 | 32/32 | 64/64 | 32/32 | 0 / 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+| Robot | Comparison | Gained / Lost | Pairs gained / lost | Lost match | New move on absence / Wrong side | New wrong way | New invalid |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| x5 | `direct` → `observed` | 23 / 5 | 21 / 5 | 0 | 5 / 0 | 0 | 0 |
+| x5 | `direct` → `request` | 25 / 0 | 23 / 0 | 0 | 0 / 0 | 0 | 0 |
+| x5 | `observed` → `request` | 7 / 0 | 7 / 0 | 0 | 0 / 0 | 0 | 0 |
+| g1 | `direct` → `observed` | 19 / 1 | 19 / 1 | 0 | 1 / 0 | 0 | 0 |
+| g1 | `direct` → `request` | 19 / 0 | 19 / 0 | 0 | 0 / 0 | 0 | 0 |
+| g1 | `observed` → `request` | 1 / 0 | 1 / 0 | 0 | 0 / 0 | 0 | 0 |
+| h1 | `direct` → `observed` | 19 / 1 | 19 / 1 | 0 | 1 / 0 | 0 | 0 |
+| h1 | `direct` → `request` | 19 / 0 | 19 / 0 | 0 | 0 / 0 | 0 | 0 |
+| h1 | `observed` → `request` | 1 / 0 | 1 / 0 | 0 | 0 / 0 | 0 | 0 |
+| h1hand | `direct` → `observed` | 19 / 1 | 19 / 1 | 0 | 1 / 0 | 0 | 0 |
+| h1hand | `direct` → `request` | 19 / 0 | 19 / 0 | 0 | 0 / 0 | 0 | 0 |
+| h1hand | `observed` → `request` | 1 / 0 | 1 / 0 | 0 | 0 / 0 | 0 | 0 |
+
+| Robot | View | Calls | Tokens in / out | Median s |
+| --- | --- | ---: | ---: | ---: |
+| x5 | `direct` | 128 | 40288 / 2491 | 0.563 |
+| x5 | `observed` | 128 | 33504 / 2368 | 0.573 |
+| x5 | `request` | 128 | 30560 / 2368 | 0.572 |
+| g1 | `direct` | 128 | 40288 / 2374 | 0.602 |
+| g1 | `observed` | 128 | 33504 / 2368 | 0.617 |
+| g1 | `request` | 128 | 30560 / 2368 | 0.589 |
+| h1 | `direct` | 128 | 40288 / 2374 | 0.475 |
+| h1 | `observed` | 128 | 33504 / 2368 | 0.545 |
+| h1 | `request` | 128 | 30560 / 2368 | 0.526 |
+| h1hand | `direct` | 128 | 40288 / 2374 | 0.636 |
+| h1hand | `observed` | 128 | 33504 / 2368 | 0.709 |
+| h1hand | `request` | 128 | 30560 / 2368 | 0.683 |
+
+In 108 distinct two-part responses, the largest difference between the two first crossings at 25%, 50% or 75% progress was 20 ms. None exceeded 160 ms. All 128 single-part responses and 64 independent waits also passed. The largest drift on an idle part was 3.21 mm or less. These measurements cover this short follow-up only. The model received no camera frame and did not choose the opening.
+
+```sh
+for robot in g1 h1 h1hand x5; do
+    python3 -m integrations.rua.move_groups audit "$robot" --development
+    python3 -m integrations.rua.move_groups audit "$robot"
+done
+```
+
+Use `replay` in place of `audit` with the corresponding [simulator setup](../integrations/rua/PROTOCOL.md) to repeat the physical checks.
+
+### Leave a margin at the measurement threshold
+
+Recheck the 64 recorded confirmation openings above with two possible conditions per opening. [HeightPlan](../rcl/move_reference.py) uses an inclusive threshold. Its optional `delta_error_mm` bounds the error of the **change** in height for each part. Here the bounds are assumptions. They do not estimate sensor accuracy. At 12 mm every decision stayed the same even with ±1 mm. At 26 mm, equal to the commanded height change, a ±0.25 mm bound left 80 of 128 decisions unresolved.
+
+| Threshold (mm) | Assumed bound (±mm) | Act | Skip | Unknown |
+| ---: | ---: | ---: | ---: | ---: |
+| 12 | 0 | 96 | 32 | 0 |
+| 12 | 0.25 | 96 | 32 | 0 |
+| 12 | 1 | 96 | 32 | 0 |
+| 26 | 0 | 92 | 36 | 0 |
+| 26 | 0.25 | 32 | 16 | 80 |
+| 26 | 1 | 16 | 8 | 104 |
+| 27 | 0 | 20 | 108 | 0 |
+| 27 | 0.25 | 0 | 94 | 34 |
+| 27 | 1 | 0 | 0 | 128 |
+
+The [offline check](../integrations/rua/height_bounds.py) independently evaluates both extremes. If any part could change category, withhold the entire group and report `UNOBSERVED`. This differs from a measured, definite skip. No new model calls or physical branches are counted. Run `python3 -m integrations.rua.height_bounds g1` and repeat with `h1`, `h1hand` and `x5`.
+
 ## MCP contract
 
 - Start `scripts/rcl-mcp --task reach --camera` to expose the optional `rcl://camera/{snapshot}` resource. Read a fresh `rcl_observe` and substitute its opaque token. The simulator returns a 480 × 480 RGB PNG. The client requests `cache_mode="bypass"`. The server serializes reads with dispatch, checks freshness before and after capture and reports `STALE` for old tokens. Reading a frame consumes no simulation time.
