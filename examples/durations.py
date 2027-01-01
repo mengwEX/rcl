@@ -7,6 +7,7 @@ from pathlib import Path
 
 from mcp import Client, StdioServerParameters
 
+from rcl import RCLError, compile_rcl, timeline
 from rcl.compact import COMPACT
 from rcl.usage import durations
 
@@ -46,10 +47,20 @@ async def trial(model):
         source = f"{name}(up,{distance},{requested}ms)"
         other = f"{name}(up,{distance},800ms).wait_ms(400)"
         settings = dict(snapshot=tree["snapshot"], syntax=COMPACT)
+        expected = [{"do_ms": {name.rsplit(".", 1)[0]: requested}}]
         for text in (source, other):
             checked = await call("rcl_check", **settings, source=text, preview=True)
             if checked.get("planned_ms") != requested or checked["status"] != "valid":
                 raise RuntimeError(checked)
+            program = compile_rcl(checked["canonical"])
+            try:
+                timeline.check_clock(expected, program)
+            except RCLError as exc:
+                if text == source or exc.detail["code"] != "TIMING" or exc.detail["step"] != 0:
+                    raise
+            else:
+                if text == other:
+                    raise RuntimeError("A pause cannot extend the movement")
         comparison = await call("rcl_compare", **settings, source=source, reference=other)
         if comparison["status"] != "different" or await call("rcl_observe") != tree:
             raise RuntimeError("Expected two different plans at an unchanged snapshot")

@@ -96,6 +96,22 @@ Each width is a single digit from 1 to 4. Separate entries with spaces or tabs. 
 
 To audit an independently written program, `timeline.pattern(ir)` shows its group widths and waits. `timeline.check(timing, ir)` raises `TIMING` at the first differing group, indexed from zero. These functions take validated IR. They do not compare targets, movement durations or measured outcomes. Use the full [program comparison](../rcl/preview.py) and [receipt checks](ADAPTER.md) for those. Keep the timeline at the client. The device sees only the expanded compact program and still requires its normal preflight, authorization and snapshot.
 
+### Check when each action ends
+
+A request to move for 1,120 ms and a request to move for 800 ms then wait for 320 ms use the same total time. The second motion must finish earlier. To check this before dispatch, give `timeline.check_clock` a schedule from Planning and the canonical program from a successful compact `rcl_check`.
+
+```python
+from rcl import compile_rcl, timeline
+
+expected = [{"do_ms": {"left.tool": 800}}, {"wait_ms": 320}]
+ir = compile_rcl(checked["canonical"])
+timeline.check_clock(expected, ir)
+```
+
+Each row is one group. `do_ms` gives the total duration of each action by target. In `{"do_ms":{"left.tool":800,"right.gripper":320}}` both actions start together. The next group starts 800 ms later. The shorter action retains its 320 ms deadline. Target order within a group is immaterial. `wait_ms` occupies its own row. Times are positive integers in milliseconds. The same bounds on group width, items and total time apply. Reject duplicate keys when decoding external JSON.
+
+`timeline.clock(ir)` extracts these rows from checked IR. Use an independent expectation. On disagreement `TIMING` identifies the first zero-based `step` and the `expected` and `actual` rows. A missing row is `null`. Withhold the batch on a mismatch. A match covers targets and nominal action times only. It cannot establish the correct verb, direction, path waypoint times, press hold interval, arrival under load or permission to move. See the [three-device example](../examples/durations.py).
+
 ## Offering the next wait
 
 For a standalone wait, `rcl.compact.next_wait(tree, max_ms=10000)` returns one existing compact call. Use a checked observation with a finite clock and choose a positive integer limit within the batch budget. The helper rounds the limit down to whole ticks. It rejects a limit below one tick and an invalid or exhausted clock. It uses `wait_remaining()` only when advertised and the whole remaining interval fits. Otherwise it offers the shorter of the aligned limit and the remaining interval as `wait_ms(n)`.

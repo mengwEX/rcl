@@ -4,7 +4,16 @@ import re
 from itertools import zip_longest
 
 from .compact import expand
-from .language import MAX_ITEMS, MAX_MS, MAX_WIDTH, RCLError, check_source, compile_rcl
+from .language import (
+    MAX_BYTES,
+    MAX_ITEMS,
+    MAX_MS,
+    MAX_WIDTH,
+    NAME,
+    RCLError,
+    check_source,
+    compile_rcl,
+)
 
 WAIT = re.compile(r"wait_ms\(([1-9][0-9]{0,5})\)")
 
@@ -49,6 +58,57 @@ def check(source, program):
     for i, (expected, actual) in enumerate(zip_longest(parse(source), _groups(program))):
         if actual != expected:
             raise RCLError("TIMING", f"Expected {expected or 'end'}, got {actual or 'end'}", step=i)
+
+
+def clock(program):
+    """Project checked IR to nominal milliseconds per target, preserving separate waits."""
+    rows = []
+    for i, step in enumerate(program["steps"]):
+        if "wait_ms" in step:
+            rows.append({"wait_ms": step["wait_ms"]})
+            continue
+        times = {a["target"]: a["ms"] for a in step["do"]}
+        if len(times) != len(step["do"]):
+            raise RCLError("CONFLICT", "A target occurs twice in one clock group", step=i)
+        rows.append({"do_ms": times})
+    return rows
+
+
+def _validate_clock(rows):
+    if type(rows) is not list or not rows:
+        raise RCLError("INPUT", "Expected a non-empty list of clock groups")
+    items = elapsed = chars = 0
+    for i, group in enumerate(rows):
+        if type(group) is not dict or len(group) != 1:
+            raise RCLError("INPUT", "Expected a wait_ms or do_ms group", step=i)
+        if "wait_ms" in group:
+            values = [group["wait_ms"]]
+        else:
+            times = group.get("do_ms")
+            if type(times) is not dict or not 1 <= len(times) <= MAX_WIDTH:
+                raise RCLError("INPUT", "Expected do_ms with 1..4 targets", step=i)
+            for name in times:
+                if type(name) is not str or len(name)+chars > MAX_BYTES or not all(
+                    NAME.fullmatch(part) for part in name.split(".")
+                ):
+                    raise RCLError("INPUT", "Invalid clock target", step=i)
+                chars += len(name)
+            values = times.values()
+        if any(type(ms) is not int or not 1 <= ms <= MAX_MS for ms in values):
+            raise RCLError("INPUT", "Expected integer milliseconds in 1..10000", step=i)
+        items += len(values)
+        elapsed += max(values)
+        if items > MAX_ITEMS or elapsed > MAX_MS:
+            raise RCLError("BUDGET", "Clock exceeds the batch limit", step=i)
+
+
+def check_clock(expected, program):
+    """Compare an independent clock with checked IR. Only target times and waits are checked."""
+    _validate_clock(expected)
+    for i, (wanted, actual) in enumerate(zip_longest(expected, clock(program))):
+        if wanted != actual:
+            raise RCLError("TIMING", "Action durations or wait differ from the expected clock",
+                           step=i, expected=wanted, actual=actual)
 
 
 def bind(source, calls, tree):

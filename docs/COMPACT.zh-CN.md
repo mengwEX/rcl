@@ -96,6 +96,22 @@ preview = robot.check(tree["snapshot"], source, syntax=COMPACT, preview=True)
 
 如果另有独立编写的程序，可以把已通过校验的中间表示交给 `timeline.pattern(ir)` 查看各组动作数和等待，或用 `timeline.check(timing, ir)` 找出首个差异，错误码为 `TIMING`，组编号从 0 开始。它不比较动作目标、运动时长或实测效果，还需[完整程序比较](../rcl/preview.py)和[回执核验](ADAPTER.zh-CN.md)。时序行留在客户端。设备仍接收普通简写程序，按原流程预检、授权并核对快照。
 
+### 核对各个动作何时结束
+
+用 1,120 毫秒移动，与先移动 800 毫秒再等 320 毫秒，总时长相同。后者需要更早到达。要在执行前核验，可将规划层提供的时间表与简写程序通过 `rcl_check` 后的标准源码交给 `timeline.check_clock`。
+
+```python
+from rcl import compile_rcl, timeline
+
+expected = [{"do_ms": {"left.tool": 800}}, {"wait_ms": 320}]
+ir = compile_rcl(checked["canonical"])
+timeline.check_clock(expected, ir)
+```
+
+每行一组。`do_ms` 按目标部位写明各动作的总时长。`{"do_ms":{"left.tool":800,"right.gripper":320}}` 中两个动作同时开始，下一组在 800 毫秒后开始。较短动作的时长仍是 320 毫秒。组内目标顺序无关紧要。`wait_ms` 单独占一行。时间使用正整数毫秒。组宽、项目数和总时间沿用批次上限。解码外部 JSON 时应拒绝重复键。
+
+`timeline.clock(ir)` 从校验后的中间表示提取上述各行。预期时间表应独立提供。若有差异，`TIMING` 给出首个不同组的从零开始编号 `step`、预期行 `expected` 和实际行 `actual`。缺行用 `null`。有差异就不要发送这批动作。匹配只证明目标部位和标称动作时长一致，不能确认动作种类、方向、各路径点时间、按住时长、负载下的实际到达时间或运动授权。可运行[三种设备的示例](../examples/durations.py)。
+
 ## 提供下一次等待
 
 需要单独等待时，`rcl.compact.next_wait(tree, max_ms=10000)` 返回一条已有的简写调用。输入应是已校验、带明确期限的观测。上限须为单批预算内的正整数，按设备周期向下取整。上限不足一个周期、时钟无效或时间已耗尽都会拒绝。只有设备声明了 `wait_remaining()` 且剩余时间能一次用完，才会给出这条调用。其他情况取对齐后的上限和剩余时间中较小的值，提供 `wait_ms(n)`。

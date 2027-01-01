@@ -55,6 +55,72 @@ class TimelineTests(unittest.TestCase):
         self.assertIsNone(timeline.check(PATTERN, changed))
         self.assertIsNotNone(first_difference(changed, desired))
 
+    def test_arrive_then_wait_is_not_a_longer_move(self):
+        host = Adapter(BenchArm())
+        before = host.observe()
+        move = "tool.move_mm(up,28,1120ms)"
+        paused = "tool.move_mm(up,28,800ms).wait_ms(320)"
+        one, two = [compile_rcl(expand(s, before)) for s in (move, paused)]
+        expected = [{"do_ms": {"tool": 1120}}]
+        self.assertEqual(timeline.clock(one), expected)
+        self.assertEqual(timeline.clock(two), [{"do_ms": {"tool": 800}}, {"wait_ms": 320}])
+        for text in (move, paused):
+            preview = host.check(before["snapshot"], text, syntax=COMPACT, preview=True)
+            self.assertEqual(preview["planned_ms"], 1120)
+        self.assertIsNone(timeline.check_clock(expected, one))
+        with self.assertRaises(RCLError) as ctx:
+            timeline.check_clock(expected, two)
+        self.assertEqual(ctx.exception.detail["code"], "TIMING")
+        self.assertEqual(ctx.exception.detail["step"], 0)
+        self.assertEqual(ctx.exception.detail["expected"], expected[0])
+        self.assertEqual(ctx.exception.detail["actual"], timeline.clock(two)[0])
+        self.assertEqual(host.observe(), before)
+        changed = compile_rcl(expand(move.replace("up", "down"), before))
+        self.assertIsNone(timeline.check_clock(expected, changed))
+        self.assertIsNotNone(first_difference(one, changed))
+
+    def test_parallel_clock_preserves_each_target_and_separate_waits(self):
+        a, b = "left.gripper.curl_pct(35,320ms)", "right.gripper.curl_pct(65,640ms)"
+        program = compile_rcl(expand(f"parallel({a},{b}).wait_ms(320)", self.tree))
+        expected = [{"do_ms": {"left.gripper": 320, "right.gripper": 640}}, {"wait_ms": 320}]
+        self.assertEqual(timeline.clock(program), expected)
+        self.assertIsNone(timeline.check_clock(expected, compile_rcl(expand(
+            f"parallel({b},{a}).wait_ms(320)", self.tree))))
+        for wrong, step in (
+            ([{"do_ms": {"left.gripper": 640, "right.gripper": 320}}, expected[1]], 0),
+            ([{"do_ms": {"left.gripper": 640, "right.gripper": 640}}, expected[1]], 0),
+            (expected[:1], 1), (expected + [{"wait_ms": 320}], 2),
+            ([expected[0], {"wait_ms": 160}, {"wait_ms": 160}], 1),
+        ):
+            with self.subTest(clock=wrong), self.assertRaises(RCLError) as ctx:
+                timeline.check_clock(wrong, program)
+            self.assertEqual(ctx.exception.detail["code"], "TIMING")
+            self.assertEqual(ctx.exception.detail["step"], step)
+        projected = timeline.clock(program)
+        projected[0]["do_ms"].clear()
+        projected[1]["wait_ms"] = 1
+        self.assertEqual(timeline.clock(program), expected)
+        program["steps"][0]["do"].append(program["steps"][0]["do"][0])
+        with self.assertRaises(RCLError) as ctx:
+            timeline.clock(program)
+        self.assertEqual(ctx.exception.detail["code"], "CONFLICT")
+
+    def test_clock_shapes_units_and_budgets(self):
+        program = compile_rcl('rcl("humanoid/0.2").wait(1ms)')
+        self.assertIsNone(timeline.check_clock([{"wait_ms": 1}], program))
+        for malformed in (
+            None, [], {"wait_ms": 1}, [None], [{}], [{"wait_ms": 1, "do_ms": {}}],
+            [{"ms": 1}], [{"wait_ms": True}], [{"wait_ms": 1.0}], [{"wait_ms": -1}],
+            [{"do_ms": 1}], [{"do_ms": {}}], [{"do_ms": {"body": 0}}],
+            [{"do_ms": {"body": 10001}}], [{"do_ms": {"left.hand": "800"}}],
+            [{"do_ms": {"body": True}}], [{"do_ms": {1: 1}}], [{"do_ms": {"a..b": 1}}],
+            [{"do_ms": {"a"*16385: 1}}], [{"do_ms": {name: 1 for name in "abcde"}}],
+            [{"wait_ms": 1}] * 33, [{"do_ms": {"body": 10000}}, {"wait_ms": 1}],
+        ):
+            with self.subTest(clock=str(malformed)[:80]), self.assertRaises(RCLError) as ctx:
+                timeline.check_clock(malformed, program)
+            self.assertIn(ctx.exception.detail["code"], ("INPUT", "BUDGET"))
+
     def test_reject_hidden_groups_missing_and_surplus_calls(self):
         for row in ("", "\n", "wait_ms(160)", "wait_remaining()", "finish()", "unknown()",
                     LEFT + "." + RIGHT, LEFT + "," + RIGHT, f"parallel({LEFT},{RIGHT})",
