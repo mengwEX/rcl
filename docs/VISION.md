@@ -586,6 +586,8 @@ Replace `audit` with `replay` to repeat the motions with the simulation dependen
 
 ### Move every part that meets a condition
 
+[Watch three G1 responses](../media/each-seen.mp4) to one instruction. The clip slows 20 ms samples and pauses at the decision. To regenerate it with the humanoid simulation dependencies, run `python -m integrations.rua.group_video replay.mp4`. The renderer checks both motion receipts and every recorded response position before encoding. The right panel measures waiting after the operator skipped the movement.
+
 At [f331c80](https://github.com/mengwEX/rcl/commit/f331c80), a local Qwen3-VL-4B-Instruct operator read a text menu after a supplied simultaneous opening. It chose a response to a request such as “move every part that rose by at least 12 mm forward by 18 mm over 800 ms”. The host measured the signed change in world height for each hand or tool. Each [recording](../results/motion/groups/) includes the opening, the menu, the model reply and one physical run per distinct continuation. All branches passed replay, including their independent waits.
 
 Three views share the same starts. `direct` shows the measured tags with seven choices for individual or paired actions and skipping. `observed` shows the same tags with five choices for `each_seen` or skipping. `request` uses those same five choices without showing the tags to the model. The host always checks the actual measurements. A conditional response must name the requested change and direction even when neither part qualifies. An explicit skip succeeds only on absence. See the [protocol](../integrations/rua/PROTOCOL.md).

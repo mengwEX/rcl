@@ -37,6 +37,8 @@ python3 -m examples.arm check examples/arm.rclc --syntax compact/0.4 --preview
 
 ## 让模型实际写 RCL
 
+**[同一行指令，双手前移、单手前移或原地等待](media/each-seen.mp4)。** 在三次 G1 仿真中，RUA 选了相同的 `each_seen(rose).move_mm(forward,24,800ms)`。给定起始动作后，宿主实测每只手的位移，只让上升至少 12 毫米的手向前移。[比较四种机器人和三种菜单](docs/VISION.zh-CN.md#让所有符合条件的部位一起动)。
+
 **[并排看三种按键接口](media/switch-colors.mp4)。** 给 X5 同一条指令，分别只给按键编号、附上颜色表、允许用颜色名作参数。实测曲线能区分按错键、次序不对和时长不对。[查看对照结果](docs/CONTACT.zh-CN.md#直接用颜色名写指令)。
 
 **[看 RUA 怎样操作仿真机器人](integrations/rua/contact/README.zh-CN.md)。** 可以看它[按压弹簧把手](media/spring-lever.mp4)、[推箱](media/push-contact.mp4)、[跟随变化的路标](media/junction.mp4)，或[在同一张桌面上分别执行三条指令](media/shared-table.mp4)。视频展示选取的案例，报告分别列出模型决策、实测运动和任务结果。
