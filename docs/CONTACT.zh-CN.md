@@ -512,6 +512,32 @@ python3 -m integrations.rua.buttons.calibration audit
 
 离线审计检查排程、原始传感数据、阈值、时钟、报告及最终读数。物理回放使用 [RUA 环境](../integrations/rua/README.zh-CN.md)，重新仿真并比对行程、载荷和关节。用同一模块的 `run --out runs/switches.jsonl.gz` 可另行采集。
 
+### 操作者能否按对两个开关
+
+[实验约定](../integrations/rua/PROTOCOL.md#choose-a-pair-of-colored-switches-and-verify-both-edges) · [运行程序](../integrations/rua/buttons/requests.py) · [开发集](../results/buttons/requests-dev.jsonl.gz) · [确认集](../results/buttons/requests-test.jsonl.gz) · [含顺序错误的回放](../media/switch-order.mp4)
+
+根据一张头部相机图像和一句话，选两个颜色、按键顺序和按住时长，或在 2,880 毫秒内不碰任何开关。完整调用和短写法各有 36 条按压程序和一条等待。每个请求都把菜单正反各排一次，**两次**都满足任务和物理检查才计为通过。每种颜色布局有八项请求，英文和中文各四项。推理期间仿真暂停。
+
+4 个开发起点产生 128 次决策和 40 条物理分支。完整调用通过 10/32，短写法通过 7/32，后者在一条英文等待指令后按了键（64403）。确认集包含 24 种布局、768 次决策和 248 条物理分支。下表正序、倒序和双顺序各有 192 项，动作类别和语言分项统计双顺序通过数。耗时为单次生成的中位秒数。
+
+| 菜单 | 正序 | 倒序 | 双顺序 | 同时 / 左先 / 右先 / 等待 | 英 / 中 | 输入 / 输出词元 | 耗时 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 完整 | 90 | 106 | 60 | 2 / 8 / 2 / 48 | 31 / 29 | 434,344 / 7,044 | 0.9153 |
+| 短写 | 81 | 88 | 65 | 5 / 5 / 7 / 48 | 31 / 34 | 264,000 / 3,576 | 0.4521 |
+
+短写法新增 15 项，丢失 10 项。左先从 8 项降到 5 项，没有满足采用条件。去掉等待题，完整调用通过 **12/144**，短写法通过 **17/144**。按 320、480、640 毫秒分组分别为 5/2/5 和 6/3/8。逐条统计最先发现的问题，选错键为 170 / 189 次，顺序错 16 / 15 次，时长错 0 / 10 次，无效答复 2 / 1 次。确认集没有等待时误按的情况，开发集的误按仍需保留。
+
+两批一共 288 条不同的执行分支，物理回放都与实际发出的程序相符，包括选错键的程序。在 4 毫秒采样分辨率下没有重复触发、时长误差或双键边沿偏差。物理检查只能证明执行了选中的程序，另需核对程序是否匹配用户要求。
+
+视频展示 64438 同一布局、菜单倒序下的三条英文请求。绿键和蓝键先同步按住 480 毫秒，第二次先绿后蓝。第三次要求蓝键先按，RUA 又选了先绿后蓝。后两次选择了同一条程序，复用同一份物理记录。对面相机只用于回放。每次试验最后一帧停留一秒。
+
+```sh
+python3 -m integrations.rua.buttons.requests audit --development
+python3 -m integrations.rua.buttons.requests audit
+.venv-rua/bin/python -m integrations.rua.buttons.requests replay
+.venv-rua/bin/python -m integrations.rua.buttons.video order.mp4 --seed 64438 --mode calls --reverse --intents together left_first right_first
+```
+
 ### 对同一开关依次按压
 
 驱动可以在按压能力与目录中公布 `max_presses`，默认值为一。取值更大时，调用者可在首个保持时间之后继续列出其余保持时间。上限不能超过 32 个动作，也不能超过 10000 毫秒内以最短时长能执行的次数。当前装置在允许两次按压时可以使用以下程序。

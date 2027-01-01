@@ -512,6 +512,32 @@ python3 -m integrations.rua.buttons.calibration audit
 
 The offline audit checks the schedule, sensor archive, thresholds, group clocks, reports and final readings. Physical replay uses the [RUA setup](../integrations/rua/README.md), re-simulates every command and compares travel, loads and joints. Run `calibration run --out runs/switches.jsonl.gz` via the same module to make a new archive.
 
+### Can the operator choose the right two switches?
+
+[Protocol](../integrations/rua/PROTOCOL.md#choose-a-pair-of-colored-switches-and-verify-both-edges) · [Runner](../integrations/rua/buttons/requests.py) · [Development](../results/buttons/requests-dev.jsonl.gz) · [Confirmation](../results/buttons/requests-test.jsonl.gz) · [Video with an order error](../media/switch-order.mp4)
+
+Given one head image and a sentence, choose two colors, the order of pressing and a hold time, or leave all switches alone for 2,880 ms. Each menu contains 36 presses and one wait. Compare full programs with short names. Run the same prompt with both menu orders. One paired pass requires **both** answers to meet the request and all physical checks. Every color layout supplies eight requests, four each in English and Chinese. Inference pauses the simulation.
+
+The four development starts produced 128 decisions and 40 physical branches. Full calls passed 10/32 pairs. Short names passed 7/32 and led to a press on one English wait request (64403). Confirmation used 24 layouts, 768 decisions and 248 branches. Each column through **Both** is out of 192. Order, wait and language counts refer to paired successes. Time is median seconds per answer.
+
+| Menu | Forward | Reversed | Both | Together / left first / right first / wait | EN / ZH | Input / output tokens | Time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Full | 90 | 106 | 60 | 2 / 8 / 2 / 48 | 31 / 29 | 434,344 / 7,044 | 0.9153 |
+| Short | 81 | 88 | 65 | 5 / 5 / 7 / 48 | 31 / 34 | 264,000 / 3,576 | 0.4521 |
+
+Short names gained 15 pairs and lost 10. They missed the criterion because left-first passes fell from eight to five. Excluding waits, full programs passed **12/144** pairs and short names **17/144**. At 320, 480 and 640 ms the counts were 5/2/5 and 6/3/8. Among individual decisions the first identified errors were wrong switches (170 / 189), order (16 / 15), duration (0 / 10) and invalid replies (2 / 1). No press followed a confirmation wait. The development failure still matters.
+
+All 288 distinct branches across both sets matched their issued commands on physical replay, including commands for the wrong switches. No extra activation, hold error or paired edge difference was detected at 4 ms resolution. This measures execution of the selected command. Only the task checks compare that selection to the actual instruction.
+
+In the video, three English requests start with the same layout and reversed list at 64438. The green and blue switches activate together for 480 ms, then green precedes blue. When asked for blue first, RUA repeats green first. Trials two and three share one physical recording because both admitted programs are identical. The opposite camera is for playback only. Each trial pauses at its last frame for one second.
+
+```sh
+python3 -m integrations.rua.buttons.requests audit --development
+python3 -m integrations.rua.buttons.requests audit
+.venv-rua/bin/python -m integrations.rua.buttons.requests replay
+.venv-rua/bin/python -m integrations.rua.buttons.video order.mp4 --seed 64438 --mode calls --reverse --intents together left_first right_first
+```
+
 ### Ordered holds on one switch
 
 A driver can advertise `max_presses` in the press capability and catalog. Its default is one. A larger value lets the caller append more hold arguments after the first. It cannot exceed the 32-item budget or the number of minimum-duration presses in a 10000 ms request. In the instrument fixture the following program is legal when the capability allows two holds.

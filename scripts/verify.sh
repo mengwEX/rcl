@@ -29,6 +29,9 @@ if [[ "$mode" == --offline || "$mode" == --all ]]; then
     run_module python3 integrations.rua.walking audit
     run_module python3 integrations.rua.step_directions audit --development
     run_module python3 integrations.rua.step_directions audit
+    run_module python3 integrations.rua.buttons.calibration audit
+    run_module python3 integrations.rua.buttons.requests audit --development
+    run_module python3 integrations.rua.buttons.requests audit
     for robot in g1 h1 h1hand x5; do
         run_module python3 integrations.rua.move_choices audit "$robot" --development
         run_module python3 integrations.rua.move_choices audit "$robot"
@@ -100,6 +103,9 @@ if [[ "$mode" == --arms || "$mode" == --all ]]; then
         run_module "$arms" integrations.rua.replay --stage "$stage"
     done
     run_module "$arms" integrations.rua.transfer --replay
+    run_module "$arms" integrations.rua.buttons.calibration replay
+    run_module "$arms" integrations.rua.buttons.requests replay --development
+    run_module "$arms" integrations.rua.buttons.requests replay
     run_module "$arms" integrations.rua.move_choices replay x5 --development
     run_module "$arms" integrations.rua.move_choices replay x5
     run_module "$arms" integrations.rua.pointing --backend mujoco --development --audit
