@@ -156,8 +156,8 @@ def episode(world, case, agent):
     return row
 
 
-def tracking(first, code, branch, case):
-    valid, error_mm = probe.physical(first, code, branch, case)
+def tracking(first, code, branch, case, *, request="follow"):
+    valid, error_mm = probe.physical(first, code, branch, case, request=request)
     if code == moves.WAIT:
         return dict(passed=valid, targets=[], peak_idle_mm=error_mm, max_error_mm=0, lag_ms=0)
     first_pose = first["after"]

@@ -115,7 +115,7 @@ def opening(world, case):
                             "sample": reading(case, live, image)}
 
 
-def execute(world, host, case, code):
+def execute(world, host, case, code, *, request="follow", live=None):
     """A separate timed hold probes what happens without a model movement."""
     samples = []
     peers = paths(case)
@@ -138,7 +138,7 @@ def execute(world, host, case, code):
 
         recorder = patch.object(host, "on_tick", record)
     with recorder:
-        step = dispatch(host, code, "follow")
+        step = dispatch(host, code, request, live=live)
     trace = {k: step["receipt"][k] for k in ("request_id", "before", "after")}
     return {"step": step, "trace": {**trace, "samples": samples}}
 
@@ -190,9 +190,9 @@ def commands(decisions):
     return list(dict.fromkeys([*actions, moves.WAIT]))
 
 
-def physical(first, code, branch, case):
+def physical(first, code, branch, case, *, request="follow"):
     step, trace = branch["step"], branch["trace"]
-    moves.check_step(step, code, "follow")
+    moves.check_step(step, code, request)
     before, after = step["before"], step["after"]
     samples = trace["samples"]
     require(before == first["after"] and len(samples)*before["scene"]["tick_ms"] == 800
@@ -201,7 +201,7 @@ def physical(first, code, branch, case):
         require(next(n for n in after["nodes"] if n["path"] == "body")["state"]["support"] == "both",
                 "Lost double support")
     if code == moves.WAIT:
-        result = verify_wait(before, code, step["receipt"], after, request_id="follow", syntax=COMPACT,
+        result = verify_wait(before, code, step["receipt"], after, request_id=request, syntax=COMPACT,
                              trace=trace, paths=paths(case), max_drift_m=.015)
         return result["within_limit"], max(result["peak_m"].values())*1000
     require(set(trace) == {"request_id", "before", "after", "samples"}
@@ -215,7 +215,7 @@ def physical(first, code, branch, case):
                     "Expected three coordinates")
             if tick == after["scene"]["tick"]:
                 require(math.dist(xyz, moves.point(after, site)) <= 1e-8, "Changed last measurement")
-    from_moves(before, code, step["receipt"], after, request_id="follow")
+    from_moves(before, code, step["receipt"], after, request_id=request)
     return True, max(report["error"] for report in step["receipt"]["reports"])*1000
 
 
