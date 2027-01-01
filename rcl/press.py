@@ -36,6 +36,22 @@ def check_press(node, cap, scene):
                 not all(type(v) is int and v >= 0 and v % tick == 0 for v in window) or
                 window[0] > approach or window[1] >= holds[0]-tolerance):
             raise ValueError("Expected an on-grid contact window around switch activation")
+    if "pair_skew_ms" in cap:
+        skew = cap["pair_skew_ms"]
+        if ("contact_window_ms" not in cap or type(skew) is not int or skew % tick
+                or not 0 <= skew < holds[0]-tolerance):
+            raise ValueError("Paired presses need contact evidence and an on-grid edge tolerance below the shortest hold")
+
+
+def skew_ms(first, second, tick):
+    """Compare both activation edges of two verified high runs on the same clock."""
+    def edges(report):
+        values = report["active_samples"]
+        return values.index(True), len(values)-values[::-1].index(True)
+
+    start, end = edges(first)
+    other_start, other_end = edges(second)
+    return max(abs(start-other_start), abs(end-other_end))*tick
 
 
 def _samples(values, count):

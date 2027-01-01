@@ -164,7 +164,7 @@ finish()
 | `move_from_mm(id,direction,distance)` | 在**当前快照**里相对指定点沿机身方向偏移一段正距离，要求 `reach.move_from_mm=true` |
 | `approach(id)` | 先到快照点上方，再下降到该点。设备必须声明 `path.approach` |
 | `sweep(object,target)` | 按设备标定做四段水平推扫，必须独立成批。要求 `path.sweep` |
-| `press_ms(id,hold)` | 以毫秒指定开关的有效时间。从 `holds_ms` 中选一个整数，动作总时长为该数加 `overhead_ms`。禁止另填时长。可选的重复时长参数见 [max_presses](CONTACT.zh-CN.md#对同一开关依次按压)。 |
+| `press_ms(id,hold)` | 以毫秒指定开关的有效时间。从 `holds_ms` 中选一个整数，动作总时长为该数加 `overhead_ms`。禁止另填时长。[同步按压](CONTACT.zh-CN.md#同时按下两个开关)时每个工具只接受一个保持时间。可选的重复时长参数见 [max_presses](CONTACT.zh-CN.md#对同一开关依次按压)。 |
 | `clamp()` | 在当前位置闭合，测量夹爪开口的稳定区间。仅限 `contact_arm/0.2` |
 | `pick(object)`、`place(target)` | 单独运行一组[抓取或放置动作](CONTACT.zh-CN.md#抓取和放置)，然后重新观察。工具必须声明 `handling` |
 | `body.go(id)`、`body.go_mm(x,y)` | 按路标或世界坐标移动机体原点。仅限 `mobile/0.2` |

@@ -132,6 +132,8 @@ def catalog(tree):
                     calls[path]["contact_window_ms"] = cap["contact_window_ms"][:]
                 if "max_presses" in cap:
                     calls[path]["max_presses"] = cap["max_presses"]
+                if "pair_skew_ms" in cap:
+                    calls[path]["pair_skew_ms"] = cap["pair_skew_ms"]
         if "handling" in node:
             calls.update(handling.calls(tree, node))
     result = dict(syntax=COMPACT, snapshot=tree["snapshot"], profile=tree["profile"],
@@ -236,8 +238,8 @@ class _Compact(_Parser):
         if op == "press":
             if not 2 <= len(args) <= 1+cap.get("max_presses", 1):
                 self.fail("press_ms requires a switch ID and hold time", "ARITY")
-            if parallel:
-                self.fail("Press and release must be sequential", "CONFLICT")
+            if parallel and ("pair_skew_ms" not in cap or len(args) != 2):
+                self.fail("Only one hold per paired instrument can run in parallel", "CONFLICT")
             ref = self.identifier(args[0])
             if not NAME.fullmatch(ref) or not all(re.fullmatch(r"[0-9]{1,6}", v) for v in args[1:]):
                 self.fail("Use a literal switch ID and an integer hold in milliseconds", "UNIT")

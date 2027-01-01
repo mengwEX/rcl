@@ -4,7 +4,7 @@ import json
 import math
 import re
 
-from . import landing
+from . import landing, press
 from .adapter import _report
 from .checker import check_group, validate
 from .compact import COMPACT, expand
@@ -133,6 +133,7 @@ def _reports(before, receipt, groups, partial=None, reference_log=None, *, after
     samples = None if reference_log is None else _reference_scenes(before, receipt, groups, reference_log)
     later, sampled = [], []
     last_landing = None
+    partner = None
     for (i, action), report in zip(actions, reports):
         cap = nodes[action["target"]]["actions"][action["op"]]
         sample = scene
@@ -165,6 +166,20 @@ def _reports(before, receipt, groups, partial=None, reference_log=None, *, after
         else:
             _require(expected["status"] == "succeeded", "Incomplete action", step=i)
         _require(_same(expected, report), "Inconsistent action or measurement", step=i)
+        if action["op"] == "press":
+            if i == len(groups)-1:
+                final = {n["path"]: n for n in after["nodes"]}[action["target"]]
+                _require(final["state"]["switches"][action["ref"]] is expected["active_samples"][-1],
+                         "Changed switch after release", step=i)
+            if len(groups[i]["do"]) == 2:
+                if partner is None:
+                    partner = expected, cap["pair_skew_ms"]
+                else:
+                    other, limit = partner
+                    _require(press.skew_ms(other, expected, scene["tick_ms"]) <= min(limit, cap["pair_skew_ms"]),
+                             "Press pair missed its timing", step=i)
+                    partner = None
+    _require(partner is None, "Missing partner measurement")
     result = dict(elapsed_ms=receipt["elapsed_ms"], reports=len(reports), later_references=later)
     if samples is not None:
         result["sampled_references"] = sampled

@@ -85,7 +85,7 @@ The Python [Adapter](../rcl/adapter.py) supplies parsing, preflight against the 
 | `reach` | Measured **position** in world metres. |
 | `path` | Ordered list of `{"actual_m":[x,y,z],"elapsed_ms":n}` per attempted segment. The driver stops immediately on excessive via deviation. |
 | `stand` | Integer length in ms of the uninterrupted final stable interval. |
-| `press` | Boolean switch state at onset and each tick end. Endpoints must match `state.switches[id]` in both trees. Release locally. The host checks for one activation and its [duration](CONTACT.md#measure-a-press-and-release). |
+| `press` | Boolean switch state at onset and each tick end. Endpoints must match `state.switches[id]` in both trees. Release locally. The host checks for one activation and its [duration](CONTACT.md#measure-a-press-and-release). A [pair](CONTACT.md#press-two-switches-together) also needs contacts and a common clock for both edges. |
 | `clamp` | Aperture in metres at onset and each tick end. Endpoints must match `gap_m` in the two trees. See [contact and mobility](CONTACT.md). |
 | `go` | World XY in metres, matching the group-end body origin `body_origin_m[:2]`. |
 

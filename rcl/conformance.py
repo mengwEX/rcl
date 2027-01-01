@@ -192,6 +192,8 @@ def check_tree(tree):
                     raise ValueError(f"{path}: invalid finger direction names") from error
             if op == "clamp":
                 check_clamp(node, cap, tick)
+            if "pair_skew_ms" in cap:
+                _require(op == "press", "Only measured presses can declare an edge tolerance")
             if op == "press":
                 check_press(node, cap, scene)
             if op == "go":
@@ -237,6 +239,9 @@ def check_catalog(tree, reported):
                 _require(isinstance(given, list) and all(isinstance(v, str) for v in given),
                          f"{name}: expected lock names")
                 given, value = sorted(given), sorted(value)
+            if field in ("holds_ms", "contact_window_ms"):
+                _require(isinstance(given, list) and all(type(v) is int for v in given),
+                         f"{name}: expected integer milliseconds")
             _require(type(given) is type(value) and given == value, f"{name}: wrong {field}, expected {value}")
 
 

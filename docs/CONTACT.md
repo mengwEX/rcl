@@ -444,7 +444,7 @@ rcl("humanoid/0.2").left.hand.press(lever,400ms,3100ms).left.hand.press(lever,10
 ```
 
 - **Discover.** The node lists distinct switch IDs in `actions.press.refs`. Each must have role `target` in the scene and a Boolean reading in `state.switches` keyed by ID. An active switch is disabled for another press. Recheck it before each group.
-- **Budget.** Advertise between one and sixteen strictly increasing positive `holds_ms`. Their closed ±`tolerance_ms` windows must be disjoint and exclude zero. Timings use the device grid. Add `overhead_ms` to each hold to obtain an allowed total. Set `min_ms` and `max_ms` to the extremes and `default_ms` to one valid total. A compact menu shows `timing="by_hold"`, the default total, holds, overhead and refs. RUA supplies the hold. A core program supplies both durations. A press must occupy a group by itself.
+- **Budget.** Advertise between one and sixteen strictly increasing positive `holds_ms`. Their closed ±`tolerance_ms` windows must be disjoint and exclude zero. Timings use the device grid. Add `overhead_ms` to each hold to obtain an allowed total. Set `min_ms` and `max_ms` to the extremes and `default_ms` to one valid total. A compact menu shows `timing="by_hold"`, the default total, holds, overhead and refs. RUA supplies the hold. A core program supplies both durations. A press occupies a group by itself unless both tools opt into paired operation.
 - **Record.** Return a Boolean reading at onset and after every tick in `Feedback.actuals`. The host cross-checks both ends against observations. Report the full `active_samples` in the receipt. The first high sample starts an interval. The first following low sample ends it. For a switch that remains high, count time only until the end of observation.
 - **Verify.** Require an inactive start and end, exactly one high interval, its onset at or after `approach_ms`, its duration within the published tolerance of `hold_ms` and at least `settle_ms` of uninterrupted release at the end. Report the longest interval in milliseconds, zero if absent. The absolute duration error alone does not decide success. An extra pulse, early pulse or late release fails the group and stops the batch. Incomplete or inconsistent measurements trigger the existing feedback fault behavior.
 
@@ -457,6 +457,60 @@ A switch can change even when its intended actuator has no measured contact. If 
 For that capability, each press returns a dictionary in place of the Boolean array in `Feedback.actuals`. Include aligned `active_samples` and `contact_samples`, each with one Boolean at onset and one at each tick end. A single activation must have at least one positive contact in the inclusive window around its rising edge. Exclude the initial sample and any sample from release onward. Include both arrays and `contact_verified` in the receipt. A complete trace with no qualifying contact fails the group. Missing or malformed traces disable the session with `FEEDBACK_LOST`. Leave the optional field absent if only the switch is measurable.
 
 The monitored simulation uses `[100,20]`. H1’s final collision link is its forearm. H1Hand uses only the wrist and hand subtree. The station separately checks the minimum head height and maximum absolute door angle over every group. A breach aborts the batch at the group boundary and disables further presses in this episode. None of these signals identifies an intended sequence.
+
+### Press two switches together
+
+```rclc
+parallel(left.tool.press_ms(a,480),right.tool.press_ms(c,480))
+```
+
+A shared start time establishes when the driver received a group. To establish what happened at the switches, both tools must advertise `contact_window_ms` and `pair_skew_ms` in their press capabilities and catalog. A zero skew requires the same sampled tick. Each limit is an integer multiple of the scene tick, from zero up to but excluding `holds_ms[0] - tolerance_ms`. The tighter limit applies. Omit the field on tools with independent, unsynchronized clocks.
+
+1. Require exactly two single holds with distinct tools, independent locks, distinct released switches, equal hold times and equal total times. Check joint feasibility locally before dispatch. Reject the entire request if a pair cannot run. Never execute it as a sequence.
+2. Return both aligned traces in source order from one clock. Include the onset sample and every tick through the end. Check each press separately, including contact. A failed member stops the batch even if the other succeeded. Missing feedback or an inconsistent scene clock triggers `FEEDBACK_LOST`.
+3. For two otherwise successful presses, compare their **first high** ticks, then their **first low after activation** ticks. Both absolute differences in milliseconds must fit the limit. A miss marks both reports failed, returns `OUT_OF_TOLERANCE` and cancels subsequent groups. For example, a 4 ms clock and 16 ms limit allow a difference of four ticks on each edge. Five on either edge fails, even for two exact holds.
+4. Use `receipt.verify_success` with the original observation to recheck the whole request. One report checked in isolation cannot establish timing between tools. The [independent X5 station](../integrations/rua/buttons/device.py) shows the driver side.
+
+### Choose both switches from one menu
+
+A client can offer `together(a,c,480)` or `then(a,c,480)` when it already has a list of permitted compact programs. The [client](../rcl/press_pair.py) checks two tools with one switch per tool and a common requested hold. Keep each switch ID bound to the same tool throughout the menu. The caller may also include an explicit wait. Each line must fit the observation and the usual limits.
+
+```python
+from rcl import press_pair
+from rcl.compact import COMPACT
+
+tree = host.observe()
+a = "left.tool.press_ms(a,480)"
+c = "right.tool.press_ms(c,480)"
+menu = press_pair.offer(tree, [f"parallel({a},{c})", a+"."+c, c+"."+a, "wait_ms(2880)"])
+menu.preflight(host)
+labels = [name for name, _ in menu.choices]
+source = menu.bind("then(c,a,480)", host.observe())
+assert source == c+"."+a
+assert host.check(tree["snapshot"], source, syntax=COMPACT)["status"] == "valid"
+```
+
+Pick a single response format. With `literal=True` only the corresponding full compact lines are accepted. Either format allows the two members of a simultaneous command in reverse order and returns the original checked command. Reversing a sequence needs a separate offer. The number is the hold **per switch**. With 2,400 ms of overhead per action, the example takes 2,880 ms together and 5,760 ms in sequence. The client neither authorizes a press nor retries on an invalid answer. Submit the bound source using the original snapshot and the ordinary RCL host. The shorter names do not exist on the wire.
+
+### Calibrate the two-arm switch station
+
+An [independent MuJoCo model](../integrations/rua/buttons/device.py) has four sliding spring switches under gravity and two gravity-compensated X5 arms. Each arm reaches two assigned switches. The driver uses a 25 Hz pose schedule and samples travel and contact every 4 ms. A reading of at least 5,000 µm means active. At least 100 mN of normal force from the assigned fingertip geometry establishes contact. Check contact from 40 ms before through 12 ms after activation, require a single high run within 40 ms of the target length, and allow 16 ms of edge skew. Check every unselected switch for unintended load or activation.
+
+| Drive | Trials passed | Trials with extra activations | Largest duration error |
+| --- | ---: | ---: | ---: |
+| Abrupt setpoint changes | 0/15 | 15 | 8 ms |
+| Interpolate on every physics tick | 15/15 | 0 | 40 ms |
+| Move 40 ms from the plateau to final settling | 15/15 | 0 | 0 ms |
+| Same calibration, staggered rails | 96/96 | 0 | 0 ms |
+
+The [archive](../results/buttons/calibration.jsonl.gz) retains the failures. The longest uninterrupted high interval could appear correct while shorter pulses hid between pose updates. The first three rows repeat five symmetric rail offsets and three holds on the same outside pair. The last row uses four different rail arrangements, four single targets and four pairs at each of 320, 480 and 640 ms. All 48 pairs in that row activated and released on matching sample ticks. These are scripted controller checks in this model. The traces cannot resolve differences below 4 ms.
+
+```sh
+python3 -m integrations.rua.buttons.calibration audit
+.venv-rua/bin/python -m integrations.rua.buttons.calibration replay
+```
+
+The offline audit checks the schedule, sensor archive, thresholds, group clocks, reports and final readings. Physical replay uses the [RUA setup](../integrations/rua/README.md), re-simulates every command and compares travel, loads and joints. Run `calibration run --out runs/switches.jsonl.gz` via the same module to make a new archive.
 
 ### Ordered holds on one switch
 

@@ -121,7 +121,7 @@ rcl("arm/0.2")
 | `move(direction,distance,frame,ms)` | 按方向平移控制点。用冻结坐标系下的实测位移与请求向量比较，欧氏误差 ≤ `tolerance_m`。 |
 | `rotate(axis,angle,body,ms)` | 以控制点为中心，绕自身坐标轴做右手相对旋转。相对四元数误差 `2 acos(min(1,abs(dot(q_goal,q_actual))))` ≤ `tolerance_rad`。 |
 | `curl(fraction,ms)` | 绝对闭合度。0% 为标定张开，100% 为标定闭合。绝对比例误差 ≤ `tolerance_fraction`。闭合达标不证明抓稳了物体。 |
-| `press(id,hold,total)` | 对有可测开关的设备，按压指定目标一次。保持时间和包含抬手复位的总时长均须显式带单位。按[开关采样规则](docs/CONTACT.zh-CN.md#测量按压和复位)验收。独占当前动作组。 |
+| `press(id,hold,total)` | 对有可测开关的设备，按压指定目标一次。保持时间和包含抬手复位的总时长均须显式带单位。按[开关采样规则](docs/CONTACT.zh-CN.md#测量按压和复位)验收。默认独占当前组。两工具均声明[同步按压](docs/CONTACT.zh-CN.md#同时按下两个开关)能力时才允许成对并行。 |
 | `gripper.clamp(ms)` | 仅限 `contact_arm/0.2`。原地闭合，记录每个周期的开口。按[开口判据](docs/CONTACT.zh-CN.md)报告末尾连续稳定的毫秒数。 |
 | `body.go(id,ms)` 或 `body.go(x,y,world,ms)` | 仅限 `mobile/0.2`。要求世界平面上的机体原点到达目的地，按实测 [x,y] 与目标的欧氏距离验收。 |
 | `reach(goal,ms)` 或 `reach(x,y,z,world,ms)` | 到达冻结的世界坐标。默认 `track` 下发终点设定值。时长前可加 `linear` 要求线性插值设定值。终点误差 ≤ `tolerance_m`。 |

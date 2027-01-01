@@ -1,6 +1,7 @@
 """Validate compiler output against a trusted capability snapshot."""
 
 from .language import RCLError, budget
+from .press import check_press
 
 
 def _conflict(first, second):
@@ -53,7 +54,16 @@ def check_group(actions, nodes, step, scene=None):
                     raise RCLError("LIMIT", "Point outside workspace", point=index, **where)
         elif op == "press":
             if len(actions) != 1:
-                raise RCLError("CONFLICT", "A measured press occupies its group", **where)
+                if (len(actions) != 2 or "pair_skew_ms" not in cap or
+                        any(a["op"] != "press" or a["ms"] != action["ms"] or
+                            a["hold_ms"] != action["hold_ms"] for a in actions) or
+                        actions[0]["ref"] == actions[1]["ref"] or actions[0]["target"] == actions[1]["target"]):
+                    raise RCLError("CONFLICT", "Paired presses require distinct tools and switches with equal times",
+                                   **where)
+                try:
+                    check_press(node, cap, scene)
+                except (KeyError, ValueError, TypeError) as exc:
+                    raise RCLError("CONFLICT", "Missing contact or timing support for paired presses", **where) from exc
             if action["ref"] not in cap["refs"]:
                 raise RCLError("NO_REFERENCE", "Switch is not registered for this tool", **where)
             if node["state"]["switches"][action["ref"]]:

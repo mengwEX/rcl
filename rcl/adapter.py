@@ -263,9 +263,10 @@ class Adapter(Session):
             self._refresh(new_token=False)
             for trace in traces:
                 landing.check_boundary(trace, self._tree, start=False)
-            if stream or traces:
+            if stream or traces or len(switches) == 2:
                 elapsed = 0 if feedback is None else feedback.elapsed_ms
-                if self._tree["scene"]["tick"] != scene["tick"] + elapsed // scene["tick_ms"]:
+                if (self._tree["scene"]["tick_ms"] != scene["tick_ms"] or
+                        self._tree["scene"]["tick"] != scene["tick"] + elapsed // scene["tick_ms"]):
                     raise ValueError("Motion clock disagrees with the observed scene")
             for target, ref, samples in switches:
                 if samples[-1] != self._nodes[target]["state"]["switches"][ref]:
@@ -319,3 +320,9 @@ class Adapter(Session):
                 report["status"] = "failed"
             code = "TIMEOUT" if feedback.elapsed_ms > duration or feedback.fault == "TIMEOUT" else "ABORTED"
             raise RCLError(code, "Driver stopped or missed the group duration", step=step)
+        if len(switches) == 2 and all(r["status"] == "succeeded" for r in reports):
+            if press.skew_ms(*reports, scene["tick_ms"]) > min(cap["pair_skew_ms"] for cap in caps):
+                for report in reports:
+                    report["status"] = "failed"
+                raise RCLError("OUT_OF_TOLERANCE", "Switch activation or release skew exceeded the pair limit",
+                               step=step)
