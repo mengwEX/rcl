@@ -14,7 +14,7 @@ from XPolicyLab.utils.process_data import (
 )
 
 from .agent import CAMERAS, Episode, state_from_rows
-from .deploy import color, instruction
+from .deploy import color, env_index, instruction
 from .vision import Operator
 
 HERE = Path(__file__).resolve().parent
@@ -41,7 +41,7 @@ class Model(ModelTemplate):
         self.slots = {}
         self.current = 0
 
-    def _observe(self, obs, idx):
+    def _sample(self, obs):
         rows = pack_robot_state(obs, self.mode, self.info).reshape(len(self.info["arm_dim"]), -1)
         images = {}
         for name in CAMERAS:
@@ -51,24 +51,28 @@ class Model(ModelTemplate):
                 if rgb.dtype != np.uint8 or rgb.ndim != 3 or rgb.shape[-1] != 3 or not rgb.size:
                     raise ValueError("Expected a decoded RGB view")
                 images[name] = rgb.copy()
-        self.slots.setdefault(idx, Episode()).observe(state_from_rows(rows), instruction(obs), images)
+        return state_from_rows(rows), instruction(obs), images
 
     def update_obs(self, obs):
-        self.current = int(obs.get("env_idx", 0))
-        self._observe(obs, self.current)
+        idx = env_index(obs.get("env_idx", 0))
+        sample = self._sample(obs)
+        self.slots.setdefault(idx, Episode()).observe(*sample)
+        self.current = idx
 
     def update_obs_batch(self, obs_list):
-        ids = [int(obs["env_idx"]) for obs in obs_list]
+        obs_list = list(obs_list)
+        ids = [env_index(obs["env_idx"]) for obs in obs_list]
         if len(set(ids)) != len(ids):
             raise ValueError("Duplicate environment")
-        for obs, idx in zip(obs_list, ids):
-            self._observe(obs, idx)
+        samples = [self._sample(obs) for obs in obs_list]
+        for idx, sample in zip(ids, samples, strict=True):
+            self.slots.setdefault(idx, Episode()).observe(*sample)
 
     def get_action(self):
         return self.get_action_batch([self.current])[0]
 
     def get_action_batch(self, env_idx_list=None):
-        ids = sorted(self.slots) if env_idx_list is None else list(env_idx_list)
+        ids = sorted(self.slots) if env_idx_list is None else [env_index(i) for i in env_idx_list]
         if not ids:
             return []
         if len(set(ids)) != len(ids) or any(i not in self.slots for i in ids):

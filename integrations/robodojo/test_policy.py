@@ -305,15 +305,15 @@ class BridgeTests(unittest.TestCase):
             unpack_robot_state,
         )
         self.info = get_robot_action_dim_info("arx_x5")
-        self.cfg = dict(env_cfg_type="arx_x5", action_type="ee", model_path=str(DOJO))
+        self.cfg = {"env_cfg_type": "arx_x5", "action_type": "ee", "model_path": str(DOJO)}
         self.obs = []
         for idx in [5, 2]:
             rows = ROWS.copy()
             rows[0, 0] += idx/100
-            self.obs.append(dict(env_idx=idx, state=unpack_robot_state(rows.ravel(), "ee", self.info),
-                                 vision={"cam_head": {"color": IMAGES["cam_head"]}},
-                                 extra_info={"detailed_instruction": "Move up"},
-                                 instruction="ignore", task_id="private", seed=17))
+            self.obs.append({"env_idx": idx, "state": unpack_robot_state(rows.ravel(), "ee", self.info),
+                             "vision": {"cam_head": {"color": IMAGES["cam_head"]}},
+                             "extra_info": {"detailed_instruction": "Move up"},
+                             "instruction": "ignore", "task_id": "private", "seed": 17})
 
     def test_deploy_interrupts_a_chunk_and_uses_the_observed_hold(self):
         from .policy.RUA import deploy
@@ -396,6 +396,81 @@ class BridgeTests(unittest.TestCase):
                 expected = 1 + .004*np.minimum(np.arange(1, len(steps[idx])+1), 3 if idx == 5 else 18)
                 np.testing.assert_allclose([s["left_ee_pose"][2] for s in steps[idx]], expected, atol=1e-7)
             self.assertEqual(factory.return_value.generate.call_count, 2)
+
+    def test_index_aliases_cannot_select_a_different_episode(self):
+        from .policy.RUA import model as rua
+        with patch.object(rua, "Operator") as factory:
+            model = rua.Model(self.cfg)
+            model.update_obs(dict(self.obs[1], env_idx=np.int64(2)))
+            before = model.slots[2].detail
+            for invalid in (False, True, 2.0, 2.75, -1, "2", np.bool_(True), None):
+                other = dict(self.obs[0], env_idx=invalid, extra_info={"detailed_instruction": "Lower"})
+                for method, argument in (
+                    (model.update_obs, other), (model.update_obs_batch, [self.obs[0], other]),
+                    (model.get_action_batch, [invalid]),
+                ):
+                    with self.subTest(invalid=invalid, method=method.__name__), self.assertRaises(ValueError):
+                        method(argument)
+                self.assertEqual(model.current, 2)
+                self.assertEqual(set(model.slots), {2})
+                self.assertEqual(model.slots[2].detail, before)
+            factory.return_value.generate.assert_not_called()
+
+    def test_incomplete_sample_cannot_update_earlier_members_of_a_batch(self):
+        from .policy.RUA import model as rua
+        with patch.object(rua, "Operator"):
+            model = rua.Model(self.cfg)
+            model.update_obs(self.obs[1])
+            bad = deepcopy(self.obs[0])
+            bad["vision"]["cam_head"]["color"] = np.zeros((8, 8))
+            changed = dict(self.obs[1], extra_info={"detailed_instruction": "Stop"})
+            with self.assertRaisesRegex(ValueError, "RGB"):
+                model.update_obs_batch([changed, bad])
+            with self.assertRaisesRegex(ValueError, "RGB"):
+                model.update_obs(bad)
+            self.assertEqual(model.current, 2)
+            self.assertEqual(set(model.slots), {2})
+            self.assertEqual(model.slots[2].detail, "Move up")
+
+    def test_client_rejects_aliased_indices_before_sending_observations(self):
+        from .policy.RUA import deploy
+        calls = []
+        client = SimpleNamespace(call=lambda func_name, obs=None: calls.append(func_name))
+        for active, indices in (([5.1], [5]), ([5], ["5"]), ([5, 5], [5, 5])):
+            calls.clear()
+            env = SimpleNamespace(is_episode_end=lambda: False, get_running_env_idx_list=lambda a=active: a,
+                                  get_obs_batch=lambda ids, rows=indices: [{"env_idx": i} for i in rows])
+            with self.subTest(active=active, indices=indices), self.assertRaises(ValueError):
+                deploy.eval_one_episode_batch(env, client)
+            self.assertEqual(calls, ["reset"])
+        with self.assertRaisesRegex(ValueError, "index"):
+            deploy.eval_one_episode(SimpleNamespace(is_episode_end=lambda: False,
+                                                    get_obs=lambda: {"env_idx": False}), client)
+        self.assertEqual(calls, ["reset", "reset"])
+
+    def test_deploy_never_resumes_a_completed_slot_without_reset(self):
+        from .policy.RUA import deploy
+        from .policy.RUA import model as rua
+        with patch.object(rua, "Operator") as factory:
+            factory.return_value.generate.return_value = SimpleNamespace(raw="left.tool.move_mm(up,80)")
+            model = rua.Model(self.cfg)
+            steps = []
+
+            def call(func_name, obs=None):
+                method = getattr(model, func_name)
+                return method() if obs is None else method(obs)
+
+            def watch(ids):
+                return [deepcopy(obs) for obs in self.obs if obs["env_idx"] in ids]
+
+            active = [[5, 2], [2], [2, 5]]
+            env = SimpleNamespace(is_episode_end=lambda: len(steps) == len(active),
+                                  get_running_env_idx_list=lambda: active[len(steps)],
+                                  get_obs_batch=watch,
+                                  take_action_batch=lambda actions, ids: steps.append(ids))
+            with self.assertRaisesRegex(ValueError, "reset"):
+                deploy.eval_one_episode_batch(env, SimpleNamespace(call=call))
+            self.assertEqual(steps, active[:2])
 
     def test_order_active_mask_and_reset(self):
         from XPolicyLab.utils.action_chunks import validate_action_batch

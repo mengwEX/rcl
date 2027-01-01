@@ -52,6 +52,8 @@ bash scripts/run-dojo.sh --run
 
 ## Changes inside an action chunk
 
+Use one nonnegative integer `env_idx` per active environment. A batch can change order or shrink as episodes finish. A completed index cannot return until the next reset. In single mode keep the same index throughout the episode. The client and model reject booleans, fractional numbers and string indices before they can address another slot. The model decodes the complete batch before updating any slot. A malformed image leaves the earlier readings intact.
+
 The model can return eight ticks at once. The [deployment loop](policy/RUA/deploy.py) consumes one per observation. The old loop could keep lifting or close a gripper after the request changed. Once a reference had reached the client, clearing the model's queue alone did not remove it.
 
 The [independent MuJoCo test](interrupt.py) runs two X5 cells for 40 ticks at 40 ms each. One lifts its left tool by 80 mm and then closes the gripper to 80%. After 1, 7, 8, 9, 19 or 20 steps, remove the instruction, remove the head view, or replace the instruction with a request to wait. The other cell continues a right-arm program. Only the model replies are scripted. The test runs the XPolicyLab observation and action adapters and the MuJoCo controllers. It does not run a RoboDojo layout or measure language understanding.

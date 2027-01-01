@@ -2,8 +2,16 @@
 """Bind each unexecuted reference to the instruction and head-view availability."""
 
 from collections import deque
+from numbers import Integral
 
 from XPolicyLab.utils.action_chunks import validate_action_batch, validate_action_chunk
+
+
+def env_index(value):
+    """Validate before lookup. A bool or truncated float can alias a live slot."""
+    if isinstance(value, bool) or not isinstance(value, Integral) or value < 0:
+        raise ValueError("Expected a nonnegative integer environment index")
+    return int(value)
 
 
 def instruction(obs):
@@ -27,7 +35,9 @@ def eval_one_episode(TASK_ENV, model_client):
     previous = None
     while not TASK_ENV.is_episode_end():
         obs = TASK_ENV.get_obs()
-        scope = (obs.get("env_idx", 0), _scope(obs))
+        scope = (env_index(obs.get("env_idx", 0)), _scope(obs))
+        if previous is not None and previous[0] != scope[0]:
+            raise ValueError("Changing the single environment requires reset")
         model_client.call(func_name="update_obs", obs=obs)
         if scope != previous:
             pending.clear()
@@ -42,12 +52,20 @@ def eval_one_episode(TASK_ENV, model_client):
 def eval_one_episode_batch(TASK_ENV, model_client):
     model_client.call(func_name="reset")
     pending, previous = {}, {}
+    retired = set()
     while not TASK_ENV.is_episode_end():
-        active = list(TASK_ENV.get_running_env_idx_list())
+        active = [env_index(i) for i in TASK_ENV.get_running_env_idx_list()]
         if not active:
             break
+        if len(set(active)) != len(active):
+            raise ValueError("Duplicate active environment")
+        # The running list excludes completed episodes. Their remote model
+        # slots can still hold a tail, even when the client queue is empty.
+        retired.update(previous.keys() - set(active))
+        if retired.intersection(active):
+            raise ValueError("A completed environment cannot return before reset")
         observations = TASK_ENV.get_obs_batch(active)
-        scopes = {int(obs["env_idx"]): _scope(obs) for obs in observations}
+        scopes = {env_index(obs["env_idx"]): _scope(obs) for obs in observations}
         if len(observations) != len(active) or len(scopes) != len(active) or scopes.keys() != set(active):
             raise ValueError("Expected one observation per active X5")
         model_client.call(func_name="update_obs_batch", obs=observations)
