@@ -257,6 +257,8 @@ Use `task.describe()` to present the original grant. For example, a complete men
 
 Every combination shown must be authorized. For example, if only one of two marks allows a second look, the description returns `{"calls":[...]}` with the exact calls instead. Changing the description cannot change the original grant. Discovery is independent of the current visibility of a mark.
 
+Hosts can explicitly accept a length written with its unit. For example, `task.match_mm("left.tool.above_or_wait_mm(red_ring,220mm,800ms)")` returns the offered line with `220`. The same option accepts `60mm` in the distance field of a granted `look_once`. Log the original answer, then pass the result to `task.select` with the current observation. Matching alone never reserves a step. The exact grant, duration suffix, freshness checks and motion limits still apply. No other units, conversions, whitespace within arguments or additional actions are accepted. The default `select` interface is unchanged.
+
 #### Explain the selected branch
 
 Keep the exact `step` returned by the host's `Request`. Call `task.explain(step)` to see which observation led to its command. In this example, a timed wait was part of the selected instruction.

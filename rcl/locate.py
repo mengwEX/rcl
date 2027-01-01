@@ -12,6 +12,8 @@ from .language import RCLError, check_source, compile_rcl
 from .move_reference import _same_point, from_move
 from .peers import _encode
 
+# The only numeric arguments directly before a duration are the two lengths.
+_MM = re.compile(r",([1-9][0-9]{0,5})mm(?=,[1-9][0-9]{0,5}ms\))")
 _CALL = re.compile(
     r"([a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*)\.above_or_wait_mm\("
     r"([a-z][a-z0-9_]*),([1-9][0-9]{0,5}),([1-9][0-9]{0,5})ms\)"
@@ -123,6 +125,14 @@ class Request:
             return {"calls": sorted(self._options)}
         return {"templates": sorted(templates), "TARGET": sorted(targets),
                 "HEIGHT_MM": sorted(heights), "TIME": [f"{ms}ms" for ms in sorted(times)]}
+
+    def match_mm(self, answer):
+        """Resolve optional mm suffixes against this grant. Does not reserve or execute a step."""
+        check_source(answer)
+        line = _MM.sub(r",\1", answer.strip(" \t\r\n"))
+        if line not in self._options:
+            raise RCLError("SCOPE", "Expected one offered point request with optional mm suffixes")
+        return line
 
     def _remember(self, point, step, *, calibrated, after_look):
         state = "uncalibrated" if not calibrated else "located" if step.kind == "above" else "unlocated"

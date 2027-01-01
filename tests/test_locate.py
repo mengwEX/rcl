@@ -51,6 +51,39 @@ def tracked():
 
 
 class Locate(unittest.TestCase):
+    def test_length_suffixes_are_an_explicit_host_option(self):
+        tree = Adapter(Tool()).observe()
+        for line in (DIRECT, LOOK):
+            q = request(tree, [line])
+            for height in ("220", "220mm"):
+                for distance in ("60", "60mm"):
+                    raw = line.replace("220,", height + ",").replace("60,", distance + ",")
+                    self.assertEqual(q.match_mm(" " + raw + "\n"), line)
+                    if raw != line:
+                        with self.assertRaisesRegex(RCLError, "authorized"):
+                            q.select(raw, tree, **FIRST)
+            with self.assertRaises(RCLError):
+                q.select(line, tree, **SECOND)
+            step = q.select(q.match_mm(raw), tree, **FIRST)
+            self.assertEqual(step.source, MOVE if line == LOOK else WAIT)
+            with self.assertRaises(RCLError):
+                q.select(q.match_mm(raw), tree, **FIRST)
+
+    def test_length_suffix_cannot_change_the_offer(self):
+        tree = Adapter(Tool()).observe()
+        q = request(tree, [DIRECT])
+        for field in ("0.22m", "220 mm", "0220mm", "+220mm", "220MM", "220ms", "220mmmm", "221mm"):
+            with self.subTest(field=field), self.assertRaises(RCLError):
+                q.match_mm(DIRECT.replace("220", field))
+        explicit = DIRECT.replace("220", "220mm")
+        for proposal in (explicit + LOOK[len(DIRECT):], explicit.replace("800ms", "800"),
+                         explicit.replace("red", "blue"), explicit + "\n" + MOVE,
+                         explicit.replace("left", "right"), WAIT, 220, None):
+            with self.subTest(proposal=proposal), self.assertRaises(RCLError):
+                q.match_mm(proposal)
+        self.assertEqual(q.choices, (DIRECT,))
+        self.assertEqual(q.select(DIRECT, tree, **FIRST).source, WAIT)
+
     def test_resolution_distinguishes_an_unavailable_reading_from_a_failed_action(self):
         tree = Adapter(Tool()).observe()
         for calibrated, opening, line, condition, branch, call in (
