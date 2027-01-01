@@ -156,6 +156,12 @@ rcl("humanoid/0.2")
 
 An optional `episode` describes the external task separately. `episode.passed` remains null until termination or truncation. A successful push can interrupt the hand trajectory when the box enters the goal. A successful movement may also leave the task incomplete. See the [MCP trace](results/manual/push-805.jsonl).
 
+### Optional evidence for later references
+
+In a clocked batch, the opening observation binds group 0. A named `reach` or `go` in any later group uses the point at that group's start. The host may retain a [reference log](schemas/reference-log.schema.json) separately from the receipt. Record the absolute scene tick and all distinct points used by each such group, in execution order. When an instruction is superseded, exclude the unstarted tail. A wait advances time without a reference sample. A literal endpoint remains fixed.
+
+The [implementation guide](docs/ADAPTER.md#verify-where-the-target-was-when-the-group-started) shows how to check this evidence. An exact request retry must keep the original measurements. No new control action or snapshot is needed.
+
 ### Errors
 
 A top-level `error` has a stable `code` and a human-readable `message`. It may locate `step`, `point`, `target`, `op` or 1-based `line` and `column`. Branch on codes.

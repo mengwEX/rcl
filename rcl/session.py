@@ -16,6 +16,7 @@ class Session:
         self._tree = tree
         self._nodes = {n["path"]: n for n in tree["nodes"]}
         self._history = {}
+        self._reference_logs = None
         # Resetting a simulator scene must not restore the old operator's authority.
         if not hasattr(self, "_revoked"):
             self._revoked = Event()
@@ -146,6 +147,37 @@ class Session:
             return dict(status="different", difference=diff)
         return dict(status="match", planned_ms=ms)
 
+    def enable_reference_log(self):
+        """Owner opt-in for future requests. Use the samples already taken by the driver."""
+        if "scene" not in self._tree:
+            raise RCLError("UNSUPPORTED", "Group reference evidence needs a scene clock")
+        if self._reference_logs is None:
+            self._reference_logs = {}
+
+    def reference_log(self, request_id):
+        """Return a separate record for the original request, including on exact-ID retry."""
+        if (self._reference_logs is None or not isinstance(request_id, str)
+                or request_id not in self._reference_logs):
+            raise RCLError("NO_RECORD", "No recorded references for this request")
+        return deepcopy(self._reference_logs[request_id])
+
+    def _record_step(self, step, group, result, samples):
+        names = {a["ref"] for a in group.get("do", []) if a["op"] in ("go", "reach") and "ref" in a}
+        if not names:
+            return self._execute_step(step, group, result)
+        # _execute_step may refresh a scene in place. Copy only the points
+        # used by this group, before entering the controller.
+        scene = self._tree["scene"]
+        positions = {ref: list(scene["objects"][ref]["position_m"]) for ref in sorted(names)}
+        tick, elapsed = scene["tick"], result["elapsed_ms"]
+        try:
+            return self._execute_step(step, group, result)
+        finally:
+            # A revision can still be observed by the driver's last admission
+            # check. A group that never started consumed no references.
+            if result["elapsed_ms"] > elapsed:
+                samples.append(dict(step=step, tick=tick, positions_m=positions))
+
     def run(self, request_id, snapshot, source, *, syntax="rcl"):
         self._sync_instruction()
         result = dict(
@@ -161,6 +193,10 @@ class Session:
                 return deepcopy(previous)
             result["error"] = dict(code="ID_CONFLICT", message="ID already used")
             return result
+        log = None
+        if self._reference_logs is not None:
+            log = dict(request_id=request_id, before=snapshot, robot=self._tree["robot"],
+                       profile=self._tree["profile"], tick_ms=self._tree["scene"]["tick_ms"], groups=[])
         try:
             program, _, _ = self._prepare(snapshot, source, syntax)
             self._batch_revision = self._seen_revision
@@ -171,7 +207,10 @@ class Session:
                 # Never split a device command. Some controllers can check
                 # for revised instructions between synchronized references.
                 self._admit_group(i, result)
-                self._execute_step(i, group, result)
+                if log is not None and i:
+                    self._record_step(i, group, result, log["groups"])
+                else:
+                    self._execute_step(i, group, result)
                 if any(r["status"] == "failed" for r in result["reports"]):
                     raise RCLError("OUT_OF_TOLERANCE", "Observe before replanning", step=i)
             result["status"] = "succeeded"
@@ -181,4 +220,6 @@ class Session:
         result["after"] = self._tree["snapshot"]
         self._annotate(result)
         self._history[request_id] = (snapshot, syntax, source), deepcopy(result)
+        if log is not None:
+            self._reference_logs[request_id] = dict(log, after=result["after"])
         return result

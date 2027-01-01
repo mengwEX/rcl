@@ -113,6 +113,7 @@ def main():
     parser.add_argument("source", type=Path, nargs="?")
     parser.add_argument("--preview", action="store_true", help="Include effect schedule with check")
     parser.add_argument("--record", type=Path, help="Save the matched before, receipt and after files in a new folder")
+    parser.add_argument("--with-references", action="store_true", help="Also save referenced points at later group starts")
     parser.add_argument("--syntax", choices=("rcl", COMPACT), default="rcl")
     parser.add_argument("--model", choices=NATIVE, default="mm")
     parser.add_argument("--move-from-mm", action="store_true", help="Offer one body offset from a named point")
@@ -122,9 +123,13 @@ def main():
         parser.error("Only check and run require a file")
     if args.record and args.command != "run":
         parser.error("--record requires run")
+    if args.with_references and not args.record:
+        parser.error("--with-references requires --record")
     if args.access and args.command != "mcp":
         parser.error("--access requires mcp")
     host = Adapter(BenchArm(args.model, move_from_mm=args.move_from_mm))
+    if args.with_references:
+        host.enable_reference_log()
     if args.command == "mcp":
         from rcl.mcp_server import server_for
 
@@ -144,7 +149,10 @@ def main():
         result = (host.check(snapshot, source, syntax=args.syntax, preview=args.preview) if args.command == "check"
                   else host.run("example", snapshot, source, syntax=args.syntax))
         if args.record:
-            for name, data in (("before", before), ("receipt", result), ("after", host.observe())):
+            records = dict(before=before, receipt=result, after=host.observe())
+            if args.with_references:
+                records["references"] = host.reference_log("example")
+            for name, data in records.items():
                 with (args.record / f"{name}.json").open("x", encoding="utf-8") as out:
                     print(json.dumps(data, indent=2, allow_nan=False), file=out)
     print(json.dumps(result, indent=2, allow_nan=False))

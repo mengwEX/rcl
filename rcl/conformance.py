@@ -245,7 +245,7 @@ def check_schema(value, name):
         from jsonschema import Draft202012Validator
     except ImportError as exc:
         raise ValueError("Install the schema extra with pip install '.[schema]'") from exc
-    if name not in ("tree", "program", "receipt", "catalog", "durations"):
+    if name not in ("tree", "program", "receipt", "catalog", "durations", "reference-log"):
         raise ValueError("Unknown schema")
     root = Path(__file__).resolve().parent
     folder = root / "schemas" if (root / "schemas").is_dir() else root.parent / "schemas"
@@ -253,6 +253,13 @@ def check_schema(value, name):
     error = next(Draft202012Validator(schema).iter_errors(value), None)
     if error:
         raise ValueError(f"{name}{error.json_path}: {error.message}")
+
+
+def _distinct(pairs):
+    record = dict(pairs)
+    if len(record) != len(pairs):
+        raise ValueError("Duplicate field in reference log")
+    return record
 
 
 def main():
@@ -270,6 +277,7 @@ def main():
     parser.add_argument("--window-ms", type=int, help="Consumer window for the duration view, in ms")
     parser.add_argument("--receipt", type=Path, help="Check a receipt for exactly one program. Require success by default")
     parser.add_argument("--superseded", action="store_true", help="Require a stale rejection or interruption")
+    parser.add_argument("--reference-log", type=Path, help="Check all later reach and go references at group start")
     parser.add_argument("--after", type=Path, help="Next observed tree for --receipt")
     parser.add_argument("--request-id", help="Original request ID for --receipt")
     parser.add_argument("--syntax", choices=("rcl", COMPACT), default="rcl")
@@ -279,6 +287,8 @@ def main():
     audit = (args.receipt, args.after, args.request_id)
     if args.superseded and not args.receipt:
         parser.error("--superseded requires --receipt")
+    if args.reference_log and not args.receipt:
+        parser.error("--reference-log requires --receipt")
     if any(item is not None for item in audit) and (not all(audit) or len(args.sources) != 1):
         parser.error("Use one program together with --receipt, --after and --request-id")
     try:
@@ -309,12 +319,23 @@ def main():
                 from .receipt import verify_revision, verify_success
                 receipt = json.loads(args.receipt.read_text(encoding="utf-8"))
                 after = json.loads(args.after.read_text(encoding="utf-8"))
+                log = None
+                if args.reference_log:
+                    log = json.loads(args.reference_log.read_text(encoding="utf-8"), object_pairs_hook=_distinct)
+                    if not isinstance(log, dict):
+                        raise ValueError("Expected a reference log object")
+                    if args.schema:
+                        check_schema(log, "reference-log")
                 if args.schema:
                     check_schema(receipt, "receipt")
                     check_schema(after, "tree")
                 verify = verify_revision if args.superseded else verify_success
-                checked = verify(tree, source, receipt, after, request_id=args.request_id, syntax=args.syntax)
+                checked = verify(tree, source, receipt, after, request_id=args.request_id, syntax=args.syntax,
+                                 reference_log=log)
                 print(f"{args.receipt}: {checked['reports']} reports consistent with {args.request_id}")
+                if log is not None:
+                    count = len(checked["sampled_references"])
+                    print(f"{args.reference_log}: checked {count} later reference{'s' if count != 1 else ''}")
                 if args.superseded:
                     print(f"Superseded after {checked['completed_groups']} complete groups and "
                           f"{checked['interrupted_ms']} ms of a partial group")

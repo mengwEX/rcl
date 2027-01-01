@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rcl:reference-log",
+  "title": "World points consumed after the first group of a clocked RCL request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["request_id", "before", "after", "robot", "profile", "tick_ms", "groups"],
+  "properties": {
+    "request_id": {"type": "string", "pattern": "^[a-zA-Z0-9_-]{1,64}$"},
+    "before": {"type": "string", "minLength": 1},
+    "after": {"type": "string", "minLength": 1},
+    "robot": {"type": "string", "minLength": 1},
+    "profile": {"type": "string", "pattern": "^(dual_arm/0[.]3|[a-z][a-z0-9_]*/0[.]2)$"},
+    "tick_ms": {"type": "integer", "minimum": 1, "maximum": 10000},
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["step", "tick", "positions_m"],
+        "additionalProperties": false,
+        "properties": {
+          "step": {"type": "integer", "minimum": 1},
+          "tick": {"type": "integer", "minimum": 0},
+          "positions_m": {
+            "type": "object",
+            "minProperties": 1,
+            "propertyNames": {"pattern": "^[a-z][a-z0-9_]*$"},
+            "additionalProperties": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {"type": "number"}
+            }
+          }
+        }
+      }
+    }
+  }
+}

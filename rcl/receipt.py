@@ -5,9 +5,9 @@ import math
 import re
 
 from .adapter import _report
-from .checker import validate
+from .checker import check_group, validate
 from .compact import COMPACT, expand
-from .conformance import check_tree
+from .conformance import _xyz, check_tree
 from .language import RCLError, compile_rcl
 from .profiles import PROFILE
 
@@ -92,13 +92,41 @@ def _request(before, source, receipt, after, request_id, syntax):
     return program["steps"], ms
 
 
-def _reports(before, receipt, groups, partial=None):
+def _reference_scenes(before, receipt, groups, log):
+    """Match the consumed prefix, including waits and simultaneous actions."""
+    scene = before.get("scene")
+    _require(scene and isinstance(log, dict) and isinstance(log.get("groups"), list),
+             "Expected a clocked group reference log")
+    expected = dict(request_id=receipt["request_id"], before=receipt["before"], after=receipt["after"],
+                    robot=before["robot"], profile=before["profile"], tick_ms=scene["tick_ms"])
+    _require(_same(expected, {k: v for k, v in log.items() if k != "groups"}), "Unrelated reference log")
+    tick, rows, scenes = scene["tick"], log["groups"], {}
+    for i, group in enumerate(groups):
+        actions = group.get("do", [])
+        names = {a["ref"] for a in actions if a["op"] in ("reach", "go") and "ref" in a}
+        if i and names:
+            _require(len(scenes) < len(rows), "Missing group reference sample", step=i)
+            row = rows[len(scenes)]
+            _require(isinstance(row, dict) and set(row) == {"step", "tick", "positions_m"} and
+                     _same(i, row["step"]) and _same(tick, row["tick"]), "Incorrect group or sample tick", step=i)
+            positions = row["positions_m"]
+            _require(isinstance(positions, dict) and set(positions) == names and
+                     all(_xyz(p) for p in positions.values()), "Expected just the referenced world points", step=i)
+            scenes[i] = dict(objects={ref: dict(role=scene["objects"][ref]["role"], position_m=p)
+                                      for ref, p in positions.items()})
+        tick += max((a["ms"] for a in actions), default=group.get("wait_ms")) // scene["tick_ms"]
+    _require(len(rows) == len(scenes), "Unexpected group reference sample")
+    return scenes
+
+
+def _reports(before, receipt, groups, partial=None, reference_log=None):
     scene = before.get("scene")
     actions = [(i, a) for i, g in enumerate(groups) for a in g.get("do", [])]
     reports = receipt.get("reports")
     _require(isinstance(reports, list) and len(reports) == len(actions), "Expected one report per action")
     nodes = {n["path"]: n for n in before["nodes"]}
-    later = []
+    samples = None if reference_log is None else _reference_scenes(before, receipt, groups, reference_log)
+    later, sampled = [], []
     for (i, action), report in zip(actions, reports):
         cap = nodes[action["target"]]["actions"][action["op"]]
         sample = scene
@@ -106,8 +134,13 @@ def _reports(before, receipt, groups, partial=None):
             # A point may move after the opening sample. Check the arithmetic against the reported
             # group-start goal, and expose the references the caller must verify independently.
             ref = action["ref"]
-            later.append(dict(step=i, ref=ref))
-            sample = dict(objects={ref: dict(position_m=report["goal"])})
+            if samples is None:
+                later.append(dict(step=i, ref=ref))
+                sample = dict(objects={ref: dict(position_m=report["goal"])})
+            else:
+                sampled.append(dict(step=i, ref=ref))
+                sample = samples[i]
+                check_group([action], nodes, i, sample)
         expected = _recompute(i, action, cap, sample, report)
         if i == partial:
             _require(expected["actual"] is not None, "Missing partial measurement", step=i)
@@ -115,28 +148,31 @@ def _reports(before, receipt, groups, partial=None):
         else:
             _require(expected["status"] == "succeeded", "Incomplete action", step=i)
         _require(_same(expected, report), "Inconsistent action or measurement", step=i)
-    return dict(elapsed_ms=receipt["elapsed_ms"], reports=len(reports), later_references=later)
+    result = dict(elapsed_ms=receipt["elapsed_ms"], reports=len(reports), later_references=later)
+    if samples is not None:
+        result["sampled_references"] = sampled
+    return result
 
 
-def verify_success(before, source, receipt, after, *, request_id, syntax="rcl"):
+def verify_success(before, source, receipt, after, *, request_id, syntax="rcl", reference_log=None):
     """Match a completed receipt to its request, observations, clock and measurements.
 
-    This requires the original capability tolerances. Later group-start references
-    need separate observations to establish where those targets actually were.
+    This requires the original capability tolerances. Supply reference_log for
+    later targets, or inspect later_references for outstanding checks.
     """
     try:
         _require(isinstance(receipt, dict) and receipt.get("status") == "succeeded" and "error" not in receipt,
                  "Only a reported success can be checked for completion")
         groups, ms = _request(before, source, receipt, after, request_id, syntax)
         _require(receipt["elapsed_ms"] == ms, "Elapsed time disagrees with the program")
-        return _reports(before, receipt, groups)
+        return _reports(before, receipt, groups, reference_log=reference_log)
     except RCLError:
         raise
     except (KeyError, TypeError, AttributeError, ValueError, IndexError, OverflowError, RecursionError) as exc:
         raise RCLError("RECEIPT", "Malformed observations or measurement evidence") from exc
 
 
-def verify_revision(before, source, receipt, after, *, request_id, syntax="rcl"):
+def verify_revision(before, source, receipt, after, *, request_id, syntax="rcl", reference_log=None):
     """Check a stale rejection or the measured prefix of a superseded program.
 
     Use clocked observations from one session. This does not confirm that
@@ -153,21 +189,22 @@ def verify_revision(before, source, receipt, after, *, request_id, syntax="rcl")
         _require(type(step) is int and 0 <= step < len(groups), "Invalid interruption step")
         if receipt["status"] == "rejected":
             _require(not step and not elapsed, "A rejected request cannot advance")
-            return dict(_reports(before, receipt, []), completed_groups=0, interrupted_ms=0)
+            return dict(_reports(before, receipt, [], reference_log=reference_log), completed_groups=0, interrupted_ms=0)
         _require(receipt["status"] == "interrupted" and elapsed and "step" in error,
                  "Expected interruption of a started program")
         prior = sum(max((a["ms"] for a in g.get("do", [])), default=g.get("wait_ms"))
                     for g in groups[:step])
         part = elapsed - prior
         if part == 0:
-            return dict(_reports(before, receipt, groups[:step]), completed_groups=step, interrupted_ms=0)
+            return dict(_reports(before, receipt, groups[:step], reference_log=reference_log),
+                        completed_groups=step, interrupted_ms=0)
         actions = groups[step].get("do", [])
         nodes = {n["path"]: n for n in before["nodes"]}
         _require(actions and 0 < part < actions[0]["ms"] and all(
             a["op"] == "move" and a["ms"] == actions[0]["ms"] and
             nodes[a["target"]]["actions"]["move"].get("revision_tick_ms") == before["scene"]["tick_ms"]
             for a in actions), "Not a partial streamed move", step=step)
-        return dict(_reports(before, receipt, groups[:step+1], partial=step),
+        return dict(_reports(before, receipt, groups[:step+1], partial=step, reference_log=reference_log),
                     completed_groups=step, interrupted_ms=part)
     except RCLError:
         raise

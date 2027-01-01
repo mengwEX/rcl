@@ -225,6 +225,24 @@ A discrepancy raises `RCLError`. The ordinary compact command path in `transfer.
 
 The final [archive check](../integrations/rua/receipt_audit.py) covers 10,067 reported successes across 3,280 lever, navigation and tabletop episodes. It checks 20,969 action reports and includes 2,203 wait-only receipts. It counts 153 failed receipts separately.
 
+### Verify where the target was when the group started
+
+A gripper moves for 400 ms, then reaches for `goal`. If the part has shifted, what should the second group aim at? For a named `reach` or `go`, use the measured point **at the start of that group**. Here the clock starts at zero and advances by 10 ms per tick. The recorder should bind `goal` to group 1 at tick 40.
+
+```bash
+tmp=$(mktemp -d)
+python3 -m examples.arm run examples/arm.rcl --model counts --record "$tmp/arm" --with-references
+python3 -m rcl.conformance "$tmp/arm/before.json" examples/arm.rcl \
+  --request-id example --receipt "$tmp/arm/receipt.json" --after "$tmp/arm/after.json" \
+  --reference-log "$tmp/arm/references.json"
+```
+
+For a clocked Python host call `host.enable_reference_log()` before submitting the request. After `run`, save `host.reference_log(key)` separately. Pass it to `verify_success` or `verify_revision` as `reference_log=log`. The reference host copies points from its existing observations, so it adds no sensor calls or simulator steps. This owner option adds no RUA permissions. Repeating the exact request preserves its original record. Save it before resetting a simulation. A late opt-in cannot recover an earlier observation.
+
+Other drivers can write the [same structure](../schemas/reference-log.schema.json). Bind the request ID to the opening and closing snapshots, robot, profile and tick duration. In `groups` include just the later groups that ran and consumed a named point. Capture the zero-based step, absolute scene tick and one world XYZ position in metres per distinct name. Parallel moves share a sample. Advance the clock by the longest duration in a group and include all waits. A named `go` uses only XY. Literal coordinates and compact calls already expanded to literals need no entry.
+
+The verifier rejects missing, surplus or mistimed samples and recomputes targets, bounds and errors. `sampled_references` lists the uses checked. Without the extra record, consult `later_references` as before. The [tests](../tests/test_reference_log.py) include a moving target, two tools at once, an interrupted batch and an optional MuJoCo run with H1 and H1Hand. This is a consistency check. An independent measurement is still needed to establish the accuracy of a sensor.
+
 ## When a request changes during a streamed action
 
 Bind the plan and every buffered reference to the request that produced them. A transport can have a second queue on the receiving side. Returning a chunk to that queue does not mean the controller has applied it. Where the controller permits replacement between ticks, check the request and required observations again before consuming a cached reference. On a change, drop the unexecuted part in both places. Do this separately for each robot. Report any interrupted group without asserting that it reached its endpoint.
@@ -266,7 +284,7 @@ python3 -m unittest tests.test_stream
 
 For a clocked session, save the opening tree, source, receipt and next tree. Call `rcl.receipt.verify_revision(before, source, receipt, after, request_id=key, syntax=syntax)`. The offline command `python3 -m rcl.conformance` accepts `--superseded` with the same receipt arguments as the success check. Without the flag it still requires a full success.
 
-The revision check requires a newer instruction, `STALE` and matching IDs, snapshots, clock, action order and measurements. `completed_groups` counts whole groups including waits. `interrupted_ms` counts only time inside a partially executed move. Both counts are zero for a rejection before the first action. Verify physical evidence and any later named references separately. Check completion of the replacement task against its own receipt.
+The revision check requires a newer instruction, `STALE` and matching IDs, snapshots, clock, action order and measurements. `completed_groups` counts whole groups including waits. `interrupted_ms` counts only time inside a partially executed move. Both counts are zero for a rejection before the first action. Use `--reference-log` to check later named targets in the executed prefix. Verify physical evidence independently. Check completion of the replacement task against its own receipt.
 
 ## Withdrawing control
 

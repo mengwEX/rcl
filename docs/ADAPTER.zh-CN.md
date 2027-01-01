@@ -225,6 +225,24 @@ Python 入口是 [`verify_success(before, source, receipt, after, request_id=key
 
 最后一条[归档核验命令](../integrations/rua/receipt_audit.py)覆盖开关、导航和桌面仿真的 3,280 局，核对其中 10,067 张成功回执和 20,969 份动作报告。成功回执中有 2,203 张纯等待回执，另有 153 张失败回执单独计数。
 
+### 核对动作组开始时目标在哪里
+
+机械臂先移动 400 毫秒，再去触达 `goal`。如果零件已经移动，第二组应瞄准哪里？对具名的 `reach` 或 `go`，使用**该组开始时**实测的点。在本例中，时钟从零开始，每个时钟步 10 毫秒。记录应把 `goal` 绑定在第 1 组、第 40 个时钟步。
+
+```bash
+tmp=$(mktemp -d)
+python3 -m examples.arm run examples/arm.rcl --model counts --record "$tmp/arm" --with-references
+python3 -m rcl.conformance "$tmp/arm/before.json" examples/arm.rcl \
+  --request-id example --receipt "$tmp/arm/receipt.json" --after "$tmp/arm/after.json" \
+  --reference-log "$tmp/arm/references.json"
+```
+
+Python 宿主有场景时钟时，提交请求前调用 `host.enable_reference_log()`。执行 `run` 后单独保存 `host.reference_log(key)`，核验时把 `reference_log=log` 传给 `verify_success` 或 `verify_revision`。参考实现直接复制已有观测中的点，不增加传感器调用或仿真步数。此选项由宿主启用，不增加 RUA 权限。完全相同的请求重试保留原有记录。重置仿真前请保存记录，事后开启采样无法找回先前的观测。
+
+其他厂商可以输出[相同的数据结构](../schemas/reference-log.schema.json)。请求 ID 要对应首尾快照、机器人、配置和时钟步长。`groups` 只收录首组以后实际执行并引用具名点的组。记录从零计的组号、场景绝对时钟步以及每个不同名称在世界坐标中的三维位置，单位为米。并行动作共享一次采样，时钟按组内最长时长推进，等待也计时。具名 `go` 只使用 XY。直接写入坐标或已展开为坐标的紧凑调用无须采样。
+
+核验会拒绝缺项、多项或采样时机错误，重新核对目标、范围与误差。`sampled_references` 列出核对过的引用。未提供额外记录时，仍可查看 `later_references` 中的待核对项。[测试](../tests/test_reference_log.py)包含移动目标、双工具并行、批次中断，以及可选的 H1 和 H1Hand MuJoCo 仿真。这里验证记录间的一致性，传感器的准确性仍需独立测量。
+
 ## 流式执行期间指令改变
 
 执行计划和每个缓存的参考值都应关联到产生它们的请求。接收端可能还有另一条队列。返回一批参考值只能说明已发送，控制器可能尚未执行。如果控制器允许在两个控制步之间更换动作，消费缓存前应再核对请求和必要观测。发生变化时，分别丢弃两端尚未执行的部分。多台机器人需各自处理。动作组中断时保留实测结果，不能据此认定到达终点。
@@ -266,7 +284,7 @@ python3 -m unittest tests.test_stream
 
 对于带时钟的会话，保留起始观测、源码、回执和下一份观测。调用 `rcl.receipt.verify_revision(before, source, receipt, after, request_id=key, syntax=syntax)`。离线命令 `python3 -m rcl.conformance` 可在成功回执检查的原有参数上加 `--superseded`。不加时仍要求完整成功。
 
-检查要求修订号增大、错误码为 `STALE`，并核对请求 ID、快照、时钟、动作顺序和测量。`completed_groups` 统计完整执行的组，含等待。`interrupted_ms` 只统计部分执行的平移组耗时。首条动作前拒绝时两项均为零。物理效果和后续具名目标仍需独立验证。中断回执通过核对也不能说明新任务已完成。
+检查要求修订号增大、错误码为 `STALE`，并核对请求 ID、快照、时钟、动作顺序和测量。`completed_groups` 统计完整执行的组，含等待。`interrupted_ms` 只统计部分执行的平移组耗时。首条动作前拒绝时两项均为零。用 `--reference-log` 可核对已执行部分中首组之后的具名目标。物理效果仍需独立验证，中断回执通过核对也不能说明新任务已完成。
 
 ## 撤销控制权
 
