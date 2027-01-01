@@ -16,6 +16,7 @@ from rcl.preview import first_difference
 from rcl.receipt import verify_success
 
 from .test_dual import Fixture
+from .test_press import Station
 
 LEFT = "left.gripper.curl_pct(35)"
 RIGHT = "right.gripper.curl_pct(65)"
@@ -178,6 +179,52 @@ class TimelineTests(unittest.TestCase):
                 timeline.parse(malformed)
         self.assertEqual(timeline.parse("4 " * 8), (4,) * 8)
         self.assertEqual(timeline.bind("wait_ms(10000)", "", self.tree), "wait_ms(10000)")
+
+    def test_clock_binds_by_target_and_never_dispatches(self):
+        expected = [
+            {"wait_ms": 160}, {"do_ms": {"left.gripper": 320, "right.gripper": 640}},
+            {"wait_ms": 320}, {"do_ms": {"right.gripper": 480}},
+        ]
+        original = deepcopy(expected)
+        for a, b in ((LEFT, RIGHT), (RIGHT, LEFT)):
+            plan = timeline.bind_clock(expected, "\r\n".join((a, b, END)), self.tree, window_ms=160)
+            self.assertIn("left.gripper.curl_pct(35,320ms)", plan)
+            self.assertIn("right.gripper.curl_pct(65,640ms)", plan)
+            self.assertTrue(plan.startswith("wait_ms(160)\nparallel(" + a[:-1]))
+            self.assertTrue(plan.endswith("\nwait_ms(320)\nright.gripper.curl_pct(40,480ms)"))
+            timeline.check_clock(expected, compile_rcl(expand(plan, self.tree)))
+        self.assertEqual(timeline.bind_clock([{"wait_ms": 160}], "", self.tree), "wait_ms(160)")
+        self.assertEqual(expected, original)
+        self.assertEqual(self.host.observe(), self.tree)
+        receipt = self.host.run("paired", self.tree["snapshot"], plan, syntax=COMPACT)
+        self.assertEqual(receipt["status"], "succeeded")
+        self.assertEqual(receipt["elapsed_ms"], 160+640+320+480)
+
+    def test_clock_refuses_to_reinterpret_actions_or_times(self):
+        clock = [{"do_ms": {"left.gripper": 320}}]
+        for bad in (None, "", RIGHT, LEFT+"\n"+RIGHT, LEFT+".wait_ms(320)", LEFT+" // text",
+                    LEFT[:-1]+",320ms)", LEFT[:-1]+",800ms)", LEFT[:-1]+",)", LEFT[:-1]+"ms)",
+                    LEFT.replace("35", ""), LEFT.replace("35", "999"), "wait_ms(320)", "finish()",
+                    f"parallel({LEFT},{RIGHT})", "left.gripper.curl_pct((35))"):
+            with self.subTest(bad=bad), self.assertRaises(RCLError):
+                timeline.bind_clock(clock, bad, self.tree)
+        for rows, target in ((LEFT+"\n"+LEFT, [{"do_ms": {"left.gripper": 320, "right.gripper": 640}}]),
+                             (RIGHT+"\n"+LEFT, clock+[{"do_ms": {"right.gripper": 640}}]),
+                             (LEFT, [{"do_ms": {"left.gripper": 321}}])):
+            with self.assertRaises(RCLError):
+                timeline.bind_clock(target, rows, self.tree)
+        for window in (True, 0, 1.0, -1, 10001, 120):
+            with self.assertRaises(RCLError):
+                timeline.bind_clock(clock, LEFT, self.tree, window_ms=window)
+        for group in ({"do_ms": {"right.gripper": 240, "left.gripper": 320}}, {"wait_ms": 240}):
+            with self.assertRaises(RCLError):
+                timeline.bind_clock([group], LEFT+"\n"+RIGHT if "do_ms" in group else "",
+                                    self.tree, window_ms=160)
+        station = Adapter(Station()).observe()
+        with self.assertRaises(RCLError) as ctx:
+            timeline.bind_clock([{"do_ms": {"tool": 1200}}], "tool.press_ms(goal,400)", station)
+        self.assertEqual(ctx.exception.detail["code"], "TIMING")
+        self.assertEqual(self.host.observe(), self.tree)
 
     def test_full_preflight_checks_combined_locks_clock_and_device(self):
         for plan, rows in (("2", LEFT + "\n" + LEFT), ("1 wait_ms(33)", RIGHT),

@@ -112,6 +112,22 @@ Each row is one group. `do_ms` gives the total duration of each action by target
 
 `timeline.clock(ir)` extracts these rows from checked IR. Use an independent expectation. On disagreement `TIMING` identifies the first zero-based `step` and the `expected` and `actual` rows. A missing row is `null`. Withhold the batch on a mismatch. A match covers targets and nominal action times only. It cannot establish the correct verb, direction, path waypoint times, press hold interval, arrival under load or permission to move. See the [three-device example](../examples/durations.py).
 
+### Combine an explicit clock with untimed actions
+
+One planner may supply the clock and another the movement. For a dual arm that advertises the call below, give `timeline.bind_clock` one plain catalog call per line, without a duration. With external JSON use `timeline.read_clock` first.
+
+```python
+from rcl import timeline
+
+clock = [{"do_ms": {"left.tool": 800}}, {"wait_ms": 320}]
+proposal = timeline.bind_clock(clock, "left.tool.move_mm(up,28)", tree, window_ms=160)
+assert proposal == "left.tool.move_mm(up,28,800ms)\nwait_ms(320)"
+```
+
+Within a group the helper looks up durations by exact target name and retains the given action order. It rejects repeated, missing or unexpected targets, comments, waits in the action list, already timed calls, fixed paths, press holds and handling sequences. For a clock containing only pauses supply the empty string. If `window_ms` is given, every action and pause must fit whole windows as well as the device tick. A shorter member of a parallel group must also fit.
+
+The result is a new proposal. Inspect the whole expansion and check both the actions and clock against the instruction before the normal device preflight. To inspect an existing program, use `check_clock` directly. Never strip waiting or duration instructions from one model's proposal just to make it pass another model's check.
+
 ## Offering the next wait
 
 For a standalone wait, `rcl.compact.next_wait(tree, max_ms=10000)` returns one existing compact call. Use a checked observation with a finite clock and choose a positive integer limit within the batch budget. The helper rounds the limit down to whole ticks. It rejects a limit below one tick and an invalid or exhausted clock. It uses `wait_remaining()` only when advertised and the whole remaining interval fits. Otherwise it offers the shorter of the aligned limit and the remaining interval as `wait_ms(n)`.

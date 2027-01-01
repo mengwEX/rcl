@@ -4,7 +4,7 @@ import json
 import re
 from itertools import zip_longest
 
-from .compact import expand
+from .compact import catalog, expand
 from .language import (
     MAX_BYTES,
     MAX_ITEMS,
@@ -130,17 +130,62 @@ def check_clock(expected, program):
                            step=i, expected=wanted, actual=actual)
 
 
-def bind(source, calls, tree):
-    """Fill groups left to right, with one leaf call per line. Return ordinary compact source."""
-    groups = parse(source)
+def _rows(calls, count):
     check_source(calls)
     lines = calls.replace("\r\n", "\n").strip(" \t\n")
     rows = [] if not lines else [line.strip(" \t") for line in lines.split("\n")]
-    if len(rows) != sum(n for n in groups if isinstance(n, int)):
+    if len(rows) != count:
         raise RCLError("ARITY", "Expected one row per action, excluding pauses")
     for i, row in enumerate(rows):
         if not row or "//" in row or "\r" in row:
             raise RCLError("SYNTAX", f"Expected a single uncommented call on row {i+1}")
+    return rows
+
+
+def bind_clock(expected, calls, tree, *, window_ms=None):
+    """Assemble untimed action rows under a separate clock. Never retime a supplied program."""
+    _validate_clock(expected)
+    if window_ms is not None and (type(window_ms) is not int or not 1 <= window_ms <= MAX_MS):
+        raise RCLError("TIME_GRID", "Expected an integer window within one batch")
+    count = sum(len(group.get("do_ms", {})) for group in expected)
+    rows = iter(_rows(calls, count))
+    menu = catalog(tree)["calls"]
+    shape, timed = [], []
+    for i, group in enumerate(expected):
+        times = group.get("do_ms")
+        values = times.values() if times else [group["wait_ms"]]
+        if window_ms and any(ms % window_ms for ms in values):
+            raise RCLError("TIME_GRID", "Expected whole control windows", step=i)
+        if not times:
+            shape.append(f"wait_ms({group['wait_ms']})")
+            continue
+        shape.append(str(len(times)))
+        remaining = set(times)
+        for _ in times:
+            leaf = re.fullmatch(r"([a-z0-9_.]+)[ \t]*\(([^()]*)\)", next(rows))
+            if not leaf or leaf[1] not in menu:
+                raise RCLError("SYNTAX", "Expected one enabled compact action per row", step=i)
+            key, args = leaf[1], leaf[2].strip(" \t")
+            spec = menu[key]
+            if "timing" in spec:
+                raise RCLError("TIMING", "This action has its own timing contract", step=i)
+            if (len(args.split(",")) if args else 0) != len(spec["args"]):
+                raise RCLError("ARITY", "Supply the catalog arguments without a duration", step=i)
+            target = key.rsplit(".", 1)[0]
+            if target not in remaining:
+                raise RCLError("TIMING", "Unexpected or repeated target in clock group", step=i, target=target)
+            remaining.remove(target)
+            timed.append(f"{key}({args}{',' if args else ''}{times[target]}ms)")
+    result = bind(" ".join(shape), "\n".join(timed), tree)
+    check_clock(expected, compile_rcl(expand(result, tree)))
+    return result
+
+
+def bind(source, calls, tree):
+    """Fill groups left to right, with one leaf call per line. Return ordinary compact source."""
+    groups = parse(source)
+    rows = _rows(calls, sum(n for n in groups if isinstance(n, int)))
+    for i, row in enumerate(rows):
         # Validate rows in isolation first. A comma or chained call must never
         # change where a later action lands in the assembled program.
         steps = compile_rcl(expand(row, tree))["steps"]

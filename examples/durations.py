@@ -44,10 +44,13 @@ async def trial(model):
         entry = timing["calls"][name]
         if not (entry["first_ms"] <= requested <= entry["last_ms"] and requested % timing["step_ms"] == 0):
             raise RuntimeError("Requested time unavailable")
-        source = f"{name}(up,{distance},{requested}ms)"
-        other = f"{name}(up,{distance},800ms).wait_ms(400)"
+        target = name.rsplit(".", 1)[0]
+        expected = [{"do_ms": {target: requested}}]
+        alternative = [{"do_ms": {target: 800}}, {"wait_ms": 400}]
+        action = f"{name}(up,{distance})"
+        source = timeline.bind_clock(expected, action, tree, window_ms=80)
+        other = timeline.bind_clock(alternative, action, tree, window_ms=80)
         settings = dict(snapshot=tree["snapshot"], syntax=COMPACT)
-        expected = [{"do_ms": {name.rsplit(".", 1)[0]: requested}}]
         for text in (source, other):
             checked = await call("rcl_check", **settings, source=text, preview=True)
             if checked.get("planned_ms") != requested or checked["status"] != "valid":
