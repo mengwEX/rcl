@@ -108,6 +108,53 @@ class HeightTest(unittest.TestCase):
             with self.assertRaises(RCLError):
                 fall.resolve(receipt, tree, required_tag=tag)
 
+    def test_error_bound_on_measured_change_can_make_a_whole_group_unknown(self):
+        exact = self.plan(MIXED)
+        receipt, tree = self.run_first(MIXED)
+        self.assertEqual(exact.resolve(receipt, tree).targets, (PARTS[0],))
+        for change in (.001, 1e-100, 5, 40):
+            with self.subTest(change=change), self.assertRaises(RCLError) as error:
+                replace(exact, delta_error_mm=change).resolve(receipt, tree)
+            self.assertEqual(error.exception.detail["code"], "UNOBSERVED")
+        for tag, part in (("rose", PARTS[0]), ("fell", PARTS[1])):
+            plan = self.plan(MIXED, tag, threshold=18)
+            # Both ends are inclusive at the outer edge of the central band.
+            self.assertEqual(replace(plan, delta_error_mm=1).resolve(receipt, tree).targets, (part,))
+            near = replace(plan, threshold_mm=20, delta_error_mm=.999)
+            self.assertIsNone(near.resolve(receipt, tree).source)
+            with self.assertRaises(RCLError):
+                replace(near, delta_error_mm=1).resolve(receipt, tree)
+        self.assertEqual(self.bot.observe(), tree)
+
+    def test_bound_comes_from_the_caller_before_execution(self):
+        choice = self.plan().choice
+        kwargs = dict(menu=choice.menu, openings=[BOTH], request_id="first", threshold_mm=19)
+        text = f"{BOTH}\n{choice.source}"
+        plan = HeightPlan.read(text, self.start, **kwargs, delta_error_mm=.5)
+        self.assertEqual(plan.delta_error_mm, .5)
+        for bad in (-1, -.25, True, None, "1", float("inf"), float("nan")):
+            with self.subTest(bad=bad), self.assertRaises(RCLError):
+                HeightPlan.read(text, self.start, **kwargs, delta_error_mm=bad)
+        with self.assertRaises(RCLError):
+            HeightPlan.read(text+"\ndelta_error_mm=0", self.start, **kwargs, delta_error_mm=.5)
+
+    def test_one_uncertain_peer_blocks_a_confirmed_match(self):
+        class Uneven(Lifts):
+            def execute(self, group):
+                feedback = super().execute(group)
+                self.state["left"]["position_m"][2] = round(self.state["left"]["position_m"][2]+.001, 3)
+                return Feedback(800, ([0., 0., .020], [0., 0., .019]))
+
+        self.bot = Adapter(Uneven())
+        self.start = self.bot.observe()
+        plan = replace(self.plan(), delta_error_mm=.5)
+        receipt, tree = self.run_first()
+        self.assertEqual(replace(plan, delta_error_mm=0).resolve(receipt, tree).targets, PARTS)
+        with self.assertRaises(RCLError) as error:
+            plan.resolve(receipt, tree)
+        self.assertEqual(error.exception.detail["code"], "UNOBSERVED")
+        self.assertEqual(self.bot.observe(), tree)
+
     def test_match_exact_opening_and_instruction(self):
         plan = self.plan()
         receipt, tree = self.run_first()

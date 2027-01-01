@@ -4,7 +4,7 @@ import json
 import math
 import re
 from dataclasses import dataclass, field, replace
-from decimal import Decimal
+from fractions import Fraction
 
 from . import cues, peers
 from .checker import validate
@@ -264,9 +264,10 @@ class HeightPlan:
     opening: str
     request_id: str
     threshold_mm: int
+    delta_error_mm: float = 0
 
     @classmethod
-    def read(cls, source, tree, *, menu, openings, request_id, threshold_mm):
+    def read(cls, source, tree, *, menu, openings, request_id, threshold_mm, delta_error_mm=0):
         """Read an offered opening and a height rule together, before either can run.
 
         The host supplies both menus, the measurement threshold and the request ID.
@@ -289,13 +290,16 @@ class HeightPlan:
         opening, rule = (line.strip(" \t") for line in lines)
         if opening not in openings:
             raise RCLError("SCOPE", "Choose an offered opening")
-        return cls(menu.select(rule, tree), opening, request_id, threshold_mm)
+        return cls(menu.select(rule, tree), opening, request_id, threshold_mm, delta_error_mm)
 
     def __post_init__(self):
         if not isinstance(self.choice, cues.Plan) or not isinstance(self.choice.menu, cues.Menu):
             raise RCLError("INPUT", "Select one conditional call before the opening")
         if type(self.threshold_mm) is not int or self.threshold_mm < 1:
             raise RCLError("INPUT", "Expected a positive whole number of millimeters")
+        bound = self.delta_error_mm
+        if type(bound) not in (int, float) or (type(bound) is float and not math.isfinite(bound)) or bound < 0:
+            raise RCLError("INPUT", "Expected a finite nonnegative error bound for the height change in mm")
         if not isinstance(self.request_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", self.request_id):
             raise RCLError("INPUT", "Supply the original opening request ID")
         menu = self.choice.menu
@@ -325,11 +329,21 @@ class HeightPlan:
         if required_tag != menu.required_tag:
             raise RCLError("STALE", "The requested condition changed")
         readings = {}
+        error = self.delta_error_mm
+        if type(error) is float:
+            error = Fraction(str(error))
         for move in movements:
             _, start, end = _same_point(before, current, move.target)
-            # Compare the reported decimal coordinates at the inclusive boundary.
-            z = (Decimal(str(end[2]))-Decimal(str(start[2])))*1000
-            readings[move.target] = ["rose"] if z >= self.threshold_mm else ["fell"] if z <= -self.threshold_mm else []
+            # Keep even a small error bound at an inclusive boundary.
+            z = (Fraction(str(end[2]))-Fraction(str(start[2])))*1000
+            if z-error >= self.threshold_mm:
+                readings[move.target] = ["rose"]
+            elif z+error <= -self.threshold_mm:
+                readings[move.target] = ["fell"]
+            elif abs(z)+error < self.threshold_mm:
+                readings[move.target] = []
+            else:
+                readings[move.target] = None
         # Keep Plan.resolve strict on ordinary stale menus. Recheck all choices
         # against the new tree before binding the original line to this receipt.
         fresh = cues.offer(current, menu.paths, menu.vocabulary, menu.methods,

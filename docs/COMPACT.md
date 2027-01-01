@@ -375,6 +375,8 @@ Supply 1–64 different opening lines. The reply must contain one offered openin
 
 The opening must move every eligible part in one body-frame group for the full interval, with each distance above its adapter tolerance. Use the signed difference between the two world heights. Both boundaries are inclusive. The receipt must confirm the same endpoint displacement for every part. A changed instruction, stale observation or newly invalid menu stops the response. Only this checked transition bridges two snapshots. Ordinary selections remain bound to one. Always preflight and authorize the resulting command separately.
 
+The optional host argument `delta_error_mm` on `HeightPlan` and `HeightPlan.read` defaults to 0, which compares the readings as reported. With a 12 mm threshold and `delta_error_mm=0.2`, a reported rise of 12.2 mm qualifies, 11.7 mm does not, and any reading from 11.8 mm up to but excluding 12.2 mm is uncertain. One uncertain part makes the whole response fail with `UNOBSERVED`. This differs from a confirmed skip. The rule applies symmetrically to falls.
+
 [Adapter requirements](ADAPTER.md#carry-a-selected-call-across-a-measured-height-change) · [Tests](../tests/test_height.py)
 
 ### Ask for one step

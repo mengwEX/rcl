@@ -315,6 +315,10 @@ For a [HeightPlan](COMPACT.md#choose-a-response-before-moving), observe each eli
 
 The host supplies the opening request ID, the stored plan and the immediate current observation. Only the host can grant a new dispatch on that snapshot. Recheck holds, collision clearance and any command restrictions for the selected set at that point. A skipped result takes zero time. Log a separate hold as a separate command if one is needed.
 
+Set `delta_error_mm` when building the plan if the height change has a known absolute error bound. Use a bound on **the difference** for every eligible site. For example, with up to 0.1 mm of error per endpoint and no other uncertainty, 0.2 mm covers the difference. Include registration and timing uncertainty where applicable. A motion tracking tolerance alone does not establish sensor accuracy. If the application needs a bound that the device cannot supply, withhold this offer.
+
+An interval that spans two possible labels, including a label and no change, makes the reading unknown. Return `UNOBSERVED` for the entire follow-up. Do not move the other parts or retry the completed opening. Obtain better evidence through a new observation procedure before proposing new work.
+
 ## When a request changes during a streamed action
 
 Bind the plan and every buffered reference to the request that produced them. A transport can have a second queue on the receiving side. Returning a chunk to that queue does not mean the controller has applied it. Where the controller permits replacement between ticks, check the request and required observations again before consuming a cached reference. On a change, drop the unexecuted part in both places. Do this separately for each robot. Report any interrupted group without asserting that it reached its endpoint.
