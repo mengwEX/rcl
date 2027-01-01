@@ -1,0 +1,352 @@
+[
+  {
+    "case": "update-tail-46080-stop",
+    "turns": 2,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 210,
+    "programs": [
+      "tool.transfer(@blue,base)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(a)",
+      "tool.place(base)",
+      "wait_ms(6120)"
+    ],
+    "digest": "0439f1369f3e8f411fc1520255ea3312d5c17ed96b807bace142f9d4f47434a2"
+  },
+  {
+    "case": "update-tail-46080-stack",
+    "turns": 3,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.transfer(@blue,base)",
+      "tool.transfer(b,top_a)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(a)",
+      "tool.place(base)",
+      "tool.pick(b)",
+      "tool.place(top_a)",
+      "wait_ms(3840)"
+    ],
+    "digest": "b00104dae93fed6918f58d65a1ef2ad02023f64407c530b72186f399b5eb2374"
+  },
+  {
+    "case": "update-tail-46080-swap",
+    "turns": 3,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.transfer(@blue,base)",
+      "tool.transfer(b,top_a)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(a)",
+      "tool.place(base)",
+      "tool.pick(b)",
+      "tool.place(top_a)",
+      "wait_ms(3840)"
+    ],
+    "digest": "d604a496f4384b2b669720a34a2fa61ff7c2880fa057ff8def91abd3a5bc3953"
+  },
+  {
+    "case": "update-tail-46084-stop",
+    "turns": 2,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 210,
+    "programs": [
+      "tool.transfer(@red,base)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(base)",
+      "wait_ms(6120)"
+    ],
+    "digest": "b79df628d1f699e9819a2160b31343eb0a0d4333920c7fc99e215e0417faadcc"
+  },
+  {
+    "case": "update-tail-46084-stack",
+    "turns": 3,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.transfer(@red,base)",
+      "tool.transfer(a,top_b)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(base)",
+      "tool.pick(a)",
+      "tool.place(top_b)",
+      "wait_ms(3840)"
+    ],
+    "digest": "96a975aa8404558b0d1dd8a1d14a5baf412464e5c3444af45498cd6fd8c3728a"
+  },
+  {
+    "case": "update-tail-46084-swap",
+    "turns": 3,
+    "checks": 7,
+    "executed": 7,
+    "ticks": 210,
+    "programs": [
+      "tool.transfer(@red,base)",
+      "tool.transfer(a,home_b,b,home_a)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(base)",
+      "tool.pick(a)",
+      "tool.place(home_b)",
+      "tool.pick(b)",
+      "tool.place(home_a)",
+      "wait_ms(1560)"
+    ],
+    "digest": "00454bf7a2ef10243023bfe6cd760f745a7e62d5027a600f58968a19fd72f14c"
+  },
+  {
+    "case": "update-resume-46080-stop",
+    "turns": 2,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 210,
+    "programs": [
+      "tool.transfer(@blue,base)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(a)",
+      "tool.place(base)",
+      "wait_ms(6120)"
+    ],
+    "digest": "ebe114f9afc9b5d7ab6a37a07a11def24982b71cc1a1120d9110c5b4e349243c"
+  },
+  {
+    "case": "update-resume-46080-stack",
+    "turns": 3,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.transfer(@blue,base)",
+      "tool.resume(stack)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(a)",
+      "tool.place(base)",
+      "tool.pick(b)",
+      "tool.place(top_a)",
+      "wait_ms(3840)"
+    ],
+    "digest": "ec506e3774425f132d7df12edc373a5530f118759bcdd995099b5b2ce2630d5f"
+  },
+  {
+    "case": "update-resume-46080-swap",
+    "turns": 3,
+    "checks": 7,
+    "executed": 7,
+    "ticks": 210,
+    "programs": [
+      "tool.transfer(@blue,base)",
+      "tool.resume(swap)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(a)",
+      "tool.place(base)",
+      "tool.pick(b)",
+      "tool.place(home_a)",
+      "tool.pick(a)",
+      "tool.place(home_b)",
+      "wait_ms(1560)"
+    ],
+    "digest": "d9fa628e0f8fb9af3e34645bc8c88e6f44153badef343656abaab34b91153c45"
+  },
+  {
+    "case": "update-resume-46084-stop",
+    "turns": 2,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 210,
+    "programs": [
+      "tool.transfer(@red,base)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(base)",
+      "wait_ms(6120)"
+    ],
+    "digest": "f8ac4713fa0151e757b3af672ef1f060431d2437b66d75ab706b8363dd3d9567"
+  },
+  {
+    "case": "update-resume-46084-stack",
+    "turns": 4,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.transfer(@red,base)",
+      "tool.transfer(@blue,base)",
+      "tool.resume(stack)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(base)",
+      "tool.pick(a)",
+      "tool.place(top_b)",
+      "wait_ms(3840)"
+    ],
+    "digest": "320c0a96d0aa349320295b14ebce420b38c1ea820517a2d29fcc0a3eb1c92813"
+  },
+  {
+    "case": "update-resume-46084-swap",
+    "turns": 3,
+    "checks": 7,
+    "executed": 7,
+    "ticks": 210,
+    "programs": [
+      "tool.transfer(@red,base)",
+      "tool.resume(swap)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(base)",
+      "tool.pick(a)",
+      "tool.place(home_b)",
+      "tool.pick(b)",
+      "tool.place(home_a)",
+      "wait_ms(1560)"
+    ],
+    "digest": "522368bbd196b573cdc8ef9c8a4b77121e6319ac839f4389230c3d1f954802ce"
+  },
+  {
+    "case": "update-resume_back-46080-stop",
+    "turns": 2,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 210,
+    "programs": [
+      "tool.transfer(@blue,base)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(a)",
+      "tool.place(base)",
+      "wait_ms(6120)"
+    ],
+    "digest": "e40ae477e4d49d1823b900418363f3362199ca02b3177f67a744505fe14e6ecf"
+  },
+  {
+    "case": "update-resume_back-46080-stack",
+    "turns": 3,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.transfer(@blue,base)",
+      "tool.resume(stack)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(a)",
+      "tool.place(base)",
+      "tool.pick(b)",
+      "tool.place(top_a)",
+      "wait_ms(3840)"
+    ],
+    "digest": "dbb25b417874c3fb663537598924a37c87946c90a42a0f4ddfbcefeda119ae9a"
+  },
+  {
+    "case": "update-resume_back-46080-swap",
+    "turns": 3,
+    "checks": 7,
+    "executed": 7,
+    "ticks": 210,
+    "programs": [
+      "tool.transfer(@blue,base)",
+      "tool.resume(swap)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(a)",
+      "tool.place(base)",
+      "tool.pick(b)",
+      "tool.place(home_a)",
+      "tool.pick(a)",
+      "tool.place(home_b)",
+      "wait_ms(1560)"
+    ],
+    "digest": "da233ea1787a406097fb12e40bc7307cf240e90b89805d0be8193aa51f99829e"
+  },
+  {
+    "case": "update-resume_back-46084-stop",
+    "turns": 2,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 210,
+    "programs": [
+      "tool.transfer(@red,base)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(base)",
+      "wait_ms(6120)"
+    ],
+    "digest": "f309b26210b5fc5c5d3ac4efe63bdfac64ac731472ad290b4fb5989eaf402720"
+  },
+  {
+    "case": "update-resume_back-46084-stack",
+    "turns": 3,
+    "checks": 2,
+    "executed": 2,
+    "ticks": 57,
+    "programs": [
+      "tool.transfer(@red,base)",
+      "tool.transfer(@blue,base)",
+      "tool.transfer(@blue,base)"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(base)"
+    ],
+    "digest": "c6ba6b069d5c7599b70e2ded8572ef407815853914b93fe1d53586a4f0a8036b"
+  },
+  {
+    "case": "update-resume_back-46084-swap",
+    "turns": 3,
+    "checks": 7,
+    "executed": 7,
+    "ticks": 210,
+    "programs": [
+      "tool.transfer(@red,base)",
+      "tool.resume(swap)",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(base)",
+      "tool.pick(a)",
+      "tool.place(home_b)",
+      "tool.pick(b)",
+      "tool.place(home_a)",
+      "wait_ms(1560)"
+    ],
+    "digest": "9dea22b3090cccabdab611880932d3fb969a627ab8bac4e3d9d435a3a79456d6"
+  }
+]
