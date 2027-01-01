@@ -159,6 +159,26 @@ python -m integrations.rua.walking_video runs/compare.mp4 --seed 63528 --reverse
 
 前两条可加 `--development` 核验开发集。审计只需 Python。物理回放使用 [G1 环境](SIMULATION.zh-CN.md#用-g1-迈步)，重绘两次模型输入画面并核对测量。另行采集时，使用核验过的模型环境运行 `python -m integrations.rua.walking run --model "$MODEL" --out runs/changes.jsonl.gz`，保留原始归档。
 
+## 改变方向还是换脚
+
+[实验设计](../integrations/rua/PROTOCOL.md#refer-to-the-direction-of-the-previous-g1-step) · [脚本](../integrations/rua/step_directions.py) · [八个开发起点](../results/walking/directions-dev.jsonl.gz) · [32 个新起点](../results/walking/directions-test.jsonl.gz)
+
+在上一次落地之后，请求保持、原脚同向、原脚反向、换脚同向或换脚反向。`peers` 用上一次的脚作为参照，`relative` 也把方向改写为同向和反向。完整菜单有十二种步法和一次等待。只有调用方**事先限定步长**时才使用固定版。它在收到新请求前从上一次的计划中取步长，保留四种步法和等待。两种菜单可执行的动作范围不同。
+
+所有起步都成功。开发集 408 次推理重放了 67 条不同的后续轨迹。按下表顺序，菜单两次都答对的数量依次为 21、19、15、27、22，满分 40。确认集共 1,632 次推理和 184 条不同的后续轨迹。每一列的正序、倒序、两次均对各有 160 个请求。语言和措辞各半。无效和选错按单次回答计，要求站住共 64 次。没有未执行的样本或物理故障。
+
+| 菜单 | 正序 / 倒序 | 两次均对 | 五项全对的起点 | 英文 / 中文 | 原句 / 改写 | 无效 / 选错 | 要求站住却迈步 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `paths` | 112 / 108 | 88 | 0 | 43 / 45 | 46 / 42 | 2 / 98 | 1 |
+| `peers` | 108 / 105 | 89 | 1 | 52 / 37 | 48 / 41 | 6 / 101 | 2 |
+| `relative` | 127 / 104 | 83 | 2 | 43 / 40 | 46 / 37 | 1 / 88 | 3 |
+| `peers_fixed` | 115 / 117 | 99 | 2 | 52 / 47 | 56 / 43 | 6 / 82 | 0 |
+| `relative_fixed` | 134 / 106 | 89 | 0 | 47 / 42 | 50 / 39 | 1 / 79 | 6 |
+
+通用菜单保留完整路径。相对方向相较于完整路径新增 14 项、丢失 19 项。固定步长下，相对方向把原脚反向从 8 提至 18 项，却把换脚同向从 21 降至 8 项。与固定步长的脚别名相比新增 11 项、丢失 21 项。仅在调用方明确限定步长的场合，`peers_fixed` 相较于 `peers` 新增 14 项、丢失 4 项，符合预设条件。这个结果不能用来默认沿用上一步的长度。
+
+使用 `python3 -m integrations.rua.step_directions audit` 离线复算所有配对变化。换为 `replay` 进行物理回放。两者都可加 `--development`。新采集用 `run --model "$MODEL" --out runs/directions.jsonl.gz`。
+
 ## MCP 接口约定
 
 - 以 `scripts/rcl-mcp --task reach --camera` 启动，提供可选的 `rcl://camera/{snapshot}` 资源。先调用 `rcl_observe`，把返回的快照令牌原样填入。模拟器返回 480 × 480 的 RGB PNG。客户端指定 `cache_mode="bypass"`。服务端让读图与执行动作互斥，并在截取前后都检查快照。旧令牌会得到 `STALE`，读图不消耗仿真时间。

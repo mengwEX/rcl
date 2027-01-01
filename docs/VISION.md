@@ -159,6 +159,26 @@ python -m integrations.rua.walking_video runs/compare.mp4 --seed 63528 --reverse
 
 Add `--development` to audit or replay the smaller set. Audit requires only Python. Replay uses the [G1 setup](SIMULATION.md#stepping-on-g1), re-renders both model views and checks the measurements. To collect a separate run, use `python -m integrations.rua.walking run --model "$MODEL" --out runs/changes.jsonl.gz` with the verified operator environment. Keep the archived results intact.
 
+## Change direction or change feet
+
+[Protocol](../integrations/rua/PROTOCOL.md#refer-to-the-direction-of-the-previous-g1-step) · [Runner](../integrations/rua/step_directions.py) · [Eight development starts](../results/walking/directions-dev.jsonl.gz) · [32 new starts](../results/walking/directions-test.jsonl.gz)
+
+After landing, stay put, repeat or reverse with the same foot, or repeat or reverse with the other foot. `peers` names the foot relative to the previous one. `relative` also names direction relative to that step. The full menu has twelve steps and a wait. Use a fixed menu **only if the caller already requires the same length**. It takes the previous requested length before seeing the follow-up, leaving four steps and a wait. The two menus permit different actions.
+
+Every opening succeeded. Development used 408 decisions and 67 distinct continuations. Paired successes out of 40 in table order were 21, 19, 15, 27 and 22. Confirmation used 1,632 decisions and 184 distinct continuations. Forward, reversed and both are out of 160 requests each. Language and wording divide the paired passes into two sets of 80 requests. Errors count individual answers. There were 64 individual hold requests per menu. No physical faults or missing starts occurred.
+
+| Menu | Forward / reversed | Both | Starts passing all five | EN / ZH | Original / alternate | Invalid / wrong choice | Stepped on hold |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `paths` | 112 / 108 | 88 | 0 | 43 / 45 | 46 / 42 | 2 / 98 | 1 |
+| `peers` | 108 / 105 | 89 | 1 | 52 / 37 | 48 / 41 | 6 / 101 | 2 |
+| `relative` | 127 / 104 | 83 | 2 | 43 / 40 | 46 / 37 | 1 / 88 | 3 |
+| `peers_fixed` | 115 / 117 | 99 | 2 | 52 / 47 | 56 / 43 | 6 / 82 | 0 |
+| `relative_fixed` | 134 / 106 | 89 | 0 | 47 / 42 | 50 / 39 | 1 / 79 | 6 |
+
+Keep paths for the general menu. Relative directions gained 14 requests and lost 19 against paths. At fixed length, relative directions improved same-foot returns from 8 to 18 but cut same-direction foot changes from 21 to 8. They gained 11 and lost 21 against fixed foot labels. Where the caller has explicitly fixed the length, `peers_fixed` gained 14 and lost four against `peers` and met the declared criteria. This gives no grounds to assume length stays constant on other requests.
+
+Use `python3 -m integrations.rua.step_directions audit` to recompute all paired changes offline. Replace `audit` with `replay` to repeat the physics. Add `--development` for the smaller set. To collect fresh answers, use `run --model "$MODEL" --out runs/directions.jsonl.gz`.
+
 ## MCP contract
 
 - Start `scripts/rcl-mcp --task reach --camera` to expose the optional `rcl://camera/{snapshot}` resource. Read a fresh `rcl_observe` and substitute its opaque token. The simulator returns a 480 × 480 RGB PNG. The client requests `cache_mode="bypass"`. The server serializes reads with dispatch, checks freshness before and after capture and reports `STALE` for old tokens. Reading a frame consumes no simulation time.
