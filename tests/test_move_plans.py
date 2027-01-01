@@ -15,6 +15,17 @@ from rcl import MockRobot, cues
 
 
 class Plans(unittest.TestCase):
+    def test_direct_role_control_changes_only_the_instructions(self):
+        self.assertEqual(p.PLAIN.splitlines(), [s for s in p.ROLE.splitlines() if "if_seen" not in s])
+        self.assertTrue(p.WORDING["guided"].startswith(p.PLAIN))
+        for role in p.WORDING.values():
+            self.assertNotIn("if_seen", role)
+        for seed in p.TEST:
+            case = p.scenario("h1", seed)
+            trials = list(p.trials(case, wording=True))
+            self.assertEqual(sorted(trials), sorted(product(p.probe.TAGS, p.DIRECTIONS, (False, True), p.WORDING)))
+            self.assertEqual(sum(role == "plain" for *_, role in trials[::2]), 4)
+
     def test_cross_product_and_equal_evidence(self):
         for robot in p.moves.ROBOTS:
             cases = [p.scenario(robot, seed) for seed in p.TEST]
@@ -49,6 +60,39 @@ class Plans(unittest.TestCase):
                      and all(find_spec(m) for m in ("mujoco", "numpy", "yaml", "scipy", "PIL")),
                      "Use the RUA simulator with rendering")
 class PhysicalPlans(unittest.TestCase):
+    def test_pair_wording_against_same_physics_and_camera(self):
+        seed = p.DEV.start
+        case = p.scenario("x5", seed)
+        with p.moves.station("x5") as world, TemporaryDirectory() as tmp:
+            baseline, path = Path(tmp)/"base.gz", Path(tmp)/"new.gz"
+            original = p.episode(world, case, None)
+            row = p.episode(world, case, None, wording=True)
+            p.save(baseline, [original])
+            p.save(path, [row])
+            report = p.audit(path, "x5", [seed], control=True, world=world, baseline=baseline)
+            self.assertEqual(report["physical_branches"], 3)
+            for label in p.WORDING:
+                self.assertEqual(report[label]["passed"], 8)
+                self.assertEqual(report[label]["both"], 4)
+            self.assertEqual(len(report["comparisons"]), 5)
+            self.assertFalse(any(sum(d.values()) for d in report["comparisons"].values()))
+            for key, value in (("user", "x"), ("camera", False), ("mode", "direct"), ("code", None)):
+                copy = deepcopy(row)
+                copy["decisions"][0][key] = value
+                with self.assertRaises(ValueError):
+                    p.inspect(copy, case, True, wording=True)
+            copy = deepcopy(row)
+            copy["role"]["plain"] = p.ROLE
+            with self.assertRaises(ValueError):
+                p.inspect(copy, case, True, wording=True)
+            for field in ("image", "sample", "first"):
+                with self.assertRaisesRegex(ValueError, "Changed input"):
+                    p.pair_baseline({**row, field: None}, original, case, True)
+            copy = deepcopy(row)
+            copy["branches"][p.moves.WAIT]["trace"]["samples"][0]["tick"] += 1
+            with self.assertRaisesRegex(ValueError, "Changed common"):
+                p.pair_baseline(copy, original, case, True)
+
     def test_replay_control_and_reject_changed_input_access(self):
         seed = p.DEV.start
         case = p.scenario("x5", seed)
