@@ -411,7 +411,9 @@ class BridgeTests(unittest.TestCase):
                 ):
                     with self.subTest(invalid=invalid, method=method.__name__), self.assertRaises(ValueError):
                         method(argument)
-                self.assertEqual(model.current, 2)
+                self.assertIsNone(model.current)
+                with self.assertRaises(ValueError):
+                    model.get_action()
                 self.assertEqual(set(model.slots), {2})
                 self.assertEqual(model.slots[2].detail, before)
             factory.return_value.generate.assert_not_called()
@@ -428,9 +430,13 @@ class BridgeTests(unittest.TestCase):
                 model.update_obs_batch([changed, bad])
             with self.assertRaisesRegex(ValueError, "RGB"):
                 model.update_obs(bad)
-            self.assertEqual(model.current, 2)
+            self.assertIsNone(model.current)
+            with self.assertRaises(ValueError):
+                model.get_action()
             self.assertEqual(set(model.slots), {2})
             self.assertEqual(model.slots[2].detail, "Move up")
+            model.update_obs(self.obs[1])
+            self.assertEqual(model.current, 2)
 
     def test_client_rejects_aliased_indices_before_sending_observations(self):
         from .policy.RUA import deploy

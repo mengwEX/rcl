@@ -54,6 +54,7 @@ class Model(ModelTemplate):
         return state_from_rows(rows), instruction(obs), images
 
     def update_obs(self, obs):
+        self.current = None
         idx = env_index(obs.get("env_idx", 0))
         sample = self._sample(obs)
         self.slots.setdefault(idx, Episode()).observe(*sample)
