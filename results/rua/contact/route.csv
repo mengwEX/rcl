@@ -1,0 +1,7 @@
+robot,method,episodes,strict,passed,crossed,wall_episodes,falls,complete,first_correct,mean_return,calls,batches,plans,rejected,input_tokens,output_tokens
+h1,step,72,0,0,3,5,0,0,12,108.85,179,33,0,146,80120,989
+h1,route,72,0,0,30,2,0,0,30,542.2,185,90,30,155,95327,1746
+h1,gray,72,0,0,6,64,1,0,22,303.24,301,131,60,197,159994,2352
+h1hand,step,72,0,0,2,2,0,0,10,81.11,174,28,0,146,77744,972
+h1hand,route,72,0,0,28,4,0,0,28,509.61,185,84,28,157,95511,1757
+h1hand,gray,72,0,0,8,60,0,0,24,338.54,307,139,57,197,162760,2354

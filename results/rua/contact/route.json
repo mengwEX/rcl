@@ -1,0 +1,42 @@
+{
+  "changes": {
+    "h1": [
+      {
+        "start": "step",
+        "candidate": "route",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "supported": false
+      },
+      {
+        "start": "gray",
+        "candidate": "route",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "supported": false
+      }
+    ],
+    "h1hand": [
+      {
+        "start": "step",
+        "candidate": "route",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "supported": false
+      },
+      {
+        "start": "gray",
+        "candidate": "route",
+        "gained": [],
+        "lost": [],
+        "sign_test": 1.0,
+        "supported": false
+      }
+    ]
+  },
+  "records": "45baaaf973efd93916316e6d10f2bf8e39f8585d7725b1a2627e3bce93d2ad57",
+  "policy": "9b318884e78c35c9211130ce1891a4ca760ff2be1de900b4178ca0cebd3f5995"
+}
