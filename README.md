@@ -107,6 +107,8 @@ right.foot.step_mm(forward,60)
 
 In 48 scripted MuJoCo episodes, all 144 steps passed checks for foot lift, travel in the air, stance drift and stable landing. The largest measured error was 1.86 mm on the flat floor.
 
+[Watch a change of plan](media/step-return.mp4) or [compare two replies to the same request](media/step-comparison.mp4). In a [separate test of RUA](docs/VISION.md#change-a-step-in-progress), the model started correctly on all 16 new scenes. Both menu orders had to succeed. Full paths passed 45/80 follow-ups and foot aliases passed 49/80. The aliases missed more hold requests.
+
 ## Implement the same action on different robots
 
 A driver implements three methods. `describe()` advertises capabilities and measurements, `preflight()` checks local constraints, and `execute()` dispatches a group and returns measured effects. The RCL host handles parsing, lock conflicts, request deduplication and error checks. The [adapter guide](docs/ADAPTER.md) defines the control point, frame and acceptance criteria for each action.

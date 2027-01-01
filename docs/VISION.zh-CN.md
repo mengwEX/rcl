@@ -127,6 +127,38 @@ for split in --development ""; do
 done
 ```
 
+## 迈步中途改变指令
+
+[实测收脚过程](../media/step-return.mp4) · [同一指令下的错误与正确响应](../media/step-comparison.mp4) · [实验约定](../integrations/rua/PROTOCOL.md#changing-a-two-step-g1-request-in-single-support)
+
+站稳 1.2 秒后，RUA 看第一张 RGB 图，提出连续两步。第一步开始 2.4 秒时，机器人单脚支撑，任务指令更新。控制器完成当前步，取消第二步。RUA 读取新画面和核验过的落脚记录，处理新要求。**从改令到重新决策间隔 2.6 秒仿真时间**。视频按仿真时间播放，模型推理时物理时钟暂停。实验未测试紧急制动或实时响应。
+
+每个起点在相同实测前缀上分别请求五种后续动作，每种都交叉测试两种菜单顺序和两种写法。回答必须是当前提供的一条调用。**两种顺序都选对且动作执行成功**才算通过。同一起点的相同后续动作共享一次物理回放。[开发集八个起点](../results/walking/changes-dev.jsonl.gz)共 168 次模型调用、47 条不同后续轨迹，两种写法各过 20/40。[确认集的 16 个新起点](../results/walking/changes-test.jsonl.gz)全部正确起步。含起步共 336 次调用、79 条不同后续轨迹。
+
+| 确认集，每项 16 个起点 | 完整路径 | `@same` 与 `@other` |
+| --- | ---: | ---: |
+| 原地保持 5 秒 | 13 | 9 |
+| 同脚同向 | 16 | 16 |
+| 同脚反向 | 6 | 8 |
+| 换脚同向 | 9 | 15 |
+| 换脚反向 | 1 | 1 |
+| 两种顺序均通过的请求 | 45/80 | 49/80 |
+| 五项全过的起点 | 0/16 | 1/16 |
+| 英文 / 中文 | 23/40 和 22/40 | 29/40 和 20/40 |
+
+脚的别名多解决了九个配对请求，丢了五个。中文未达到[预先约定的分语言要求](../integrations/rua/PROTOCOL.md#changing-a-two-step-g1-request-in-single-support)，默认保留完整路径。单看 32 次保持请求，完整路径有一次迈步和两次无效回答，别名有两次迈步和六次无效回答。为测指令理解，模拟器仍允许迈步。要求禁止移动时须单独收回运动权限。
+
+选取 63528 倒序菜单作为对照。两种回答都选了左脚。完整路径重复前进，别名选了 `@same.step_mm(back,50)`。相对于站稳位置，左脚踝最终在世界坐标 X 轴的偏移分别为 +99.9 和 +0.1 毫米。
+
+```sh
+python -m integrations.rua.walking audit
+python -m integrations.rua.walking replay
+python -m integrations.rua.walking_video runs/return.mp4 --seed 63528
+python -m integrations.rua.walking_video runs/compare.mp4 --seed 63528 --reverse --compare
+```
+
+前两条可加 `--development` 核验开发集。审计只需 Python。物理回放使用 [G1 环境](SIMULATION.zh-CN.md#用-g1-迈步)，重绘两次模型输入画面并核对测量。另行采集时，使用核验过的模型环境运行 `python -m integrations.rua.walking run --model "$MODEL" --out runs/changes.jsonl.gz`，保留原始归档。
+
 ## MCP 接口约定
 
 - 以 `scripts/rcl-mcp --task reach --camera` 启动，提供可选的 `rcl://camera/{snapshot}` 资源。先调用 `rcl_observe`，把返回的快照令牌原样填入。模拟器返回 480 × 480 的 RGB PNG。客户端指定 `cache_mode="bypass"`。服务端让读图与执行动作互斥，并在截取前后都检查快照。旧令牌会得到 `STALE`，读图不消耗仿真时间。

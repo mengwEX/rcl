@@ -127,6 +127,38 @@ for split in --development ""; do
 done
 ```
 
+## Change a step in progress
+
+[Watch the measured return](../media/step-return.mp4) · [Compare a missed return with a correct one](../media/step-comparison.mp4) · [Protocol](../integrations/rua/PROTOCOL.md#changing-a-two-step-g1-request-in-single-support)
+
+RUA sees the initial RGB frame after a 1.2 s stand and proposes two steps. The instruction changes 2.4 s into the first step, on one support foot. The controller finishes that step and cancels the second. RUA sees a new frame and the verified landing, then answers a fresh request. The next decision takes place **2.6 simulated seconds after the change**. The videos use simulation time. Inference runs with the physics paused. No emergency stop or real-time response was tested.
+
+Each start has five alternatives on the same physical prefix. Each alternative has two menu orders and two interfaces. The model must return one offered call. For a paired pass it must complete the right action in **both** orders. Identical continuations at the same start share a physical replay. The [eight development starts](../results/walking/changes-dev.jsonl.gz) had 168 model calls and 47 distinct continuations. Both interfaces passed 20/40 paired requests. On [16 new starts](../results/walking/changes-test.jsonl.gz) all 16 openings succeeded. The model made 336 calls including the openings, with 79 distinct physical continuations.
+
+| Confirmation, 16 starts per request | Full path | `@same` and `@other` |
+| --- | ---: | ---: |
+| Keep still for 5 s | 13 | 9 |
+| Same foot, same direction | 16 | 16 |
+| Same foot, opposite direction | 6 | 8 |
+| Other foot, same direction | 9 | 15 |
+| Other foot, opposite direction | 1 | 1 |
+| Both orders, all requests | 45/80 | 49/80 |
+| All five requests at a start | 0/16 | 1/16 |
+| English / Chinese | 23/40 and 22/40 | 29/40 and 20/40 |
+
+Foot aliases gained nine paired requests and lost five. The [predeclared language check](../integrations/rua/PROTOCOL.md#changing-a-two-step-g1-request-in-single-support) failed on Chinese. Keep full paths as the default. Across 32 individual hold decisions, full paths produced one step and two invalid replies. Foot aliases produced two steps and six invalid replies. The simulator allowed movement for this test of instruction following. Revoke motion permission separately when movement must be excluded.
+
+On seed 63528 with the reversed menu, both replies specified the left foot. The path response repeated the forward step. The alias response chose `@same.step_mm(back,50)`. The measured final left ankle offsets on world X were +99.9 and +0.1 mm from the standing pose. This is one example selected for inspection.
+
+```sh
+python -m integrations.rua.walking audit
+python -m integrations.rua.walking replay
+python -m integrations.rua.walking_video runs/return.mp4 --seed 63528
+python -m integrations.rua.walking_video runs/compare.mp4 --seed 63528 --reverse --compare
+```
+
+Add `--development` to audit or replay the smaller set. Audit requires only Python. Replay uses the [G1 setup](SIMULATION.md#stepping-on-g1), re-renders both model views and checks the measurements. To collect a separate run, use `python -m integrations.rua.walking run --model "$MODEL" --out runs/changes.jsonl.gz` with the verified operator environment. Keep the archived results intact.
+
 ## MCP contract
 
 - Start `scripts/rcl-mcp --task reach --camera` to expose the optional `rcl://camera/{snapshot}` resource. Read a fresh `rcl_observe` and substitute its opaque token. The simulator returns a 480 × 480 RGB PNG. The client requests `cache_mode="bypass"`. The server serializes reads with dispatch, checks freshness before and after capture and reports `STALE` for old tokens. Reading a frame consumes no simulation time.
