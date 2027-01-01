@@ -76,6 +76,14 @@ def clock(program):
     return rows
 
 
+def _target_size(name, chars, step):
+    if type(name) is not str or len(name)+chars > MAX_BYTES or not all(
+        NAME.fullmatch(part) for part in name.split(".")
+    ):
+        raise RCLError("INPUT", "Invalid clock target", step=step)
+    return chars + len(name)
+
+
 def _validate_clock(rows):
     if type(rows) is not list or not rows:
         raise RCLError("INPUT", "Expected a non-empty list of clock groups")
@@ -90,11 +98,7 @@ def _validate_clock(rows):
             if type(times) is not dict or not 1 <= len(times) <= MAX_WIDTH:
                 raise RCLError("INPUT", "Expected do_ms with 1..4 targets", step=i)
             for name in times:
-                if type(name) is not str or len(name)+chars > MAX_BYTES or not all(
-                    NAME.fullmatch(part) for part in name.split(".")
-                ):
-                    raise RCLError("INPUT", "Invalid clock target", step=i)
-                chars += len(name)
+                chars = _target_size(name, chars, i)
             values = times.values()
         if any(type(ms) is not int or not 1 <= ms <= MAX_MS for ms in values):
             raise RCLError("INPUT", "Expected integer milliseconds in 1..10000", step=i)
@@ -141,6 +145,35 @@ def check_durations(rows, supplied_ms):
             remaining[ms] -= 1
     if any(remaining.values()):
         raise RCLError("TIMING", "Unused durations", expected=sorted(remaining.elements()))
+
+
+def check_groups(rows, groups):
+    """Compare clock rows to independently supplied groups of parts in order.
+
+    An empty group is an explicit wait. The order of simultaneous parts and
+    their individual times are outside this comparison.
+    """
+    _validate_clock(rows)
+    if type(groups) not in (list, tuple) or not 1 <= len(groups) <= MAX_ITEMS:
+        raise RCLError("INPUT", "Expected a non-empty sequence of part groups")
+    expected = []
+    items = chars = 0
+    for i, parts in enumerate(groups):
+        if type(parts) not in (list, tuple) or len(parts) > MAX_WIDTH:
+            raise RCLError("INPUT", "Expected a group of up to four parts or an empty wait", step=i)
+        items += max(1, len(parts))
+        if items > MAX_ITEMS:
+            raise RCLError("BUDGET", "Part groups exceed the batch limit", step=i)
+        for name in parts:
+            chars = _target_size(name, chars, i)
+        if len(set(parts)) != len(parts):
+            raise RCLError("INPUT", "A part occurs twice in one group", step=i)
+        expected.append(sorted(parts))
+    actual = (sorted(row.get("do_ms", {})) for row in rows)
+    for i, (wanted, found) in enumerate(zip_longest(expected, actual)):
+        if wanted != found:
+            raise RCLError("TIMING", "Part grouping differs from the request",
+                           step=i, expected=wanted, actual=found)
 
 
 def read_rows(source, *, supplied_ms=None):

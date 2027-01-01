@@ -128,6 +128,21 @@ For requests with one explicit time per operation, pass those integers separatel
 
 Omit this check when the request uses defaults, one duration for several actions or an overall deadline. The client supplies the values from an independent source. It should never derive them from the proposed schedule. Matching the values cannot establish their intended targets, order or grouping. Keep the independent `check_clock` comparison and ordinary preflight.
 
+### Check target groups before binding
+
+When the client already knows which parts should act together, call `timeline.check_groups(rows, groups)`. Supply the ordered groups independently, for example from an approved task plan. Each inner list names the parts that start together. Use `[]` for an explicit wait and repeat a name in separate groups for successive actions on that part.
+
+```python
+from rcl import timeline
+
+groups = [["left.tool", "right.gripper"], [], ["right.gripper"]]
+rows = timeline.read_rows("right.gripper=560ms + left.tool=1040ms\nwait_ms(240)\nright.gripper=400ms",
+                          supplied_ms=[1040, 560, 240, 400])
+timeline.check_groups(rows, groups)
+```
+
+Swapping the two names within the first group is allowed. Putting them on separate lines or replacing the final movement with `wait_ms(400)` fails even when every duration is accounted for. On `TIMING` the first differing `step` reports sorted `expected` and `actual` part lists, with `null` for an absent group. Discard the proposal on disagreement. This check cannot tell if the two durations were assigned to the wrong parts. Use `check_clock` for that comparison.
+
 ### Combine an explicit clock with untimed actions
 
 One planner may supply the clock and another the movement. For a dual arm that advertises the call below, give `timeline.bind_clock` one plain catalog call per line, without a duration. With external JSON use `timeline.read_clock` first.

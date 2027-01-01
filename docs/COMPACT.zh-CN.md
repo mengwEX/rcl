@@ -128,6 +128,21 @@ assert rows == [{"do_ms": {"left.tool": 800, "right.gripper": 480}}, {"wait_ms":
 
 请求使用默认值、多个动作共用一个时长或只有总截止时间时，不适用这项检查。客户端应从独立来源取得时长，不能用提案反推。即使数值和次数全部对上，部位、顺序或分组仍可能有误。保留独立时间表的 `check_clock` 核对和设备预检。
 
+### 绑定前核对参与部位
+
+客户端独立知道哪些部位应同时动作时，可调用 `timeline.check_groups(rows, groups)`。按先后顺序提供分组，例如从已确认的任务计划读取。每个内层列表中的部位同时开始。明确的等待写成 `[]`。同一部位连续动作，就在不同组里重复列出它。
+
+```python
+from rcl import timeline
+
+groups = [["left.tool", "right.gripper"], [], ["right.gripper"]]
+rows = timeline.read_rows("right.gripper=560ms + left.tool=1040ms\nwait_ms(240)\nright.gripper=400ms",
+                          supplied_ms=[1040, 560, 240, 400])
+timeline.check_groups(rows, groups)
+```
+
+首组两个部位可以交换书写顺序。若把这两个部位拆成两行，或把末尾的运动换成 `wait_ms(400)`，即使每个时长都用得上也会失败。`TIMING` 会指出首个不符的 `step`，`expected` 与 `actual` 是排序后的部位列表，`null` 代表整组缺失。遇到差异时丢弃提案。若两个部位的时长互换，这项检查无法识别，需用 `check_clock` 核对。
+
 ### 把独立时间表和未指定时长的动作合成一份提案
 
 一个规划器可以提供时间表，另一个选择动作。下面假定双臂机器人已提供对应调用。传给 `timeline.bind_clock` 的每一行只填一个目录中的普通调用，省略时长。从外部读取 JSON 时先用 `timeline.read_clock`。

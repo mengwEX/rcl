@@ -77,6 +77,53 @@ class TimelineTests(unittest.TestCase):
         with self.assertRaises(RCLError):
             timeline.check_clock(expected, compile_rcl(expand(calls, self.tree)))
 
+    def test_separate_part_groups_disallow_splits_and_wait_substitutions(self):
+        first = "right.gripper=560ms + left.tool=1040ms"
+        supplied = [560, 1040, 400]
+        groups = [["left.tool", "right.gripper"], ["right.gripper"]]
+        source = first+"\nright.gripper=400ms"
+        rows = timeline.read_rows(source, supplied_ms=supplied)
+        self.assertIsNone(timeline.check_groups(rows, groups))
+        self.assertEqual(rows, timeline.read_rows(source))
+        self.assertEqual(groups, [["left.tool", "right.gripper"], ["right.gripper"]])
+        for wrong, step, actual in [
+                (source.replace(" + ", "\n"), 0, ["right.gripper"]),
+                (first+"\nwait_ms(400)", 1, []),
+                (first+"\nleft.gripper=400ms", 1, ["left.gripper"]),
+                ("right.gripper=400ms\n"+first, 0, ["right.gripper"])]:
+            with self.subTest(wrong=wrong), self.assertRaises(RCLError) as ctx:
+                timeline.check_groups(timeline.read_rows(wrong, supplied_ms=supplied), groups)
+            error = ctx.exception.detail
+            self.assertEqual((error["code"], error["step"]), ("TIMING", step))
+            self.assertEqual(error["expected"], groups[step])
+            self.assertEqual(error["actual"], actual)
+        # Durations are a separate constraint. Their assignment still needs check_clock.
+        changed = timeline.read_rows("left.tool=560ms + right.gripper=1040ms\nright.gripper=400ms",
+                                     supplied_ms=supplied)
+        self.assertIsNone(timeline.check_groups(changed, groups))
+
+    def test_absent_groups_differ_from_explicit_waits(self):
+        rows = timeline.read_rows("wait_ms(160)\nleft.hand.index=800ms\nwait_ms(160)")
+        groups = ((), ("left.hand.index",), ())
+        self.assertIsNone(timeline.check_groups(rows, groups))
+        for short, long, expected, actual in [(rows[:-1], groups, [], None), (rows, groups[:-1], None, [])]:
+            with self.assertRaises(RCLError) as ctx:
+                timeline.check_groups(short, long)
+            error = ctx.exception.detail
+            self.assertEqual((error["step"], error["expected"], error["actual"]), (2, expected, actual))
+
+    def test_invalid_part_groups_fail_before_comparing_the_clock(self):
+        rows = timeline.read_rows("wait_ms(400)")
+        for groups in (None, [], {}, [""], [None], [False], [{"a": 1}], [[3]], [["a", "a"]], [["a..b"]],
+                       [["A"]], [["a", "b", "c", "d", "e"]], [[]]*33, [["a", "b"]]*17,
+                       [["a"*8193], ["b"*8193]], [["arm"], [""]]):
+            with self.subTest(groups=str(groups)[:50]), self.assertRaises(RCLError) as ctx:
+                timeline.check_groups(rows, groups)
+            self.assertIn(ctx.exception.detail["code"], ("INPUT", "BUDGET"))
+        for rows in ([], [{"do_ms": {}}], [{"wait_ms": True}], [{"do_ms": {"a..b": 100}}]):
+            with self.assertRaises(RCLError):
+                timeline.check_groups(rows, [[]])
+
     def test_bound_program_runs_once_through_compact_on_a_dual_arm(self):
         original = deepcopy(self.tree)
         source = timeline.bind(PATTERN, ROWS, self.tree)
