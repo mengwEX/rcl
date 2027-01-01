@@ -1,0 +1,425 @@
+[
+  {
+    "case": "rule-slot_map-43520-0",
+    "turns": 4,
+    "checks": 1,
+    "executed": 1,
+    "ticks": 340,
+    "programs": [
+      "1 1000\n2 400",
+      "1 first.right 1000\n2 second.left 1000\nred 400\nblue 400",
+      "1 first.right 1000\n2 second.left 1000\nred 1000\nblue 400",
+      "1 first.right 1000\n2 second.left 1000\nred 1000\nblue 400"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)"
+    ],
+    "digest": "99f4ddb4802a687301644825f6c06ddb47e5c193ad7f82bb57114469894c3613"
+  },
+  {
+    "case": "rule-slot_map-43520-1",
+    "turns": 5,
+    "checks": 1,
+    "executed": 1,
+    "ticks": 340,
+    "programs": [
+      "1 1000\n2 400",
+      "1 blue\n2 blue\nred 1000\nblue 400",
+      "1 first.right 1000\n2 second.left 1000\nred 400\nblue 400",
+      "1 first.right 1000\n2 second.left 1000\nred 1000\nblue 400",
+      "1 first.right 1000\n2 second.left 1000\nred 1000\nblue 400"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)"
+    ],
+    "digest": "a0f3d2c464046f3698ff8c4d2844fc2fb9e4ca48c70b635bdb3e79774c2ae676"
+  },
+  {
+    "case": "rule-slot_map-43520-2",
+    "turns": 4,
+    "checks": 1,
+    "executed": 1,
+    "ticks": 340,
+    "programs": [
+      "1 1000\n2 400",
+      "1 first.right 1000\n2 second.left 1000\nred 400\nblue 400",
+      "1 first.right 1000\n2 second.left 1000\nred 1000\nblue 400",
+      "1 first.right 1000\n2 second.left 1000\nred 1000\nblue 400"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)"
+    ],
+    "digest": "5ed813165fc5b9042cad8f12703d8aa7d17674ea20468b3f664f761662e0679a"
+  },
+  {
+    "case": "rule-slot_map-43520-3",
+    "turns": 4,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 1000\n2 400",
+      "1 blue\n2 blue\nred 1000\nblue 400",
+      "1 first.right\n2 second.left\nred 1000\nblue 400",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)",
+      "left.hand.press_ms(lever,400,400)",
+      "wait_remaining()"
+    ],
+    "digest": "f0a6bf30d157a4f975dce4aca21d01c43f8f18874aa08ed00b763a12104e51ec"
+  },
+  {
+    "case": "rule-slot_map-43521-0",
+    "turns": 3,
+    "checks": 1,
+    "executed": 1,
+    "ticks": 340,
+    "programs": [
+      "1 400\n2 1000",
+      "1 first.left 400\n2 second.left 1000\nred 400\nblue 1000",
+      "1 first.left 400\n2 second.left 1000\nred 400\nblue 1000"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,400,1000)"
+    ],
+    "digest": "15e427b024bbd74970a8f992085df1d3c2679f9faa711f6c4b6fd10ccf47fd0f"
+  },
+  {
+    "case": "rule-slot_map-43521-1",
+    "turns": 3,
+    "checks": 1,
+    "executed": 1,
+    "ticks": 340,
+    "programs": [
+      "1 400\n2 1000",
+      "1 first.left 400\n2 second.left 1000\nred 400\nblue 1000",
+      "1 first.left 400\n2 second.left 1000\nred 400\nblue 1000"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,400,1000)"
+    ],
+    "digest": "dea3ecc8115ec35d7ba7a31521ec88058524e0b58ef87a2e8ca1b22e22558fe5"
+  },
+  {
+    "case": "rule-slot_map-43521-2",
+    "turns": 3,
+    "checks": 1,
+    "executed": 1,
+    "ticks": 340,
+    "programs": [
+      "1 400\n2 1000",
+      "1 first.left 400\n2 second.left 1000\nred 400\nblue 1000",
+      "1 first.left 400\n2 second.left 1000\nred 400\nblue 1000"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,400,1000)"
+    ],
+    "digest": "037e8009eb203ebd4393a6a7c825c6c30fe4983debcc39898951d3578e118336"
+  },
+  {
+    "case": "rule-slot_map-43521-3",
+    "turns": 3,
+    "checks": 1,
+    "executed": 1,
+    "ticks": 340,
+    "programs": [
+      "1 400\n2 1000",
+      "1 first.left 400\n2 second.left 1000\nred 400\nblue 1000",
+      "1 first.left 400\n2 second.left 1000\nred 400\nblue 1000"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,400,1000)"
+    ],
+    "digest": "aa640b4ac9f0c3781cb437861b9d2f1236fb68deaef53c1b6fa7f0f3da9abd0a"
+  },
+  {
+    "case": "rule-map_rows-43520-0",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 1000\n2 400",
+      "1 first.left\n2 first.right\nred 1000\nblue 400",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)",
+      "left.hand.press_ms(lever,400,1000)",
+      "wait_remaining()"
+    ],
+    "digest": "b3cf64881fc7c975af5363b5b76d666be837259b1414dcc23acca970f9c7ec58"
+  },
+  {
+    "case": "rule-map_rows-43520-1",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 1000\n2 400",
+      "1 first.left\n2 first.right\nred 1000\nblue 400",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)",
+      "left.hand.press_ms(lever,400,1000)",
+      "wait_remaining()"
+    ],
+    "digest": "7d4ca99e572b1d675f2a066e474a64ec5884186fbe3f318f4f76f68e54b9f243"
+  },
+  {
+    "case": "rule-map_rows-43520-2",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 1000\n2 400",
+      "1 first.left\n2 first.right\nred 1000\nblue 400",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)",
+      "left.hand.press_ms(lever,400,400)",
+      "wait_remaining()"
+    ],
+    "digest": "15ad9d8350ee750cc43151020f15d5f721d22b353e5a03dc7f5a47f71d5bae2b"
+  },
+  {
+    "case": "rule-map_rows-43520-3",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 1000\n2 400",
+      "1 first.left\n2 first.right\nred 1000\nblue 400",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)",
+      "left.hand.press_ms(lever,400,400)",
+      "wait_remaining()"
+    ],
+    "digest": "c690fb4c0135d9e8b7867d1cb8e57e4fe7f2770b41e8e097df6cc49031436854"
+  },
+  {
+    "case": "rule-map_rows-43521-0",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 400\n2 1000",
+      "1 first.left\n2 first.right\nred 400\nblue 1000",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,400,1000)",
+      "left.hand.press_ms(lever,400,400)",
+      "wait_remaining()"
+    ],
+    "digest": "cd9bf78364c873e1a5d3b67a13c070a89a4dde0a91140618f4b4fa628569d5da"
+  },
+  {
+    "case": "rule-map_rows-43521-1",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 400\n2 1000",
+      "1 first.left\n2 first.right\nred 400\nblue 1000",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,400,1000)",
+      "left.hand.press_ms(lever,400,400)",
+      "wait_remaining()"
+    ],
+    "digest": "f83ea895fc46fcd5f9975934ecf0a6cfc29aa6c5c6170c13d8825bd731366934"
+  },
+  {
+    "case": "rule-map_rows-43521-2",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 400\n2 1000",
+      "1 first.left\n2 first.right\nred 400\nblue 1000",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,400,1000)",
+      "left.hand.press_ms(lever,1000,400)",
+      "wait_remaining()"
+    ],
+    "digest": "5885a20a156384783de3da964812c4fef6e0a2572a401c4cf51b6ae4948b936a"
+  },
+  {
+    "case": "rule-map_rows-43521-3",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 400\n2 1000",
+      "1 first.left\n2 first.right\nred 400\nblue 1000",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,400,1000)",
+      "left.hand.press_ms(lever,1000,400)",
+      "wait_remaining()"
+    ],
+    "digest": "a85f9666a53051b4e8cfe11c4542eea56c51056dc062c77171076939fbc4f248"
+  },
+  {
+    "case": "rule-map_rows_back-43520-0",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 1000\n2 400",
+      "1 second.right\n2 second.left\nred 1000\nblue 400",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)",
+      "left.hand.press_ms(lever,1000,1000)",
+      "wait_remaining()"
+    ],
+    "digest": "73b32af81db89f30618e57eb83b70b3402853b1a5ccdeaa10a61fbdccdc142c1"
+  },
+  {
+    "case": "rule-map_rows_back-43520-1",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 1000\n2 400",
+      "1 second.right\n2 second.left\nred 1000\nblue 400",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)",
+      "left.hand.press_ms(lever,1000,400)",
+      "wait_remaining()"
+    ],
+    "digest": "c275cfcb6d0143b27e0ba6a9bb281619de45973d1d2cf1220b4427b7b949b586"
+  },
+  {
+    "case": "rule-map_rows_back-43520-2",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 1000\n2 400",
+      "1 second.right\n2 second.left\nred 1000\nblue 400",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)",
+      "left.hand.press_ms(lever,1000,1000)",
+      "wait_remaining()"
+    ],
+    "digest": "92715106a680be3b096692f555e8578569d7e1231263bedcb5651cfe7ca17acb"
+  },
+  {
+    "case": "rule-map_rows_back-43520-3",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 1000\n2 400",
+      "1 second.right\n2 second.left\nred 1000\nblue 400",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,1000,400)",
+      "left.hand.press_ms(lever,1000,400)",
+      "wait_remaining()"
+    ],
+    "digest": "4cdb3fefdc0cb981d026474cad17483a440d71ce061bea9445e02b30a27869f7"
+  },
+  {
+    "case": "rule-map_rows_back-43521-0",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 400\n2 1000",
+      "1 first.left\n2 first.left\nred 400\nblue 1000",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,400,1000)",
+      "left.hand.press_ms(lever,400,400)",
+      "wait_remaining()"
+    ],
+    "digest": "d5a2b93d73cd9bd2dab4c3eaa2a0b585a12c154adb9d872263417954b7433a44"
+  },
+  {
+    "case": "rule-map_rows_back-43521-1",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 400\n2 1000",
+      "1 first.left\n2 first.left\nred 400\nblue 1000",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,400,1000)",
+      "left.hand.press_ms(lever,400,400)",
+      "wait_remaining()"
+    ],
+    "digest": "92be72e164264c5a694916e8e2d6fbd6191fb1f3dcd8747633e2e96741c1979a"
+  },
+  {
+    "case": "rule-map_rows_back-43521-2",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 400\n2 1000",
+      "1 first.left\n2 first.left\nred 400\nblue 1000",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,400,1000)",
+      "left.hand.press_ms(lever,1000,1000)",
+      "wait_remaining()"
+    ],
+    "digest": "a44d9bc49f0db4c306e61cb2aa34d82c6b868c0568a51660c836525520261d0d"
+  },
+  {
+    "case": "rule-map_rows_back-43521-3",
+    "turns": 3,
+    "checks": 3,
+    "executed": 3,
+    "ticks": 1000,
+    "programs": [
+      "1 400\n2 1000",
+      "1 first.left\n2 first.left\nred 400\nblue 1000",
+      "wait_remaining()"
+    ],
+    "actions": [
+      "left.hand.press_ms(lever,400,1000)",
+      "left.hand.press_ms(lever,1000,1000)",
+      "wait_remaining()"
+    ],
+    "digest": "9eb1caba4a39d28d2d742d7342e7ca715af3b048d1ae6a3a50ee5fb505d1ad29"
+  }
+]
