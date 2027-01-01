@@ -102,12 +102,32 @@ class MotionOffer:
         self.context(tree, refused)
         return MotionControls(self, tuple(refused.items()))
 
-    def intents(self, tree):
+    def intents(self, tree, *, effects=False):
         """Describe what a request could mean before exposing device feasibility."""
+        if type(effects) is not bool:
+            raise RCLError("INPUT", "Use a boolean to request intent effects")
         if self.movement.offer(tree, [s for _, s in self.choices]) != self:
             raise RCLError("STALE", "Changed motion bindings")
         labels = ["intent(" + key[7:] for key, _ in self.choices]
-        return {**self.describe(), "available": [*labels, "decline()"]}
+        info = {**self.describe(), "available": [*labels, "decline()"]}
+        if effects:
+            # Explain the goal before preflight. None of these descriptions
+            # supplies a source or promises a particular measured result.
+            meanings = {}
+            for label in labels:
+                if label == "intent(wait)":
+                    effect = dict(goal="hold", ms=info["wait_ms"])
+                elif label == "intent(start_position)":
+                    effect = dict(goal="return_to_start", frame="world", position="start_world_m",
+                                  ms=self.movement.ms)
+                else:
+                    same = label == "intent(repeat)"
+                    axis = self.movement.direction if same else _OPPOSITE[self.movement.direction]
+                    effect = dict(goal="same_direction" if same else "reverse_direction", frame="body",
+                                  direction=axis, mm=info["requested_mm"], ms=self.movement.ms)
+                meanings[label] = effect
+            info["effects"] = meanings
+        return info
 
     def resolve_intent(self, answer, tree, allowed, refused):
         """Intersect the named intent with the preflight result. Never choose a substitute."""

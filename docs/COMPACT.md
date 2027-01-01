@@ -250,6 +250,12 @@ The candidate names are `intent(repeat)`, `intent(opposite)`, `intent(start_posi
 
 The host must keep its own authorized set and genuine preflight result. A caller cannot prove its permissions by returning these objects. The reader can still misunderstand the request and name a different, permitted action. Test that error separately.
 
+##### Show the reference frame of each goal
+
+`full.intents(tree, effects=True)` adds an `effects` mapping keyed by the exact offered replies. A repeat and an opposite move use the **current body frame** and the original commanded distance. The optional return refers to the recorded **world point** in `start_world_m`. A wait uses its own duration. A small tracking error or a change in heading can make these goals diverge. A move of 24 mm followed by an actual displacement of 23 mm illustrates the difference. Reversing the command still asks for 24 mm. Returning asks for the original point.
+
+The mapping describes goals, including any the device will later block. It supplies no positioning authority or executable code. It never includes an entry for voluntary decline. Implementations must bind only the displayed intent, revalidate the observation and run the original preflight and receipt checks. No change to an actuator driver is required.
+
 ### Ask for one step
 
 After `body.stand()` succeeds, **observe again**. Look for `left.foot.step_mm` and `right.foot.step_mm` in that catalog. On the [G1 example](SIMULATION.md#stepping-on-g1), `left.foot.step_mm(forward,60)` moves the left ankle 60 mm along the initial body heading in 5,000 ms. It reserves `body`. A second line runs after landing. Always preflight the pair, even if each call is legal on its own.

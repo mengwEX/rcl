@@ -54,6 +54,31 @@ def execute(bot, key, source):
 
 
 class MotionTests(unittest.TestCase):
+    def test_intent_effects_distinguish_reversing_an_axis_from_returning_to_a_world_point(self):
+        host = Adapter(Tool())
+        move = from_move(*execute(host, "first", MOVE), request_id="first")
+        tree = host.observe()
+        menu = move.offer(tree, [REVERSE, START, MOVE, "wait_ms(640)"])
+        view = menu.intents(tree, effects=True)
+        full = view.pop("effects")
+        self.assertEqual(view, menu.intents(tree))
+        self.assertEqual(view["available"], [*full, "decline()"])
+        self.assertEqual(full["intent(opposite)"],
+                         dict(goal="reverse_direction", frame="body", direction="back", mm=24, ms=800))
+        self.assertEqual(full["intent(start_position)"],
+                         dict(goal="return_to_start", frame="world", position="start_world_m", ms=800))
+        self.assertEqual(full["intent(repeat)"]["direction"], "forward")
+        self.assertEqual(full["intent(wait)"], dict(goal="hold", ms=640))
+        self.assertEqual(view["start_world_m"], [-0.3, 0, 0.8])
+        full["intent(repeat)"]["direction"] = "down"
+        self.assertEqual(menu.intents(tree, effects=True)["effects"]["intent(repeat)"]["direction"], "forward")
+        self.assertEqual(menu.bind("select(repeat)", tree), MOVE)
+        for bad in (1, "false", None):
+            with self.assertRaises(RCLError):
+                menu.intents(tree, effects=bad)
+        with self.assertRaises(RCLError):
+            menu.intents(dict(tree, snapshot="other"), effects=True)
+
     def test_repeat_blocked_at_same_height_on_both_encoders(self):
         from examples.blocked_motion import run
 

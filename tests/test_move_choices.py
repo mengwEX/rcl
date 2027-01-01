@@ -12,6 +12,7 @@ from benchmarks.walking import dispatch
 from integrations.rua import move_choices as t
 from integrations.rua import move_context as h
 from integrations.rua import move_controls as p
+from integrations.rua import move_effects as e
 from integrations.rua import move_intents as q
 from integrations.rua.assets import DEFAULT, MOUNTS
 from rcl.adapter import Adapter
@@ -20,6 +21,38 @@ from .test_move_reference import MOVE, Tool
 
 
 class Choices(unittest.TestCase):
+    def test_effects_describe_the_same_goals_in_both_orders(self):
+        for robot in t.ROBOTS:
+            cases = [e.scenario(robot, s) for s in e.TEST]
+            actual = {(r["side"], r["axis"], r["language"]) for r in cases}
+            self.assertEqual(actual, set(product(("left", "right"), t.AXES, t.REQUESTS)))
+        first = dispatch(Adapter(Tool()), MOVE, "first")
+        case = e.scenario("x5", e.DEV.start)
+        case["mm"] = 24  # this fixture measured the same 24 mm opening as Tool
+        inventory, choices, _ = e.continuations(case, first, refusals={MOVE: "LIMIT"})
+        _, permitted, _ = e.continuations(case, first, refusals={})
+        self.assertEqual(len(choices), 24)
+        for reverse in (False, True):
+            seen = []
+            for intent in inventory:
+                plain, frame, effects = [json.loads(choices[intent, reverse, k][0]) for k in e.MODES]
+                self.assertEqual(frame.pop("frames"), {"intent(wait)": "hold", "intent(repeat)": "body",
+                                                       "intent(opposite)": "body", "intent(start_position)": "world"})
+                self.assertEqual(frame, plain)
+                seen.append(effects.pop("effects"))
+                self.assertEqual(effects, plain)
+                self.assertEqual(list(seen[-1]), plain["available"][:-1])
+                for mode in e.MODES:
+                    key = (intent, reverse, mode)
+                    text = choices[key][0]
+                    self.assertEqual(text, permitted[key][0])
+                    self.assertNotIn("LIMIT", text)
+                    self.assertNotIn("move_mm(", text)
+                    self.assertEqual(t.decode("intent(repeat)", first["after"], choices[key]), t.DECLINE)
+                    self.assertEqual(t.decode("intent(repeat)", first["after"], permitted[key]), MOVE)
+                    self.assertIsNone(t.decode("return_to_start", first["after"], choices[key]))
+            self.assertTrue(all(item == seen[0] for item in seen))
+
     def test_intent_view_is_independent_of_device_refusals(self):
         case = q.scenario("x5", q.DEV.start)
         first = dispatch(Adapter(Tool()), MOVE, "first")
@@ -171,6 +204,20 @@ class Choices(unittest.TestCase):
                      and all(find_spec(m) for m in ("mujoco", "numpy", "yaml", "scipy", "PIL")),
                      "Use the RUA simulator with a rendering backend")
 class Measured(unittest.TestCase):
+    def test_changes_to_the_shown_frame_invalidate_a_replayed_decision(self):
+        case = e.scenario("x5", e.TEST.start+5)
+        with t.station("x5") as world:
+            row = t.episode(world, None, case, menus=e.continuations)
+            marks, measured = t.inspect(row, case, True, menus=e.continuations)
+            score = e.summarize([row], marks, [measured])
+            self.assertEqual(score["effects"]["both"], 4)
+            self.assertEqual(score["effects"]["named_block"], 2)
+            self.assertFalse(score["prefer_effects"])
+            choice = next(d for d in row["decisions"] if d["mode"] == "effects")
+            choice["user"] = choice["user"].replace('"frame":"world"', '"frame":"body"')
+            with self.assertRaises(ValueError):
+                t.inspect(row, case, True, menus=e.continuations)
+
     def test_intent_replay_blocks_a_second_downward_move(self):
         case = q.scenario("x5", q.TEST.start+5)
         with t.station("x5") as world:

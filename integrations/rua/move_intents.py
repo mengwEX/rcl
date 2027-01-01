@@ -63,7 +63,7 @@ def continuations(case, first, *, host=None, refusals=None):
     return inventory, result, denied
 
 
-def summarize(records, marks, measurements):
+def compare_intents(records, marks, measurements, modes):
     # A constrained intent and a voluntary decline both dispatch nothing. Distinguish
     # them using the validated reply. Blocking the wrong intent cannot earn credit.
     cells = [dict(item) for item in marks]
@@ -74,12 +74,13 @@ def summarize(records, marks, measurements):
         item["resolved"] = d["code"] == m.DECLINE and not item["explicit"]
         if item["resolved"] and token != f'intent({item["intent"]})':
             item["follow"] = item["passed"] = item["correct_decline"] = False
-    result = m.summarize(records, cells, measurements, earlier="context", later="intent")
-    result["vs_context"] = result.pop("comparison")
-    other = m.summarize(records, cells, measurements, earlier="visible", later="intent")
-    result["visible"] = other["visible"]
-    result["vs_visible"] = other["comparison"]
-    for mode in MODES:
+    baseline, extra, candidate = modes
+    result = m.summarize(records, cells, measurements, earlier=baseline, later=candidate)
+    result["vs_"+baseline] = result.pop("comparison")
+    other = m.summarize(records, cells, measurements, earlier=extra, later=candidate)
+    result[extra] = other[extra]
+    result["vs_"+extra] = other["comparison"]
+    for mode in modes:
         current = [item for item in cells if item["mode"] == mode]
         result[mode].update(
             named_block=sum(i["resolved"] and i["correct_decline"] for i in current),
@@ -87,6 +88,11 @@ def summarize(records, marks, measurements):
             wrong_block=sum(i["resolved"] and not i["correct_decline"] for i in current))
         for key in ("input_tokens", "output_tokens"):
             result[mode][key] = sum(d["reply"][key] for d in decisions if d["mode"] == mode)
+    return result
+
+
+def summarize(records, marks, measurements):
+    result = compare_intents(records, marks, measurements, MODES)
     candidate, visible = result["intent"], result["vs_visible"]
     result["prefer_intent"] = (result["vs_context"]["favor_labels"] and candidate["blocked"] > 0
         and candidate["named_block"] == candidate["blocked"] and visible["both_gained"] >= visible["both_lost"]
