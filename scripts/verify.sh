@@ -32,6 +32,8 @@ if [[ "$mode" == --offline || "$mode" == --all ]]; then
     run_module python3 integrations.rua.buttons.calibration audit
     run_module python3 integrations.rua.buttons.requests audit --development
     run_module python3 integrations.rua.buttons.requests audit
+    run_module python3 integrations.rua.buttons.names audit --development
+    run_module python3 integrations.rua.buttons.names audit
     for robot in g1 h1 h1hand x5; do
         run_module python3 integrations.rua.move_choices audit "$robot" --development
         run_module python3 integrations.rua.move_choices audit "$robot"
@@ -110,6 +112,8 @@ if [[ "$mode" == --arms || "$mode" == --all ]]; then
     run_module "$arms" integrations.rua.buttons.calibration replay
     run_module "$arms" integrations.rua.buttons.requests replay --development
     run_module "$arms" integrations.rua.buttons.requests replay
+    run_module "$arms" integrations.rua.buttons.names replay --development
+    run_module "$arms" integrations.rua.buttons.names replay
     run_module "$arms" integrations.rua.move_choices replay x5 --development
     run_module "$arms" integrations.rua.move_choices replay x5
     run_module "$arms" integrations.rua.move_context replay x5 --development

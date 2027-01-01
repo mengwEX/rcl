@@ -37,6 +37,8 @@ python3 -m examples.arm check examples/arm.rclc --syntax compact/0.4 --preview
 
 ## 让模型实际写 RCL
 
+**[并排看三种按键接口](media/switch-colors.mp4)。** 给 X5 同一条指令，分别只给按键编号、附上颜色表、允许用颜色名作参数。实测曲线能区分按错键、次序不对和时长不对。[查看对照结果](docs/CONTACT.zh-CN.md#直接用颜色名写指令)。
+
 **[看 RUA 怎样操作仿真机器人](integrations/rua/contact/README.zh-CN.md)。** 可以看它[按压弹簧把手](media/spring-lever.mp4)、[推箱](media/push-contact.mp4)、[跟随变化的路标](media/junction.mp4)，或[在同一张桌面上分别执行三条指令](media/shared-table.mp4)。视频展示选取的案例，报告分别列出模型决策、实测运动和任务结果。
 
 例如，在 [H1Hand 迷宫实验](results/rua/contact/finish.csv)中，RUA 有 69/72 次经过全部三个路标，但没有一次走满规定时间。临近截止时按剩余时长刷新可用动作，**严格通过达到 56/72**，仍有 15 次碰墙。可以[查看一次失败](docs/RSI.zh-CN.md#下一次回答修好了吗)，或在仓库根目录运行 `bash scripts/verify-contact.sh audit finish` 重算整组对照。

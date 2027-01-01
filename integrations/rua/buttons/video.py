@@ -33,7 +33,7 @@ def select(row, mode, reverse, intents):
         yield answer, marks[query]
 
 
-def capture(row, answer, preview=False):
+def capture(row, answer, preview=False, *, head_only=False):
     """Reconstruct the observed frame, then compare every joint and sensor sample."""
     frames = {}
     case, code = row["case"], answer["code"]
@@ -45,13 +45,15 @@ def capture(row, answer, preview=False):
 
     def save(station):
         if not preview or station.tick in times:
-            frames[station.tick] = (station.rgb(), station.rgb("edge"))
+            frames[station.tick] = (station.rgb(), None if head_only else station.rgb("edge"))
 
-    with closing(Station(capture=save)) as station:
+    with closing(Station(capture=save, register="reading" in row)) as station:
         host = q.reset(station, case)
         tree = host.observe()
         q.choices(tree, case["seed"]).preflight(host)
         require(equal(q.opening(host), row["before"]), "Initial state changed")
+        if "reading" in row:
+            require(equal(row["reading"], station.registration), "Color readings changed")
         save(station)
         require(q.rgb_digest(frames[0][0]) == row["rgb_sha256"], "Observed frame changed")
         repeat = q.c.execute(station, host, code, request_id="button")

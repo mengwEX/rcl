@@ -147,6 +147,27 @@ class Names(unittest.TestCase):
                      and all(find_spec(m) for m in ("mujoco", "numpy", "yaml", "scipy", "PIL")),
                      "Use the RUA simulator with a rendering backend")
 class Camera(unittest.TestCase):
+    @unittest.skipUnless(find_spec("imageio_ffmpeg"), "Install the video dependencies")
+    def test_comparison_preserves_the_operator_errors_and_order(self):
+        from integrations.rua.buttons.comparison import trials
+
+        row = list(read(q.ROOT / "names-dev.jsonl.gz"))[-1]
+        self.assertEqual(row["case"]["seed"], 64603)
+        requests = list(product(("right_first", "together"), (False, True)))
+        recorded = list(trials(row, requests))
+        self.assertEqual([[mark for _, mark in group] for group in recorded],
+                         [["keys", "keys", "correct"], ["order", "duration", "correct"],
+                          ["keys", "correct", "order"], ["correct", "correct", "correct"]])
+        for (intent, reverse), group in zip(requests, recorded, strict=True):
+            for (answer, _), mode in zip(group, names.MODES, strict=True):
+                self.assertEqual((answer["mode"], answer["language"], answer["intent"], answer["reverse"]),
+                                 (mode, "en", intent, reverse))
+                self.assertIn(answer, row["answers"])
+        # A valid sequence cannot stand in for the rejected or incorrect choice of another view.
+        recorded[1][0][0]["code"] = recorded[1][2][0]["code"]
+        with self.assertRaises(ValueError):
+            list(trials(row, requests))
+
     def test_one_measurement_for_all_actions_and_orders(self):
         from integrations.rua.buttons.device import Station
 

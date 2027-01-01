@@ -37,6 +37,8 @@ To work with the simulation scripts and archived evidence later, run `git sparse
 
 ## What happens when a model writes RCL?
 
+**[Compare three switch controls side by side](media/switch-colors.mp4).** Watch the same X5 instruction with switch IDs, a color table, then color names as arguments. The measured traces show when the arms press the wrong switch or get the order or duration wrong. [Read the comparison](docs/CONTACT.md#using-the-colors-in-the-command).
+
 **[Follow RUA in simulation](integrations/rua/contact/README.md).** Watch RUA [operate a spring lever](media/spring-lever.mp4), [push a box](media/push-contact.mp4), [follow changing signs](media/junction.mp4) or [handle three requests at the same table](media/shared-table.mp4). Each replay shows a selected case. The report separates model decisions, measured motion and task success.
 
 For example, RUA crossed all three markers in [69 of 72 H1Hand maze trials](results/rua/contact/finish.csv) but failed to finish the clock in every trial. Refreshing the available actions as time ran out brought **56/72** strict passes. Fifteen trials still involved a wall contact. [Inspect a failure](docs/RSI.md#did-the-next-reply-fix-the-problem) or run `bash scripts/verify-contact.sh audit finish` from this checkout to recalculate the comparison.

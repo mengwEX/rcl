@@ -561,6 +561,52 @@ python3 -m integrations.rua.buttons.requests audit
 .venv-rua/bin/python -m integrations.rua.buttons.video order.mp4 --seed 64438 --mode calls --reverse --intents together left_first right_first
 ```
 
+### Using the colors in the command
+
+[Study design](../integrations/rua/PROTOCOL.md#separate-seeing-switch-colors-from-writing-their-names) · [Runner](../integrations/rua/buttons/names.py) · [Development](../results/buttons/names-dev.jsonl.gz) · [Confirmation](../results/buttons/names-test.jsonl.gz) · [Side-by-side video](../media/switch-colors.mp4)
+
+**Writing the observed color names improved paired press success from 16/144 to 88/144.** The intermediate result, 57/144, came from adding the camera's color table to the prompt while still requiring IDs. In this fixed, calibrated fixture the table was correct for all 16 development switches and all 96 confirmation switches. It is measured before the request. The reader has no information about which pair to press.
+
+Each view offers the same 37 programs. `ids` presents the image and an ID menu. `observed` adds the measured table. `tagged` also changes the names in the menu and accepted answers. The earlier study used different rail positions, assignments and prompts. Only compare columns within this experiment. Development and confirmation share the wording. We repeated all 24 color permutations for confirmation.
+
+One pair needs a correct decision twice, once per menu order. Only the first result column uses the four development layouts. Confirmation has 192 requests per order, 48 per intent and 96 per language. Time is the median per generation. Error counts apply to individual answers over 384 decisions per view. Count the first error detected. Changes in wait success use pairs, while new unwanted presses and faults compare each decision at the same order.
+
+| View | Dev pairs | Fwd / Rev | Both | Press pairs | Together / Left / Right / Wait | EN / ZH | Tokens in / out | Seconds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `ids` | 6/32 | 80 / 74 | 53/192 | 16/144 | 10 / 3 / 3 / 37 | 32 / 21 | 275904 / 3878 | 0.4513 |
+| `observed` | 17/32 | 133 / 130 | 105/192 | 57/144 | 41 / 12 / 4 / 48 | 48 / 57 | 284736 / 3624 | 0.4491 |
+| `tagged` | 22/32 | 153 / 171 | 136/192 | 88/144 | 43 / 30 / 15 / 48 | 63 / 73 | 312384 / 4187 | 0.5218 |
+
+| Change | Pairs + / − | Lost waits | New presses on waits | New physical faults |
+| --- | ---: | ---: | ---: | ---: |
+| ids → observed | 54 / 2 | 0 | 0 | 0 |
+| ids → tagged | 86 / 3 | 0 | 0 | 0 |
+| observed → tagged | 38 / 7 | 0 | 0 | 0 |
+
+| First error | IDs | Table + IDs | Table + tags |
+| --- | ---: | ---: | ---: |
+| Switches | 174 | 72 | 15 |
+| Order | 11 | 11 | 22 |
+| Duration | 10 | 28 | 20 |
+| Invalid answer | 31 | 10 | 3 |
+| Pressed on wait | 4 | 0 | 0 |
+| Waited on press | 0 | 0 | 0 |
+| Physical fault | 0 | 0 | 0 |
+
+The tags met the predeclared criteria on confirmation. Their costs included **seven lost pairs** against the table with IDs and a longer prompt. The weakest case was pressing the right switch first. In 96 individual tagged decisions of that kind the model got the duration wrong 18 times, chose the wrong switches 12 times, missed the order three times and gave two invalid replies. Wrong duration accounted for more than half of the 35 misses.
+
+The 192 development and 1,152 confirmation decisions shared 45 and 246 physical branches, respectively. Independent replay reproduced the camera votes and all branches. The 4 ms sensors showed no extra activation, no hold error and no skew between simultaneous edges. The model still chose wrong programs. Four individual ID choices also pressed a switch when asked to wait on confirmation.
+
+The video shows both English requests for the red and yellow switches at 64603 under both menu orders. For “red then yellow” only the tagged view succeeded twice. For simultaneous pressing the tagged view selected a sequence in the forward order. The table with IDs got that request right both ways. Timelines share a clock within each trial. A shorter program stays on its final frame while the others finish, with its final active times frozen. The last frame is displayed for one second.
+
+```sh
+python3 -m integrations.rua.buttons.names audit --development
+python3 -m integrations.rua.buttons.names audit
+.venv-rua/bin/python -m integrations.rua.buttons.names replay --development
+.venv-rua/bin/python -m integrations.rua.buttons.names replay
+.venv-rua/bin/python -m integrations.rua.buttons.comparison comparison.mp4 --seed 64603
+```
+
 ### Ordered holds on one switch
 
 A driver can advertise `max_presses` in the press capability and catalog. Its default is one. A larger value lets the caller append more hold arguments after the first. It cannot exceed the 32-item budget or the number of minimum-duration presses in a 10000 ms request. In the instrument fixture the following program is legal when the capability allows two holds.
