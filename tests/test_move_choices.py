@@ -11,6 +11,7 @@ from unittest.mock import patch
 from benchmarks.walking import dispatch
 from integrations.rua import move_choices as t
 from integrations.rua import move_context as h
+from integrations.rua import move_controls as p
 from integrations.rua.assets import DEFAULT, MOUNTS
 from rcl.adapter import Adapter
 
@@ -18,6 +19,37 @@ from .test_move_reference import MOVE, Tool
 
 
 class Choices(unittest.TestCase):
+    def test_guide_is_the_same_for_every_request_at_a_given_pose(self):
+        for robot in t.ROBOTS:
+            cases = [p.scenario(robot, s) for s in p.TEST]
+            actual = {(r["side"], r["axis"], r["language"]) for r in cases}
+            self.assertEqual(actual, set(product(("left", "right"), t.AXES, t.REQUESTS)))
+            self.assertEqual(sum(r["mm"] == 34 for r in cases), 12)
+        case = p.scenario("x5", p.DEV.start)
+        first = dispatch(Adapter(Tool()), MOVE, "first")
+        for denied in ({}, {MOVE: "LIMIT"}):
+            inventory, options, _ = p.continuations(case, first, refusals=denied)
+            for reverse in (False, True):
+                common = None
+                for key, command in inventory.items():
+                    item = options[key, reverse, "guide"]
+                    guide = json.loads(item[0])
+                    answers = guide.pop("reply_by_intent")
+                    timed = json.loads(options[key, reverse, "timed"][0])
+                    self.assertEqual(timed, guide)
+                    self.assertEqual(set(answers), set(inventory))
+                    self.assertIn(answers[key], timed["available"])
+                    self.assertEqual(guide.pop("request"), p.REQUESTS["en"][key])
+                    self.assertEqual(answers["wait"], "wait_ms(800)")
+                    self.assertEqual(t.decode(answers[key], first["after"], item),
+                                     None if command in denied else command)
+                    if command in denied:
+                        self.assertEqual(answers[key], "decline()")
+                        self.assertNotIn("select(repeat)", guide["available"])
+                    if common is None:
+                        common = (guide, answers)
+                    self.assertEqual((guide, answers), common)
+
     def test_context_crosses_languages_and_removes_executable_history(self):
         for robot in t.ROBOTS:
             cases = [h.scenario(robot, s) for s in h.TEST]
@@ -113,6 +145,23 @@ class Choices(unittest.TestCase):
                      and all(find_spec(m) for m in ("mujoco", "numpy", "yaml", "scipy", "PIL")),
                      "Use the RUA simulator with a rendering backend")
 class Measured(unittest.TestCase):
+    def test_guide_needs_a_real_refusal_and_unmodified_table(self):
+        case = p.scenario("x5", p.TEST.start+5)
+        with t.station("x5") as world:
+            row = t.episode(world, None, case, menus=p.continuations)
+            marks, measured = t.inspect(row, case, True, menus=p.continuations)
+            t.replay(world, row)
+            score = p.summarize([row], marks, [measured])
+            self.assertFalse(score["prefer_guide"])
+            for mode in p.MODES:
+                self.assertEqual(score[mode]["both"], 4)
+                self.assertEqual(score[mode]["correct_decline"], 2)
+            fresh = next(d for d in row["decisions"] if d["mode"] == "guide" and d["intent"] == "repeat")
+            self.assertEqual(fresh["reply"]["raw"], "decline()")
+            fresh["user"] = fresh["user"].replace("decline()", "select(repeat)")
+            with self.assertRaises(ValueError):
+                t.inspect(row, case, True, menus=p.continuations)
+
     def test_structured_history_still_requires_refusal(self):
         case = h.scenario("x5", h.TEST.start+5)
         with t.station("x5") as world:

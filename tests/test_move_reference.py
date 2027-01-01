@@ -81,6 +81,25 @@ class MotionTests(unittest.TestCase):
         with self.assertRaises(RCLError):
             replace(menu, choices=(("select(repeat)", downward),)).context(tree, {})
         self.assertEqual(menu.bind("select(opposite)", tree), downward)
+        controls = menu.controls(tree, refused)
+        view = controls.describe(tree)
+        self.assertEqual(view["available"], [WAIT, "select(opposite)", "decline()"])
+        self.assertEqual(view["reply_by_intent"], {"wait": WAIT, "opposite": "select(opposite)",
+                                                    "repeat": "decline()"})
+        self.assertNotIn(upward, str(view))
+        self.assertEqual(controls.bind(WAIT, tree), WAIT)
+        self.assertEqual(controls.bind("select(opposite)", tree), downward)
+        self.assertIsNone(controls.bind(" decline() ", tree))
+        view["reply_by_intent"]["repeat"] = "select(repeat)"
+        for bad in ("select(repeat)", "select(wait)", "wait_ms(801)", upward, "hold()", "decline()\n"+WAIT):
+            with self.subTest(bad=bad), self.assertRaises(RCLError):
+                controls.bind(bad, tree)
+        with self.assertRaises(RCLError):
+            menu.bind(WAIT, tree)
+        with self.assertRaises(RCLError):
+            controls.bind(WAIT, dict(tree, snapshot="changed"))
+        with self.assertRaises(RCLError):
+            replace(controls, refusals=((downward, "LIMIT"),)).bind("select(opposite)", tree)
         self.assertEqual(tree, host.observe())
         with self.assertRaises(RCLError):
             menu.bind("select(repeat)", tree)

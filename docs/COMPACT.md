@@ -215,6 +215,19 @@ For a label-only response, `menu.context(host.observe(), refused)` supplies the 
 
 For instance, a standing hand with relative moves alone cannot promise a return to a world position. A point return specifies neither orientation nor a reverse trajectory. An explicit `movement.after_wait(before, source, receipt, after, request_id=key)` can carry the reference across one verified wait. Build a new menu on that observation. A changed observation invalidates every previous binding.
 
+#### Show the duration and tell the operator how to decline
+
+The optional control view replaces `select(wait)` with the exact offered wait, such as `wait_ms(800)`. All other admitted moves retain their selectors. `reply_by_intent` shows each offered intent and each refusal returned by the same preflight. An unavailable repeat, for example, maps to `decline()`. No move is substituted. The mapping is identical for every task presented against that observation and menu.
+
+```python
+controls = menu.controls(host.observe(), refused)
+view = controls.describe(host.observe())
+# Present view to the operator. Check its answer against a current observation.
+line = controls.bind(answer, host.observe())
+```
+
+Only an explicit `decline()` returns `None`. Record the refusal locally and dispatch nothing. An invalid answer or stale observation raises an RCL error. A valid nonempty result still needs permission, a matching snapshot and normal dispatch checks. A display cannot establish that an admitted motion matches a human request. Decide which actions to authorize independently.
+
 ### Ask for one step
 
 After `body.stand()` succeeds, **observe again**. Look for `left.foot.step_mm` and `right.foot.step_mm` in that catalog. On the [G1 example](SIMULATION.md#stepping-on-g1), `left.foot.step_mm(forward,60)` moves the left ankle 60 mm along the initial body heading in 5,000 ms. It reserves `body`. A second line runs after landing. Always preflight the pair, even if each call is legal on its own.

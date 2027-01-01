@@ -87,6 +87,11 @@ class MotionOffer:
                    for key, source in full.choices[len(self.choices):]}
         return {**self.describe(), "unavailable": blocked}
 
+    def controls(self, tree, refused):
+        """Present a wait with its exact duration and link refused intents to an explicit decline."""
+        self.context(tree, refused)
+        return MotionControls(self, tuple(refused.items()))
+
     def bind(self, answer, tree):
         check_source(answer)
         current = self.movement.offer(tree, [source for _, source in self.choices])
@@ -96,6 +101,38 @@ class MotionOffer:
             if answer.strip() == label:
                 return source
         raise RCLError("NO_CHOICE", "Choose exactly one displayed motion label")
+
+
+@dataclass(frozen=True)
+class MotionControls:
+    """A separate response format. Never infer a refusal from a malformed program."""
+
+    offer: MotionOffer
+    refusals: tuple = field(repr=False)
+
+    @property
+    def choices(self):
+        return tuple((source if label == "select(wait)" else label, source)
+                     for label, source in self.offer.choices)
+
+    def describe(self, tree):
+        info = self.offer.context(tree, dict(self.refusals))
+        replies = {key[7:-1]: label for (key, _), (label, _) in zip(self.offer.choices, self.choices, strict=True)}
+        replies.update({name: "decline()" for name in info["unavailable"]})
+        return {**info, "available": [*(label for label, _ in self.choices), "decline()"],
+                "reply_by_intent": replies}
+
+    def bind(self, answer, tree):
+        """Return the exact checked line, or None only for a literal decline()."""
+        check_source(answer)
+        self.describe(tree)
+        token = answer.strip()
+        if token == "decline()":
+            return None
+        for label, source in self.choices:
+            if label == token:
+                return source
+        raise RCLError("NO_CHOICE", "Choose one motion control, a listed timed wait or decline()")
 
 
 @dataclass(frozen=True)

@@ -215,6 +215,19 @@ source = menu.bind(label, host.observe())
 
 例如站立时手部只支持相对位移，就不能承诺回到世界坐标起点。回到起点仅指定位置，不保证姿态或沿原路径返回。需要等待时，`movement.after_wait(before, source, receipt, after, request_id=key)` 可将引用延续到单次已核实等待后的新观测。此时须重建菜单，任何旧绑定都已失效。
 
+#### 标明等待时长和拒绝方式
+
+可选的操作菜单把 `select(wait)` 换成明确提供的等待调用，例如 `wait_ms(800)`，可执行移动仍使用原标签。`reply_by_intent` 展示每种候选意图和同一次预检中的拒绝项。例如不能再次移动时，重复意图对应 `decline()`，不会自动换成其他移动。同一份观测和菜单下的所有题目看到相同的映射。
+
+```python
+controls = menu.controls(host.observe(), refused)
+view = controls.describe(host.observe())
+# Present view to the operator. Check its answer against a current observation.
+line = controls.bind(answer, host.observe())
+```
+
+只有明确回答 `decline()` 才返回 `None`。此时仅在本地记录拒绝，不下发动作。非法回答或观测过期会抛出 RCL 错误。有效的非空结果仍需通过授权、快照匹配及常规下发检查。菜单不能保证所选动作符合人的请求，允许的动作范围应独立决定。
+
 ### 请求迈一步
 
 `body.stand()` 成功后**重新观察**，在新目录中查找 `left.foot.step_mm` 和 `right.foot.step_mm`。[G1 示例](SIMULATION.zh-CN.md#用-g1-迈步)中的 `left.foot.step_mm(forward,60)` 让左踝沿起始朝向前进 60 毫米，耗时 5,000 毫秒，独占 `body`。第二行要等落脚后才执行。即使每句单独合法，也要对两句一起预检。
