@@ -1,9 +1,12 @@
 """Bind follow-up labels to a caller's offers after one verified hand or tool move."""
 
+import json
 import math
+import re
 from dataclasses import dataclass, field, replace
+from decimal import Decimal
 
-from . import peers
+from . import cues, peers
 from .checker import validate
 from .compact import COMPACT, _offset, expand
 from .language import DIRECTIONS, RCLError, check_source, compile_rcl
@@ -251,6 +254,64 @@ class Movement:
         if len({key for key, _ in choices}) != len(choices):
             raise RCLError("AMBIGUOUS", "Two calls have the same motion label")
         return MotionOffer(self, choices)
+
+
+@dataclass(frozen=True)
+class HeightPlan:
+    """Resolve one preselected response after verified height measurements. Never dispatch."""
+
+    choice: cues.Plan
+    opening: str
+    request_id: str
+    threshold_mm: int
+
+    def __post_init__(self):
+        if not isinstance(self.choice, cues.Plan) or not isinstance(self.choice.menu, cues.Menu):
+            raise RCLError("INPUT", "Select one conditional call before the opening")
+        if type(self.threshold_mm) is not int or self.threshold_mm < 1:
+            raise RCLError("INPUT", "Expected a positive whole number of millimeters")
+        if not isinstance(self.request_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", self.request_id):
+            raise RCLError("INPUT", "Supply the original opening request ID")
+        menu = self.choice.menu
+        if menu.vocabulary != ("fell", "rose"):
+            raise RCLError("SCOPE", "Offer both rose and fell for measured height changes")
+        before = json.loads(menu.observation)
+        menu.select(self.choice.source, before)
+        program = compile_rcl(expand(self.opening, before))
+        elapsed = validate(program, before)
+        steps = program["steps"]
+        actions = steps[0].get("do", ()) if len(steps) == 1 else ()
+        if tuple(sorted(a["target"] for a in actions)) != menu.paths:
+            raise RCLError("SCOPE", "The opening must measure all eligible parts together exactly once")
+        for action in actions:
+            node, _ = _site(before, action["target"])
+            if (action["op"] != "move" or action["frame"] != "body" or action["ms"] != elapsed
+                    or action["distance_m"] <= node["actions"]["move"]["tolerance_m"]):
+                raise RCLError("PRECONDITION", "Expected simultaneous full-length body moves above tolerance")
+
+    def resolve(self, receipt, current, *, required_tag=None):
+        """Accept only the opening's immediate ending and the original instruction."""
+        menu = self.choice.menu
+        before = json.loads(menu.observation)
+        movements = from_moves(before, self.opening, receipt, current, request_id=self.request_id)
+        if before.get("instruction_revision") != current.get("instruction_revision"):
+            raise RCLError("STALE", "The instruction changed during the opening")
+        if required_tag != menu.required_tag:
+            raise RCLError("STALE", "The requested condition changed")
+        readings = {}
+        for move in movements:
+            _, start, end = _same_point(before, current, move.target)
+            # Compare the reported decimal coordinates at the inclusive boundary.
+            z = (Decimal(str(end[2]))-Decimal(str(start[2])))*1000
+            readings[move.target] = ["rose"] if z >= self.threshold_mm else ["fell"] if z <= -self.threshold_mm else []
+        # Keep Plan.resolve strict on ordinary stale menus. Recheck all choices
+        # against the new tree before binding the original line to this receipt.
+        fresh = cues.offer(current, menu.paths, menu.vocabulary, menu.methods,
+                           required_tag=required_tag, selector=menu.selector)
+        selection = fresh.select(self.choice.source, current)
+        sample = {"exposure": "move."+self.request_id, "readings": readings, "required_tag": required_tag}
+        view = cues.observe(current, fresh.paths, fresh.vocabulary, **sample)
+        return selection.resolve(view, current, **sample)
 
 
 def from_move(before, source, receipt, after, *, request_id):

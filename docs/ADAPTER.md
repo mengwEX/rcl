@@ -309,6 +309,12 @@ Use [`each_seen`](COMPACT.md#move-every-matching-part-together) only where the c
 
 For one simultaneous group of equal-duration body-frame translations, `rcl.move_reference.from_moves(before, source, receipt, after, request_id=key)` checks every reported displacement against its world endpoints using the initial body yaw. It returns the measured moves in command order. All must cover the full interval. A wait, unequal durations or missing feedback fails the check. Use `from_move` for a single translation. Endpoints alone cannot establish simultaneous motion throughout the interval. Record a synchronized trace when onset time matters.
 
+### Carry a selected call across a measured height change
+
+For a [HeightPlan](COMPACT.md#choose-a-response-before-moving), observe each eligible hand or tool at the same world site before and after the entire movement. Keep the world frame and site identifiers stable, including when the robot rotates. Report the actual displacement in the initial body frame for every part. The reader checks world endpoints against each displacement, then compares the signed world height change with the threshold. Report an interrupted group if the instruction changes. A late receipt for an earlier instruction must never start another action.
+
+The host supplies the opening request ID, the stored plan and the immediate current observation. Only the host can grant a new dispatch on that snapshot. Recheck holds, collision clearance and any command restrictions for the selected set at that point. A skipped result takes zero time. Log a separate hold as a separate command if one is needed.
+
 ## When a request changes during a streamed action
 
 Bind the plan and every buffered reference to the request that produced them. A transport can have a second queue on the receiving side. Returning a chunk to that queue does not mean the controller has applied it. Where the controller permits replacement between ticks, check the request and required observations again before consuming a cached reference. On a change, drop the unexecuted part in both places. Do this separately for each robot. Report any interrupted group without asserting that it reached its endpoint.

@@ -341,6 +341,31 @@ assert result.source == "parallel(left.hand.move_mm(up,20,640ms),right.hand.move
 
 Offer at most four eligible parts. Every method must be legal on each part and on the whole group together, even when fewer parts turn out to match. Resolve the current subset again in sorted path order. A `GroupResolution` with `status="matched"` contains all the matching `targets` and one ordinary line. One match gives a single call. Two or more give one `parallel(...)`. With no matches, `status="skipped"`, `targets=()` and `source=None`. An unknown reading prevents the whole selection. Never keep just the visible subset. Submit at most one checked request for the entire group. The example above only constructs the proposal.
 
+### Choose a response before moving
+
+For “after this movement, advance every hand that rose at least 12 mm”, choose the response before the first command runs. Freeze the line, the exact opening and the threshold. A host may take the chosen line from the planner. It must supply the opening request ID itself.
+
+```python
+from rcl import cues
+from rcl.move_reference import HeightPlan
+
+opening = "parallel(left.hand.move_mm(up,26,800ms),right.hand.move_mm(down,26,800ms))"
+menu = cues.offer(before, ["left.hand", "right.hand"], ["rose", "fell"],
+                  ["move_mm(forward,24,800ms)", "move_mm(back,24,800ms)"],
+                  selector="each_seen")
+choice = menu.select("each_seen(rose).move_mm(forward,24,800ms)", before)
+follow = HeightPlan(choice, opening, request_id="first", threshold_mm=12)
+
+# After independent approval and execution of the opening
+result = follow.resolve(receipt, current)
+```
+
+With measured changes of +26 and −26 mm, `result.source` is `left.hand.move_mm(forward,24,800ms)`. Two matches produce one parallel command. No match gives `None`. If the menu requires a particular tag, pass it again as `required_tag` at resolution. Use `if_seen` for a unique match.
+
+The opening must move every eligible part in one body-frame group for the full interval, with each distance above its adapter tolerance. Use the signed difference between the two world heights. Both boundaries are inclusive. The receipt must confirm the same endpoint displacement for every part. A changed instruction, stale observation or newly invalid menu stops the response. Only this checked transition bridges two snapshots. Ordinary selections remain bound to one. Always preflight and authorize the resulting command separately.
+
+[Adapter requirements](ADAPTER.md#carry-a-selected-call-across-a-measured-height-change) · [Tests](../tests/test_height.py)
+
 ### Ask for one step
 
 After `body.stand()` succeeds, **observe again**. Look for `left.foot.step_mm` and `right.foot.step_mm` in that catalog. On the [G1 example](SIMULATION.md#stepping-on-g1), `left.foot.step_mm(forward,60)` moves the left ankle 60 mm along the initial body heading in 5,000 ms. It reserves `body`. A second line runs after landing. Always preflight the pair, even if each call is legal on its own.

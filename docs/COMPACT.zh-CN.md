@@ -341,6 +341,31 @@ assert result.source == "parallel(left.hand.move_mm(up,20,640ms),right.hand.move
 
 候选部位最多四个。即使最后只匹配了一部分，每个方法也必须能分别用于每个部位，并通过全组并行检查。解析时按路径排序重新检查实际匹配的子集。返回的 `GroupResolution` 在 `status="matched"` 时包含全部匹配路径 `targets` 和一行普通调用。匹配一个就生成单个调用，匹配两个以上就生成一个 `parallel(...)`。没有匹配时返回 `status="skipped"`、`targets=()` 和 `source=None`。任何一个读数未知，整组都不下发，不保留可见子集。整组通过检查后至多提交一次。上例只构造提案。
 
+### 在运动开始前选择后续动作
+
+对“这次运动后，让每只上升至少 12 毫米的手向前移”，可在开头执行前选定后续动作，固定所选行、开头指令和阈值。规划层可以选行，开头请求标识由宿主提供。
+
+```python
+from rcl import cues
+from rcl.move_reference import HeightPlan
+
+opening = "parallel(left.hand.move_mm(up,26,800ms),right.hand.move_mm(down,26,800ms))"
+menu = cues.offer(before, ["left.hand", "right.hand"], ["rose", "fell"],
+                  ["move_mm(forward,24,800ms)", "move_mm(back,24,800ms)"],
+                  selector="each_seen")
+choice = menu.select("each_seen(rose).move_mm(forward,24,800ms)", before)
+follow = HeightPlan(choice, opening, request_id="first", threshold_mm=12)
+
+# 开头指令经独立授权并执行后
+result = follow.resolve(receipt, current)
+```
+
+如果实测左手上升 26 毫米，右手下降 26 毫米，`result.source` 为 `left.hand.move_mm(forward,24,800ms)`。两个匹配部位得到一条并行命令。没有匹配则为 `None`。菜单限定了标签时，解析也要传原来的 `required_tag`。只接受唯一匹配时使用 `if_seen`。
+
+开头必须对全部候选部位执行一组同时、等时、身体坐标系下的移动，每段距离都要超过适配器容差。升降看首尾世界高度之差，等于正负阈值也算。回执中每个部位的实测位移都要和端点吻合。中途改指令、快照过时或菜单失效都要停止。只有经核对的这段运动能连接两份快照。普通选择仍绑定一份快照。后续命令必须单独预检和授权。
+
+[适配要求](ADAPTER.zh-CN.md#在实测升降后使用预选指令) · [测试](../tests/test_height.py)
+
 ### 请求迈一步
 
 `body.stand()` 成功后**重新观察**，在新目录中查找 `left.foot.step_mm` 和 `right.foot.step_mm`。[G1 示例](SIMULATION.zh-CN.md#用-g1-迈步)中的 `left.foot.step_mm(forward,60)` 让左踝沿起始朝向前进 60 毫米，耗时 5,000 毫秒，独占 `body`。第二行要等落脚后才执行。即使每句单独合法，也要对两句一起预检。
