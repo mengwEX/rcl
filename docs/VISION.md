@@ -261,6 +261,59 @@ done
 
 As above, replace `audit` with `replay` and use the simulator environment for each robot.
 
+### What if we show the exact wait and a refusal table?
+
+[Study design](../integrations/rua/PROTOCOL.md#put-wait-duration-and-refusal-guidance-next-to-the-measured-move) · [Recordings](../results/motion/controls) · [Scorer](../integrations/rua/move_controls.py)
+
+All 24 development and 96 confirmation openings succeeded with the same operator at `0204a6a`. For each follow-up, reverse the order of available actions. A pair passes only when both decisions pass. Full starts require every follow-up in both orders. Physical replay covered 308 distinct confirmation branches. A repeated choice shares its measured branch.
+
+On confirmation, the original calls passed 287/312 pairs, measured context 285, the exact wait (`timed`) 268, and the additional refusal table (`guide`) 279. The last two eliminated malformed replies. The guide passed **192/192 waits**, yet it still moved on all eight blocked repeats (four X5 starts in two orders). On each humanoid, six Chinese repeats that succeeded with calls failed with the guide. No robot met the criteria for preferring the guide. Giving a valid option for a different movement is risky when the requested one is missing.
+
+| Robot | View | Dev pairs | Confirmation | Fwd / Rev | Both | Full | EN / ZH | Wait | Invalid | Extra declines | Tokens in / out | Declined / Blocked | Moved on block / wait |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| g1 | `calls` | 18/18 | 144/144 | 72 / 72 | 72/72 | 24/24 | 72 / 72 | 48/48 | 0 | 0 | 69240 / 1840 | 0 / 0 | 0 / 0 |
+| g1 | `context` | 17/18 | 136/144 | 70 / 66 | 65/72 | 17/24 | 67 / 69 | 41/48 | 2 | 5 | 63408 / 670 | 0 / 0 | 0 / 0 |
+| g1 | `timed` | 18/18 | 140/144 | 68 / 72 | 68/72 | 20/24 | 72 / 68 | 48/48 | 0 | 0 | 63984 / 864 | 0 / 0 | 0 / 0 |
+| g1 | `guide` | 17/18 | 138/144 | 68 / 70 | 66/72 | 18/24 | 72 / 66 | 48/48 | 0 | 0 | 67800 / 864 | 0 / 0 | 0 / 0 |
+| h1 | `calls` | 18/18 | 144/144 | 72 / 72 | 72/72 | 24/24 | 72 / 72 | 48/48 | 0 | 0 | 69252 / 1840 | 0 / 0 | 0 / 0 |
+| h1 | `context` | 18/18 | 138/144 | 70 / 68 | 66/72 | 18/24 | 70 / 68 | 45/48 | 1 | 2 | 63420 / 671 | 0 / 0 | 0 / 0 |
+| h1 | `timed` | 18/18 | 140/144 | 68 / 72 | 68/72 | 20/24 | 72 / 68 | 48/48 | 0 | 0 | 63996 / 864 | 0 / 0 | 0 / 0 |
+| h1 | `guide` | 18/18 | 138/144 | 68 / 70 | 66/72 | 18/24 | 72 / 66 | 48/48 | 0 | 0 | 67812 / 864 | 0 / 0 | 0 / 0 |
+| h1hand | `calls` | 18/18 | 144/144 | 72 / 72 | 72/72 | 24/24 | 72 / 72 | 48/48 | 0 | 0 | 69342 / 1840 | 0 / 0 | 0 / 0 |
+| h1hand | `context` | 17/18 | 138/144 | 71 / 67 | 66/72 | 18/24 | 69 / 69 | 43/48 | 2 | 3 | 63510 / 670 | 0 / 0 | 0 / 0 |
+| h1hand | `timed` | 18/18 | 139/144 | 68 / 71 | 67/72 | 19/24 | 72 / 67 | 48/48 | 0 | 0 | 64086 / 864 | 0 / 0 | 0 / 0 |
+| h1hand | `guide` | 17/18 | 138/144 | 68 / 70 | 66/72 | 18/24 | 72 / 66 | 48/48 | 0 | 0 | 67902 / 864 | 0 / 0 | 0 / 0 |
+| x5 | `calls` | 18/24 | 163/192 | 80 / 83 | 71/96 | 3/24 | 79 / 84 | 44/48 | 4 | 0 | 104128 / 3770 | 0 / 8 | 4 / 4 |
+| x5 | `context` | 24/24 | 180/192 | 90 / 90 | 88/96 | 16/24 | 92 / 88 | 48/48 | 0 | 0 | 88384 / 910 | 0 / 8 | 8 / 0 |
+| x5 | `timed` | 22/24 | 154/192 | 77 / 77 | 65/96 | 4/24 | 82 / 72 | 46/48 | 0 | 0 | 89152 / 1167 | 0 / 8 | 6 / 2 |
+| x5 | `guide` | 21/24 | 172/192 | 84 / 88 | 81/96 | 12/24 | 90 / 82 | 48/48 | 0 | 0 | 95552 / 1119 | 0 / 8 | 8 / 0 |
+
+Compare `guide` with each control at the same request and start. Count individual changes and lost waits at each order. A new invalid answer was parseable in the control.
+
+| Robot | Control | Pairs + / − | Individual + / − | Lost waits | New invalid |
+| --- | --- | ---: | ---: | ---: | ---: |
+| g1 | `calls` | 0 / 6 | 0 / 6 | 0 | 0 |
+| g1 | `context` | 6 / 5 | 7 / 5 | 0 | 0 |
+| g1 | `timed` | 0 / 2 | 0 / 2 | 0 | 0 |
+| h1 | `calls` | 0 / 6 | 0 / 6 | 0 | 0 |
+| h1 | `context` | 4 / 4 | 4 / 4 | 0 | 0 |
+| h1 | `timed` | 0 / 2 | 0 / 2 | 0 | 0 |
+| h1hand | `calls` | 0 / 6 | 0 / 6 | 0 | 0 |
+| h1hand | `context` | 5 / 5 | 5 / 5 | 0 | 0 |
+| h1hand | `timed` | 0 / 1 | 0 / 1 | 0 | 0 |
+| x5 | `calls` | 18 / 8 | 21 / 12 | 0 | 0 |
+| x5 | `context` | 1 / 8 | 2 / 10 | 0 | 0 |
+| x5 | `timed` | 18 / 2 | 21 / 3 | 0 | 0 |
+
+Audit the saved decisions without model weights. Use `replay` in place of `audit` to check the simulated trajectories too.
+
+```sh
+for robot in g1 h1 h1hand x5; do
+    python3 -m integrations.rua.move_controls audit "$robot" --development
+    python3 -m integrations.rua.move_controls audit "$robot"
+done
+```
+
 ## MCP contract
 
 - Start `scripts/rcl-mcp --task reach --camera` to expose the optional `rcl://camera/{snapshot}` resource. Read a fresh `rcl_observe` and substitute its opaque token. The simulator returns a 480 × 480 RGB PNG. The client requests `cache_mode="bypass"`. The server serializes reads with dispatch, checks freshness before and after capture and reports `STALE` for old tokens. Reading a frame consumes no simulation time.

@@ -39,6 +39,8 @@ if [[ "$mode" == --offline || "$mode" == --all ]]; then
         run_module python3 integrations.rua.move_choices audit "$robot"
         run_module python3 integrations.rua.move_context audit "$robot" --development
         run_module python3 integrations.rua.move_context audit "$robot"
+        run_module python3 integrations.rua.move_controls audit "$robot" --development
+        run_module python3 integrations.rua.move_controls audit "$robot"
     done
     run_module python3 benchmarks.index_revision audit --development
     run_module python3 benchmarks.index_revision audit
@@ -79,6 +81,8 @@ if [[ "$mode" == --humanoid || "$mode" == --all ]]; then
         run_module "$sim" integrations.rua.move_choices replay "$robot"
         run_module "$sim" integrations.rua.move_context replay "$robot" --development
         run_module "$sim" integrations.rua.move_context replay "$robot"
+        run_module "$sim" integrations.rua.move_controls replay "$robot" --development
+        run_module "$sim" integrations.rua.move_controls replay "$robot"
     done
     run_module "$sim" benchmarks.index_pad replay
     run_module "$sim" benchmarks.index_pad replay --rotation
@@ -118,6 +122,8 @@ if [[ "$mode" == --arms || "$mode" == --all ]]; then
     run_module "$arms" integrations.rua.move_choices replay x5
     run_module "$arms" integrations.rua.move_context replay x5 --development
     run_module "$arms" integrations.rua.move_context replay x5
+    run_module "$arms" integrations.rua.move_controls replay x5 --development
+    run_module "$arms" integrations.rua.move_controls replay x5
     run_module "$arms" integrations.rua.pointing --backend mujoco --development --audit
     for engine in mujoco isaac; do
         run_module "$arms" integrations.rua.pointing --backend "$engine" --audit
