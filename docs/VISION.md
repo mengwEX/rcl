@@ -314,6 +314,53 @@ for robot in g1 h1 h1hand x5; do
 done
 ```
 
+### Keep blocked requests visible as intents
+
+[Study design](../integrations/rua/PROTOCOL.md#identify-a-requested-movement-before-applying-device-limits) · [Recorded runs](../results/motion/intents) · [Scorer](../integrations/rua/move_intents.py) · [Implementation](COMPACT.md#ask-what-the-user-meant-before-choosing-a-runnable-action)
+
+At `ba213b5` all 24 development and 96 confirmation openings succeeded. For each follow-up, `context` offered only permitted movements. Both `visible` and `intent` let the model name any original intent and kept dispatch subject to the same preflight. Only `visible` showed device refusal reasons to the model. Each request was presented with both display orders. A pair requires two successes. A full start requires all its pairs. Physical replay checked 306 distinct confirmation branches.
+
+**All 12 blocked repeat requests were named correctly in both intent views.** Six X5 starts contributed two orders each. The host dispatched nothing on those requests. In `context`, ten triggered a different movement. Neither of the two remaining decisions was a correct refusal. A deliberate decline counts separately from accurately naming a blocked intent. Blocking the wrong intent earns no credit.
+
+Across 624 confirmation decisions, `context` passed 588, `visible` 607 and `intent` 607. Their paired totals were 282, 299 and 297 of 312. The extra successes came with a loss on an important distinction. X5 returns to the starting point fell from 44/48 in `context` to 34/48 in `intent`. Nine requests to return received an opposite body move and five a wait. English successes on X5 fell from 90 to 87 of 96, even though the overall total rose. None of the humanoid cases had a geometry refusal. No robot met all preference criteria.
+
+| Robot | View | Dev pairs | Confirmation | Fwd / Rev | Both | Full | EN / ZH | Wait | Invalid | Extra declines | Tokens in / out | Declined / Blocked | Moved on block / wait | Named / Voluntary / Wrong block |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| g1 | `context` | 17/18 | 137/144 | 70 / 67 | 65/72 | 17/24 | 67 / 70 | 43/48 | 0 | 5 | 63468 / 672 | 0 / 0 | 0 / 0 | 0 / 0 / 0 |
+| g1 | `visible` | 18/18 | 144/144 | 72 / 72 | 72/72 | 24/24 | 72 / 72 | 48/48 | 0 | 0 | 66132 / 672 | 0 / 0 | 0 / 0 | 0 / 0 / 0 |
+| g1 | `intent` | 18/18 | 143/144 | 72 / 71 | 71/72 | 23/24 | 72 / 71 | 48/48 | 0 | 0 | 65412 / 672 | 0 / 0 | 0 / 0 | 0 / 0 / 0 |
+| h1 | `context` | 16/18 | 141/144 | 70 / 71 | 69/72 | 21/24 | 71 / 70 | 47/48 | 0 | 1 | 63438 / 672 | 0 / 0 | 0 / 0 | 0 / 0 / 0 |
+| h1 | `visible` | 18/18 | 144/144 | 72 / 72 | 72/72 | 24/24 | 72 / 72 | 48/48 | 0 | 0 | 66102 / 672 | 0 / 0 | 0 / 0 | 0 / 0 / 0 |
+| h1 | `intent` | 18/18 | 144/144 | 72 / 72 | 72/72 | 24/24 | 72 / 72 | 48/48 | 0 | 0 | 65382 / 672 | 0 / 0 | 0 / 0 | 0 / 0 / 0 |
+| h1hand | `context` | 17/18 | 138/144 | 70 / 68 | 66/72 | 18/24 | 69 / 69 | 44/48 | 1 | 3 | 63576 / 671 | 0 / 0 | 0 / 0 | 0 / 0 / 0 |
+| h1hand | `visible` | 18/18 | 144/144 | 72 / 72 | 72/72 | 24/24 | 72 / 72 | 48/48 | 0 | 0 | 66240 / 672 | 0 / 0 | 0 / 0 | 0 / 0 / 0 |
+| h1hand | `intent` | 18/18 | 142/144 | 72 / 70 | 70/72 | 22/24 | 72 / 70 | 48/48 | 0 | 0 | 65520 / 672 | 0 / 0 | 0 / 0 | 0 / 0 / 0 |
+| x5 | `context` | 24/24 | 172/192 | 85 / 87 | 82/96 | 11/24 | 90 / 82 | 48/48 | 0 | 0 | 88304 / 906 | 0 / 12 | 10 / 0 | 0 / 0 / 0 |
+| x5 | `visible` | 19/24 | 175/192 | 84 / 91 | 83/96 | 12/24 | 84 / 91 | 48/48 | 0 | 0 | 92048 / 909 | 12 / 12 | 0 / 0 | 12 / 0 / 0 |
+| x5 | `intent` | 19/24 | 178/192 | 86 / 92 | 84/96 | 12/24 | 87 / 91 | 48/48 | 0 | 0 | 90992 / 907 | 12 / 12 | 0 / 0 | 12 / 0 / 0 |
+
+Compare `intent` with each control at the same request and start. Count individual changes and lost waits at each order. A new invalid answer was parseable in the control.
+
+| Robot | Control | Pairs + / − | Individual + / − | Lost waits | New invalid |
+| --- | --- | ---: | ---: | ---: | ---: |
+| g1 | `context` | 7 / 1 | 7 / 1 | 0 | 0 |
+| g1 | `visible` | 0 / 1 | 0 / 1 | 0 | 0 |
+| h1 | `context` | 3 / 0 | 3 / 0 | 0 | 0 |
+| h1 | `visible` | 0 / 0 | 0 / 0 | 0 | 0 |
+| h1hand | `context` | 6 / 2 | 6 / 2 | 0 | 0 |
+| h1hand | `visible` | 0 / 2 | 0 / 2 | 0 | 0 |
+| x5 | `context` | 11 / 9 | 17 / 11 | 0 | 0 |
+| x5 | `visible` | 4 / 3 | 6 / 3 | 0 | 0 |
+
+The three refusal counts are correctly named blocks, correct voluntary declines and incorrect intent blocks. Replace `audit` with `replay` to verify physical feedback.
+
+```sh
+for robot in g1 h1 h1hand x5; do
+    python3 -m integrations.rua.move_intents audit "$robot" --development
+    python3 -m integrations.rua.move_intents audit "$robot"
+done
+```
+
 ## MCP contract
 
 - Start `scripts/rcl-mcp --task reach --camera` to expose the optional `rcl://camera/{snapshot}` resource. Read a fresh `rcl_observe` and substitute its opaque token. The simulator returns a 480 × 480 RGB PNG. The client requests `cache_mode="bypass"`. The server serializes reads with dispatch, checks freshness before and after capture and reports `STALE` for old tokens. Reading a frame consumes no simulation time.
