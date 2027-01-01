@@ -19,7 +19,7 @@ def _cap(lock, **options):
 class Humanoid(Session):
     def __init__(self, task="reach", robot="h1hand", seed=0, profile=SCENE_PROFILE,
                  compensate=False, balance=True, on_tick=None, sweep=None, two_hands=False, park_m=None,
-                 fingertips=False, finger_names=False, interrupt_pads=False, hold_pads=False):
+                 fingertips=False, finger_names=False, interrupt_pads=False, hold_pads=False, hold_hands=False):
         if profile not in (PROFILE, SCENE_PROFILE):
             raise ValueError("Unsupported profile")
         self.task, self.robot, self.profile = task, robot, profile
@@ -34,6 +34,9 @@ class Humanoid(Session):
             raise ValueError("Pad interruption and holding require index-pad control")
         self.interrupt_pads = interrupt_pads
         self.hold_pads = hold_pads
+        if type(hold_hands) is not bool or hold_hands and (robot != "g1" or task != "stand" or not balance):
+            raise ValueError("Hand position feedback on waits requires balanced G1 Stand")
+        self.hold_hands = hold_hands
         if two_hands and (profile != SCENE_PROFILE or compensate):
             raise ValueError("Two-hand Push requires humanoid/0.2 without compensation")
         self.two_hands = two_hands
@@ -71,6 +74,7 @@ class Humanoid(Session):
             self.controller = backend.ReachController(self.u, self.compensate)
         self.pads = {}
         self._pad_holds = []
+        self._holding_hands = False
         if self.fingertips:
             from .fingertip import IndexPad
             self.pads = {side + ".hand.index": IndexPad(self.u, side) for side in ("left", "right")}
@@ -266,6 +270,13 @@ class Humanoid(Session):
         self._admit_group(step, result)
         if plans:
             self._pad_holds.clear()
+            self._holding_hands = False
+        elif self.hold_hands and not self._holding_hands:
+            # Keep one measured reference through consecutive waits. A later
+            # move takes over its own arm. Never write the physics state.
+            for side in ("left", "right"):
+                self.controller.targets[side] = self.u.data.site(side+"_hand").xpos.copy()
+            self._holding_hands = True
         for i in range(duration // 20):
             if i and stream and self._instruction_changed():
                 superseded = True

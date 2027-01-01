@@ -247,6 +247,31 @@ A discrepancy raises `RCLError`. The ordinary compact command path in `transfer.
 
 The final [archive check](../integrations/rua/receipt_audit.py) covers 10,067 reported successes across 3,280 lever, navigation and tabletop episodes. It checks 20,969 action reports and includes 2,203 wait-only receipts. It counts 153 failed receipts separately.
 
+### Check for motion while waiting
+
+Choose the site paths and limit independently of the reply. For a successful wait-only batch save `trace` with exactly `request_id`, `before` and `after` from the receipt and an array `samples`. Start just after the initial observation and include the final tick. An example row is `{"tick":141,"positions_m":{"left.hand":[0.1,0.2,0.9],"right.hand":[0.1,-0.2,0.9]}}`. Each entry covers the same 1 to 32 paths in world metres. Sample from the controller. A copy of the last observation cannot show a transient excursion.
+
+```python
+from rcl.receipt import verify_wait
+
+result = verify_wait(before, "wait_ms(800)", receipt, after,
+                     request_id="pause", syntax="compact/0.4",
+                     paths=["left.hand", "right.hand"], max_drift_m=0.015,
+                     trace=trace)
+if not result["within_limit"]:
+    print(result["peak_m"], result["peak_tick"])
+```
+
+The first tick at each maximum is retained, including the starting tick if displacement stays zero. Missing, reordered or unrelated samples, changed sites and disagreement with the final observation raise `RCLError`. An intact trace can fail the limit. This checks consistency at the control rate only. Sensor authenticity and movement between samples require independent checks. See the [four-device example](../integrations/rua/move_cues.py).
+
+The [trace schema](../schemas/wait-trace.schema.json) is available with `--schema`. The command prints peaks in metres and their ticks. Exceeding the limit exits with status 2 and `OUT_OF_TOLERANCE`.
+
+```bash
+python -m rcl.conformance before.json pause.rclc --syntax compact/0.4 \
+  --request-id pause --receipt receipt.json --after after.json \
+  --wait-trace trace.json --wait-path left.hand --wait-path right.hand --max-drift-m 0.015
+```
+
 ### Verify where the target was when the group started
 
 A gripper moves for 400 ms, then reaches for `goal`. If the part has shifted, what should the second group aim at? For a named `reach` or `go`, use the measured point **at the start of that group**. Here the clock starts at zero and advances by 10 ms per tick. The recorder should bind `goal` to group 1 at tick 40.

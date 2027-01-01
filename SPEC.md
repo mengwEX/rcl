@@ -174,6 +174,10 @@ In a clocked batch, the opening observation binds group 0. A named `reach` or `g
 
 The [implementation guide](docs/ADAPTER.md#verify-where-the-target-was-when-the-group-started) shows how to check this evidence. An exact request retry must keep the original measurements. No new control action or snapshot is needed.
 
+### Optional evidence for a wait
+
+A successful wait accounts for elapsed time. An application may also require selected sites to stay within a world-space displacement limit. Choose the sites and limit before the check. For a wait-only batch on a clocked profile, bind the request and both snapshots to a separate [sample trace](docs/ADAPTER.md#check-for-motion-while-waiting). Measure every selected site at each tick end. Use the first observation as the fixed origin through consecutive waits. Compare the largest Euclidean distance with the inclusive limit. A threshold violation leaves the original execution receipt intact.
+
 ### Errors
 
 A top-level `error` has a stable `code` and a human-readable `message`. It may locate `step`, `point`, `target`, `op` or 1-based `line` and `column`. Branch on codes.

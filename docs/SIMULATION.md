@@ -71,6 +71,19 @@ rcl("humanoid/0.2").left.hand.path(world,via(98cm,39cm,1.12m,400ms),via(104cm,33
 
 Batch 1 moves into position. Batch 2 pushes past the goal and misses its hand endpoint. Batch 3 repositions around the measured box and also misses its intended endpoint. Batch 4 reaches the task goal while its hand path is in progress. The episode terminates after 244 ticks. This does not establish that the box would remain in the circle.
 
+## Track both hands during a G1 wait
+
+One hand can move while the other hand finishes a command. On balanced G1 Stand, `--hold-hands` (Python `hold_hands=True`) uses both measured hand positions at the beginning of a wait as controller targets. Adjacent waits keep the same reference. A later movement controls its arm again. Reset clears the reference. The simulator still integrates physics at every tick. Other modes and the default controller are unchanged.
+
+```bash
+printf '%s\n' 'body.stand(2000ms).right.hand.move_mm(down,24,800ms).wait_ms(800)' |
+  .venv/bin/python -m rcl.sim run - --robot g1 --task stand --seed 65203 \
+    --syntax compact/0.4 --hold-hands
+.venv/bin/python -m unittest tests.test_wait
+```
+
+On seed 65203, during the final 800 ms, the left hand peaked 28.32 mm away from its starting point with ordinary waiting and 2.91 mm away with feedback. The right hand went from 3.06 to 2.79 mm. The test checks a split wait and a subsequent movement too. Use the [drift check](ADAPTER.md#check-for-motion-while-waiting) to decide whether a particular hold is acceptable.
+
 ## Stepping on G1
 
 The optional [G1Steps driver](../rcl/sim/walking.py) runs a placement exercise inside the unmodified G1 Stand environment. Use the usual simulator installation. The default Stand driver and upstream reward are unchanged.

@@ -204,6 +204,58 @@ def verify_success(before, source, receipt, after, *, request_id, syntax="rcl", 
         raise RCLError("RECEIPT", "Malformed observations or measurement evidence") from exc
 
 
+def verify_wait(before, source, receipt, after, *, request_id, paths, trace, max_drift_m, syntax="rcl"):
+    """Measure world displacement throughout a completed wait-only batch.
+
+    The caller chooses the sites and tolerance independently of the trace.
+    An intact recording can still fail the drift limit. This check cannot
+    authenticate the sensor or detect motion between controller ticks.
+    """
+    result = verify_success(before, source, receipt, after, request_id=request_id, syntax=syntax)
+    try:
+        _require(result["reports"] == 0 and before["profile"] != PROFILE,
+                 "Expected only waits and a scene clock")
+        _require(isinstance(paths, (list, tuple)) and 1 <= len(paths) <= 32 and
+                 all(isinstance(k, str) for k in paths) and len(set(paths)) == len(paths),
+                 "Choose 1 to 32 distinct measured sites")
+        _require(type(max_drift_m) in (int, float) and math.isfinite(max_drift_m) and max_drift_m >= 0,
+                 "Supply a finite non-negative drift limit in metres")
+        start, end = before["scene"], after["scene"]
+        roles, final = ({n["path"]: n["role"] for n in t["nodes"]} for t in (before, after))
+        for path in paths:
+            _require(roles[path] == final[path] and start["sites"][path]["site"] == end["sites"][path]["site"],
+                     "The measured site changed")
+        _require(isinstance(trace, dict) and set(trace) == {"request_id", "before", "after", "samples"}
+                 and all(trace[k] == receipt[k] for k in ("request_id", "before", "after")),
+                 "Wait samples belong to another request or observation")
+        samples = trace["samples"]
+        _require(isinstance(samples, list) and 0 < len(samples) == end["tick"]-start["tick"],
+                 "Expected one sample per elapsed controller tick")
+        peaks = {k: 0.0 for k in paths}
+        ticks = {k: start["tick"] for k in paths}
+        for tick, row in enumerate(samples, start["tick"]+1):
+            _require(isinstance(row, dict) and set(row) == {"tick", "positions_m"}
+                     and type(row["tick"]) is int and row["tick"] == tick, "Missing or out-of-order wait sample")
+            positions = row["positions_m"]
+            _require(isinstance(positions, dict) and positions.keys() == peaks.keys(),
+                     "Missing or unexpected wait site")
+            for k, xyz in positions.items():
+                _require(_xyz(xyz), "Invalid world position")
+                distance = math.dist(start["sites"][k]["position_m"], xyz)
+                _require(math.isfinite(distance), "Invalid displacement")
+                if distance > peaks[k]:
+                    peaks[k], ticks[k] = distance, tick
+                if tick == end["tick"]:
+                    _require(math.dist(end["sites"][k]["position_m"], xyz) <= 1e-8,
+                             "Last wait reading differs from the final observation")
+        return dict(elapsed_ms=result["elapsed_ms"], peak_m=peaks, peak_tick=ticks,
+                    max_drift_m=max_drift_m, within_limit=max(peaks.values()) <= max_drift_m)
+    except RCLError:
+        raise
+    except (KeyError, TypeError, AttributeError, ValueError, IndexError, OverflowError, RecursionError) as exc:
+        raise RCLError("RECEIPT", "Malformed world positions or wait samples") from exc
+
+
 def verify_revision(before, source, receipt, after, *, request_id, syntax="rcl", reference_log=None):
     """Check a stale rejection or the measured prefix of a superseded program.
 

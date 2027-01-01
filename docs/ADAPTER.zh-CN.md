@@ -247,6 +247,31 @@ Python 入口是 [`verify_success(before, source, receipt, after, request_id=key
 
 最后一条[归档核验命令](../integrations/rua/receipt_audit.py)覆盖开关、导航和桌面仿真的 3,280 局，核对其中 10,067 张成功回执和 20,969 份动作报告。成功回执中有 2,203 张纯等待回执，另有 153 张失败回执单独计数。
 
+### 检查等待时有没有漂移
+
+调用方独立选择部位和限值。对于只包含等待且执行成功的批次，另存 `trace`，只含回执里的 `request_id`、`before`、`after` 和数组 `samples`。从初始观测后的下一拍记录到最后一拍。例如 `{"tick":141,"positions_m":{"left.hand":[0.1,0.2,0.9],"right.hand":[0.1,-0.2,0.9]}}`。每一拍包含相同的 1 至 32 个路径，用世界坐标和米表示。直接从控制器采样，只保存最后一帧会漏掉中途偏移。
+
+```python
+from rcl.receipt import verify_wait
+
+result = verify_wait(before, "wait_ms(800)", receipt, after,
+                     request_id="pause", syntax="compact/0.4",
+                     paths=["left.hand", "right.hand"], max_drift_m=0.015,
+                     trace=trace)
+if not result["within_limit"]:
+    print(result["peak_m"], result["peak_tick"])
+```
+
+返回每个部位达到最大偏移的首个 tick。全程静止时取起始 tick。缺拍、乱序、请求不符、测量点变化或与最终观测不符会抛出 `RCLError`。完整的记录也可能超限。这里只核对控制周期末的记录，传感器真实性和两次采样之间的运动需要另行验证。参见[四种机器人示例](../integrations/rua/move_cues.py)。
+
+加上 `--schema` 可检查[采样格式](../schemas/wait-trace.schema.json)。命令打印各部位的最大偏移（米）和对应 tick。超限时退出码为 2，错误码为 `OUT_OF_TOLERANCE`。
+
+```bash
+python -m rcl.conformance before.json pause.rclc --syntax compact/0.4 \
+  --request-id pause --receipt receipt.json --after after.json \
+  --wait-trace trace.json --wait-path left.hand --wait-path right.hand --max-drift-m 0.015
+```
+
 ### 核对动作组开始时目标在哪里
 
 机械臂先移动 400 毫秒，再去触达 `goal`。如果零件已经移动，第二组应瞄准哪里？对具名的 `reach` 或 `go`，使用**该组开始时**实测的点。在本例中，时钟从零开始，每个时钟步 10 毫秒。记录应把 `goal` 绑定在第 1 组、第 40 个时钟步。

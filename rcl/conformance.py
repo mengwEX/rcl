@@ -268,7 +268,7 @@ def check_schema(value, name):
         from jsonschema import Draft202012Validator
     except ImportError as exc:
         raise ValueError("Install the schema extra with pip install '.[schema]'") from exc
-    if name not in ("tree", "program", "receipt", "catalog", "durations", "reference-log"):
+    if name not in ("tree", "program", "receipt", "catalog", "durations", "reference-log", "wait-trace"):
         raise ValueError("Unknown schema")
     root = Path(__file__).resolve().parent
     folder = root / "schemas" if (root / "schemas").is_dir() else root.parent / "schemas"
@@ -281,7 +281,7 @@ def check_schema(value, name):
 def _distinct(pairs):
     record = dict(pairs)
     if len(record) != len(pairs):
-        raise ValueError("Duplicate field in reference log")
+        raise ValueError("Duplicate field in JSON evidence")
     return record
 
 
@@ -302,6 +302,9 @@ def main():
     parser.add_argument("--receipt", type=Path, help="Check a receipt for exactly one program. Require success by default")
     parser.add_argument("--superseded", action="store_true", help="Require a stale rejection or interruption")
     parser.add_argument("--reference-log", type=Path, help="Check all later reach and go references at group start")
+    parser.add_argument("--wait-trace", type=Path, help="Check sampled positions during a completed wait-only batch")
+    parser.add_argument("--wait-path", action="append", help="Measured site to check, repeat for each required path")
+    parser.add_argument("--max-drift-m", type=float, help="Maximum displacement in metres during the wait")
     parser.add_argument("--after", type=Path, help="Next observed tree for --receipt")
     parser.add_argument("--request-id", help="Original request ID for --receipt")
     parser.add_argument("--syntax", choices=("rcl", COMPACT), default="rcl")
@@ -315,10 +318,14 @@ def main():
         parser.error("--superseded requires --receipt")
     if args.reference_log and not args.receipt:
         parser.error("--reference-log requires --receipt")
+    waiting = (args.wait_trace, args.wait_path, args.max_drift_m)
+    if any(x is not None for x in waiting) and (
+            None in waiting or not args.receipt or args.superseded or args.reference_log):
+        parser.error("Use --wait-trace, --wait-path and --max-drift-m together with a completed wait receipt")
     if any(item is not None for item in audit) and (not all(audit) or len(args.sources) != 1):
         parser.error("Use one program together with --receipt, --after and --request-id")
     try:
-        tree = json.loads(args.tree.read_text(encoding="utf-8"))
+        tree = json.loads(args.tree.read_text(encoding="utf-8"), object_pairs_hook=_distinct)
         if args.schema:
             check_schema(tree, "tree")
         check_tree(tree)
@@ -349,9 +356,9 @@ def main():
                 print(f"{args.expect_clock}: target times and waits match")
             print(f"{path}: valid for this snapshot, {ms} ms")
             if args.receipt:
-                from .receipt import verify_revision, verify_success
-                receipt = json.loads(args.receipt.read_text(encoding="utf-8"))
-                after = json.loads(args.after.read_text(encoding="utf-8"))
+                from .receipt import verify_revision, verify_success, verify_wait
+                receipt = json.loads(args.receipt.read_text(encoding="utf-8"), object_pairs_hook=_distinct)
+                after = json.loads(args.after.read_text(encoding="utf-8"), object_pairs_hook=_distinct)
                 log = None
                 if args.reference_log:
                     log = json.loads(args.reference_log.read_text(encoding="utf-8"), object_pairs_hook=_distinct)
@@ -362,6 +369,17 @@ def main():
                 if args.schema:
                     check_schema(receipt, "receipt")
                     check_schema(after, "tree")
+                if args.wait_trace:
+                    trace = json.loads(args.wait_trace.read_text(encoding="utf-8"), object_pairs_hook=_distinct)
+                    if args.schema:
+                        check_schema(trace, "wait-trace")
+                    metrics = verify_wait(tree, source, receipt, after, request_id=args.request_id,
+                                          syntax=args.syntax, trace=trace, paths=args.wait_path,
+                                          max_drift_m=args.max_drift_m)
+                    print(json.dumps(metrics, allow_nan=False))
+                    if not metrics["within_limit"]:
+                        raise RCLError("OUT_OF_TOLERANCE", "Measured displacement exceeded the wait limit")
+                    continue
                 verify = verify_revision if args.superseded else verify_success
                 checked = verify(tree, source, receipt, after, request_id=args.request_id, syntax=args.syntax,
                                  reference_log=log)
@@ -395,7 +413,7 @@ def main():
             with args.emit_examples.open("x", encoding="utf-8") as out:
                 json.dump(sample, out, indent=2, ensure_ascii=False, allow_nan=False)
                 out.write("\n")
-    except (OSError, ValueError, KeyError, TypeError, OverflowError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, OverflowError, RecursionError) as exc:
         error = exc.detail if isinstance(exc, RCLError) else dict(code="INPUT", message=str(exc))
         print(json.dumps(error), file=sys.stderr)
         return 2

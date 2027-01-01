@@ -71,6 +71,19 @@ rcl("humanoid/0.2").left.hand.path(world,via(98cm,39cm,1.12m,400ms),via(104cm,33
 
 第一批让手到达起始位置。第二批把箱子推过了目标，手也没到达指定终点。第三批根据实测箱子位置绕到另一侧，手仍偏离终点。第四批轨迹还在执行时，箱子进入目标区域，任务随即结束。全程 244 个控制周期。这次操作没有检验箱子能否一直留在圈内。
 
+## G1 等待时跟踪双手
+
+一只手完成指令后，另一只手仍可能移动。G1 的平衡站立模式可启用 `--hold-hands`，Python 参数为 `hold_hands=True`。进入等待时，控制器记录双手的实测位置作为目标。连续等待沿用同一参考值，后续运动指令接管对应手臂，重置时清空参考值。每一拍照常进行物理仿真。其他模式和默认控制器保持不变。
+
+```bash
+printf '%s\n' 'body.stand(2000ms).right.hand.move_mm(down,24,800ms).wait_ms(800)' |
+  .venv/bin/python -m rcl.sim run - --robot g1 --task stand --seed 65203 \
+    --syntax compact/0.4 --hold-hands
+.venv/bin/python -m unittest tests.test_wait
+```
+
+在种子 65203 最后 800 毫秒内，左手相对等待起点的最大位移从普通等待的 28.32 毫米降到位置反馈下的 2.91 毫米，右手由 3.06 降到 2.79 毫米。测试还会检查等待分段和后续运动。实际验收可用[漂移检查](ADAPTER.zh-CN.md#检查等待时有没有漂移)。
+
 ## 用 G1 迈步
 
 可选的 [G1Steps 驱动](../rcl/sim/walking.py)在原版 G1 Stand 环境中测试落脚。沿用上面的仿真安装流程。默认站立驱动和上游奖励函数均保持原样。
