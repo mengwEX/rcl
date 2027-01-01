@@ -28,13 +28,13 @@ class TransferTests(unittest.TestCase):
         choices = ["tool.transfer(block,goal,block,here)", "wait_remaining()",
                    "tool.transfer(block,goal,block,here,block,goal)"]
         points = self.tree["scene"]["objects"]
-        points["here"] = dict(role="target", position_m=points["block"]["position_m"][:])
-        rejection = dict(status="rejected", error=dict(code="NO_CHOICE"), legs=[])
+        points["here"] = {"role": "target", "position_m": points["block"]["position_m"][:]}
+        rejection = {"status": "rejected", "error": {"code": "NO_CHOICE"}, "legs": []}
         before = deepcopy(self.tree)
         for menu in [choices, choices[::-1]]:
             offer = selection.repair(self.tree, before, rejection, [menu], slots=6)
-            self.assertEqual(offer.transfer_gap(self.raw, self.tree, slots=6), dict(
-                code="INCOMPLETE_TRANSFER", supplied_pairs=1, next_pair=2, offered_pair_counts=[2, 3]))
+            self.assertEqual(offer.transfer_gap(self.raw, self.tree, slots=6), {
+                "code": "INCOMPLETE_TRANSFER", "supplied_pairs": 1, "next_pair": 2, "offered_pair_counts": [2, 3]})
             self.assertIsNone(offer.transfer_gap("tool.transfer(block, goal, block,here)", self.tree, slots=6))
             with self.assertRaises(RCLError):
                 offer.bind(self.raw, self.tree, slots=6, literal=True)
@@ -52,8 +52,44 @@ class TransferTests(unittest.TestCase):
         offer = selection.repair(self.tree, before, rejection, [choices], slots=3)
         self.assertIsNone(offer.transfer_gap(self.raw, self.tree, slots=3))
         offer = selection.repair(self.tree, before, rejection, [[choices[-1]]], slots=6)
-        self.assertEqual(offer.transfer_gap(choices[0], self.tree, slots=6), dict(
-            code="INCOMPLETE_TRANSFER", supplied_pairs=2, next_pair=3, offered_pair_counts=[3]))
+        self.assertEqual(offer.transfer_gap(choices[0], self.tree, slots=6), {
+            "code": "INCOMPLETE_TRANSFER", "supplied_pairs": 2, "next_pair": 3, "offered_pair_counts": [3]})
+
+    def test_named_transfer_decision_does_not_follow_row_numbers(self):
+        points = self.tree["scene"]["objects"]
+        points["here"] = {"role": "target", "position_m": points["block"]["position_m"][:]}
+        rejection = {"status": "rejected", "error": {"code": "NO_CHOICE"}, "legs": []}
+        source, wait = "tool.transfer(block,goal,block,here)", "wait_remaining()"
+
+        def offer(fields, slots=5):
+            return selection.repair(self.tree, self.tree, rejection, fields, slots=slots)
+
+        for options in ([source, wait], [wait, source]):
+            form = offer([options])
+            names = form.transfer_choices(self.tree, slots=5)
+            self.assertEqual(list(names.values()), options)
+            self.assertEqual(names, {"transfer": source, "wait": wait})
+            names["wait"] = source
+            self.assertEqual(form.bind_transfer("select(wait)", self.tree, slots=5), wait)
+            self.assertEqual(form.bind_transfer("select(transfer)", self.tree, slots=5), source)
+            with self.assertRaises(RCLError):
+                form.bind("select(transfer)", self.tree, slots=5)
+            for raw in ("select(1)", "select(2)", "select(stop)", "select(wait,transfer)", wait,
+                        self.raw, source, "select(wait)\nselect(transfer)", ""):
+                with self.assertRaises(RCLError):
+                    form.bind_transfer(raw, self.tree, slots=5)
+            moved = deepcopy(self.tree)
+            moved["scene"]["objects"]["block"]["position_m"][0] += .001
+            for tree, slots in ((moved, 5), (self.tree, 4), (self.tree, True)):
+                with self.assertRaisesRegex(RCLError, "original"):
+                    form.bind_transfer("select(transfer)", tree, slots=slots)
+        for fields in ([[source]], [[self.raw, source]], [[source, self.raw, wait]],
+                       [[source, wait], [wait]], [[wait, "other()"]], [[wait, "tool.transfer(no,such)"]]):
+            with self.assertRaises(RCLError):
+                offer(fields).transfer_choices(self.tree, slots=5)
+        with self.assertRaises(RCLError) as caught:
+            offer([[source, wait]], slots=3).transfer_choices(self.tree, slots=3)
+        self.assertEqual(caught.exception.detail["code"], "BUDGET")
 
     def test_budget_and_full_preflight(self):
         t = self.tree
@@ -91,7 +127,7 @@ class TransferTests(unittest.TestCase):
 
     def test_check_all_current_geometry_and_occupancy(self):
         points = self.tree["scene"]["objects"]
-        points["other"] = dict(role="target", position_m=[1, 1, 1])
+        points["other"] = {"role": "target", "position_m": [1, 1, 1]}
         with self.assertRaises(RCLError):
             prepare("tool.transfer(block,goal,block,other)", self.tree)
         points["other"] = dict(points["goal"], role="object")
@@ -159,7 +195,7 @@ class PhysicalTransfer(unittest.TestCase):
         def script(role, text, png):
             for field in ("palette", "seed", "strict", "stages", "order_correct", "touch"):
                 self.assertNotIn(field, text)
-            return dict(raw=next(answers), input_tokens=9, output_tokens=5, seconds=.01)
+            return {"raw": next(answers), "input_tokens": 9, "output_tokens": 5, "seconds": .01}
 
         args = "swap", 12864, "plan", True
         with camera(self.world) as render:
@@ -223,10 +259,10 @@ class PhysicalTransfer(unittest.TestCase):
         with camera(self.world) as render:
             for mode in ("project", "reread"):
                 prompts = []
-                def agent(role, user, png):
+                def agent(role, user, png, prompts=prompts):
                     prompts.append((role, json.loads(user), png))
-                    return dict(raw=original if len(prompts) == 1 else changed,
-                                input_tokens=120, output_tokens=33, seconds=.01)
+                    return {"raw": original if len(prompts) == 1 else changed,
+                            "input_tokens": 120, "output_tokens": 33, "seconds": .01}
                 args = "swap", 12864, mode, True
                 r = transfers.episode(self.world, render, agent, *args)
                 transfers.audit(r, *args, world=self.world, render=render)

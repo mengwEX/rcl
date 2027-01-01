@@ -1,4 +1,4 @@
-"""A client's numbered choices refer to a single observation. The device receives ordinary compact calls."""
+"""A client's choices refer to a single observation. The device receives ordinary compact calls."""
 
 import math
 import re
@@ -12,6 +12,7 @@ SELECT = re.compile(r"select\(([1-9][0-9]{0,2})\)")
 MAX_CHOICES = 128
 MAX_FIELDS = 16
 FIELD_SELECTION = re.compile(r"select\(([1-9][0-9]{0,2}(?:,[1-9][0-9]{0,2})*)\)")
+TRANSFER_DECISION = re.compile(r"select\((transfer|wait)\)")
 
 
 @dataclass(frozen=True)
@@ -59,9 +60,32 @@ class Repair:
             if plan.pairs[:n] == partial.pairs:
                 lengths.add(len(plan.pairs))
         if lengths:
-            return dict(code="INCOMPLETE_TRANSFER", supplied_pairs=n,
-                        next_pair=n+1, offered_pair_counts=sorted(lengths))
+            return {"code": "INCOMPLETE_TRANSFER", "supplied_pairs": n,
+                        "next_pair": n+1, "offered_pair_counts": sorted(lengths)}
         return None
+
+    def transfer_choices(self, tree, *, slots):
+        """Name a preflighted transfer and the original wait, independent of display order."""
+        self._fresh(tree, slots)
+        if len(self.fields) != 1 or len(self.fields[0]) != 2 or script.REST not in self.fields[0]:
+            raise RCLError("PRECONDITION", "Offer exactly one transfer and wait_remaining()")
+        result = {}
+        for line in self.fields[0]:
+            if line == script.REST:
+                result["wait"] = line
+            else:
+                transfer.prepare(line, tree, slots=slots)
+                result["transfer"] = line
+        return result
+
+    def bind_transfer(self, answer, tree, *, slots):
+        """Resolve an explicit named decision. Never infer the missing pairs from a draft."""
+        check_source(answer)
+        choices = self.transfer_choices(tree, slots=slots)
+        match = TRANSFER_DECISION.fullmatch(answer.strip())
+        if not match:
+            raise RCLError("SYNTAX", "Use select(transfer) or select(wait)")
+        return choices[match[1]]
 
     def bind(self, answer, tree, *, slots, literal=False):
         check_source(answer)
@@ -155,7 +179,7 @@ class Menu:
             if self != transfers(tree, self.tool, slots=slots, reverse=self.reversed_order):
                 raise RCLError("STALE", "Offered rows no longer match this observation")
         except RCLError as exc:
-            return dict(status="rejected", error=exc.detail, preview=None, legs=[])
+            return {"status": "rejected", "error": exc.detail, "preview": None, "legs": []}
         result = yield from script.dispatch(source, tree, slots, request)
         result.update(selected=index, bound=source)
         return result

@@ -734,6 +734,20 @@ gap = offer.transfer_gap("tool.transfer(a,p)", tree, slots=remaining)
 
 展示原选项，要求模型**重新写一条完整回答**。使用 `offer.bind(new_answer, tree, slots=remaining, literal=True)` 绑定，再走常规校验。诊断不能选定后续动作，也不能授权执行。即使只剩一个更长候选，模型仍要重新选择。
 
+### 菜单换序后保持搬运选择的含义
+
+如果被拒绝的提案只有两个备选项，一条完整搬运和 `wait_remaining()`，客户端可以按动作名提供选择。交换两行后，同一个回答仍会选中同一动作。按原顺序显示本次菜单的**两条完整调用**。
+
+```python
+options = offer.transfer_choices(tree, slots=remaining)
+# {"transfer": "tool.transfer(a,p,b,q)", "wait": "wait_remaining()"}
+source = offer.bind_transfer("select(transfer)", tree, slots=remaining)
+assert source == "tool.transfer(a,p,b,q)"
+assert offer.bind_transfer("select(wait)", tree, slots=remaining) == "wait_remaining()"
+```
+
+在重答前选定这种格式。它不接收行号或裸命令。若缺少等待、存在多条搬运、计划无效、观测或预算发生变化，客户端会拒绝。显示菜单后必须用原菜单完成绑定，原始回答与解析后的调用分别记录。客户端仍须核验原有授权并执行常规派发检查。等待会耗尽剩余仿真时间。两个名字仅对这次选择有效，设备无需增加动作。
+
 ### 限定只改目的地
 
 当调用方已明确指定工具、动作模式和负载顺序时，[动作模式客户端](../rcl/macro.py)可以在选项绑定之后检查修改范围。两次调用必须使用同一份动作库和同一个观测。两条 `apply` 都必须能完整解析。先前的调用可能只是因为不在当前菜单中而被拒绝。

@@ -734,6 +734,20 @@ The diagnostic counts whole object and target pairs. It names the first missing 
 
 Show the original alternatives and ask for **one complete new answer**. Bind it with `offer.bind(new_answer, tree, slots=remaining, literal=True)` and validate it normally. The diagnostic cannot choose a continuation or authorize execution. A valid prefix still needs a new choice even if only one longer call remains.
 
+### Keep the meaning of a transfer decision when the order changes
+
+If a rejected proposal has exactly two alternatives, one complete transfer and `wait_remaining()`, the client can name them instead of numbering them. The same answer then selects the same action when the two rows trade places. Show **both complete lines** from the current offer, in their original display order.
+
+```python
+options = offer.transfer_choices(tree, slots=remaining)
+# {"transfer": "tool.transfer(a,p,b,q)", "wait": "wait_remaining()"}
+source = offer.bind_transfer("select(transfer)", tree, slots=remaining)
+assert source == "tool.transfer(a,p,b,q)"
+assert offer.bind_transfer("select(wait)", tree, slots=remaining) == "wait_remaining()"
+```
+
+Choose this format before the new answer. It accepts neither row numbers nor bare commands. The client rejects a missing wait, multiple transfers, an invalid plan, or a changed observation or budget. Never substitute a different offer between display and binding. Store the raw reply and resolved line separately. The client still checks the line against the original permission and all normal dispatch rules. A wait consumes the remaining simulation time. The two labels are local to this decision and add no device operation.
+
 ### Limit a correction to destinations
 
 If the caller explicitly fixes the tool, pattern and load order, the [pattern client](../rcl/macro.py) can check that scope after resolving the selected row. Keep the same dictionary of patterns and the same observation for both calls. This requires two fully interpretable `apply` calls. An earlier menu rejection can still have a complete, interpretable source.
