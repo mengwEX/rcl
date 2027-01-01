@@ -265,6 +265,16 @@ Other drivers can write the [same structure](../schemas/reference-log.schema.jso
 
 The verifier rejects missing, surplus or mistimed samples and recomputes targets, bounds and errors. `sampled_references` lists the uses checked. Without the extra record, consult `later_references` as before. The [tests](../tests/test_reference_log.py) include a moving target, two tools at once, an interrupted batch and an optional MuJoCo run with H1 and H1Hand. This is a consistency check. An independent measurement is still needed to establish the accuracy of a sensor.
 
+### Link sensor readings to peer nodes
+
+The optional [`if_seen` selector](COMPACT.md#move-only-when-a-tag-is-present) is entirely client-side. A robot still advertises ordinary compact methods. The client supplies all of the following.
+
+1. List 1–32 eligible paths with the same role and disjoint subtrees. Define the mapping from calibrated image regions or sensors to these paths independently of detections. Verify lateral orientation at setup and after a camera change. A mirrored camera can reverse the meaning of image left.
+2. Choose 1–64 possible tags in advance, including tags that could be absent. Use lowercase identifiers of up to 64 characters, beginning with a letter. A present node can have several distinct tags.
+3. Identify the exposure with 1–128 ASCII characters, starting with an alphanumeric character and continuing with those characters or `_.:-`. Change it whenever the sample, calibration or association changes. The client owns this identifier.
+4. Supply a list of tags for **every** eligible path. Use `[]` only after a definite negative reading. Use `None` for unknown, occluded or missing data. Never remove a path from the eligible set to make a match unique.
+5. Keep the original view with the pending reply. Recheck it against current inputs, then do normal preflight for a match. Invalidate pending work on a camera change even when the measured robot pose has not changed. A successful binding only identifies a node. It cannot validate the sensor itself or establish the user's intent.
+
 ## When a request changes during a streamed action
 
 Bind the plan and every buffered reference to the request that produced them. A transport can have a second queue on the receiving side. Returning a chunk to that queue does not mean the controller has applied it. Where the controller permits replacement between ticks, check the request and required observations again before consuming a cached reference. On a change, drop the unexecuted part in both places. Do this separately for each robot. Report any interrupted group without asserting that it reached its endpoint.

@@ -256,6 +256,24 @@ The host must keep its own authorized set and genuine preflight result. A caller
 
 The mapping describes goals, including any the device will later block. It supplies no positioning authority or executable code. It never includes an entry for voluntary decline. Implementations must bind only the displayed intent, revalidate the observation and run the original preflight and receipt checks. No change to an actuator driver is required.
 
+### Move only when a tag is present
+
+For a request like “Raise the hand on the red side if you see red”, the operator can return `if_seen(red).move_mm(up,20,640ms)`. This optional client selector refers to the **current observation**. It never waits for a future event.
+
+Use `rcl.cues.observe(tree, paths, vocabulary, exposure=id, readings=labels)` with a fixed set of eligible nodes. Show `view.describe()` to the operator. Before dispatch, call `view.resolve(reply, current_tree, exposure=current_id, readings=current_labels)`. Run `python3 -m examples.conditional_move` for [five outcomes](../examples/conditional_move.py).
+
+| Current observation | Result |
+| --- | --- |
+| Exactly one hand has the tag | `matched` with the original method on that hand, e.g. `right.hand.move_mm(up,20,640ms)` |
+| All hands observed and none has the tag | `skipped` with no source, no dispatch and no elapsed robot time |
+| Any reading unknown, including when another node matches | `UNOBSERVED` |
+| Several matches | `AMBIGUOUS` |
+| Changed tree, exposure or valid reading | `STALE` |
+
+Use one compact method directly on the selected node. No chained calls, nested selectors, relative subpaths or completion markers. Check the selected command against its capabilities. If absent, require a valid call on every eligible node before reporting a skip. A misspelled tag is an error. Only use this form when skipping the action is acceptable. To handle an obligatory action, ask for more evidence when no node matches.
+
+Only the resulting compact line can go through normal authorization, preflight and execution. A skip settles the condition alone. It supplies no hold, wait, motion receipt or task verdict. See [connecting sensors](ADAPTER.md#link-sensor-readings-to-peer-nodes).
+
 ### Ask for one step
 
 After `body.stand()` succeeds, **observe again**. Look for `left.foot.step_mm` and `right.foot.step_mm` in that catalog. On the [G1 example](SIMULATION.md#stepping-on-g1), `left.foot.step_mm(forward,60)` moves the left ankle 60 mm along the initial body heading in 5,000 ms. It reserves `body`. A second line runs after landing. Always preflight the pair, even if each call is legal on its own.

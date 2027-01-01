@@ -256,6 +256,24 @@ if result.status == "selected":
 
 映射仅描述目标，也包括可能被设备拦截的目标。它不提供额外权限或可执行代码。主动拒绝不带动作描述。实现方只绑定界面显示的意图，重新核对观测，沿用预检和回执检查。无需改电机驱动。
 
+### 仅在观测到指定标签时移动
+
+用户要求“看到红色才抬起红色那边的手”，操作方可写 `if_seen(red).move_mm(up,20,640ms)`。这个可选的客户端选择器只使用**当前观测**，不会等待未来事件。
+
+先固定能参与选择的节点，调用 `rcl.cues.observe(tree, paths, vocabulary, exposure=id, readings=labels)`。向操作方展示 `view.describe()`。下发前用 `view.resolve(reply, current_tree, exposure=current_id, readings=current_labels)` 重新核对。运行 `python3 -m examples.conditional_move` 可查看[五种结果](../examples/conditional_move.py)。
+
+| 当前观测 | 结果 |
+| --- | --- |
+| 只有一只手带这个标签 | `matched`，在这只手上用原方法，例如 `right.hand.move_mm(up,20,640ms)` |
+| 所有手都看清了，没有匹配 | `skipped`，没有源码，不下发，不消耗机器人时间 |
+| 任一读数不明，即使另一只手已匹配 | `UNOBSERVED` |
+| 多个节点匹配 | `AMBIGUOUS` |
+| 树、采样标识或有效读数发生变化 | `STALE` |
+
+只允许直接调用所选节点的一个紧凑语法方法。不能连接多个动作、嵌套选择器、追加相对子路径或结束标志。匹配后按目标节点的能力检查动作。没有匹配时，各候选节点上的动作都必须有效才能报告跳过。标签拼错会报错。只有任务允许跳过时才使用这个形式。如果任务要求必须完成动作，在没有匹配时应继续找证据。
+
+只有解析后的普通紧凑语法才进入授权、预检和执行。跳过只说明本次条件不成立，不产生保持、等待、运动回执或任务结论。参见[接入传感器](ADAPTER.zh-CN.md#把传感器读数关联到同类节点)。
+
 ### 请求迈一步
 
 `body.stand()` 成功后**重新观察**，在新目录中查找 `left.foot.step_mm` 和 `right.foot.step_mm`。[G1 示例](SIMULATION.zh-CN.md#用-g1-迈步)中的 `left.foot.step_mm(forward,60)` 让左踝沿起始朝向前进 60 毫米，耗时 5,000 毫秒，独占 `body`。第二行要等落脚后才执行。即使每句单独合法，也要对两句一起预检。
