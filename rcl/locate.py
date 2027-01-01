@@ -56,7 +56,7 @@ class _Point:
         return step
 
 
-def _parse(source, tree):
+def _parse(source, tree, checked):
     check_source(source)
     match = _CALL.fullmatch(source)
     if not match:
@@ -68,13 +68,18 @@ def _parse(source, tree):
         raise RCLError("DISABLED", "An enabled hand or tool reach is required")
     if not reach["min_ms"] <= int(ms) <= reach["max_ms"]:
         raise RCLError("LIMIT", "Time outside the reach range")
-    expand(f"wait_ms({ms})", tree)
+    wait = f"wait_ms({ms})"
+    if wait not in checked:
+        expand(wait, tree)
+        checked.add(wait)
     look = None
     if direction is not None:
         look = f"{path}.move_mm({direction},{distance},{travel}ms)"
-        action = compile_rcl(expand(look, tree))["steps"][0]["do"][0]
-        if action["frame"] != "body" or action["distance_m"] <= node["actions"]["move"]["tolerance_m"]:
-            raise RCLError("PRECONDITION", "Require a distinguishable body-axis movement")
+        if look not in checked:
+            action = compile_rcl(expand(look, tree))["steps"][0]["do"][0]
+            if action["frame"] != "body" or action["distance_m"] <= node["actions"]["move"]["tolerance_m"]:
+                raise RCLError("PRECONDITION", "Require a distinguishable body-axis movement")
+            checked.add(look)
     return _Point(path, name, int(height), int(ms), look)
 
 
@@ -87,7 +92,10 @@ class Request:
             raise RCLError("INPUT", "Supply the original request ID")
         if not isinstance(choices, (list, tuple)) or not 1 <= len(choices) <= 256:
             raise RCLError("BUDGET", "Supply 1 to 256 authorized calls")
-        self._options = {s: _parse(s, tree) for s in choices}
+        # The mark names and heights can vary across hundreds of choices
+        # sharing just a few exact wait or look commands on this snapshot.
+        checked = set()
+        self._options = {s: _parse(s, tree, checked) for s in choices}
         if len(self._options) != len(choices):
             raise RCLError("AMBIGUOUS", "Duplicate point request")
         self._request = request_id

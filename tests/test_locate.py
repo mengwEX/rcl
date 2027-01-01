@@ -3,6 +3,7 @@
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
+from unittest.mock import patch
 
 from rcl import RCLError, compile_rcl, locate
 from rcl.adapter import Adapter
@@ -49,6 +50,17 @@ def tracked():
 
 
 class Locate(unittest.TestCase):
+    def test_repeated_forms_share_checks_only_inside_one_offer(self):
+        tree = Adapter(Tool()).observe()
+        choices = [LOOK.replace("red_ring", f"mark{i}") for i in range(200)]
+        with patch.object(locate, "expand", wraps=expand) as checked:
+            request(tree, choices)
+            self.assertEqual(checked.call_count, 2)
+        move = next(n for n in tree["nodes"] if n["path"] == "left.tool")["actions"]["move"]
+        move["max_m"] = .03
+        with self.assertRaises(RCLError):
+            request(tree, choices)
+
     def test_above_is_world_z_and_missing_registration_never_moves(self):
         for measured in (True, False):
             for calibrated in (True, False):
