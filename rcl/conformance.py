@@ -7,6 +7,7 @@ import re
 import sys
 from pathlib import Path
 
+from . import landing
 from .checker import validate
 from .clamp import check_clamp
 from .compact import COMPACT, catalog, expand
@@ -168,6 +169,18 @@ def check_tree(tree):
         for op, cap in node["actions"].items():
             _require(op in ops, f"{path}: unsupported operation {op}")
             _capability(path, op, cap, paths, tick)
+            if "landing" in cap:
+                _require(profile == SCENE_PROFILE and op == "step" and path in landing.FEET
+                    and "body" in cap["locks"] and all(
+                    foot in scene["sites"] and foot in paths and
+                    any(n["path"] == foot and n["role"] == "foot" and
+                        type(n["state"].get("contact")) is bool for n in nodes)
+                    for foot in landing.FEET), "Landing needs two measured feet on a humanoid")
+                if cap["enabled"]:
+                    _require(all(n["state"]["contact"] for n in nodes if n["path"] in landing.FEET)
+                             and next(n for n in nodes if n["path"] == "body")["state"].get("support") == "both",
+                             "Only offer a measured step from double support")
+                landing.validate(cap, tick)
             if "revision_tick_ms" in cap:
                 interval = cap["revision_tick_ms"]
                 _require(profile != PROFILE and op == "move" and type(interval) is int and interval == tick,
@@ -214,6 +227,11 @@ def check_catalog(tree, reported):
             given = entry[field]
             if field in ("min_mm", "max_mm", "tolerance_mm"):
                 _require(_positive(given) and given == value, f"{name}: wrong {field}, expected {value}")
+                continue
+            if field == "landing":
+                _require(isinstance(given, dict) and given == value and
+                         all(type(v) is int if key.endswith("_ms") else _positive(v) for key, v in given.items()),
+                         f"{name}: wrong landing limits")
                 continue
             if field == "locks":
                 _require(isinstance(given, list) and all(isinstance(v, str) for v in given),

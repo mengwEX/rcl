@@ -37,7 +37,11 @@
 
 G1 参考 [Dex3-1 手部电机顺序](https://github.com/unitreerobotics/unitree_mujoco/blob/main/unitree_robots/g1/g1_joint_index_dds.md)和[测评环境中的关节定义](https://github.com/carlosferrazza/humanoid-bench/blob/cb1189039151c8aadaaa987b442da54383c87fab/humanoid_bench/assets/robots/g1_torque.xml)，仿真将 three/four 映射到食指，five/six 映射到中指。G1 的 `curl` 最短 2,000 ms。H1Hand 可以更快，同一条 2,000 ms 的手势指令可在两者上执行。
 
-当前动力学适配器只开放已实现的子集。头部旋转、小腿控制和迈步仅在 [0.1 MockRobot](HUMANOID.md) 中演示。测评环境中的头部只读。
+[G1 迈步驱动](../rcl/sim/walking.py)演示了落脚控制。头部旋转和小腿单独控制仍只在 [0.1 MockRobot](HUMANOID.md) 中演示。测评环境中的头部只读。
+
+实现[带落脚证据的迈步](../SPEC.zh-CN.md#带落脚证据的迈步)时，先绑定两个固定踝部测点及左右脚底与地面的接触对。在第一条控制命令发出前记录双脚，并用此时骨盆朝向的水平投影确定身体系的偏航角。每个控制周期积分结束后采集双踝位置和接触状态。支撑脚在世界系中保持原位。将参考值交给本地控制器，返回实测轨迹。最小抬脚高度、支撑脚最大漂移、摆腿时长和落地双脚支撑时长要针对设备分别标定。无法确认支撑时禁用迈步。
+
+先按整段程序检查站距、可达性、时间和资源冲突。每步执行前，再按实测姿态重做几何检查。迈步独占全身直至落地。指令变更时，完成已接收的动作组，丢弃旧计划的剩余部分。待新观测确认站稳，才能再次迈步。[示例](../examples/walk.py)演示了预检、中断和收回。
 
 实现[食指平移](SIMULATION.zh-CN.md#食指指腹平移)时，说明末节测点、局部轴、行程、误差和整手锁，提供手掌姿态和 `scene.sites` 中的测点供客户端核算。逐根手指标定，必要时声明距离下限。每组动作开始时复查支撑状态、姿态和关节限位。[H1Hand 适配器](../rcl/sim/fingertip.py) 控制掌指关节，同时稳定手掌。只能测量弯曲程度的设备应省略该指的 `move`。
 
@@ -72,7 +76,8 @@ Python [Adapter](../rcl/adapter.py) 负责解析、能力树预检、快照、�
 
 | 动作 | 对应的 `actuals` 元素 |
 | --- | --- |
-| `move` 或 `step` | 在起始冻结系下的**实测位移**，三个分量以米为单位。步态驱动还要验证支撑切换。 |
+| `move` 或未声明 `landing` 的 `step` | 在起始冻结系下的**实测位移**，三个分量以米为单位。步态驱动还要验证支撑切换。 |
+| 声明 `landing` 的 `step` | 将含 `yaw_rad` 和 `samples` 的字典作为 `Feedback.actuals` 的唯一元素返回。宿主计算位移、接触时长、漂移并判定是否通过。 |
 | `rotate` | 在冻结身体轴下的相对单位四元数 `[x,y,z,w]`。 |
 | `curl` | [0,1] 之间的实测闭合度。 |
 | `reach` | 以米为单位的**实测世界位置**。 |

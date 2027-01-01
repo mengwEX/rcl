@@ -12,7 +12,10 @@ def capture(robot):
     mujoco.mjv_defaultCamera(view)
     view.lookat[:] = [0.1, 0, 0.92]
     view.elevation, view.azimuth, view.distance = -8, 215, 2.72
-    if robot.task == "push":
+    if robot.task == "step":
+        view.lookat[:] = [.06, 0., .65]
+        view.elevation, view.azimuth, view.distance = -10, 221, 2.18
+    elif robot.task == "push":
         view.lookat[:] = [0.56, 0, 1.03]
         view.elevation, view.azimuth, view.distance = -33, 231, 2.32
     elif robot.task == "reach":

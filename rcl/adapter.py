@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import Protocol
 from uuid import uuid4
 
-from . import press
+from . import landing, press
 from .clamp import measure_stall
 from .conformance import check_tree
 from .language import DIRECTIONS, RCLError
@@ -57,6 +57,8 @@ def _report(step, action, cap, scene, value):
     """Use requested goals and measured effects. A driver cannot self-award success."""
     op = action["op"]
     extra = {}
+    if op == "step" and "landing" in cap:
+        return landing.report(step, action, cap, scene["tick_ms"], value)
     if op in ("move", "step"):
         unit, tolerance = "m", cap["tolerance_m"]
         goal = [v * action["distance_m"] for v in DIRECTIONS[action["direction"]]]
@@ -255,11 +257,16 @@ class Adapter(Session):
             for target, ref, samples in switches:
                 if samples[0] != self._nodes[target]["state"]["switches"][ref]:
                     raise ValueError("Press onset differs from the switch observation")
+            traces = [r["foot_trace"] for r in reports if "foot_trace" in r]
+            for trace in traces:
+                landing.check_boundary(trace, self._tree, start=True)
             self._refresh(new_token=False)
-            if stream:
+            for trace in traces:
+                landing.check_boundary(trace, self._tree, start=False)
+            if stream or traces:
                 elapsed = 0 if feedback is None else feedback.elapsed_ms
                 if self._tree["scene"]["tick"] != scene["tick"] + elapsed // scene["tick_ms"]:
-                    raise ValueError("Move clock disagrees with the observed scene")
+                    raise ValueError("Motion clock disagrees with the observed scene")
             for target, ref, samples in switches:
                 if samples[-1] != self._nodes[target]["state"]["switches"][ref]:
                     raise ValueError("Press result differs from the switch observation")

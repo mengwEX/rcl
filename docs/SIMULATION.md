@@ -71,6 +71,25 @@ rcl("humanoid/0.2").left.hand.path(world,via(98cm,39cm,1.12m,400ms),via(104cm,33
 
 Batch 1 moves into position. Batch 2 pushes past the goal and misses its hand endpoint. Batch 3 repositions around the measured box and also misses its intended endpoint. Batch 4 reaches the task goal while its hand path is in progress. The episode terminates after 244 ticks. This does not establish that the box would remain in the circle.
 
+## Stepping on G1
+
+The optional [G1Steps driver](../rcl/sim/walking.py) runs a placement exercise inside the unmodified G1 Stand environment. Use the usual simulator installation. The default Stand driver and upstream reward are unchanged.
+
+```bash
+python -m examples.walk
+python -m benchmarks.walking audit
+python -m benchmarks.walking replay
+python -m benchmarks.walking run --out runs/steps.jsonl.gz
+```
+
+Stand for 1.2 s and refresh the catalog. Either foot can step 20–80 mm forward or back in 5 s on the flat floor. Check the whole proposed batch. This calibration accepts at most 110 mm fore-aft separation and 200–290 mm lateral separation. An instruction changed 2.4 s into the first swing sequence in [the example](../examples/walk.py) cancels the next step after the current foot lands. The controller finishes the remaining 2.6 s of that group. A planning update is unsuitable as an emergency stop.
+
+The [controller](../rcl/sim/gait.py) bends the knees, transfers weight, lifts and advances one ankle, then restores double support. It tracks the mass centre, pelvis and both feet with joint torques, recomputing forces every 20 ms. Only `env.step` advances the unmodified simulator. Positions, contacts and leg limits are sampled after integration. A control interval contains ten physics steps. This exercise covers short placements on one simulated model. It does not test terrain, obstacles, running or real hardware.
+
+In [48 new starts](../results/walking/g1.jsonl.gz) (63200–63247), each 20 s episode used three steps, then a 3.8 s hold. The first two steps were sent in a single batch. Three patterns were crossed with both starting feet, both directions and 20/40/60/80 mm. **144 of 144 steps** passed the [measured landing checks](../SPEC.md#measured-foot-placement). Peak endpoint error was 1.86 mm, peak stance drift 1.35 mm and the smallest peak lift 29.91 mm. Every landing held both feet in tolerance for at least 2.08 s. The largest normalized command was 0.551 or less. Minimum sampled leg joint margin was only 0.00235 rad. These narrow margins are a reason to test other models separately.
+
+`audit` recomputes the published step reports from the traces without a simulator. `replay` also re-executes the commands from their seeds and checks observations, contacts, bounds and measurements. These are scripted placements and carry no RoboDojo score.
+
 ## Index pad motion
 
 Try `left.hand.index.move_mm(up,10)` after `body.stand(2000ms)` on H1Hand Stand with `--fingertips`. This optional adapter tracks a fixed vertex on each distal collision mesh and controls the finger's base joints every 20 ms. The measured site is a point on the simulated pad. The test involves no object contact.

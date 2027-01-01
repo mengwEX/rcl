@@ -1,0 +1,2 @@
+left.foot.step_mm(forward,60)
+right.foot.step_mm(forward,60)

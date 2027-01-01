@@ -39,7 +39,8 @@ class PublicTests(unittest.TestCase):
         self.assertEqual(blocks("docs/COMPACT.md", "rclc"),
                          [(ROOT/name).read_text().strip() for name in ("examples/sim/gesture.rclc", "examples/arm.rclc")])
         self.assertEqual(blocks("README.md", "rclc"), blocks("README.zh-CN.md", "rclc"))
-        self.assertEqual(blocks("README.md", "rclc"), [(ROOT/"examples/sim/gesture.rclc").read_text().strip()])
+        self.assertEqual(blocks("README.md", "rclc"),
+                         [(ROOT/"examples/sim"/name).read_text().strip() for name in ("gesture.rclc", "walk.rclc")])
         for kind in ("rcl", "rclc", "bash", "json", "python"):
             self.assertEqual(blocks("docs/CONTACT.md", kind), blocks("docs/CONTACT.zh-CN.md", kind))
         for site in ("rua", "rua/contact", "robodojo"):

@@ -78,7 +78,7 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "move": {"$ref": "#/$defs/translation"},
+            "move": {"$ref": "#/$defs/translation", "not": {"required": ["landing"]}},
             "step": {"$ref": "#/$defs/translation"},
             "rotate": {"$ref": "#/$defs/rotation"},
             "curl": {"$ref": "#/$defs/closure"},
@@ -111,11 +111,24 @@
     "translation": {
       "$ref": "#/$defs/capability",
       "required": ["frame", "directions", "max_m", "tolerance_m"],
+      "dependentSchemas": {
+        "landing": {"required": ["min_m"], "properties": {"frame": {"const": "body"}}}
+      },
       "if": {"required": ["direction_names"]},
       "then": {"required": ["min_m"], "properties": {"frame": {"const": "hand"}}},
       "properties": {
         "frame": {"enum": ["body", "hand"]},
         "revision_tick_ms": {"$ref": "#/$defs/ms"},
+        "landing": {
+          "type": "object", "additionalProperties": false,
+          "required": ["min_swing_ms", "settle_ms", "min_lift_m", "max_drift_m"],
+          "properties": {
+            "min_swing_ms": {"$ref": "#/$defs/ms"},
+            "settle_ms": {"$ref": "#/$defs/ms"},
+            "min_lift_m": {"$ref": "#/$defs/positive"},
+            "max_drift_m": {"$ref": "#/$defs/positive"}
+          }
+        },
         "direction_names": {
           "type": "object", "minProperties": 1,
           "propertyNames": {"enum": ["toward_palm", "toward_back", "away_from_middle"]},
@@ -366,7 +379,10 @@
   "then": {
     "not": {"required": ["scene"]},
     "properties": {
-      "nodes": {"items": {"properties": {"actions": {"propertyNames": {"enum": ["move", "step", "rotate", "curl"]}}}}}
+      "nodes": {"items": {"properties": {"actions": {
+        "propertyNames": {"enum": ["move", "step", "rotate", "curl"]},
+        "properties": {"step": {"not": {"required": ["landing"]}}}
+      }}}}
     }
   },
   "else": {"required": ["scene"]}

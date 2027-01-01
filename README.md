@@ -96,6 +96,17 @@ In Reach, the upstream single-hand policy moves the whole body to guide the left
 rcl("humanoid/0.2").left.hand.reach(goal, 10000ms)
 ```
 
+### Step with either foot
+
+After `body.stand()` succeeds, observe again. The [G1 driver](docs/SIMULATION.md#stepping-on-g1) accepts a pair of steps in a single batch. A task update during the first step can cancel the second. Run `.venv/bin/python -m examples.walk` to try it.
+
+```rclc
+left.foot.step_mm(forward,60)
+right.foot.step_mm(forward,60)
+```
+
+In 48 scripted MuJoCo episodes, all 144 steps passed checks for foot lift, travel in the air, stance drift and stable landing. The largest measured error was 1.86 mm on the flat floor.
+
 ## Implement the same action on different robots
 
 A driver implements three methods. `describe()` advertises capabilities and measurements, `preflight()` checks local constraints, and `execute()` dispatches a group and returns measured effects. The RCL host handles parsing, lock conflicts, request deduplication and error checks. The [adapter guide](docs/ADAPTER.md) defines the control point, frame and acceptance criteria for each action.

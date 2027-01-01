@@ -4,6 +4,7 @@ import json
 import math
 import re
 
+from . import landing
 from .adapter import _report
 from .checker import check_group, validate
 from .compact import COMPACT, expand
@@ -32,7 +33,9 @@ def _same(expected, given):
 
 def _recompute(step, action, cap, scene, report):
     op = action["op"]
-    if op == "clamp":
+    if op == "step" and "landing" in cap:
+        value = report["foot_trace"]
+    elif op == "clamp":
         value = report["gap_samples_m"]
     elif op == "press":
         value = report["active_samples"]
@@ -58,6 +61,8 @@ def measured(tree, step, action, report):
         nodes = {n["path"]: n for n in tree["nodes"]}
         cap = nodes[action["target"]]["actions"][action["op"]]
         expected = _recompute(step, action, cap, tree["scene"], report)
+        if step == 0 and "foot_trace" in expected:
+            landing.check_boundary(expected["foot_trace"], tree, start=True)
         return expected["status"] == "succeeded" and _same(expected, report) and expected == report
     except (KeyError, TypeError, ValueError, IndexError, OverflowError):
         return False
@@ -119,7 +124,7 @@ def _reference_scenes(before, receipt, groups, log):
     return scenes
 
 
-def _reports(before, receipt, groups, partial=None, reference_log=None):
+def _reports(before, receipt, groups, partial=None, reference_log=None, *, after):
     scene = before.get("scene")
     actions = [(i, a) for i, g in enumerate(groups) for a in g.get("do", [])]
     reports = receipt.get("reports")
@@ -127,6 +132,7 @@ def _reports(before, receipt, groups, partial=None, reference_log=None):
     nodes = {n["path"]: n for n in before["nodes"]}
     samples = None if reference_log is None else _reference_scenes(before, receipt, groups, reference_log)
     later, sampled = [], []
+    last_landing = None
     for (i, action), report in zip(actions, reports):
         cap = nodes[action["target"]]["actions"][action["op"]]
         sample = scene
@@ -142,6 +148,17 @@ def _reports(before, receipt, groups, partial=None, reference_log=None):
                 sample = samples[i]
                 check_group([action], nodes, i, sample)
         expected = _recompute(i, action, cap, sample, report)
+        if "foot_trace" in expected:
+            trace = expected["foot_trace"]
+            if not i:
+                landing.check_boundary(trace, before, start=True)
+            if last_landing is not None and last_landing[0] == i-1:
+                _require(_same(last_landing[1], trace["samples"][0]), "Ankle readings changed between steps", step=i)
+            if i == len(groups)-1:
+                landing.check_boundary(trace, after, start=False)
+                _require(next(n for n in after["nodes"] if n["path"] == "body")["state"]["support"] == "both",
+                         "Missing double support after final landing", step=i)
+            last_landing = i, trace["samples"][-1]
         if i == partial:
             _require(expected["actual"] is not None, "Missing partial measurement", step=i)
             expected["status"] = "interrupted"
@@ -165,7 +182,7 @@ def verify_success(before, source, receipt, after, *, request_id, syntax="rcl", 
                  "Only a reported success can be checked for completion")
         groups, ms = _request(before, source, receipt, after, request_id, syntax)
         _require(receipt["elapsed_ms"] == ms, "Elapsed time disagrees with the program")
-        return _reports(before, receipt, groups, reference_log=reference_log)
+        return _reports(before, receipt, groups, reference_log=reference_log, after=after)
     except RCLError:
         raise
     except (KeyError, TypeError, AttributeError, ValueError, IndexError, OverflowError, RecursionError) as exc:
@@ -189,14 +206,15 @@ def verify_revision(before, source, receipt, after, *, request_id, syntax="rcl",
         _require(type(step) is int and 0 <= step < len(groups), "Invalid interruption step")
         if receipt["status"] == "rejected":
             _require(not step and not elapsed, "A rejected request cannot advance")
-            return dict(_reports(before, receipt, [], reference_log=reference_log), completed_groups=0, interrupted_ms=0)
+            return dict(_reports(before, receipt, [], reference_log=reference_log, after=after),
+                        completed_groups=0, interrupted_ms=0)
         _require(receipt["status"] == "interrupted" and elapsed and "step" in error,
                  "Expected interruption of a started program")
         prior = sum(max((a["ms"] for a in g.get("do", [])), default=g.get("wait_ms"))
                     for g in groups[:step])
         part = elapsed - prior
         if part == 0:
-            return dict(_reports(before, receipt, groups[:step], reference_log=reference_log),
+            return dict(_reports(before, receipt, groups[:step], reference_log=reference_log, after=after),
                         completed_groups=step, interrupted_ms=0)
         actions = groups[step].get("do", [])
         nodes = {n["path"]: n for n in before["nodes"]}
@@ -204,7 +222,7 @@ def verify_revision(before, source, receipt, after, *, request_id, syntax="rcl",
             a["op"] == "move" and a["ms"] == actions[0]["ms"] and
             nodes[a["target"]]["actions"]["move"].get("revision_tick_ms") == before["scene"]["tick_ms"]
             for a in actions), "Not a partial streamed move", step=step)
-        return dict(_reports(before, receipt, groups[:step+1], partial=step, reference_log=reference_log),
+        return dict(_reports(before, receipt, groups[:step+1], partial=step, reference_log=reference_log, after=after),
                     completed_groups=step, interrupted_ms=part)
     except RCLError:
         raise

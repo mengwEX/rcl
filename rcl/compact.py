@@ -112,6 +112,12 @@ def catalog(tree):
                 calls[path]["direction_names"] = direction_names(node, op, cap)
             if verb == "move_mm" and "revision_tick_ms" in cap:
                 calls[path]["revision_tick_ms"] = cap["revision_tick_ms"]
+            if verb == "step_mm" and "landing" in cap:
+                landing = cap["landing"]
+                calls[path]["landing"] = dict(min_swing_ms=landing["min_swing_ms"],
+                                              settle_ms=landing["settle_ms"],
+                                              min_lift_mm=1000*landing["min_lift_m"],
+                                              max_drift_mm=1000*landing["max_drift_m"])
             if op in ("move", "step") and "min_m" in cap:
                 calls[path].update(directions=cap["directions"][:], min_mm=cap["min_m"]*1000,
                                    max_mm=cap["max_m"]*1000, tolerance_mm=cap["tolerance_m"]*1000)

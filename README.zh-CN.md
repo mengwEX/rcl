@@ -96,6 +96,17 @@ rcl("humanoid/0.2")
 rcl("humanoid/0.2").left.hand.reach(goal, 10000ms)
 ```
 
+### 用左脚或右脚迈步
+
+`body.stand()` 成功后重新观察。[G1 驱动](docs/SIMULATION.zh-CN.md#用-g1-迈步)允许一次下发两步。第一步期间收到新任务，可以取消第二步。运行 `.venv/bin/python -m examples.walk` 体验中途改令。
+
+```rclc
+left.foot.step_mm(forward,60)
+right.foot.step_mm(forward,60)
+```
+
+在 48 组 MuJoCo 脚本实验中，144 步的抬脚、离地移动、支撑脚漂移和稳定落地检查全部通过。平地最大落脚误差为 1.86 毫米。
+
 ## 不同机器人如何实现同一个动作
 
 厂商实现三个方法。用 `describe()` 公布本机能力与测量，用 `preflight()` 检查本地约束，再用 `execute()` 执行一组动作并报告实测值。RCL 宿主负责解析、冲突检查、请求去重和误差验收。[适配指南](docs/ADAPTER.zh-CN.md)逐项说明了控制点、坐标系和验收标准。

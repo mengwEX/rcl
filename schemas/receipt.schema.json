@@ -40,6 +40,44 @@
     }
   ],
   "$defs": {
+    "xyz": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+    "footTrace": {
+      "type": "object", "additionalProperties": false, "required": ["yaw_rad", "samples"],
+      "properties": {
+        "yaw_rad": {"type": "number"},
+        "samples": {
+          "type": "array", "minItems": 2, "maxItems": 10001,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["left_m", "right_m", "left_contact", "right_contact"],
+            "properties": {
+              "left_m": {"$ref": "#/$defs/xyz"}, "right_m": {"$ref": "#/$defs/xyz"},
+              "left_contact": {"type": "boolean"}, "right_contact": {"type": "boolean"}
+            }
+          }
+        }
+      }
+    },
+    "landing": {
+      "type": "object", "additionalProperties": false,
+      "required": ["supported", "settle_ms", "drift_m", "swings"],
+      "properties": {
+        "supported": {"type": "boolean"},
+        "settle_ms": {"type": "integer", "minimum": 0, "maximum": 10000},
+        "drift_m": {"type": "number", "minimum": 0},
+        "swings": {
+          "type": "array", "maxItems": 5000,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["swing_ms", "lift_m", "travel_m"],
+            "properties": {
+              "swing_ms": {"type": "integer", "minimum": 0, "maximum": 10000},
+              "lift_m": {"type": "number"}, "travel_m": {"type": "number"}
+            }
+          }
+        }
+      }
+    },
     "pose": {
       "type": "object",
       "additionalProperties": false,
@@ -87,9 +125,22 @@
         "active_samples": {"type": "array", "minItems": 2, "maxItems": 10001, "items": {"type": "boolean"}},
         "contact_samples": {"type": "array", "minItems": 2, "maxItems": 10001, "items": {"type": "boolean"}},
         "contact_verified": {"type": "boolean"},
+        "foot_trace": {"$ref": "#/$defs/footTrace"},
+        "landing": {"$ref": "#/$defs/landing"},
         "measurements": {"type": "array", "maxItems": 8, "items": {"type": "object"}}
       },
       "allOf": [
+        {
+          "if": {"anyOf": [{"required": ["landing"]}, {"required": ["foot_trace"]}]},
+          "then": {
+            "required": ["landing", "foot_trace"],
+            "properties": {"action": {"properties": {"op": {"const": "step"}}}},
+            "if": {"properties": {"status": {"const": "succeeded"}}},
+            "then": {"properties": {"landing": {"properties": {
+              "supported": {"const": true}, "swings": {"minItems": 1}, "settle_ms": {"minimum": 1}
+            }}}}
+          }
+        },
         {
           "if": {"anyOf": [{"required": ["contact_verified"]}, {"required": ["contact_samples"]}]},
           "then": {

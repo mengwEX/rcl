@@ -30,6 +30,9 @@
                "properties": {"args": {"enum": [["object"], ["target"]]}}},
       "else": {"not": {"required": ["steps"]}},
       "allOf": [{
+        "if": {"required": ["landing"]},
+        "then": {"required": ["directions", "frame"], "properties": {"op": {"const": "step"}, "frame": {"const": "body"}}}
+      }, {
         "if": {"required": ["revision_tick_ms"]},
         "then": {"properties": {"op": {"const": "move"}}}
       }, {
@@ -84,6 +87,16 @@
         "frame": {"enum": ["world", "body", "hand"]},
         "direction_frame": {"const": "body"},
         "revision_tick_ms": {"$ref": "#/$defs/ms"},
+        "landing": {
+          "type": "object", "additionalProperties": false,
+          "required": ["min_swing_ms", "settle_ms", "min_lift_mm", "max_drift_mm"],
+          "properties": {
+            "min_swing_ms": {"$ref": "#/$defs/ms"},
+            "settle_ms": {"$ref": "#/$defs/ms"},
+            "min_lift_mm": {"type": "number", "exclusiveMinimum": 0},
+            "max_drift_mm": {"type": "number", "exclusiveMinimum": 0}
+          }
+        },
         "direction_names": {
           "type": "object", "minProperties": 1,
           "propertyNames": {"enum": ["toward_palm", "toward_back", "away_from_middle"]},

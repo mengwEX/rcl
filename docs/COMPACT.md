@@ -154,6 +154,12 @@ With neither override, let `q` be the tick in ms (1 for a legacy tree without a 
 
 When a translation advertises `min_m`, its catalog entry includes `directions`, `min_mm`, `max_mm` and `tolerance_mm` together. The last three are the tree's metre values multiplied by 1,000. On [H1Hand Stand](SIMULATION.md#index-pad-motion) with `--fingertips`, `left.hand.index.move_mm(up,10)` expands to `.left.hand.index.move(up,10mm,hand,800ms)`. Check the frame on that exact action. `left.hand.move_mm(up,10)` uses the body frame and moves a different point.
 
+### Ask for one step
+
+After `body.stand()` succeeds, **observe again**. Look for `left.foot.step_mm` and `right.foot.step_mm` in that catalog. On the [G1 example](SIMULATION.md#stepping-on-g1), `left.foot.step_mm(forward,60)` moves the left ankle 60 mm along the initial body heading in 5,000 ms. It reserves `body`. A second line runs after landing. Always preflight the pair, even if each call is legal on its own.
+
+An optional `landing` entry gives `min_swing_ms`, `settle_ms`, `min_lift_mm` and `max_drift_mm`. These are device guarantees checked on completion. The full tree and receipt use metres. A runtime can offer other forms of `step` without this extra evidence.
+
 ### A direction relative to the finger
 
 A hand-frame `move` on a `finger` node with `min_m` MAY advertise a nonempty `direction_names` object. The same object appears on that finger's `move_mm` catalog entry. Each key maps to one member of the action's `directions`. These are the only keys.

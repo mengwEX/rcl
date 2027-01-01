@@ -139,6 +139,18 @@ rcl("humanoid/0.2")
     to(69cm, 16cm, 1.06m, 1300ms))
 ```
 
+### Measured foot placement
+
+A `humanoid/0.2` driver can opt in to `step.landing` on `left.foot` or `right.foot`. This requires both foot sites in the world scene, boolean `contact` on each foot, a `body` lock, double support when enabled and a horizontal direction in the starting body frame. The declared `min_m` must exceed twice `tolerance_m`. Positive `min_swing_ms` and `settle_ms` are multiples of a device tick. They must fit inside `min_ms` with two additional ticks for contact transitions. Both `min_lift_m` and `max_drift_m` must be positive.
+
+Return `foot_trace` with `yaw_rad` at group start and `samples` from onset through every tick, inclusive. Each sample contains the two world site positions `left_m` and `right_m` and two floor readings `left_contact` and `right_contact`. Recompute the following measures from these samples.
+
+- Keep contact on the stance side throughout. Its maximum 3D distance from onset must stay within `max_drift_m`.
+- In one uninterrupted airborne interval, reach the minimum duration, rise by at least `min_lift_m` from onset, and carry the moving site by at least the requested distance minus tolerance along the requested axis. Measure travel **between the first and last airborne readings**.
+- End with both feet in contact and the 3D displacement within tolerance continuously for `settle_ms`. A run of N valid readings covers N−1 intervals. Sample durations never include a transition tick.
+
+The report includes the raw `foot_trace`, `landing` with `supported`, `drift_m`, `settle_ms` and `swings`, and the usual body-relative displacement and error. The host checks both scene boundaries. Offline checks link adjacent traces and compare to the outer observations where available. They cannot reconstruct unrecorded intermediate scenes or detect motion between samples. See [driver requirements](docs/ADAPTER.md#humanoid02).
+
 ## 5. Scheduling and feedback
 
 1. A batch is at most 16,384 bytes, 32 items and 10,000 ms. Count a wait or an ordinary action once, and every point of a path once. `parallel` takes 2–4 actions. All durations, including waits and path segments, must fit the device time grid. A group costs the longest member duration. A path costs the sum of its segment times.

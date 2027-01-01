@@ -37,7 +37,11 @@ A hand reference should be defined by an actual calibrated point on the palm. De
 
 The G1 mapping follows the [Dex3-1 finger order](https://github.com/unitreerobotics/unitree_mujoco/blob/main/unitree_robots/g1/g1_joint_index_dds.md) in the [benchmark model](https://github.com/carlosferrazza/humanoid-bench/blob/cb1189039151c8aadaaa987b442da54383c87fab/humanoid_bench/assets/robots/g1_torque.xml). The simulation binds digits three/four to index and five/six to middle. Its `curl` duration starts at 2,000 ms. H1Hand allows shorter commands. The same 2,000 ms gesture runs on both.
 
-The physical simulation exposes a subset of the vocabulary. Only the older [mock](HUMANOID.md) demonstrates head rotation, shin control and stepping. The head is read-only in the benchmark.
+The [G1 step driver](../rcl/sim/walking.py) demonstrates foot placement. Head rotation and separate shin control are still confined to the [mock](HUMANOID.md). The head is read-only in the benchmark.
+
+To implement [measured landing](../SPEC.md#measured-foot-placement), first map two fixed ankle sites and the two sets of sole-to-floor contact pairs. Record both feet before applying the first command. Derive body yaw from the horizontal pelvis direction at that instant. Sample both ankles and contacts at each control tick after integration. Keep the stance foot fixed in world space. Feed the references to the local controller and report the measured trace. Calibrate minimum lift, maximum stance drift, swing time and final double support independently on each device. Hide the action when a driver cannot establish support.
+
+Preflight the entire sequence for stance width, reach, time and resource conflicts. Repeat the geometric check using the actual pose before each step. A step owns the whole body through landing. On an instruction change, finish the admitted group and discard the old tail. Only advertise a new step from a fresh, stable reading. [The example](../examples/walk.py) exercises preflight, interruption and return.
 
 For [index translation](SIMULATION.md#index-pad-motion), name the measured point on the distal link and disclose the local axes, range, tolerance and hand lock. Include a hand pose and a point in `scene.sites` so a client can check the displacement. Calibrate each finger separately, including the lower distance limit when needed. Check support, posture and joint limits again at group start. The [H1Hand adapter](../rcl/sim/fingertip.py) controls the knuckle and stabilizes the palm. A driver that can only measure curl should omit `move` on that finger.
 
@@ -72,7 +76,8 @@ The Python [Adapter](../rcl/adapter.py) supplies parsing, preflight against the 
 
 | Action | Element of `actuals` |
 | --- | --- |
-| `move` or `step` | Measured **displacement**, three metres-valued components in the start frame. The gait driver must also verify support transitions. |
+| `move` or `step` without `landing` | Measured **displacement**, three metres-valued components in the start frame. The gait driver must also verify support transitions. |
+| `step` with `landing` | A dictionary with `yaw_rad` and `samples`. Return it as the single element of `Feedback.actuals`. The host computes the displacement, contact intervals, drift and success. |
 | `rotate` | Measured relative unit quaternion `[x,y,z,w]` in the frozen body axes. |
 | `curl` | Measured closure as a number in [0,1]. |
 | `reach` | Measured **position** in world metres. |

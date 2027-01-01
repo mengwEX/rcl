@@ -154,6 +154,12 @@ finish()
 
 平移能力声明 `min_m` 时，目录项同时给出 `directions`、`min_mm`、`max_mm` 和 `tolerance_mm`。后三项为树中的米值乘以 1,000。[H1Hand Stand](SIMULATION.zh-CN.md#食指指腹平移) 启用 `--fingertips` 后，`left.hand.index.move_mm(up,10)` 展开为 `.left.hand.index.move(up,10mm,hand,800ms)`。逐项检查动作自己的坐标系。`left.hand.move_mm(up,10)` 使用本体系，移动的是另一个测点。
 
+### 请求迈一步
+
+`body.stand()` 成功后**重新观察**，在新目录中查找 `left.foot.step_mm` 和 `right.foot.step_mm`。[G1 示例](SIMULATION.zh-CN.md#用-g1-迈步)中的 `left.foot.step_mm(forward,60)` 让左踝沿起始朝向前进 60 毫米，耗时 5,000 毫秒，独占 `body`。第二行要等落脚后才执行。即使每句单独合法，也要对两句一起预检。
+
+目录中的可选字段 `landing` 给出 `min_swing_ms`、`settle_ms`、`min_lift_mm` 和 `max_drift_mm`，用于完成后验收。完整能力树和回执使用米。其他设备提供的 `step` 可能不包含这组额外证据。
+
 ### 相对手指的方向
 
 `finger` 节点的 `move` 若采用 `hand` 坐标系且声明了 `min_m`，可以提供非空对象 `direction_names`。目录中该指的 `move_mm` 必须给出相同映射。每个值都必须是该动作 `directions` 中的方向，键只允许以下三种。

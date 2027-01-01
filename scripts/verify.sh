@@ -24,6 +24,7 @@ run_module() {
 if [[ "$mode" == --offline || "$mode" == --all ]]; then
     run_module python3 unittest discover -q
     run_module python3 benchmarks.audit
+    run_module python3 benchmarks.walking audit
     run_module python3 benchmarks.index_revision audit --development
     run_module python3 benchmarks.index_revision audit
     run_module python3 benchmarks.index_hold audit --development
@@ -51,6 +52,8 @@ if [[ "$mode" == --humanoid || "$mode" == --all ]]; then
         run_module "$sim" examples.roles --model "$model"
     done
     run_module "$sim" examples.revision
+    run_module "$sim" examples.walk
+    run_module "$sim" benchmarks.walking replay
     run_module "$sim" benchmarks.index_pad replay
     run_module "$sim" benchmarks.index_pad replay --rotation
     run_module "$sim" benchmarks.index_revision replay --development
