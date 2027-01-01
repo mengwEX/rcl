@@ -2,7 +2,7 @@
 
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import ROUND_HALF_EVEN, Decimal
 
 from . import handling
@@ -385,6 +385,8 @@ class Reply:
     body: str | None
     canonical: str | None
     finish: bool
+    # Derived from the checked body. Keep equality with existing three-argument replies.
+    groups: tuple[str, ...] = field(default=(), compare=False)
 
 
 def read_reply(source, tree):
@@ -396,4 +398,5 @@ def read_reply(source, tree):
     prefix, newline, last = text.rpartition("\n")
     finish = bool(newline) and last.strip(" \t") == "finish()"
     body = prefix.rstrip(" \t\r\n") if finish else source
-    return Reply(body, expand(body, tree), finish)
+    plan = group_plan(body, tree)
+    return Reply(body, plan.canonical, finish, plan.groups)

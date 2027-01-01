@@ -189,6 +189,8 @@ finish()
 
 The marker occupies one separate final line. It consumes zero ticks and adds no actions. A single `finish()` by itself yields two null program fields. A batch with any invalid prefix, duplicate marker, embedded marker or conflicting locks fails as a whole. Standard `expand`, `check` and `run` still require an ordinary program without this marker.
 
+The same check returns `reply.groups` for observation between steps. Each entry preserves one outer compact group. In the example above the two hands move together in a single group. A final request to stay still adds no group. If a timed pause is required, place `wait_ms(160)` on its own line before `finish()`. This example then has **two** groups and consumes an additional 160 ms. A standalone `finish()` returns an empty tuple. Never discard or synthesize a timed pause to match a requested duration.
+
 Submit only the checked program through the existing snapshot and driver checks. Honor the finish request only after the last required observation confirms the motion. Discard the request on failure, interruption, missing feedback or a change of instruction. It can suppress another planning turn. It cannot stop motion in progress, hold a load, satisfy a timed wait, or prove success. Those require separate control and evidence.
 
 ## Call signatures and lowering

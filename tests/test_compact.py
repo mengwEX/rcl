@@ -11,6 +11,7 @@ from rcl import MockRobot, RCLError, compile_rcl
 from rcl.adapter import Adapter
 from rcl.compact import (
     COMPACT,
+    Reply,
     catalog,
     default_duration,
     expand,
@@ -138,6 +139,24 @@ class CompactTests(unittest.TestCase):
             self.assertEqual(self.host.check(self.snap,CALLS+line,syntax=COMPACT)["status"], "rejected")
         self.assertFalse(read_reply(CALLS+" // finish()", self.tree).finish)
         self.assertEqual(self.host.observe(), self.tree)
+
+    def test_grouped_reply_distinguishes_timed_wait_from_terminal_hold(self):
+        robot = MockRobot()
+        tree = robot.observe()
+        pair = "parallel(left.hand.move_mm(up,60,700ms),right.hand.index.curl_pct(50))"
+        for body, groups in ((pair, (pair,)), (pair + ".wait_ms(160)", (pair, "wait_ms(160)"))):
+            ordinary = read_reply(body, tree)
+            terminal = read_reply(body + "\r\nfinish()", tree)
+            self.assertEqual(ordinary.groups, groups)
+            self.assertEqual(terminal.groups, groups)
+            self.assertFalse(ordinary.finish)
+            self.assertEqual(terminal, Reply(body, ordinary.canonical, True))
+            self.assertEqual(len(compile_rcl(terminal.canonical)["steps"]), len(groups))
+        self.assertEqual(read_reply("finish()", tree).groups, ())
+        for suffix in ("wait_ms(0)", "finish()", "left.hand.move_mm(up,99999,700ms)"):
+            with self.subTest(suffix=suffix), self.assertRaises(RCLError):
+                read_reply(pair + "\n" + suffix + "\nfinish()", tree)
+        self.assertEqual(robot.observe(), tree)
 
     def test_finish_does_not_turn_a_bad_reply_into_a_valid_prefix(self):
         for source in (None, "", "finish()\n"+CALLS, CALLS+".finish()", CALLS+" finish()",
