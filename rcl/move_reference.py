@@ -255,12 +255,27 @@ class Movement:
 
 def from_move(before, source, receipt, after, *, request_id):
     """Bind to one complete body-axis move with independent world endpoint feedback."""
-    verified = verify_success(before, source, receipt, after, request_id=request_id, syntax=COMPACT)
-    if verified["reports"] != 1:
+    moves = from_moves(before, source, receipt, after, request_id=request_id)
+    if len(moves) != 1:
         raise RCLError("PRECONDITION", "Expected one measured move")
-    report, = receipt["reports"]
+    return moves[0]
+
+
+def from_moves(before, source, receipt, after, *, request_id):
+    """Check the endpoints of one group of equal-duration, body-axis translations.
+
+    Each part must move for the entire measured interval. Return all checked
+    references in command order or fail the group without returning a subset.
+    """
+    verified = verify_success(before, source, receipt, after, request_id=request_id, syntax=COMPACT)
+    if not verified["reports"]:
+        raise RCLError("PRECONDITION", "Expected measured moves")
+    return tuple(_movement(before, after, report, verified["elapsed_ms"]) for report in receipt["reports"])
+
+
+def _movement(before, after, report, elapsed_ms):
     action = report["action"]
-    if (action["op"] != "move" or action["frame"] != "body" or action["ms"] != verified["elapsed_ms"]):
+    if action["op"] != "move" or action["frame"] != "body" or action["ms"] != elapsed_ms:
         raise RCLError("PRECONDITION", "Expected a body-axis move with no other steps")
     target = action["target"]
     node, start, end = _same_point(before, after, target)

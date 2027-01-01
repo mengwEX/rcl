@@ -318,6 +318,29 @@ A menu contains the same choices for every reading, including absence. It checks
 
 `select` accepts a single exact choice with optional outer whitespace. It never accepts a direct path, an altered argument or an extra action. A new snapshot, peer set or vocabulary requires a fresh selection. Unknown and duplicate matches keep their original errors. Do normal device preflight and check permissions on the resolved line. No call above moves the robot.
 
+### Move every matching part together
+
+For “raise **all** hands marked red at the same time”, use a menu with `selector="each_seen"`. The default `if_seen` still requires a unique match. A reply cannot change the selector. An ordinary `view.resolve` accepts only `if_seen`. Use the saved plan for `each_seen`.
+
+```python
+from rcl import MockRobot, cues
+
+robot = MockRobot()
+tree = robot.observe()
+hands = ("left.hand", "right.hand")
+scope = dict(required_tag="red")
+menu = cues.offer(tree, hands, ["red", "blue"], ["move_mm(up,20,640ms)"],
+                  selector="each_seen", **scope)
+plan = menu.select("each_seen(red).move_mm(up,20,640ms)", tree)
+sample = dict(exposure="camera.43", readings={k: ["red"] for k in hands})
+view = cues.observe(tree, hands, menu.vocabulary, **sample, **scope)
+result = plan.resolve(view, robot.observe(), **sample, **scope)
+assert result.targets == hands
+assert result.source == "parallel(left.hand.move_mm(up,20,640ms),right.hand.move_mm(up,20,640ms))"
+```
+
+Offer at most four eligible parts. Every method must be legal on each part and on the whole group together, even when fewer parts turn out to match. Resolve the current subset again in sorted path order. A `GroupResolution` with `status="matched"` contains all the matching `targets` and one ordinary line. One match gives a single call. Two or more give one `parallel(...)`. With no matches, `status="skipped"`, `targets=()` and `source=None`. An unknown reading prevents the whole selection. Never keep just the visible subset. Submit at most one checked request for the entire group. The example above only constructs the proposal.
+
 ### Ask for one step
 
 After `body.stand()` succeeds, **observe again**. Look for `left.foot.step_mm` and `right.foot.step_mm` in that catalog. On the [G1 example](SIMULATION.md#stepping-on-g1), `left.foot.step_mm(forward,60)` moves the left ankle 60 mm along the initial body heading in 5,000 ms. It reserves `body`. A second line runs after landing. Always preflight the pair, even if each call is legal on its own.

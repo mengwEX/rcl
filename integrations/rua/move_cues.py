@@ -13,7 +13,7 @@ from unittest.mock import patch
 from benchmarks.walking import dispatch, equal, read, require, save
 from rcl import RCLError, cues
 from rcl.compact import COMPACT
-from rcl.move_reference import from_move
+from rcl.move_reference import from_moves
 from rcl.receipt import verify_wait
 
 from . import move_choices as moves
@@ -215,9 +215,8 @@ def physical(first, code, branch, case):
                     "Expected three coordinates")
             if tick == after["scene"]["tick"]:
                 require(math.dist(xyz, moves.point(after, site)) <= 1e-8, "Changed last measurement")
-    from_move(before, code, step["receipt"], after, request_id="follow")
-    report, = step["receipt"]["reports"]
-    return True, report["error"]*1000
+    from_moves(before, code, step["receipt"], after, request_id="follow")
+    return True, max(report["error"] for report in step["receipt"]["reports"])*1000
 
 
 def inspect(row, case, control=False):

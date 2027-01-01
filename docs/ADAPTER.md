@@ -303,6 +303,12 @@ The optional [`if_seen` selector](COMPACT.md#move-only-when-a-tag-is-present) is
 
 When the condition matters more than a particular part name, the planner may [choose from a menu before receiving any labels](COMPACT.md#select-a-condition-before-looking-at-the-readings). Keep the method list and peer set independent of the measured tags. A second process can measure the scene without access to the instruction. Keep the plan with the client. Pass the current readings into the original plan, without letting later detections edit its tag, method or arguments. Discard it if the snapshot changes. A client can misread a condition even in this order. If the request already carries a structured tag, check it separately.
 
+### Preflight the whole matching set
+
+Use [`each_seen`](COMPACT.md#move-every-matching-part-together) only where the caller permits every match to act simultaneously. Restrict the eligible set to at most four paths and check all of their locks. Keep the entire proposal under one request ID and snapshot. Reject a conflict, a failed preflight or a changed exposure without dropping a member or splitting the group. Keep the device's normal collision, reach, support and timing checks. On a failed dispatch recover from the measured state. The two hands may have moved different distances.
+
+For one simultaneous group of equal-duration body-frame translations, `rcl.move_reference.from_moves(before, source, receipt, after, request_id=key)` checks every reported displacement against its world endpoints using the initial body yaw. It returns the measured moves in command order. All must cover the full interval. A wait, unequal durations or missing feedback fails the check. Use `from_move` for a single translation. Endpoints alone cannot establish simultaneous motion throughout the interval. Record a synchronized trace when onset time matters.
+
 ## When a request changes during a streamed action
 
 Bind the plan and every buffered reference to the request that produced them. A transport can have a second queue on the receiving side. Returning a chunk to that queue does not mean the controller has applied it. Where the controller permits replacement between ticks, check the request and required observations again before consuming a cached reference. On a change, drop the unexecuted part in both places. Do this separately for each robot. Report any interrupted group without asserting that it reached its endpoint.

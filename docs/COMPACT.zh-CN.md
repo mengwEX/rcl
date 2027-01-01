@@ -318,6 +318,29 @@ assert result.source == "right.hand.move_mm(up,20,640ms)"
 
 `select` 只接受完整的一项，允许首尾空白。直接写部位路径、替换参数或追加动作都会被拒绝。树快照、候选部位或词表发生变化后要重新选择。读数未知或有多个匹配仍按原规则报错。解析所得命令仍需经过授权和设备预检。以上调用都不会驱动机器人。
 
+### 同时移动所有匹配部位
+
+“把**所有**标红的手同时抬起来”可用 `selector="each_seen"` 构建菜单。默认的 `if_seen` 仍要求唯一匹配。答复不能更换选择器。普通 `view.resolve` 只接受 `if_seen`，使用 `each_seen` 时要通过已保存的计划解析。
+
+```python
+from rcl import MockRobot, cues
+
+robot = MockRobot()
+tree = robot.observe()
+hands = ("left.hand", "right.hand")
+scope = dict(required_tag="red")
+menu = cues.offer(tree, hands, ["red", "blue"], ["move_mm(up,20,640ms)"],
+                  selector="each_seen", **scope)
+plan = menu.select("each_seen(red).move_mm(up,20,640ms)", tree)
+sample = dict(exposure="camera.43", readings={k: ["red"] for k in hands})
+view = cues.observe(tree, hands, menu.vocabulary, **sample, **scope)
+result = plan.resolve(view, robot.observe(), **sample, **scope)
+assert result.targets == hands
+assert result.source == "parallel(left.hand.move_mm(up,20,640ms),right.hand.move_mm(up,20,640ms))"
+```
+
+候选部位最多四个。即使最后只匹配了一部分，每个方法也必须能分别用于每个部位，并通过全组并行检查。解析时按路径排序重新检查实际匹配的子集。返回的 `GroupResolution` 在 `status="matched"` 时包含全部匹配路径 `targets` 和一行普通调用。匹配一个就生成单个调用，匹配两个以上就生成一个 `parallel(...)`。没有匹配时返回 `status="skipped"`、`targets=()` 和 `source=None`。任何一个读数未知，整组都不下发，不保留可见子集。整组通过检查后至多提交一次。上例只构造提案。
+
 ### 请求迈一步
 
 `body.stand()` 成功后**重新观察**，在新目录中查找 `left.foot.step_mm` 和 `right.foot.step_mm`。[G1 示例](SIMULATION.zh-CN.md#用-g1-迈步)中的 `left.foot.step_mm(forward,60)` 让左踝沿起始朝向前进 60 毫米，耗时 5,000 毫秒，独占 `body`。第二行要等落脚后才执行。即使每句单独合法，也要对两句一起预检。

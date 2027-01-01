@@ -56,6 +56,80 @@ class CueTest(unittest.TestCase):
         for source in ("skip()", MOVE+".$", MOVE+"\n"+MOVE, MOVE.replace("20", "10"), "left.hand.move_mm(up,20)"):
             self.check("SCOPE", menu.select, source, self.tree)
 
+    def test_each_seen_is_explicit_and_dispatches_one_joint_group(self):
+        action = "move_mm(up,20,640ms)"
+        single = cues.offer(self.tree, HANDS, WORDS, [action])
+        multiple = cues.offer(self.tree, HANDS[::-1], WORDS, [action], selector="each_seen")
+        code = MOVE.replace("if_seen", "each_seen")
+        self.assertEqual(multiple.choices(), [s.replace("if_seen", "each_seen") for s in single.choices()])
+        self.check("SCOPE", multiple.select, MOVE, self.tree)
+        self.check("SCOPE", single.select, code, self.tree)
+        self.check("SYNTAX", self.view.resolve, code, self.tree, **self.frame)
+        plan = multiple.select(code, self.tree)
+        for bits in range(4):
+            targets = tuple(part for i, part in enumerate(HANDS) if bits & (1 << i))
+            sample = dict(exposure=f"pair-{bits}", readings={k: ["warm"] if k in targets else [] for k in HANDS})
+            view = cues.observe(self.tree, HANDS, WORDS, **sample)
+            value = plan.resolve(view, self.tree, **sample)
+            self.assertEqual(value.targets, targets)
+            self.assertEqual(value.tag, "warm")
+            self.assertEqual(value.status, "matched" if targets else "skipped")
+            if not targets:
+                self.assertIsNone(value.source)
+            elif len(targets) == 1:
+                self.assertEqual(value.source, targets[0]+"."+action)
+            else:
+                self.check("AMBIGUOUS", single.select(MOVE, self.tree).resolve, view, self.tree, **sample)
+                self.assertEqual(value.source, "parallel("+",".join(t+"."+action for t in HANDS)+")")
+        self.assertEqual(self.robot.observe(), self.tree)
+        result = self.robot.run("two-hands", self.tree["snapshot"], value.source, syntax=COMPACT)
+        self.assertEqual(result["status"], "succeeded")
+        self.assertEqual(result["elapsed_ms"], 640)
+        self.assertEqual([r["action"]["target"] for r in result["reports"]], list(HANDS))
+        self.check("STALE", plan.resolve, view, self.robot.observe(), **sample)
+
+    def test_each_seen_rechecks_the_entire_observation_and_tag(self):
+        method = "move_mm(up,20,640ms)"
+        menu = cues.offer(self.tree, HANDS, WORDS, [method], selector="each_seen", required_tag="warm")
+        call = "each_seen(warm)."+method
+        self.check("SCOPE", menu.select, call.replace("warm", "cold"), self.tree)
+        plan = menu.select(call, self.tree)
+        frame = dict(self.frame, required_tag="warm")
+        view = cues.observe(self.tree, HANDS, WORDS, **frame)
+        self.check("STALE", plan.resolve, view, self.tree, **self.frame)
+        self.check("STALE", plan.resolve, view, self.tree, **dict(frame, exposure="later"))
+        frame["readings"][HANDS[0]] = ["warm"]
+        self.check("STALE", plan.resolve, view, self.tree, **frame)
+        frame["readings"][HANDS[0]] = None
+        unknown = cues.observe(self.tree, HANDS, WORDS, **frame)
+        self.check("UNOBSERVED", plan.resolve, unknown, self.tree, **frame)
+        self.check("SCOPE", replace(plan, source=call+"."+method).resolve, unknown, self.tree, **frame)
+        self.assertEqual(self.robot.observe(), self.tree)
+
+    def test_joint_offer_checks_width_and_combined_locks_before_selection(self):
+        feet = ("left.foot", "right.foot")
+        steps = ["step_mm(forward,50,1200ms)"]
+        self.assertTrue(cues.offer(self.tree, feet, WORDS, steps).choices())
+        self.check("CONFLICT", cues.offer, self.tree, feet, WORDS, steps, selector="each_seen")
+        fingers = ["left.hand."+part for part in ("thumb", "index", "middle", "ring", "little")]
+        method = "curl_pct(40,800ms)"
+        self.check("BUDGET", cues.offer, self.tree, fingers, WORDS, [method], selector="each_seen")
+        for selector in (None, "all", [], False):
+            self.check("SCOPE", cues.offer, self.tree, HANDS, WORDS, [method], selector=selector)
+        four = cues.offer(self.tree, fingers[:4], WORDS, [method], selector="each_seen")
+        plan = four.select("each_seen(cold)."+method, self.tree)
+        for bits in range(16):
+            tags = {part: ["cold"] if bits & (1 << i) else [] for i, part in enumerate(fingers[:4])}
+            frame = dict(exposure="surface", readings=tags)
+            view = cues.observe(self.tree, fingers[:4], WORDS, **frame)
+            value = plan.resolve(view, self.tree, **frame)
+            self.assertEqual(value.targets, tuple(sorted(k for k, v in tags.items() if v)))
+            if value.source:
+                checked = self.robot.check(self.tree["snapshot"], value.source, syntax=COMPACT)
+                self.assertEqual((checked["status"], checked["planned_ms"]), ("valid", 800))
+            else:
+                self.assertEqual(bits, 0)
+
     def test_planning_limits_are_independent_of_readings(self):
         method = "move_mm(up,20,640ms)"
         menu = cues.offer(self.tree, HANDS, WORDS, [method], required_tag="warm")

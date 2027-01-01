@@ -9,7 +9,7 @@ from unittest.mock import patch
 from rcl import RCLError
 from rcl.adapter import Adapter, Feedback
 from rcl.compact import COMPACT
-from rcl.move_reference import from_move
+from rcl.move_reference import from_move, from_moves
 
 from .test_dual import Fixture
 from .test_physics import ENABLED
@@ -54,6 +54,38 @@ def execute(bot, key, source):
 
 
 class MotionTests(unittest.TestCase):
+    def test_group_requires_consistent_feedback_on_every_part(self):
+        class Pair(Tool):
+            def execute(self, group):
+                duration = max(a["ms"] for a in group["do"])
+                yaw = math.pi/2 if not self.tick else 0
+                measured = []
+                for action in group["do"]:
+                    position = self.state[action["target"].split(".")[0]]["position_m"]
+                    d = action["distance_m"]-.001
+                    position[0] += math.cos(yaw)*d
+                    position[1] += math.sin(yaw)*d
+                    measured.append([d, 0, 0])
+                self.tick += duration//40
+                return Feedback(duration, tuple(measured))
+
+        peer = MOVE.replace("left", "right").replace("24", "18")
+        source = f"parallel({peer},{MOVE})"
+        args = execute(Adapter(Pair()), "pair", source)
+        both = from_moves(*args, request_id="pair")
+        self.assertEqual(len(both), 2)
+        self.assertEqual([m.target for m in both], ["right.tool", "left.tool"])
+        with self.assertRaises(RCLError):
+            from_move(*args, request_id="pair")
+        for target in ("right.tool", "left.tool"):
+            changed = deepcopy(args)
+            changed[-1]["scene"]["sites"][target]["position_m"][1] += .001
+            with self.assertRaisesRegex(RCLError, "World endpoints"):
+                from_moves(*changed, request_id="pair")
+        for invalid in (source.replace("800ms", "640ms", 1), peer+"."+MOVE):
+            with self.assertRaisesRegex(RCLError, "no other steps"):
+                from_moves(*execute(Adapter(Pair()), "pair", invalid), request_id="pair")
+
     def test_intent_effects_distinguish_reversing_an_axis_from_returning_to_a_world_point(self):
         host = Adapter(Tool())
         move = from_move(*execute(host, "first", MOVE), request_id="first")

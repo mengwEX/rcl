@@ -6,9 +6,11 @@ from dataclasses import dataclass, field
 
 from .compact import expand
 from .conformance import check_tree
-from .language import NAME, RCLError, check_source, compile_rcl
+from .language import MAX_WIDTH, NAME, RCLError, check_source, compile_rcl
 
-IF_SEEN = re.compile(r"if_seen\(([a-z][a-z0-9_]*)\)\.([a-z][a-z0-9_]*\([^()/\r\n]*\))")
+_METHOD = r"\(([a-z][a-z0-9_]*)\)\.([a-z][a-z0-9_]*\([^()/\r\n]*\))"
+IF_SEEN = re.compile("if_seen"+_METHOD)
+EACH_SEEN = re.compile("each_seen"+_METHOD)
 MAX_NODES, MAX_TAGS = 32, 64
 
 
@@ -37,6 +39,16 @@ class Resolution:
 
 
 @dataclass(frozen=True)
+class GroupResolution:
+    """All matches in one group, or no command. Never a series of independent dispatches."""
+
+    status: str
+    tag: str
+    targets: tuple[str, ...] = ()
+    source: str | None = None
+
+
+@dataclass(frozen=True)
 class View:
     """An explicit list of eligible nodes is independent of the visible tags."""
 
@@ -56,14 +68,23 @@ class View:
 
     def resolve(self, source, tree, *, exposure, readings, required_tag=None):
         """Check the same frame again. Never choose a different node if preflight fails."""
+        tag, action, matches = self._matches(source, IF_SEEN, tree, exposure, readings, required_tag)
+        if len(matches) > 1:
+            raise RCLError("AMBIGUOUS", "The condition matches more than one node")
+        if not matches:
+            return Resolution("skipped", tag)
+        path, = matches
+        return Resolution("matched", tag, path, _checked(path, action, tree))
+
+    def _matches(self, source, pattern, tree, exposure, readings, required_tag):
         check_source(source)
         latest = observe(tree, self.paths, self.vocabulary, exposure=exposure, readings=readings,
                          required_tag=required_tag)
         if latest != self:
             raise RCLError("STALE", "The observation, exposure, labels or requested tag changed")
-        line = IF_SEEN.fullmatch(source.strip(" \t\r\n"))
+        line = pattern.fullmatch(source.strip(" \t\r\n"))
         if not line:
-            raise RCLError("SYNTAX", "Write one if_seen(tag).method(arguments) call")
+            raise RCLError("SYNTAX", "Use one permitted selector, a tag and one method call")
         tag, action = line.groups()
         if tag not in self.vocabulary:
             raise RCLError("NO_REFERENCE", "The requested tag is not in this vocabulary")
@@ -71,16 +92,12 @@ class View:
             raise RCLError("SCOPE", "The proposed condition differs from the requested tag")
         if any(labels is None for _, labels in self.readings):
             raise RCLError("UNOBSERVED", "A missing reading cannot establish absence or uniqueness")
-        matches = [path for path, labels in self.readings if tag in labels]
-        if len(matches) > 1:
-            raise RCLError("AMBIGUOUS", "The condition matches more than one node")
+        matches = tuple(path for path, labels in self.readings if tag in labels)
         if not matches:
             # A malformed action cannot pass as a skipped conditional.
             for path in self.paths:
                 _checked(path, action, tree)
-            return Resolution("skipped", tag)
-        path, = matches
-        return Resolution("matched", tag, path, _checked(path, action, tree))
+        return tag, action, matches
 
 
 def _checked(path, action, tree):
@@ -89,6 +106,18 @@ def _checked(path, action, tree):
     if (len(steps) != 1 or len(steps[0].get("do", ())) != 1
             or steps[0]["do"][0]["target"] != path):
         raise RCLError("TARGET", "Expected one action on the matching node")
+    return source
+
+
+def _together(paths, action, tree):
+    if not 1 <= len(paths) <= MAX_WIDTH:
+        raise RCLError("BUDGET", f"Select at most {MAX_WIDTH} parts for a simultaneous group")
+    if len(paths) == 1:
+        return _checked(paths[0], action, tree)
+    source = "parallel(" + ",".join(f"{path}.{action}" for path in paths) + ")"
+    steps = compile_rcl(expand(source, tree))["steps"]
+    if len(steps) != 1 or tuple(a["target"] for a in steps[0].get("do", ())) != paths:
+        raise RCLError("TARGET", "Expected one simultaneous action on each matching node")
     return source
 
 
@@ -142,11 +171,14 @@ class Menu:
     methods: tuple
     observation: str = field(repr=False)
     required_tag: str | None = None
+    selector: str = "if_seen"
 
     def choices(self, *, reverse=False):
         if type(reverse) is not bool:
             raise RCLError("INPUT", "Expected a Boolean order")
-        rows = [f"if_seen({tag}).{method}" for tag in self.vocabulary for method in self.methods]
+        if self.selector not in ("if_seen", "each_seen"):
+            raise RCLError("SCOPE", "Unknown condition selector")
+        rows = [f"{self.selector}({tag}).{method}" for tag in self.vocabulary for method in self.methods]
         return rows[::-1] if reverse else rows
 
     def select(self, source, tree):
@@ -158,7 +190,7 @@ class Menu:
         line = source.strip(" \t\r\n")
         if line not in self.choices():
             raise RCLError("SCOPE", "Choose exactly one offered conditional action")
-        if self.required_tag is not None and not line.startswith(f"if_seen({self.required_tag})."):
+        if self.required_tag is not None and not line.startswith(f"{self.selector}({self.required_tag})."):
             raise RCLError("SCOPE", "The proposed condition differs from the requested tag")
         return Plan(self, line)
 
@@ -177,26 +209,38 @@ class Plan:
                 view.paths, view.vocabulary, view.required_tag):
             raise RCLError("STALE", "The eligible parts or conditions changed")
         self.menu.select(self.source, tree)
+        if self.menu.selector == "each_seen":
+            tag, action, matches = view._matches(self.source, EACH_SEEN, tree, exposure, readings, required_tag)
+            if not matches:
+                return GroupResolution("skipped", tag)
+            return GroupResolution("matched", tag, matches, _together(matches, action, tree))
         return view.resolve(self.source, tree, exposure=exposure, readings=readings, required_tag=required_tag)
 
 
-def offer(tree, paths, vocabulary, methods, *, required_tag=None):
+def offer(tree, paths, vocabulary, methods, *, required_tag=None, selector="if_seen"):
     """Build a bounded menu before observing which, if any, condition holds.
 
     The caller owns the rule and the method list. All eligible nodes must
-    support every listed method. This grants no permission to run a command.
+    support every listed method. Use each_seen only for requests to act on
+    every matching part at once. This grants no permission to run a command.
     """
     paths, tags = _scope(tree, paths, vocabulary, required_tag)
+    if selector not in ("if_seen", "each_seen"):
+        raise RCLError("SCOPE", "Choose if_seen or each_seen")
+    if selector == "each_seen" and len(paths) > MAX_WIDTH:
+        raise RCLError("BUDGET", f"Offer at most {MAX_WIDTH} simultaneous parts")
     if not isinstance(methods, (tuple, list)) or not 1 <= len(methods)*len(tags) <= MAX_TAGS:
         raise RCLError("BUDGET", "Offer 1 to 64 conditional actions")
     for method in methods:
         check_source(method)
-        longest = f"if_seen({max(tags, key=len)}).{method}"
+        longest = f"{selector}({max(tags, key=len)}).{method}"
         check_source(longest)
-        if not IF_SEEN.fullmatch(longest):
+        if not (EACH_SEEN if selector == "each_seen" else IF_SEEN).fullmatch(longest):
             raise RCLError("SYNTAX", "Offer a single compact method without its target")
         for path in paths:
             _checked(path, method, tree)
+        if selector == "each_seen" and len(paths) > 1:
+            _together(paths, method, tree)
     if len(set(methods)) != len(methods):
         raise RCLError("AMBIGUOUS", "Do not repeat a method")
-    return Menu(paths, tags, tuple(methods), _encode(tree), required_tag)
+    return Menu(paths, tags, tuple(methods), _encode(tree), required_tag, selector)
