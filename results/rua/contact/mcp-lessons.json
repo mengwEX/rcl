@@ -1,0 +1,149 @@
+[
+  {
+    "case": "checked-match",
+    "turns": 1,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.transfer(b,q,a,p)\nwait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(b)",
+      "tool.place(q)",
+      "tool.pick(a)",
+      "tool.place(p)",
+      "wait_ms(3840)"
+    ],
+    "digest": "21ea65c804a7fd6f8525a8951942521758ea002a668281cf9b9cf4e012935aeb"
+  },
+  {
+    "case": "checked-stack",
+    "turns": 2,
+    "checks": 0,
+    "executed": 0,
+    "ticks": 0,
+    "programs": [
+      "tool.transfer(a,base,b,on(b))\nwait_remaining()",
+      "tool.transfer(a,base,b,on(b))\nwait_remaining()"
+    ],
+    "actions": [],
+    "digest": "08e01288f954b77feb5d71dcd3c919358b0a4a82d70eafcafc8c67f20704fa42"
+  },
+  {
+    "case": "checked-swap",
+    "turns": 1,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.transfer(a,spare,b,home_b)\nwait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(a)",
+      "tool.place(spare)",
+      "tool.pick(b)",
+      "tool.place(home_b)",
+      "wait_ms(3840)"
+    ],
+    "digest": "d93e53ff8e79aa54fba3604864101c524650971b7c484957ca6aa893799d9e8e"
+  },
+  {
+    "case": "examples-match",
+    "turns": 2,
+    "checks": 0,
+    "executed": 0,
+    "ticks": 0,
+    "programs": [
+      "tool.transfer(b,q,a,on(b))\nwait_remaining()",
+      "tool.transfer(b,q,a,on(b))\nwait_remaining()"
+    ],
+    "actions": [],
+    "digest": "fa62ccba5627d0d7bdb5d9c20249b6362e571998f5ef57b8ca0513577dfd2751"
+  },
+  {
+    "case": "examples-stack",
+    "turns": 1,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.transfer(a,base,b,on(a))\nwait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(a)",
+      "tool.place(base)",
+      "tool.pick(b)",
+      "tool.place(top_a)",
+      "wait_ms(3840)"
+    ],
+    "digest": "bd34d7e5c6a10f4c2da2550198976e7c9e061698f56cedc89590593df5df7f24"
+  },
+  {
+    "case": "examples-swap",
+    "turns": 1,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.transfer(a,spare,b,home_a)\nwait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(a)",
+      "tool.place(spare)",
+      "tool.pick(b)",
+      "tool.place(home_a)",
+      "wait_ms(3840)"
+    ],
+    "digest": "4a820c9c0e91daa839425f83c728e09da1a36fff8f61fcbb6d21c497e9accd84"
+  },
+  {
+    "case": "routine-match",
+    "turns": 2,
+    "checks": 0,
+    "executed": 0,
+    "ticks": 0,
+    "programs": [
+      "tool.routine(xy,b,q,on(b))\nwait_remaining()",
+      "tool.routine(xy,b,q,on(b))\nwait_remaining()"
+    ],
+    "actions": [],
+    "digest": "d00880dbca416052103f36676a462f4b03e7ab6a413738f51540d147d962ef7d"
+  },
+  {
+    "case": "routine-stack",
+    "turns": 1,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.routine(xy,a,b,base,on(a))\nwait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(a)",
+      "tool.place(base)",
+      "tool.pick(b)",
+      "tool.place(top_a)",
+      "wait_ms(3840)"
+    ],
+    "digest": "46447296617c68362bd68d03e393b16cde914a54178d6a1ed7cfc4263ac4b1ba"
+  },
+  {
+    "case": "routine-swap",
+    "turns": 1,
+    "checks": 5,
+    "executed": 5,
+    "ticks": 210,
+    "programs": [
+      "tool.routine(xy,a,b,spare,home_a)\nwait_remaining()"
+    ],
+    "actions": [
+      "tool.pick(a)",
+      "tool.place(spare)",
+      "tool.pick(b)",
+      "tool.place(home_a)",
+      "wait_ms(3840)"
+    ],
+    "digest": "d201278e36eb9e9de459deb7783cf3469a4e67994d6b02facefe3086c523aacf"
+  }
+]
