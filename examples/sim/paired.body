@@ -1,0 +1,1 @@
+pose(1000, shift_mm(left.hand, up, 40), curl_pct(left.hand.middle, 45), by_deg(right.elbow.pitch, 10))

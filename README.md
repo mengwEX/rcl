@@ -2,11 +2,19 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-**RCL is a general-purpose robot control language for RUA.** An agent reads a capability tree much like a browser accessibility tree. It writes a short program, checks what moved and decides what to do next. Each robot implements trajectory planning, balance and motor control locally. RCL works with different models and planners. The first profile targets humanoids, with additional profiles for single and dual arms.
+**RCL is a general-purpose robot control language for RUA.** An agent can discover joints, links, contact sensors and supported motions, compose a program and use measured results to decide its next move. Each robot implements trajectory planning, balance and motor control locally. RCL works with different models and planners. The first profile targets humanoids, with additional profiles for single and dual arms.
 
-[Connect RUA](docs/AGENT.md) · [Compact syntax](docs/COMPACT.md) · [Core specification](SPEC.md) · [Implement a robot](docs/ADAPTER.md) · [Contact and mobility](docs/CONTACT.md) · [Dual arms](docs/DUAL-ARM.md) · [RUA experiments](integrations/rua/README.md) · [RoboDojo](integrations/robodojo/README.md) · [Apache-2.0](LICENSE)
+[Body and joint control draft](docs/BODY.md) · [Connect RUA](docs/AGENT.md) · [Compact syntax](docs/COMPACT.md) · [Core specification](SPEC.md) · [Implement a robot](docs/ADAPTER.md) · [Contact and mobility](docs/CONTACT.md) · [Dual arms](docs/DUAL-ARM.md) · [RUA experiments](integrations/rua/README.md) · [RoboDojo](integrations/robodojo/README.md) · [Apache-2.0](LICENSE)
 
 **In development.** The [dev/contact branch](https://github.com/mengwEX/rcl/tree/dev/contact) includes unreleased language experiments. The published [0.2.1 alpha 1 preview](https://github.com/mengwEX/rcl/releases/tag/v0.2.1-alpha.1) follows [0.2.0](https://github.com/mengwEX/rcl/releases/tag/v0.2.0). Python still reports `0.2.1a1`. Record the Git revision alongside the core and profile identifiers when reproducing a run.
+
+## Combine joint and site targets
+
+The [Body draft](docs/BODY.md) can raise the left hand, curl its middle finger and turn the right elbow together. The adapter declares joint directions, limits, coupling and write access, then reports measured results for each target.
+
+```body
+pose(1000, shift_mm(left.hand, up, 40), curl_pct(left.hand.middle, 45), by_deg(right.elbow.pitch, 10))
+```
 
 ## Stand, raise both hands together and curl the left index finger
 

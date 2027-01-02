@@ -2,11 +2,19 @@
 
 [English](README.md) · **简体中文**
 
-**RCL 是供 RUA 操作机器人的通用控制语言。** RUA 像浏览器 Agent 读取无障碍树一样，先读取机器人的能力树，再用脚本组合动作，根据实测结果决定下一步。各家机器人自行实现轨迹、平衡和电机控制。RCL 与具体模型解耦，首个规格面向人形机器人，也支持单臂和双臂。
+**RCL 是供 RUA 操作机器人的通用控制语言。** RUA 可发现关节、连杆、接触传感器和可用动作，用程序组合目标，根据实测结果决定下一步。各家机器人自行实现轨迹、平衡和电机控制。RCL 与具体模型解耦，首个规格面向人形机器人，也支持单臂和双臂。
 
-[接入 RUA](docs/AGENT.zh-CN.md) · [简写语法](docs/COMPACT.zh-CN.md) · [核心规范](SPEC.zh-CN.md) · [适配新机器人](docs/ADAPTER.zh-CN.md) · [接触与移动](docs/CONTACT.zh-CN.md) · [双臂扩展](docs/DUAL-ARM.zh-CN.md) · [RUA 实验](integrations/rua/README.zh-CN.md) · [RoboDojo](integrations/robodojo/README.zh-CN.md) · [Apache-2.0](LICENSE)
+[身体与关节控制草案](docs/BODY.zh-CN.md) · [接入 RUA](docs/AGENT.zh-CN.md) · [简写语法](docs/COMPACT.zh-CN.md) · [核心规范](SPEC.zh-CN.md) · [适配新机器人](docs/ADAPTER.zh-CN.md) · [接触与移动](docs/CONTACT.zh-CN.md) · [双臂扩展](docs/DUAL-ARM.zh-CN.md) · [RUA 实验](integrations/rua/README.zh-CN.md) · [RoboDojo](integrations/robodojo/README.zh-CN.md) · [Apache-2.0](LICENSE)
 
 **项目处于开发阶段。** [dev/contact 分支](https://github.com/mengwEX/rcl/tree/dev/contact)包含尚未发版的语言实验。已发布的 [0.2.1 alpha 1 预览版](https://github.com/mengwEX/rcl/releases/tag/v0.2.1-alpha.1)基于 [0.2.0](https://github.com/mengwEX/rcl/releases/tag/v0.2.0)，Python 包版本仍为 `0.2.1a1`。复现实验时请一并记录 Git 提交、核心协议和机型规格标识。
+
+## 同时控制关节与部位
+
+[Body 草案](docs/BODY.zh-CN.md)支持在一个姿态中同时抬左手、弯左中指和转右肘。适配器声明关节方向、限位、联动关系及控制权限，返回每个目标的实测结果。
+
+```body
+pose(1000, shift_mm(left.hand, up, 40), curl_pct(left.hand.middle, 45), by_deg(right.elbow.pitch, 10))
+```
 
 ## 让机器人站稳、同时抬起双手，再弯曲左手食指
 

@@ -1,0 +1,8 @@
+l = angle_deg(left.knee.pitch)
+r = angle_deg(right.knee.pitch)
+for _ in range(2):
+    pose(800, flex_deg(left.knee.pitch, 5), flex_deg(right.knee.pitch, 5))
+    require_deg(left.knee.pitch, l + 5, 2)
+    require_contact(right.foot)
+    hold(300)
+    pose(800, to_deg(left.knee.pitch, l), to_deg(right.knee.pitch, r))
